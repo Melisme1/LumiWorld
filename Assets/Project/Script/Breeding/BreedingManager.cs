@@ -400,9 +400,56 @@ public class BreedingManager : MonoBehaviour
     {
         if (string.IsNullOrEmpty(cardName)) return null;
 
-        // Try main catalog first
+        // 1. Try main catalog first (WorldSaveSystem, Resources, or AssetDatabase)
         CardData fromCat = FindCardFromMainCatalog(cardName, searchKeys);
         if (fromCat != null) return fromCat;
+
+        // 2. Try from any active CardUI in scene (matches whatever player has in hand!)
+        var cardUIs = UnityEngine.Object.FindObjectsByType<CardUI>(FindObjectsInactive.Include);
+        if (cardUIs != null && cardUIs.Length > 0)
+        {
+            string targetLower = cardName.ToLowerInvariant();
+            foreach (var cui in cardUIs)
+            {
+                if (cui == null || cui.CardData == null) continue;
+                var item = cui.CardData;
+                string id = item.cardID?.ToLowerInvariant() ?? "";
+                string nm = item.cardName?.ToLowerInvariant() ?? "";
+                string fn = item.name.ToLowerInvariant();
+
+                if (targetLower.Contains("fernkin") && (fn == "fox" || nm == "fox" || id == "creature_fox"))
+                    continue;
+
+                if (fn == targetLower || nm == targetLower || id == targetLower || id == $"creature_{targetLower}")
+                    return item;
+
+                if (searchKeys != null)
+                {
+                    foreach (var k in searchKeys)
+                    {
+                        if (string.IsNullOrEmpty(k)) continue;
+                        string lk = k.ToLowerInvariant();
+                        if (lk == "fox" && targetLower.Contains("fernkin")) continue;
+                        if (id.Contains(lk) || nm.Contains(lk) || fn.Contains(lk))
+                            return item;
+                    }
+                }
+            }
+        }
+
+#if UNITY_EDITOR
+        // 3. Search directly in Editor AssetDatabase
+        string[] foundGuids = UnityEditor.AssetDatabase.FindAssets($"t:CardData {cardName}");
+        if (foundGuids != null && foundGuids.Length > 0)
+        {
+            foreach (var guid in foundGuids)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                var loadedCard = UnityEditor.AssetDatabase.LoadAssetAtPath<CardData>(path);
+                if (loadedCard != null) return loadedCard;
+            }
+        }
+#endif
 
         CardData c = Resources.Load<CardData>($"Cards/{cardName}");
         if (c != null) return c;
@@ -410,7 +457,7 @@ public class BreedingManager : MonoBehaviour
         if (c != null) return c;
 
         var all = Resources.LoadAll<CardData>("");
-        string targetLower = cardName.ToLowerInvariant();
+        string targetLower2 = cardName.ToLowerInvariant();
 
         // Pass 1: Exact matches
         foreach (var item in all)
@@ -419,7 +466,7 @@ public class BreedingManager : MonoBehaviour
             string id = item.cardID?.ToLowerInvariant() ?? "";
             string nm = item.cardName?.ToLowerInvariant() ?? "";
             string fn = item.name.ToLowerInvariant();
-            if (fn == targetLower || nm == targetLower || id == targetLower || id == $"creature_{targetLower}")
+            if (fn == targetLower2 || nm == targetLower2 || id == targetLower2 || id == $"creature_{targetLower2}")
                 return item;
         }
 
@@ -431,20 +478,28 @@ public class BreedingManager : MonoBehaviour
             string nm = item.cardName?.ToLowerInvariant() ?? "";
             string fn = item.name.ToLowerInvariant();
 
-            if (targetLower.Contains("fernkin") && (fn == "fox" || nm == "fox" || id == "creature_fox"))
+            if (targetLower2.Contains("fernkin") && (fn == "fox" || nm == "fox" || id == "creature_fox"))
                 continue;
 
             foreach (var k in searchKeys)
             {
                 if (string.IsNullOrEmpty(k)) continue;
                 string lk = k.ToLowerInvariant();
-                if (lk == "fox" && targetLower.Contains("fernkin")) continue;
+                if (lk == "fox" && targetLower2.Contains("fernkin")) continue;
 
                 if (id.Contains(lk) || nm.Contains(lk) || fn.Contains(lk))
                     return item;
             }
         }
-        return null;
+
+        // 4. Fallback runtime instance so recipes are never empty
+        var fallback = ScriptableObject.CreateInstance<CardData>();
+        fallback.name = cardName;
+        fallback.cardName = cardName;
+        fallback.cardID = searchKeys != null && searchKeys.Length > 0 ? searchKeys[0] : $"creature_{cardName.ToLowerInvariant()}";
+        fallback.cardType = CardType.Creature;
+        EnsureCardFullyConfigured(fallback);
+        return fallback;
     }
 
     /// <summary>
@@ -471,8 +526,8 @@ public class BreedingManager : MonoBehaviour
         CardData spriglideCard  = ResolveCardSafe("Spriglide", "creature_flyingsquirrel", "flyingsquirrel", "spriglide");
         CardData fernkinCard    = ResolveCardSafe("Fernkin", "creature_grassfox", "grassfox", "fernkin");
         CardData pebbaraCard    = ResolveCardSafe("Pebbara", "creature_capybara", "capybara", "pebbara");
-        CardData lotelleCard    = ResolveCardSafe("Lotelle", "creature_swan", "lotelle", "swan");
-        CardData rivletCard     = ResolveCardSafe("Rivlet", "creature_mudskipper", "rivlet", "mudskipper", "otter");
+        CardData lotelleCard    = ResolveCardSafe("Lotelle", "creature_lotusswan", "creature_swan", "lotelle", "swan");
+        CardData rivletCard     = ResolveCardSafe("Rivlet", "creature_otter", "creature_mudskipper", "rivlet", "mudskipper", "otter");
         CardData puddleafCard   = ResolveCardSafe("Puddleaf", "creature_blossomfrog", "puddleaf", "blossomfrog");
         CardData helikoCard     = ResolveCardSafe("Heliko", "creature_parrot", "heliko", "parrot");
 
@@ -563,6 +618,22 @@ public class BreedingManager : MonoBehaviour
     private static CardData FindCardFromMainCatalog(string exactId, params string[] keywords)
     {
         CardCatalog catalog = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : null;
+        if (catalog == null)
+        {
+            var wss = UnityEngine.Object.FindAnyObjectByType<WorldSaveSystem>();
+            if (wss != null) catalog = wss.Cards;
+        }
+        if (catalog == null)
+        {
+            catalog = Resources.Load<CardCatalog>("CardCatalog");
+        }
+#if UNITY_EDITOR
+        if (catalog == null)
+        {
+            catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CardCatalog>("Assets/Project/Resources/CardCatalog.asset")
+                   ?? UnityEditor.AssetDatabase.LoadAssetAtPath<CardCatalog>("Assets/Data/Save/CardCatalog.asset");
+        }
+#endif
         if (catalog == null) return null;
 
         if (!string.IsNullOrEmpty(exactId))
@@ -574,16 +645,38 @@ public class BreedingManager : MonoBehaviour
         var all = catalog.AllCards;
         if (all == null || keywords == null || keywords.Length == 0) return null;
 
+        // Pass 1: Exact matches
         for (int i = 0; i < all.Count; i++)
         {
             CardData c = all[i];
             if (c == null) continue;
             string id = c.cardID?.ToLowerInvariant() ?? "";
             string nm = c.cardName?.ToLowerInvariant() ?? "";
+            string an = c.name?.ToLowerInvariant() ?? "";
             for (int k = 0; k < keywords.Length; k++)
             {
-                string kw = keywords[k];
-                if (!string.IsNullOrEmpty(kw) && (id.Contains(kw) || nm.Contains(kw)))
+                string kw = keywords[k]?.ToLowerInvariant();
+                if (string.IsNullOrEmpty(kw)) continue;
+                if (exactId != null && exactId.ToLowerInvariant().Contains("fernkin") && (id == "creature_fox" || nm == "fox" || an == "fox")) continue;
+                if (id == kw || nm == kw || an == kw || id == $"creature_{kw}")
+                    return c;
+            }
+        }
+
+        // Pass 2: Substring matches
+        for (int i = 0; i < all.Count; i++)
+        {
+            CardData c = all[i];
+            if (c == null) continue;
+            string id = c.cardID?.ToLowerInvariant() ?? "";
+            string nm = c.cardName?.ToLowerInvariant() ?? "";
+            string an = c.name?.ToLowerInvariant() ?? "";
+            for (int k = 0; k < keywords.Length; k++)
+            {
+                string kw = keywords[k]?.ToLowerInvariant();
+                if (string.IsNullOrEmpty(kw)) continue;
+                if (exactId != null && exactId.ToLowerInvariant().Contains("fernkin") && (id == "creature_fox" || nm == "fox" || an == "fox")) continue;
+                if (id.Contains(kw) || nm.Contains(kw) || an.Contains(kw))
                     return c;
             }
         }
@@ -663,16 +756,118 @@ public class BreedingManager : MonoBehaviour
     /// </summary>
     public BreedingRecipe FindRecipe(CardData a, CardData b)
     {
+        if (a == null || b == null) return null;
+        EnsureDefaultRecipes();
         foreach (var r in recipes)
             if (r != null && r.Matches(a, b)) return r;
-        return null;
+
+        return GetOrCreateRecipeForPair(a, b);
+    }
+
+    public BreedingRecipe GetOrCreateRecipeForPair(CardData a, CardData b)
+    {
+        if (a == null || b == null) return null;
+        EnsureDefaultRecipes();
+
+        string nameA = CreationLabUI.GetCreatureDisplayName(a);
+        string nameB = CreationLabUI.GetCreatureDisplayName(b);
+
+        // Find existing by Matches or name
+        foreach (var r in recipes)
+        {
+            if (r == null) continue;
+            string rName = r.name ?? "";
+            if (rName.Contains(nameA) && rName.Contains(nameB)) return r;
+            string rA = CreationLabUI.GetCreatureDisplayName(r.parentA);
+            string rB = CreationLabUI.GetCreatureDisplayName(r.parentB);
+            if ((rA == nameA && rB == nameB) || (rA == nameB && rB == nameA)) return r;
+        }
+
+        // Create fallback recipe for canonical pair
+        string recName = "";
+        CardData goodOff = null, epicOff = null, legOff = null;
+        float gRate = 0.98f, eRate = 0.015f, lRate = 0.005f, sec = 3600f;
+        int fee = 50;
+        string dur = "01h 00m";
+
+        if ((nameA == "Dandrift" && nameB == "Heathorn") || (nameA == "Heathorn" && nameB == "Dandrift"))
+        {
+            recName = "Recipe_Dandrift_Heathorn_Bloomhorn";
+            goodOff = ResolveCardSafe("Bloomhorn", "bloomhorn");
+            epicOff = ResolveCardSafe("Mossgarg", "mossgarg");
+            legOff  = ResolveCardSafe("Breezehorn", "breezehorn");
+            sec = 6300f; fee = 55; dur = "01h 45m";
+        }
+        else if ((nameA == "Galume" && nameB == "Spriglide") || (nameA == "Spriglide" && nameB == "Galume"))
+        {
+            recName = "Recipe_Galume_Spriglide_Featherglide";
+            goodOff = ResolveCardSafe("Featherglide", "featherglide");
+            epicOff = ResolveCardSafe("Breezehorn", "breezehorn");
+            legOff  = ResolveCardSafe("Prismagale", "prismagale");
+            sec = 4800f; fee = 50; dur = "01h 20m";
+        }
+        else if ((nameA == "Fernkin" && nameB == "Pebbara") || (nameA == "Pebbara" && nameB == "Fernkin"))
+        {
+            recName = "Recipe_Fernkin_Pebbara_Fernbara";
+            goodOff = ResolveCardSafe("Fernbara", "fernbara");
+            epicOff = ResolveCardSafe("Mossgarg", "mossgarg");
+            legOff  = ResolveCardSafe("Prismagale", "prismagale");
+            sec = 8100f; fee = 65; dur = "02h 15m";
+        }
+        else if ((nameA == "Lotelle" && nameB == "Rivlet") || (nameA == "Rivlet" && nameB == "Lotelle"))
+        {
+            recName = "Recipe_Lotelle_Rivlet_Lotriv";
+            goodOff = ResolveCardSafe("Lotriv", "lotriv");
+            epicOff = ResolveCardSafe("Mossgarg", "mossgarg");
+            legOff  = ResolveCardSafe("Seraphin", "seraphin");
+            sec = 9900f; fee = 75; dur = "02h 45m";
+        }
+        else if ((nameA == "Puddleaf" && nameB == "Heliko") || (nameA == "Heliko" && nameB == "Puddleaf"))
+        {
+            recName = "Recipe_Puddleaf_Heliko_Raincroak";
+            goodOff = ResolveCardSafe("Raincroak", "raincroak");
+            epicOff = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
+            legOff  = ResolveCardSafe("Seraphin", "seraphin");
+            sec = 7200f; fee = 60; dur = "02h 00m";
+        }
+        else if ((nameA == "Bramblet" && nameB == "Petaluff") || (nameA == "Petaluff" && nameB == "Bramblet"))
+        {
+            recName = "Recipe_Bramblet_Petaluff_Braluff";
+            goodOff = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
+            if (goodOff == null) goodOff = GetOrCreateBraluffCard();
+            gRate = 0.98f; eRate = 0f; lRate = 0f;
+            sec = 3600f; fee = 40; dur = "01h 00m";
+        }
+
+        if (string.IsNullOrEmpty(recName)) return null;
+
+        var rec = ScriptableObject.CreateInstance<BreedingRecipe>();
+        rec.name = recName;
+        rec.parentA = a;
+        rec.parentB = b;
+        rec.offspring = goodOff;
+        rec.epicOffspring = epicOff;
+        rec.legendOffspring = legOff;
+        rec.goodRate = gRate;
+        rec.epicRate = eRate;
+        rec.legendRate = lRate;
+        rec.incubationSeconds = sec;
+        rec.feeCoins = fee;
+        rec.durationDisplay = dur;
+
+        if (rec.offspring != null) EnsureCardFullyConfigured(rec.offspring);
+        if (rec.epicOffspring != null) EnsureCardFullyConfigured(rec.epicOffspring);
+        if (rec.legendOffspring != null) EnsureCardFullyConfigured(rec.legendOffspring);
+
+        recipes.Add(rec);
+        return rec;
     }
 
     /// <summary>
     /// Starts incubation in the given chamber.
     /// Returns false if the chamber is locked, busy, or no recipe found.
     /// </summary>
-    public bool StartBreeding(int chamberIndex, CardData parentA, CardData parentB)
+    public bool StartBreeding(int chamberIndex, CardData parentA, CardData parentB, BreedingRecipe recipeOverride = null)
     {
         if (!IsChamberUnlocked(chamberIndex))
         {
@@ -685,7 +880,7 @@ public class BreedingManager : MonoBehaviour
             Debug.LogWarning($"[BreedingManager] Chamber {chamberIndex} is already in use.");
             return false;
         }
-        var recipe = FindRecipe(parentA, parentB);
+        var recipe = recipeOverride ?? FindRecipe(parentA, parentB);
         if (recipe == null)
         {
             Debug.LogWarning($"[BreedingManager] No recipe found for {parentA?.cardName} + {parentB?.cardName}.");

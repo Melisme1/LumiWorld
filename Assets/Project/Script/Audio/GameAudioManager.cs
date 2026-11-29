@@ -58,6 +58,7 @@ public class GameAudioManager : MonoBehaviour
 
     private int currentIngameIndex = 0;
     private bool isInGameScene = false;
+    private bool bgmExternallyPaused = false;
 
     // Quản lý tự động gắn âm thanh cho tất cả Button trong game
     private readonly HashSet<Button> hookedButtons = new HashSet<Button>();
@@ -216,8 +217,24 @@ public class GameAudioManager : MonoBehaviour
         }
     }
 
+    public void SetBgmPaused(bool paused)
+    {
+        bgmExternallyPaused = paused;
+        if (bgmSource == null) return;
+        if (paused)
+        {
+            if (bgmSource.isPlaying) bgmSource.Pause();
+        }
+        else
+        {
+            if (bgmSource.clip != null) bgmSource.UnPause();
+            else PlayAppropriateBgm();
+        }
+    }
+
     private void HandleBgmLoop()
     {
+        if (bgmExternallyPaused) return;
         if (bgmSource == null || !bgmSource.isPlaying)
         {
             if (isInGameScene)
