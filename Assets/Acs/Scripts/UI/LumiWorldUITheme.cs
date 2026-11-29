@@ -41,6 +41,7 @@ namespace LumiWorld.Acs
         private static TMP_FontAsset displayRegular;
         private static Sprite surfaceSprite;
         private static Sprite borderSprite;
+        private static Sprite bellSprite;
         private static readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>(StringComparer.Ordinal);
 
         public static TMP_FontAsset Body
@@ -192,12 +193,15 @@ namespace LumiWorld.Acs
 
         public static Sprite GetBorderedSurfaceSprite(string cacheKey, Color fill, Color border, int radius = 16, float borderThickness = 1.5f)
         {
-            string fullKey = "ProcSurf_" + cacheKey;
+            string fullKey = "ProcSurf2x_" + cacheKey;
             if (spriteCache.TryGetValue(fullKey, out var cached) && cached != null)
                 return cached;
 
-            int r = Mathf.Max(radius, 4);
-            int size = Mathf.Max(64, r * 2 + 16);
+            // Render at 2x texel density (pixelsPerUnit = 200f) so 9-sliced curved corners retain
+            // sharp, full-saturation uniform strokes without bilinear thinning or corner washout.
+            int r2 = Mathf.Max(radius, 4) * 2;
+            float t2 = borderThickness > 0f && border.a > 0.004f ? Mathf.Max(2f, borderThickness * 2f) : 0f;
+            int size = Mathf.Max(128, r2 * 2 + 32);
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 name = fullKey,
@@ -206,49 +210,57 @@ namespace LumiWorld.Acs
             };
             Color[] px = new Color[size * size];
 
-            // 4x4 subpixel supersampling (16 geometric samples per texel) for studio-grade anti-aliased curves
             const int ss = 4;
             float invSsSq = 1f / (ss * ss);
+            bool transparentInterior = fill.a <= 0.004f;
 
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float totalAlpha = 0f;
-                    float totalBorder = 0f;
+                    float insideCount = 0f;
+                    float borderCount = 0f;
 
                     for (int sy = 0; sy < ss; sy++)
                     {
                         float py = y + (sy + 0.5f) / ss;
-                        float dy = py < r ? r - py : (py > size - 1 - r ? py - (size - 1 - r) : 0f);
+                        float dy = py < r2 ? r2 - py : (py > size - r2 ? py - (size - r2) : 0f);
 
                         for (int sx = 0; sx < ss; sx++)
                         {
                             float pxX = x + (sx + 0.5f) / ss;
-                            float dx = pxX < r ? r - pxX : (pxX > size - 1 - r ? pxX - (size - 1 - r) : 0f);
+                            float dx = pxX < r2 ? r2 - pxX : (pxX > size - r2 ? pxX - (size - r2) : 0f);
 
                             float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                            if (dist <= r)
+                            if (dist <= r2)
                             {
-                                totalAlpha += 1f;
-                                if (borderThickness > 0f && dist >= r - borderThickness)
+                                insideCount += 1f;
+                                if (t2 > 0f && dist >= r2 - t2)
                                 {
-                                    totalBorder += 1f;
+                                    borderCount += 1f;
                                 }
                             }
                         }
                     }
 
-                    float a = totalAlpha * invSsSq;
-                    if (a <= 0.002f)
+                    if (insideCount <= 0.001f)
                     {
                         px[y * size + x] = Color.clear;
                     }
+                    else if (transparentInterior)
+                    {
+                        float bAlpha = borderCount * invSsSq;
+                        px[y * size + x] = bAlpha <= 0.002f
+                            ? Color.clear
+                            : new Color(border.r, border.g, border.b, border.a * bAlpha);
+                    }
                     else
                     {
-                        float bT = totalBorder * invSsSq;
-                        Color c = Color.Lerp(fill, border, bT);
-                        c.a *= a;
+                        // Normalize border coverage strictly over covered interior samples so 45-degree
+                        // corner texels never bleed interior/clear color into the stroke.
+                        float borderFrac = borderCount / insideCount;
+                        Color c = Color.Lerp(fill, border, borderFrac);
+                        c.a *= (insideCount * invSsSq);
                         px[y * size + x] = c;
                     }
                 }
@@ -260,10 +272,10 @@ namespace LumiWorld.Acs
                 tex,
                 new Rect(0, 0, size, size),
                 new Vector2(0.5f, 0.5f),
-                100f,
+                200f,
                 0,
                 SpriteMeshType.FullRect,
-                new Vector4(r, r, r, r));
+                new Vector4(r2, r2, r2, r2));
             spriteCache[fullKey] = sp;
             return sp;
         }
@@ -326,6 +338,15 @@ namespace LumiWorld.Acs
             rt.offsetMax = new Vector2(-pad, -pad);
         }
 
+        public static void StretchHorizontal(RectTransform rt, float padX = 0f)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(padX, 0f);
+            rt.offsetMax = new Vector2(-padX, 0f);
+        }
+
         public static TextMeshProUGUI CreateLabel(
             Transform parent,
             string name,
@@ -346,7 +367,13 @@ namespace LumiWorld.Acs
             tmp.color = color;
             tmp.alignment = align;
             tmp.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-            tmp.overflowMode = wrap ? TextOverflowModes.Ellipsis : (headingFont ? TextOverflowModes.Overflow : TextOverflowModes.Ellipsis);
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            if (!wrap)
+            {
+                // Keep exact left/right bounds for horizontal Ellipsis while giving symmetric
+                // vertical slack so snug heading/pill heights never collapse all glyphs.
+                tmp.margin = new Vector4(0f, -3f, 0f, -3f);
+            }
             tmp.raycastTarget = false;
             return tmp;
         }
@@ -384,6 +411,96 @@ namespace LumiWorld.Acs
             return img;
         }
 
+        public static void StyleInputField(
+            TMP_InputField input,
+            Image bgImg,
+            int radius = 10,
+            Color? normalFill = null,
+            Color? focusBorder = null,
+            float textSize = 15f)
+        {
+            if (input == null || bgImg == null) return;
+            Color fill = normalFill ?? Surface;
+            Color focus = focusBorder ?? Primary;
+
+            string normalKey = $"InputNorm_{fill.r:F2}_{fill.g:F2}_{fill.b:F2}_{radius}";
+            string focusKey = $"InputFocus_{fill.r:F2}_{fill.g:F2}_{fill.b:F2}_{focus.r:F2}_{focus.g:F2}_{focus.b:F2}_{radius}";
+            Sprite normalSprite = GetBorderedSurfaceSprite(normalKey, Color.white, Edge, radius, 1.4f);
+            Sprite focusSprite = GetBorderedSurfaceSprite(focusKey, Color.white, focus, radius, 1.8f);
+
+            bgImg.sprite = normalSprite;
+            bgImg.type = Image.Type.Sliced;
+            bgImg.color = fill;
+            bgImg.raycastTarget = true;
+
+            input.transition = Selectable.Transition.None;
+            input.navigation = new Navigation { mode = Navigation.Mode.None };
+            input.selectionColor = new Color(Success.r, Success.g, Success.b, 0.25f);
+            input.customCaretColor = true;
+            input.caretColor = Primary;
+            input.caretWidth = 2;
+
+            if (input.textViewport != null)
+            {
+                input.textViewport.anchorMin = Vector2.zero;
+                input.textViewport.anchorMax = Vector2.one;
+                input.textViewport.offsetMin = new Vector2(10f, 2f);
+                input.textViewport.offsetMax = new Vector2(-10f, -2f);
+            }
+
+            if (input.textComponent != null)
+            {
+                input.textComponent.fontSize = textSize;
+                input.textComponent.margin = Vector4.zero;
+                input.textComponent.raycastTarget = false;
+            }
+            if (input.placeholder is TextMeshProUGUI ph)
+            {
+                ph.fontSize = Mathf.Max(11f, textSize - 1f);
+                ph.margin = Vector4.zero;
+                ph.raycastTarget = false;
+            }
+
+            input.onSelect.AddListener(_ =>
+            {
+                if (bgImg != null) bgImg.sprite = focusSprite;
+            });
+            input.onDeselect.AddListener(_ =>
+            {
+                if (bgImg != null) bgImg.sprite = normalSprite;
+            });
+        }
+
+        public static void SetPillButtonColors(
+            Button btn,
+            Color fill,
+            Color border,
+            Color foreground,
+            int radius = 14)
+        {
+            if (btn == null) return;
+            if (btn.targetGraphic is Image bgImg)
+            {
+                int r = Mathf.Max(6, radius);
+                string key = $"PillCustom_{border.r:F2}_{border.g:F2}_{border.b:F2}_{border.a:F2}_{r}";
+                bgImg.sprite = border.a > 0.01f
+                    ? GetBorderedSurfaceSprite(key, Color.white, border, r, 1.4f)
+                    : GetCapsuleSprite(r * 2);
+                bgImg.type = Image.Type.Sliced;
+                bgImg.color = fill;
+            }
+            Transform row = btn.transform.Find("Content");
+            if (row != null)
+            {
+                var ic = row.Find("Icon")?.GetComponent<Image>();
+                if (ic != null) ic.color = foreground;
+                var lbl = row.Find("Label")?.GetComponent<TextMeshProUGUI>();
+                if (lbl != null) lbl.color = foreground;
+                if (row is RectTransform rowRt)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(rowRt);
+            }
+        }
+
         public static Button CreatePillButton(
             Transform parent,
             string name,
@@ -400,12 +517,15 @@ namespace LumiWorld.Acs
             GameObject obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
 
+            int r = Mathf.Max(6, radius);
             bgImg = obj.GetComponent<Image>();
-            bgImg.sprite = radius > 0 ? GetCapsuleSprite(radius * 2) : PillSprite;
+            bgImg.sprite = primary
+                ? (radius > 0 ? GetCapsuleSprite(radius * 2) : PillSprite)
+                : GetBorderedSurfaceSprite($"SecPill_R{r}", Color.white, Edge, r, 1.4f);
             bgImg.type = Image.Type.Sliced;
-            bgImg.color = primary ? Primary : Inset;
+            bgImg.color = primary ? Primary : Surface;
             bgImg.raycastTarget = true;
-            AddSoftElevation(obj, primary ? 3f : 2f, primary ? 0.18f : 0.13f);
+            AddSoftElevation(obj, primary ? 3f : 2.5f, primary ? 0.18f : 0.14f);
 
             Button btn = obj.GetComponent<Button>();
             btn.targetGraphic = bgImg;
@@ -422,37 +542,36 @@ namespace LumiWorld.Acs
             rowRt.anchorMin = Vector2.zero;
             rowRt.anchorMax = Vector2.one;
             rowRt.pivot = new Vector2(0.5f, 0.5f);
-            rowRt.offsetMin = new Vector2(6f, 0f);
-            rowRt.offsetMax = new Vector2(-6f, 0f);
+            rowRt.offsetMin = new Vector2(10f, 0f);
+            rowRt.offsetMax = new Vector2(-10f, 0f);
 
             if (sp != null && !string.IsNullOrEmpty(label))
             {
                 HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
                 hlg.childAlignment = TextAnchor.MiddleCenter;
                 hlg.spacing = 7f;
-                hlg.childControlWidth = false;
+                hlg.childControlWidth = true;
                 hlg.childControlHeight = false;
                 hlg.childForceExpandWidth = false;
                 hlg.childForceExpandHeight = false;
 
                 float iconSize = Mathf.Round(fontSize * 1.25f);
-                GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
                 icObj.transform.SetParent(row.transform, false);
                 icObj.GetComponent<RectTransform>().sizeDelta = new Vector2(iconSize, iconSize);
+                LayoutElement icLe = icObj.GetComponent<LayoutElement>();
+                icLe.preferredWidth = iconSize;
+                icLe.preferredHeight = iconSize;
                 iconImg = icObj.GetComponent<Image>();
                 iconImg.sprite = sp;
                 iconImg.preserveAspect = true;
                 iconImg.color = fg;
                 iconImg.raycastTarget = false;
 
-                labelTmp = CreateLabel(row.transform, "Label", label, fontSize, fg, false, TextAlignmentOptions.Center);
-                labelTmp.overflowMode = TextOverflowModes.Overflow;
-                labelTmp.enableWordWrapping = false;
-                float estW = Mathf.Max(24f, label.Length * (fontSize * 0.56f) + 6f);
-                labelTmp.rectTransform.sizeDelta = new Vector2(estW, fontSize * 1.6f);
-                ContentSizeFitter csf = labelTmp.gameObject.AddComponent<ContentSizeFitter>();
-                csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-                csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+                labelTmp = CreateLabel(row.transform, "Label", label, fontSize, fg, true, TextAlignmentOptions.Center);
+                labelTmp.overflowMode = TextOverflowModes.Ellipsis;
+                labelTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                labelTmp.rectTransform.sizeDelta = new Vector2(0f, fontSize * 1.55f);
             }
             else if (sp != null)
             {
@@ -472,9 +591,9 @@ namespace LumiWorld.Acs
             }
             else
             {
-                labelTmp = CreateLabel(row.transform, "Label", label, fontSize, fg, false, TextAlignmentOptions.Center);
-                labelTmp.overflowMode = TextOverflowModes.Overflow;
-                labelTmp.enableWordWrapping = false;
+                labelTmp = CreateLabel(row.transform, "Label", label, fontSize, fg, true, TextAlignmentOptions.Center);
+                labelTmp.overflowMode = TextOverflowModes.Ellipsis;
+                labelTmp.textWrappingMode = TextWrappingModes.NoWrap;
                 Stretch(labelTmp.rectTransform);
             }
 
@@ -641,6 +760,238 @@ namespace LumiWorld.Acs
             img.color = Color.white;
             img.raycastTarget = false;
             return img;
+        }
+
+        /// <summary>
+        /// Creates a resolution-independent vector rounded-rect surface (rectangular mesh core +
+        /// true circular corner arcs + uniform perimeter border stroke) using RoundedCapsuleGraphic.
+        /// Eliminates 9-slice corner fading or scaling blur across any aspect ratio or DPI.
+        /// </summary>
+        public static RoundedCapsuleGraphic CreateVectorSurface(
+            Transform parent,
+            string name,
+            Color fill,
+            Color border,
+            float radius = 16f,
+            float borderThickness = 1.5f,
+            float shadowDepth = 3f,
+            float shadowAlpha = 0.14f,
+            bool fullCapsule = false,
+            bool raycastTarget = false)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(RoundedCapsuleGraphic));
+            obj.transform.SetParent(parent, false);
+            RoundedCapsuleGraphic g = obj.GetComponent<RoundedCapsuleGraphic>();
+            g.ConfigurePill(
+                fill,
+                border,
+                radius: radius,
+                fullCapsule: fullCapsule,
+                borderWidth: borderThickness,
+                shadowAlpha: shadowDepth > 0f ? shadowAlpha : 0f,
+                shadowDepth: shadowDepth,
+                shadowBlur: shadowDepth > 0f ? shadowDepth * 1.8f : 0f);
+            g.raycastTarget = raycastTarget;
+            return g;
+        }
+
+        /// <summary>
+        /// Creates a resolution-independent vector selection outline stretched over its parent container.
+        /// Toggle via outline.enabled without any 9-slice corner distortion.
+        /// </summary>
+        public static RoundedCapsuleGraphic CreateVectorOutline(
+            Transform parent,
+            float radius = 20f,
+            float thickness = 2.5f,
+            Color? outlineColor = null)
+        {
+            GameObject obj = new GameObject("SelectionBorder", typeof(RectTransform), typeof(RoundedCapsuleGraphic));
+            obj.transform.SetParent(parent, false);
+            Stretch(obj.GetComponent<RectTransform>());
+            RoundedCapsuleGraphic g = obj.GetComponent<RoundedCapsuleGraphic>();
+            g.ConfigurePill(
+                Color.clear,
+                outlineColor ?? Primary,
+                radius: radius,
+                fullCapsule: false,
+                borderWidth: thickness,
+                shadowAlpha: 0f,
+                shadowDepth: 0f,
+                shadowBlur: 0f);
+            g.raycastTarget = false;
+            return g;
+        }
+
+        public static Button CreateVectorPillButton(
+            Transform parent,
+            string name,
+            string label,
+            string glyphId,
+            bool primary,
+            float fontSize,
+            Action onClick,
+            out RoundedCapsuleGraphic bgGraphic,
+            out Image iconImg,
+            out TextMeshProUGUI labelTmp,
+            float radius = 14f,
+            bool fullCapsule = false)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(Button));
+            obj.transform.SetParent(parent, false);
+
+            bgGraphic = obj.GetComponent<RoundedCapsuleGraphic>();
+            bgGraphic.ConfigurePill(
+                primary ? Primary : Surface,
+                primary ? Color.clear : Edge,
+                radius: radius,
+                fullCapsule: fullCapsule,
+                borderWidth: primary ? 0f : 1.4f,
+                shadowAlpha: primary ? 0.18f : 0.14f,
+                shadowDepth: primary ? 3f : 2.5f,
+                shadowBlur: primary ? 5.5f : 4.5f);
+            bgGraphic.raycastTarget = true;
+
+            Button btn = obj.GetComponent<Button>();
+            btn.targetGraphic = bgGraphic;
+            ApplyButtonDisabledNeutral(btn);
+            if (onClick != null) btn.onClick.AddListener(() => onClick());
+
+            Color fg = primary ? Color.white : Text;
+            Sprite sp = !string.IsNullOrEmpty(glyphId) ? Glyph(glyphId) : null;
+            iconImg = null;
+
+            GameObject row = new GameObject("Content", typeof(RectTransform));
+            row.transform.SetParent(obj.transform, false);
+            RectTransform rowRt = row.GetComponent<RectTransform>();
+            Stretch(rowRt);
+            rowRt.offsetMin = new Vector2(10f, 0f);
+            rowRt.offsetMax = new Vector2(-10f, 0f);
+
+            if (sp != null && !string.IsNullOrEmpty(label))
+            {
+                HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
+                hlg.childAlignment = TextAnchor.MiddleCenter;
+                hlg.spacing = 7f;
+                hlg.childControlWidth = true;
+                hlg.childControlHeight = false;
+                hlg.childForceExpandWidth = false;
+                hlg.childForceExpandHeight = false;
+
+                float iconSize = Mathf.Round(fontSize * 1.25f);
+                GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+                icObj.transform.SetParent(row.transform, false);
+                icObj.GetComponent<RectTransform>().sizeDelta = new Vector2(iconSize, iconSize);
+                LayoutElement icLe = icObj.GetComponent<LayoutElement>();
+                icLe.preferredWidth = iconSize;
+                icLe.preferredHeight = iconSize;
+                iconImg = icObj.GetComponent<Image>();
+                iconImg.sprite = sp;
+                iconImg.preserveAspect = true;
+                iconImg.color = fg;
+                iconImg.raycastTarget = false;
+
+                labelTmp = CreateLabel(row.transform, "Label", label, fontSize, fg, true, TextAlignmentOptions.Center);
+                labelTmp.overflowMode = TextOverflowModes.Ellipsis;
+                labelTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                labelTmp.rectTransform.sizeDelta = new Vector2(0f, fontSize * 1.55f);
+            }
+            else if (sp != null)
+            {
+                float iconSize = Mathf.Round(fontSize * 1.25f);
+                GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                icObj.transform.SetParent(row.transform, false);
+                RectTransform icRt = icObj.GetComponent<RectTransform>();
+                icRt.anchorMin = icRt.anchorMax = icRt.pivot = new Vector2(0.5f, 0.5f);
+                icRt.anchoredPosition = Vector2.zero;
+                icRt.sizeDelta = new Vector2(iconSize, iconSize);
+                iconImg = icObj.GetComponent<Image>();
+                iconImg.sprite = sp;
+                iconImg.preserveAspect = true;
+                iconImg.color = fg;
+                iconImg.raycastTarget = false;
+                labelTmp = null;
+            }
+            else
+            {
+                labelTmp = CreateLabel(row.transform, "Label", label, fontSize, fg, true, TextAlignmentOptions.Center);
+                labelTmp.overflowMode = TextOverflowModes.Ellipsis;
+                labelTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                Stretch(labelTmp.rectTransform);
+            }
+
+            return btn;
+        }
+
+        public static void SetVectorPillButtonColors(
+            Button btn,
+            Color fill,
+            Color border,
+            Color foreground,
+            float borderThickness = -1f)
+        {
+            if (btn == null) return;
+            if (btn.targetGraphic is RoundedCapsuleGraphic bg)
+            {
+                float resolvedBorderW = borderThickness >= 0f ? borderThickness : (border.a > 0.01f ? 1.4f : 0f);
+                bg.SetStyleColors(fill, border, resolvedBorderW);
+                bg.color = Color.white;
+            }
+            Transform row = btn.transform.Find("Content");
+            if (row != null)
+            {
+                var ic = row.Find("Icon")?.GetComponent<Image>();
+                if (ic != null) ic.color = foreground;
+                var lbl = row.Find("Label")?.GetComponent<TextMeshProUGUI>();
+                if (lbl != null) lbl.color = foreground;
+                if (row is RectTransform rowRt)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(rowRt);
+            }
+        }
+
+        public static Sprite GetCircleSprite()
+        {
+            const string key = "ProcCircleDisc_32";
+            if (spriteCache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            const int size = 32;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = key,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            Color[] px = new Color[size * size];
+            const float center = (size - 1) * 0.5f;
+            const float radius = 14.2f;
+            const int ss = 4;
+            float invSsSq = 1f / (ss * ss);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float aSum = 0f;
+                    for (int sy = 0; sy < ss; sy++)
+                    {
+                        float py = y + (sy + 0.5f) / ss - center;
+                        for (int sx = 0; sx < ss; sx++)
+                        {
+                            float pxX = x + (sx + 0.5f) / ss - center;
+                            if (Mathf.Sqrt(pxX * pxX + py * py) <= radius)
+                                aSum += 1f;
+                        }
+                    }
+                    float a = aSum * invSsSq;
+                    px[y * size + x] = a <= 0.002f ? Color.clear : new Color(1f, 1f, 1f, a);
+                }
+            }
+
+            tex.SetPixels(px);
+            tex.Apply();
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            spriteCache[key] = sp;
+            return sp;
         }
 
         public static Sprite GetSliderKnobSprite()
@@ -1069,9 +1420,63 @@ namespace LumiWorld.Acs
             }
         }
 
+        public static Sprite GetBellSprite()
+        {
+            if (bellSprite != null) return bellSprite;
+
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color[size * size];
+
+            static float SegDist(Vector2 p, Vector2 a, Vector2 b)
+            {
+                Vector2 ab = b - a;
+                float lenSq = Vector2.Dot(ab, ab);
+                float t = lenSq > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / lenSq) : 0f;
+                return Vector2.Distance(p, a + t * ab);
+            }
+
+            const float stroke = 2.6f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                    // Top finial knob
+                    float dFinial = Mathf.Abs(Vector2.Distance(p, new Vector2(32f, 51f)) - 2.4f);
+                    // Dome arch (y = 33..48, radius 13)
+                    float dArch = float.MaxValue;
+                    if (p.y >= 33f)
+                        dArch = Mathf.Abs(Vector2.Distance(p, new Vector2(32f, 34f)) - 13.5f);
+                    // Bell sides flared slightly downward (y = 20..34)
+                    float dLeft = SegDist(p, new Vector2(18.5f, 34f), new Vector2(13.5f, 20f));
+                    float dRight = SegDist(p, new Vector2(45.5f, 34f), new Vector2(50.5f, 20f));
+                    // Bottom rim bar
+                    float dRim = SegDist(p, new Vector2(12f, 20f), new Vector2(52f, 20f));
+                    // Clapper arc below rim
+                    float dClapper = p.y <= 20f
+                        ? Mathf.Abs(Vector2.Distance(p, new Vector2(32f, 18.5f)) - 4.2f)
+                        : float.MaxValue;
+
+                    float minD = Mathf.Min(dFinial, Mathf.Min(dArch, Mathf.Min(dLeft, Mathf.Min(dRight, Mathf.Min(dRim, dClapper)))));
+                    float alpha = Mathf.Clamp01((stroke * 0.5f + 0.8f - minD));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            bellSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return bellSprite;
+        }
+
         private static Sprite CreateProceduralSurface(bool borderOnly)
         {
-            const int size = 96;
+            const int size = 192;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Bilinear,
@@ -1082,11 +1487,12 @@ namespace LumiWorld.Acs
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float dx = Mathf.Max(Mathf.Abs(x + 0.5f - 48f) - 26f, 0f);
-                    float dy = Mathf.Max(Mathf.Abs(y + 0.5f - 48f) - 26f, 0f);
+                    float dx = Mathf.Max(Mathf.Abs(x + 0.5f - 96f) - 52f, 0f);
+                    float dy = Mathf.Max(Mathf.Abs(y + 0.5f - 96f) - 52f, 0f);
                     float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                    float alpha = Mathf.Clamp01(22f - distance);
-                    if (borderOnly) alpha *= Mathf.Clamp01(distance - 18.5f);
+                    float outer = Mathf.Clamp01(44f - distance);
+                    float inner = borderOnly ? Mathf.Clamp01(distance - 38.5f) : 1f;
+                    float alpha = Mathf.Min(outer, inner);
                     pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
                 }
             }
@@ -1096,10 +1502,10 @@ namespace LumiWorld.Acs
                 texture,
                 new Rect(0, 0, size, size),
                 new Vector2(0.5f, 0.5f),
-                100f,
+                200f,
                 0,
                 SpriteMeshType.FullRect,
-                new Vector4(24, 24, 24, 24));
+                new Vector4(48, 48, 48, 48));
         }
 
         private static Color Hex(string hex)

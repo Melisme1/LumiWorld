@@ -106,6 +106,19 @@ namespace LumiWorld.Acs
             SetVerticesDirty();
         }
 
+        public void SetStyleColors(Color fill, Color border, float borderWidth = -1f)
+        {
+            bool changed = fillColor != fill || borderColor != border;
+            fillColor = fill;
+            borderColor = border;
+            if (borderWidth >= 0f && !Mathf.Approximately(borderThickness, borderWidth))
+            {
+                borderThickness = borderWidth;
+                changed = true;
+            }
+            if (changed) SetVerticesDirty();
+        }
+
         public void ConfigureStyle(Color fill, Color border, Color shadow, float borderWidth = 1.4f)
         {
             fillColor = fill;
@@ -141,19 +154,38 @@ namespace LumiWorld.Acs
 
             float inset = Mathf.Max(0f, borderThickness);
             Color32 fill32 = MultiplyColor(fillColor, color);
-            AddFillFan(vh, fanCenter, Vector2.zero, -inset, fill32);
-
             Color32 border32 = MultiplyColor(borderColor, color);
-            if (inset > 0.05f)
+            bool drawBorder = inset > 0.05f && border32.a > 0;
+            bool drawFill = fill32.a > 0;
+
+            if (drawFill)
             {
-                AddPerimeterStrip(vh, Vector2.zero, -inset, 0f, border32, border32);
+                AddFillFan(vh, fanCenter, Vector2.zero, drawBorder ? -inset : 0f, fill32);
             }
 
-            if (antiAliasWidth > 0.05f)
+            if (drawBorder)
             {
-                Color32 clearBorder = border32;
-                clearBorder.a = 0;
-                AddPerimeterStrip(vh, Vector2.zero, 0f, antiAliasWidth, border32, clearBorder);
+                if (!drawFill && antiAliasWidth > 0.05f)
+                {
+                    Color32 innerClear = border32;
+                    innerClear.a = 0;
+                    AddPerimeterStrip(vh, Vector2.zero, -inset - antiAliasWidth, -inset, innerClear, border32);
+                }
+
+                AddPerimeterStrip(vh, Vector2.zero, -inset, 0f, border32, border32);
+
+                if (antiAliasWidth > 0.05f)
+                {
+                    Color32 outerClear = border32;
+                    outerClear.a = 0;
+                    AddPerimeterStrip(vh, Vector2.zero, 0f, antiAliasWidth, border32, outerClear);
+                }
+            }
+            else if (drawFill && antiAliasWidth > 0.05f)
+            {
+                Color32 outerClear = fill32;
+                outerClear.a = 0;
+                AddPerimeterStrip(vh, Vector2.zero, 0f, antiAliasWidth, fill32, outerClear);
             }
         }
 

@@ -27,7 +27,7 @@ public class AutoFeedUI : MonoBehaviour
     public static event Action<string> OnClusterSlotsUpdated;
 
     public const float WindowWidth = 1040f;
-    public const float WindowHeight = 620f;
+    public const float WindowHeight = 644f;
 
     public bool IsOpen => window != null && window.activeSelf;
 
@@ -40,7 +40,6 @@ public class AutoFeedUI : MonoBehaviour
     private Button locateClusterBtn;
     private RectTransform foodListContent;
     private TextMeshProUGUI emptyFoodNoticeText;
-    private TextMeshProUGUI remainingBudgetText;
     private TextMeshProUGUI feedbackNotifyText;
     private Coroutine feedbackFadeRoutine;
     private Button applySetupButton;
@@ -62,8 +61,7 @@ public class AutoFeedUI : MonoBehaviour
         public TextMeshProUGUI nameText;
         public TextMeshProUGUI subText;
         public Button decButton;
-        public Button amountButton;
-        public TextMeshProUGUI amountText;
+        public TMP_InputField amountInput;
         public Button incButton;
         public Button removeButton;
         public GameObject lockedContainer;
@@ -76,10 +74,9 @@ public class AutoFeedUI : MonoBehaviour
         public Button button;
         public Image bg;
         public Shadow shadow;
-        public Image border;
+        public RoundedCapsuleGraphic border;
         public Image emblem;
         public TextMeshProUGUI label;
-        public TextMeshProUGUI subLabel;
     }
 
     private readonly List<ClusterTabView> clusterTabs = new List<ClusterTabView>();
@@ -98,7 +95,7 @@ public class AutoFeedUI : MonoBehaviour
 
     // Available foods in Inventory (left column)
     private readonly List<ResourceUIItem> currentFoodList = new List<ResourceUIItem>();
-    private readonly Dictionary<string, Image> foodRowBorders = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, RoundedCapsuleGraphic> foodRowBorders = new Dictionary<string, RoundedCapsuleGraphic>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TextMeshProUGUI> foodStockLabels = new Dictionary<string, TextMeshProUGUI>(StringComparer.OrdinalIgnoreCase);
     private string selectedFoodId = string.Empty;
 
@@ -107,10 +104,14 @@ public class AutoFeedUI : MonoBehaviour
     private Image modalFoodIcon;
     private TextMeshProUGUI modalFoodNameText;
     private TextMeshProUGUI modalStorageText;
-    private TextMeshProUGUI modalAmountValueText;
+    private TMP_InputField modalAmountInput;
     private Slider modalSlider;
     private int modalEditingSlot = -1;
     private int modalCurrentAmount = 1;
+    private int modalMaxBudget = 1;
+
+    // Unsaved changes confirmation dialog
+    private GameObject unsavedConfirmOverlay;
 
     private float nextAutoTickTime;
     private static Sprite s_SelectionBorderSprite;
@@ -135,8 +136,18 @@ public class AutoFeedUI : MonoBehaviour
         {
             EconomyHUD.RegisterWindow(window, () =>
             {
-                if (quantityModalObj != null && quantityModalObj.activeSelf) CloseQuantityModal();
-                else Close();
+                if (unsavedConfirmOverlay != null && unsavedConfirmOverlay.activeSelf)
+                {
+                    CloseUnsavedConfirmModal();
+                }
+                else if (quantityModalObj != null && quantityModalObj.activeSelf)
+                {
+                    CloseQuantityModal();
+                }
+                else
+                {
+                    TryRequestClose();
+                }
             });
         }
     }
@@ -211,10 +222,32 @@ public class AutoFeedUI : MonoBehaviour
         GameAudioManager.Instance?.PlayClick();
     }
 
+    public bool HasUnsavedChanges()
+    {
+        return draftsByCluster.Count > 0;
+    }
+
+    public void TryRequestClose()
+    {
+        if (window == null || !window.activeSelf) return;
+
+        if (!HasUnsavedChanges())
+        {
+            Close();
+            return;
+        }
+
+        OpenUnsavedConfirmModal();
+    }
+
     public void Close()
     {
         draftsByCluster.Clear();
         modalEditingSlot = -1;
+        if (unsavedConfirmOverlay != null && unsavedConfirmOverlay.activeSelf)
+        {
+            unsavedConfirmOverlay.SetActive(false);
+        }
         if (quantityModalObj != null && quantityModalObj.activeSelf)
         {
             quantityModalObj.SetActive(false);
@@ -584,7 +617,7 @@ public class AutoFeedUI : MonoBehaviour
         dimObj.AddComponent<ResourceUIInputBlocker>();
         var dimBtn = dimObj.GetComponent<Button>();
         dimBtn.transition = Selectable.Transition.None;
-        dimBtn.onClick.AddListener(Close);
+        dimBtn.onClick.AddListener(TryRequestClose);
 
         GameObject panelObj = new GameObject("MainPanel", typeof(RectTransform), typeof(Image));
         panelObj.transform.SetParent(window.transform, false);
@@ -616,7 +649,7 @@ public class AutoFeedUI : MonoBehaviour
         SetTopLeft(titleTxt.rectTransform, new Vector2(28f, -15f), new Vector2(540f, 42f));
 
         // Close [×] button (matches P-00 / P-07 circle close button)
-        Button cBtn = LumiWorldUITheme.CreateCloseButton(panel, 28f, 16f, Close, 40f);
+        Button cBtn = LumiWorldUITheme.CreateCloseButton(panel, 28f, 16f, TryRequestClose, 40f);
         LumiWorldUITheme.AddSoftElevation(cBtn.gameObject, 2.5f, 0.14f);
 
         // Header Divider (matches P-00 / P-07)
@@ -754,13 +787,7 @@ public class AutoFeedUI : MonoBehaviour
         for (int i = 0; i < clusters.Count; i++)
         {
             var cluster = clusters[i];
-            int configured = GetClusterConfiguredSlotCount(cluster.ClusterKey);
-            List<string> coveredBiomes = CollectCoveredBiomeNames(cluster);
-            string biomeSummary = coveredBiomes.Count == 0
-                ? "No biomes"
-                : (coveredBiomes.Count == 1 ? coveredBiomes[0] : $"{coveredBiomes[0]} +{coveredBiomes.Count - 1}");
             string tabLabel = $"Granary #{i + 1} · Lv.{cluster.Level}";
-            string subLabel = $"{biomeSummary} · {configured}/{cluster.UnlockedFoodSlots} slots";
 
             GameObject tabObj = new GameObject("GranaryTab_" + i, typeof(RectTransform), typeof(Image), typeof(Button));
             tabObj.transform.SetParent(biomeTabsContent, false);
@@ -776,7 +803,7 @@ public class AutoFeedUI : MonoBehaviour
 
             GameObject emWell = new GameObject("EmblemWell", typeof(RectTransform), typeof(Image));
             emWell.transform.SetParent(tRect, false);
-            SetTopLeft(emWell.GetComponent<RectTransform>(), new Vector2(10f, -8f), new Vector2(32f, 32f));
+            SetTopLeft(emWell.GetComponent<RectTransform>(), new Vector2(10f, -7f), new Vector2(34f, 34f));
             var ewBg = emWell.GetComponent<Image>();
             ewBg.sprite = LumiWorldUITheme.SurfaceSprite;
             ewBg.type = Image.Type.Sliced;
@@ -787,22 +814,17 @@ public class AutoFeedUI : MonoBehaviour
             emObj.transform.SetParent(emWell.transform, false);
             RectTransform emRect = emObj.GetComponent<RectTransform>();
             emRect.anchorMin = emRect.anchorMax = emRect.pivot = new Vector2(0.5f, 0.5f);
-            emRect.sizeDelta = new Vector2(18f, 18f);
+            emRect.sizeDelta = new Vector2(20f, 20f);
             Image emImg = emObj.GetComponent<Image>();
-            emImg.sprite = LumiWorldUITheme.Glyph("G-17") ?? LumiWorldUITheme.Glyph("G-06");
+            emImg.sprite = LumiWorldUITheme.Glyph("G-30") ?? LumiWorldUITheme.Glyph("G-06");
             emImg.preserveAspect = true;
             emImg.color = LumiWorldUITheme.Text;
             emImg.raycastTarget = false;
 
-            TextMeshProUGUI lbl = LumiWorldUITheme.CreateLabel(tRect, "Label", tabLabel, 14f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-            SetTopLeft(lbl.rectTransform, new Vector2(50f, -5f), new Vector2(tabW - 60f, 20f));
+            TextMeshProUGUI lbl = LumiWorldUITheme.CreateLabel(tRect, "Label", tabLabel, 15.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+            SetTopLeft(lbl.rectTransform, new Vector2(54f, -8f), new Vector2(tabW - 64f, 32f));
 
-            TextMeshProUGUI sub = LumiWorldUITheme.CreateLabel(tRect, "SubLabel", subLabel, 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
-            sub.fontStyle = FontStyles.Normal;
-            SetTopLeft(sub.rectTransform, new Vector2(50f, -25f), new Vector2(tabW - 60f, 18f));
-
-            // Radius 20 matches LumiWorldUITheme.SurfaceSprite corners pixel-for-pixel
-            Image borderImg = LumiWorldUITheme.CreateSelectionBorder(tRect, radius: 20, thickness: 2.5f);
+            RoundedCapsuleGraphic borderImg = LumiWorldUITheme.CreateVectorOutline(tRect, radius: 20f, thickness: 2.5f);
 
             Button btn = tabObj.GetComponent<Button>();
             btn.targetGraphic = bg;
@@ -818,8 +840,7 @@ public class AutoFeedUI : MonoBehaviour
                 shadow = tabShadow,
                 border = borderImg,
                 emblem = emImg,
-                label = lbl,
-                subLabel = sub
+                label = lbl
             });
 
             curX += tabW + gapX;
@@ -848,7 +869,6 @@ public class AutoFeedUI : MonoBehaviour
             if (tab.shadow != null) tab.shadow.enabled = active;
             if (tab.border != null) tab.border.gameObject.SetActive(active);
             if (tab.label != null) tab.label.color = active ? LumiWorldUITheme.Text : LumiWorldUITheme.Muted;
-            if (tab.subLabel != null) tab.subLabel.color = active ? LumiWorldUITheme.Text : LumiWorldUITheme.Muted;
             if (tab.emblem != null) tab.emblem.color = active ? LumiWorldUITheme.Text : LumiWorldUITheme.Muted;
         }
     }
@@ -866,12 +886,11 @@ public class AutoFeedUI : MonoBehaviour
         wellBg.color = LumiWorldUITheme.Well;
         wellBg.raycastTarget = false;
 
-        var leftHdr = LumiWorldUITheme.CreateLabel(lRect, "LeftHeader", "Available foods", 17.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(leftHdr.rectTransform, new Vector2(18f, -14f), new Vector2(240f, 26f));
+        var leftHdr = LumiWorldUITheme.CreateLabel(lRect, "LeftHeader", "Available foods", 18f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(leftHdr.rectTransform, new Vector2(20f, -12f), new Vector2(300f, 26f));
 
-        var leftHint = LumiWorldUITheme.CreateLabel(lRect, "LeftHint", "Select, then tap Assign", 12f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineRight);
-        leftHint.fontStyle = FontStyles.Normal;
-        SetTopLeft(leftHint.rectTransform, new Vector2(258f, -17f), new Vector2(192f, 20f));
+        var leftHint = LumiWorldUITheme.CreateLabel(lRect, "LeftHint", "Select, then tap Assign", 12.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(leftHint.rectTransform, new Vector2(20f, -39f), new Vector2(340f, 20f));
 
         GameObject scrollObj = new GameObject("FoodScrollView", typeof(RectTransform), typeof(ScrollRect));
         scrollObj.transform.SetParent(lRect, false);
@@ -879,7 +898,7 @@ public class AutoFeedUI : MonoBehaviour
         sRect.anchorMin = Vector2.zero;
         sRect.anchorMax = Vector2.one;
         sRect.offsetMin = new Vector2(10f, 10f);
-        sRect.offsetMax = new Vector2(-10f, -48f);
+        sRect.offsetMax = new Vector2(-10f, -70f);
 
         var scroll = scrollObj.GetComponent<ScrollRect>();
         scroll.horizontal = false;
@@ -1065,37 +1084,44 @@ public class AutoFeedUI : MonoBehaviour
             view.iconImage.preserveAspect = true;
             view.iconImage.raycastTarget = false;
 
-            // Food Name & Subtitle
-            view.nameText = LumiWorldUITheme.CreateLabel(occCont.transform, "FoodName", "Raspberries", 16f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-            SetTopLeft(view.nameText.rectTransform, new Vector2(80f, -22f), new Vector2(162f, 24f));
+            // Food Name & Subtitle (truncated cleanly before Stepper Controls)
+            view.nameText = LumiWorldUITheme.CreateLabel(occCont.transform, "FoodName", "Raspberries", 15.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+            view.nameText.enableAutoSizing = true;
+            view.nameText.fontSizeMin = 12.5f;
+            view.nameText.fontSizeMax = 15.5f;
+            view.nameText.overflowMode = TextOverflowModes.Ellipsis;
+            SetTopLeft(view.nameText.rectTransform, new Vector2(78f, -20f), new Vector2(158f, 24f));
 
-            view.subText = LumiWorldUITheme.CreateLabel(occCont.transform, "SubText", "Stock: 27", 12.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-            SetTopLeft(view.subText.rectTransform, new Vector2(80f, -48f), new Vector2(162f, 20f));
+            view.subText = LumiWorldUITheme.CreateLabel(occCont.transform, "SubText", "Stock: 27", 12f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+            view.subText.overflowMode = TextOverflowModes.Ellipsis;
+            SetTopLeft(view.subText.rectTransform, new Vector2(78f, -47f), new Vector2(158f, 20f));
 
-            // Stepper Controls on Right (all vertically centered on y = -29 / -31, zero overlap!)
+            // Direct Numeric Input + Stepper Controls on Right (x = 246..396, clear of nameText at 236 and RemoveBtn at 414)
             view.decButton = LumiWorldUITheme.CreateIconSquareButton(occCont.transform, "DecBtn", "Minus", 36f, 36f, () => ChangeSlotAmount(slotIndex, -1), surfaceBg: true);
-            SetTopLeft(view.decButton.GetComponent<RectTransform>(), new Vector2(252f, -29f), new Vector2(36f, 36f));
+            SetTopLeft(view.decButton.GetComponent<RectTransform>(), new Vector2(246f, -29f), new Vector2(36f, 36f));
 
-            GameObject amtBtnObj = new GameObject("AmountBtn", typeof(RectTransform), typeof(Image), typeof(Button));
-            amtBtnObj.transform.SetParent(occCont.transform, false);
-            RectTransform amRect = amtBtnObj.GetComponent<RectTransform>();
-            SetTopLeft(amRect, new Vector2(294f, -29f), new Vector2(58f, 36f));
-            Image amBg = amtBtnObj.GetComponent<Image>();
-            amBg.sprite = LumiWorldUITheme.GetBorderedSurfaceSprite("AutoFeedAmt_R10", Color.white, LumiWorldUITheme.Edge, 10, 1.2f);
-            amBg.type = Image.Type.Sliced;
-            amBg.color = LumiWorldUITheme.Surface;
-            view.amountText = LumiWorldUITheme.CreateLabel(amRect, "AmountText", "10", 15.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
-            EconomyHUD.Stretch(view.amountText.rectTransform);
-            view.amountButton = amtBtnObj.GetComponent<Button>();
-            view.amountButton.targetGraphic = amBg;
-            view.amountButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            view.amountButton.onClick.AddListener(() => OpenQuantityModal(slotIndex));
+            Image amBg = LumiWorldUITheme.CreateRoundedSurface(occCont.transform, "AmountInput", LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 10, 1.2f, 0f, 0f, raycastTarget: true);
+            SetTopLeft(amBg.rectTransform, new Vector2(288f, -29f), new Vector2(62f, 36f));
+            GameObject amArea = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+            amArea.transform.SetParent(amBg.transform, false);
+            LumiWorldUITheme.Stretch(amArea.GetComponent<RectTransform>(), 4f);
+            TextMeshProUGUI amTmp = LumiWorldUITheme.CreateLabel(amArea.transform, "Text", "10", 15f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+            LumiWorldUITheme.Stretch(amTmp.rectTransform);
+            var amtField = amBg.gameObject.AddComponent<TMP_InputField>();
+            amtField.textViewport = amArea.GetComponent<RectTransform>();
+            amtField.textComponent = amTmp;
+            amtField.contentType = TMP_InputField.ContentType.IntegerNumber;
+            amtField.characterLimit = 4;
+            LumiWorldUITheme.StyleInputField(amtField, amBg, radius: 10, normalFill: LumiWorldUITheme.Surface, focusBorder: LumiWorldUITheme.Primary, textSize: 15f);
+            int capturedSlot = slotIndex;
+            amtField.onEndEdit.AddListener(raw => CommitSlotAmountInput(capturedSlot, raw));
+            view.amountInput = amtField;
 
             view.incButton = LumiWorldUITheme.CreateIconSquareButton(occCont.transform, "IncBtn", "Plus", 36f, 36f, () => ChangeSlotAmount(slotIndex, 1), surfaceBg: true);
-            SetTopLeft(view.incButton.GetComponent<RectTransform>(), new Vector2(358f, -29f), new Vector2(36f, 36f));
+            SetTopLeft(view.incButton.GetComponent<RectTransform>(), new Vector2(356f, -29f), new Vector2(36f, 36f));
 
             // Clean circle Remove [×] button aligned inline at right
-            view.removeButton = LumiWorldUITheme.CreateCloseButton(occCont.transform, 16f, 31f, () => ClearSlot(slotIndex), 32f);
+            view.removeButton = LumiWorldUITheme.CreateCloseButton(occCont.transform, 14f, 31f, () => ClearSlot(slotIndex), 32f);
 
             // --- C. LOCKED CONTAINER (mirrors Habitat/Building Info locked slot) ---
             GameObject lockedCont = new GameObject("LockedContainer", typeof(RectTransform));
@@ -1135,47 +1161,14 @@ public class AutoFeedUI : MonoBehaviour
 
     private void BuildFooterBar()
     {
-        // Left: [G-18] Remaining budget: N
-        GameObject budgetRow = new GameObject("RemainingBudgetRow", typeof(RectTransform));
-        budgetRow.transform.SetParent(panel, false);
-        RectTransform brRect = budgetRow.GetComponent<RectTransform>();
-        brRect.anchorMin = brRect.anchorMax = brRect.pivot = new Vector2(0f, 0f);
-        brRect.anchoredPosition = new Vector2(28f, 18f);
-        brRect.sizeDelta = new Vector2(320f, 38f);
-
-        GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-        icObj.transform.SetParent(brRect, false);
-        RectTransform icRect = icObj.GetComponent<RectTransform>();
-        icRect.anchorMin = icRect.anchorMax = new Vector2(0f, 0.5f);
-        icRect.pivot = new Vector2(0f, 0.5f);
-        icRect.anchoredPosition = new Vector2(0f, 0f);
-        icRect.sizeDelta = new Vector2(20f, 20f);
-        Image icImg = icObj.GetComponent<Image>();
-        icImg.sprite = LumiWorldUITheme.Glyph("G-18");
-        icImg.preserveAspect = true;
-        icImg.color = LumiWorldUITheme.Muted;
-        icImg.raycastTarget = false;
-
-        remainingBudgetText = LumiWorldUITheme.CreateLabel(brRect, "BudgetText", "Remaining budget: 0", 15.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        remainingBudgetText.rectTransform.anchorMin = Vector2.zero;
-        remainingBudgetText.rectTransform.anchorMax = Vector2.one;
-        remainingBudgetText.rectTransform.offsetMin = new Vector2(28f, 0f);
-        remainingBudgetText.rectTransform.offsetMax = Vector2.zero;
-
-        // Center Feedback Notify Text
-        feedbackNotifyText = LumiWorldUITheme.CreateLabel(panel, "FeedbackNotify", "", 13.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.Center);
-        feedbackNotifyText.rectTransform.anchorMin = feedbackNotifyText.rectTransform.anchorMax = feedbackNotifyText.rectTransform.pivot = new Vector2(0.5f, 0f);
-        feedbackNotifyText.rectTransform.anchoredPosition = new Vector2(-20f, 23f);
-        feedbackNotifyText.rectTransform.sizeDelta = new Vector2(360f, 28f);
-
-        // Right Primary CTA: "Apply feeding setup" (clean capsule matching P-05 CollectAllBtn)
+        // Centered Primary CTA with generous breathing room below Left & Right cards
         applySetupButton = LumiWorldUITheme.CreatePillButton(
             panel,
             "ApplySetupBtn",
             "Apply feeding setup",
             null,
             primary: true,
-            fontSize: 15f,
+            fontSize: 15.5f,
             onClick: OnApplyFeedingSetupClicked,
             out _,
             out _,
@@ -1183,9 +1176,17 @@ public class AutoFeedUI : MonoBehaviour
             radius: 23);
         applySetupButton.gameObject.AddComponent<DialogButtonJuice>();
         RectTransform apRect = applySetupButton.GetComponent<RectTransform>();
-        apRect.anchorMin = apRect.anchorMax = apRect.pivot = new Vector2(1f, 0f);
-        apRect.anchoredPosition = new Vector2(-28f, 14f);
-        apRect.sizeDelta = new Vector2(224f, 46f);
+        apRect.anchorMin = apRect.anchorMax = apRect.pivot = new Vector2(0.5f, 0f);
+        apRect.anchoredPosition = new Vector2(0f, 20f);
+        apRect.sizeDelta = new Vector2(236f, 46f);
+
+        // Floating upward-drifting & fading notification text centered cleanly above CTA
+        feedbackNotifyText = LumiWorldUITheme.CreateLabel(panel, "FeedbackNotify", "", 13.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.Center);
+        feedbackNotifyText.raycastTarget = false;
+        feedbackNotifyText.rectTransform.anchorMin = feedbackNotifyText.rectTransform.anchorMax = feedbackNotifyText.rectTransform.pivot = new Vector2(0.5f, 0f);
+        feedbackNotifyText.rectTransform.anchoredPosition = new Vector2(0f, 70f);
+        feedbackNotifyText.rectTransform.sizeDelta = new Vector2(640f, 28f);
+        feedbackNotifyText.gameObject.SetActive(false);
     }
 
     // =========================================================
@@ -1234,7 +1235,10 @@ public class AutoFeedUI : MonoBehaviour
 
         if (sameRows)
         {
-            foreach (var food in currentFoodList) foodStockLabels[food.id].text = $"Stock: {food.stock} available";
+            var curCluster = FindClusterByKey(activeClusterKey);
+            var curResidents = CollectAuraResidents(curCluster, production?.HabitatManager);
+            foreach (var food in currentFoodList)
+                foodStockLabels[food.id].text = FormatFoodStockSubtitle(production, curResidents, food.id, food.stock);
             return;
         }
 
@@ -1253,6 +1257,9 @@ public class AutoFeedUI : MonoBehaviour
         {
             selectedFoodId = currentFoodList[0].id;
         }
+
+        var selectedCluster = FindClusterByKey(activeClusterKey);
+        var clusterResidents = CollectAuraResidents(selectedCluster, production?.HabitatManager);
 
         const float rowW = 436f;
         const float rowH = 72f;
@@ -1297,11 +1304,12 @@ public class AutoFeedUI : MonoBehaviour
             }
 
             var nameTxt = LumiWorldUITheme.CreateLabel(rowRect, "Name", item.name, 16f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-            SetTopLeft(nameTxt.rectTransform, new Vector2(74f, -13f), new Vector2(226f, 24f));
+            SetTopLeft(nameTxt.rectTransform, new Vector2(74f, -13f), new Vector2(214f, 24f));
 
-            var stockTxt = LumiWorldUITheme.CreateLabel(rowRect, "Stock", $"Stock: {item.stock} available", 13f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+            string subLabel = FormatFoodStockSubtitle(production, clusterResidents, item.id, item.stock);
+            var stockTxt = LumiWorldUITheme.CreateLabel(rowRect, "Stock", subLabel, 12.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
             stockTxt.fontStyle = FontStyles.Normal;
-            SetTopLeft(stockTxt.rectTransform, new Vector2(74f, -38f), new Vector2(226f, 20f));
+            SetTopLeft(stockTxt.rectTransform, new Vector2(74f, -38f), new Vector2(214f, 20f));
             foodStockLabels[item.id] = stockTxt;
 
             var statusObj = new GameObject("ReadyTag", typeof(RectTransform));
@@ -1323,7 +1331,7 @@ public class AutoFeedUI : MonoBehaviour
             var stLbl = LumiWorldUITheme.CreateLabel(stRt, "Text", "Available", 13.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
             SetTopLeft(stLbl.rectTransform, new Vector2(26f, 0f), new Vector2(78f, 28f));
 
-            Image borderImg = LumiWorldUITheme.CreateSelectionBorder(rowRect, radius: 20, thickness: 2.5f);
+            RoundedCapsuleGraphic borderImg = LumiWorldUITheme.CreateVectorOutline(rowRect, radius: 20f, thickness: 2.5f);
             foodRowBorders[item.id] = borderImg;
 
             var btn = rowObj.GetComponent<Button>();
@@ -1456,6 +1464,25 @@ public class AutoFeedUI : MonoBehaviour
         }
     }
 
+    private void CommitSlotAmountInput(int slotIndex, string raw)
+    {
+        if (slotIndex < 0 || slotIndex >= 3) return;
+        var slots = GetDisplayedSlots();
+        string foodId = slots.foodIds[slotIndex];
+        if (string.IsNullOrEmpty(foodId)) return;
+
+        int maxBudget = Mathf.Max(1, Mathf.Max(slots.budgets[slotIndex], GetInventoryStock(foodId)));
+        int parsed = int.TryParse(raw, out int value) ? value : slots.budgets[slotIndex];
+        int next = Mathf.Clamp(parsed, 1, maxBudget);
+        if (next != slots.budgets[slotIndex])
+        {
+            slots = EditActiveSlots();
+            slots.budgets[slotIndex] = next;
+            GameAudioManager.Instance?.PlayClick();
+        }
+        RefreshSlotsAndBudgetUI();
+    }
+
     private static int GetInventoryStock(string resourceId)
     {
         if (string.IsNullOrEmpty(resourceId)) return 0;
@@ -1529,7 +1556,6 @@ public class AutoFeedUI : MonoBehaviour
         }
 
         var slots = GetDisplayedSlots();
-        long totalRemainingBudget = 0;
 
         for (int i = 0; i < 3; i++)
         {
@@ -1584,21 +1610,14 @@ public class AutoFeedUI : MonoBehaviour
                 view.nameText.text = dispName;
                 view.subText.text = currentStock > 0 ? $"Stock: {currentStock} in stock" : "Out of stock";
                 view.subText.color = currentStock > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning;
-                view.amountText.text = budget.ToString();
+                if (view.amountInput != null)
+                {
+                    view.amountInput.SetTextWithoutNotify(budget.ToString());
+                    view.amountInput.interactable = Mathf.Max(budget, currentStock) >= 1;
+                }
                 view.decButton.interactable = budget > 1;
                 view.incButton.interactable = budget < currentStock;
-                view.amountButton.interactable = Mathf.Max(budget, currentStock) > 1;
-
-                totalRemainingBudget += budget;
             }
-        }
-
-        if (remainingBudgetText != null)
-        {
-            string label = !string.IsNullOrEmpty(activeClusterKey) && draftsByCluster.ContainsKey(activeClusterKey)
-                ? "Pending budget"
-                : "Remaining budget";
-            remainingBudgetText.text = $"{label}: {totalRemainingBudget}";
         }
     }
 
@@ -1707,32 +1726,21 @@ public class AutoFeedUI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Feeds only creatures belonging to formed Biomes that have at least 1 hex inside this Granary Post's aura.
-    /// Uses only unlocked slots (1..3 based on Level) and decrements budget ONLY when DepositCreatureFood returns true.
-    /// </summary>
-    private int ExecuteClusterFeeding(SettlementClusterManager.BuildingClusterInfo cluster, out int matchingCreaturesCount, out string lastFailureReason)
+    private static List<(string habitatId, string individualId, string speciesId)> CollectAuraResidents(
+        SettlementClusterManager.BuildingClusterInfo cluster,
+        HabitatRuntimeManager habManager)
     {
-        matchingCreaturesCount = 0;
-        lastFailureReason = string.Empty;
-
-        if (WorldLaunch.IsVisit || cluster == null || cluster.Hexes.Count == 0) return 0;
-
-        var production = ResourceProductionRuntime.Instance;
-        if (production == null || production.Inventory == null) return 0;
-
-        HabitatRuntimeManager habManager = production.HabitatManager;
+        var residentsList = new List<(string habitatId, string individualId, string speciesId)>();
+        if (cluster == null || cluster.Hexes.Count == 0) return residentsList;
         if (habManager == null) HabitatRuntimeManager.TryGetActive(out habManager);
-        if (habManager == null || habManager.Habitats == null) return 0;
+        if (habManager == null || habManager.Habitats == null) return residentsList;
 
         HashSet<HexCoordinates> auraHexes = BiomeBuffCalculator.CollectAuraHexesAroundCluster(cluster.Hexes, cluster.AuraRadius);
-        if (auraHexes.Count == 0) return 0;
+        if (auraHexes.Count == 0) return residentsList;
 
-        var residentsList = new List<(string habitatId, string individualId)>();
         foreach (var h in habManager.Habitats)
         {
             if (h == null || !h.IsFormedBiome || h.residents == null || h.members == null) continue;
-
             bool touchesAura = false;
             for (int m = 0; m < h.members.Count; m++)
             {
@@ -1747,9 +1755,56 @@ public class AutoFeedUI : MonoBehaviour
             foreach (var resident in h.residents)
             {
                 if (resident == null || string.IsNullOrEmpty(resident.individualId)) continue;
-                residentsList.Add((h.habitatId, resident.individualId));
+                residentsList.Add((h.habitatId, resident.individualId, resident.speciesId));
             }
         }
+        return residentsList;
+    }
+
+    private static string FormatFoodStockSubtitle(
+        ResourceProductionRuntime production,
+        List<(string habitatId, string individualId, string speciesId)> residents,
+        string foodId,
+        int stock)
+    {
+        if (production == null || residents == null || residents.Count == 0)
+            return $"Stock: {stock} available";
+
+        int favCount = 0;
+        int dislikedCount = 0;
+        for (int i = 0; i < residents.Count; i++)
+        {
+            var pref = production.GetFoodPreference(residents[i].speciesId, foodId);
+            if (pref == CreatureFoodPreference.Favorite) favCount++;
+            else if (pref == CreatureFoodPreference.Disliked) dislikedCount++;
+        }
+
+        if (favCount > 0 && dislikedCount > 0)
+            return $"Stock: {stock}  ·  {favCount} love / {dislikedCount} skip";
+        if (favCount > 0)
+            return $"Stock: {stock}  ·  Favorite ({favCount})";
+        if (dislikedCount == residents.Count)
+            return $"Stock: {stock}  ·  All dislike (skipped)";
+        if (dislikedCount > 0)
+            return $"Stock: {stock}  ·  {dislikedCount} dislike";
+        return $"Stock: {stock} available";
+    }
+
+    /// <summary>
+    /// Feeds only creatures belonging to formed Biomes that have at least 1 hex inside this Granary Post's aura.
+    /// Uses only unlocked slots (1..3 based on Level) and decrements budget ONLY when DepositCreatureFood returns true.
+    /// </summary>
+    private int ExecuteClusterFeeding(SettlementClusterManager.BuildingClusterInfo cluster, out int matchingCreaturesCount, out string lastFailureReason)
+    {
+        matchingCreaturesCount = 0;
+        lastFailureReason = string.Empty;
+
+        if (WorldLaunch.IsVisit || cluster == null || cluster.Hexes.Count == 0) return 0;
+
+        var production = ResourceProductionRuntime.Instance;
+        if (production == null || production.Inventory == null) return 0;
+
+        var residentsList = CollectAuraResidents(cluster, production.HabitatManager);
 
         matchingCreaturesCount = residentsList.Count;
         if (matchingCreaturesCount == 0) return 0;
@@ -1777,36 +1832,46 @@ public class AutoFeedUI : MonoBehaviour
 
             int distributedThisSlot = 0;
 
-            for (int r = 0; r < residentsList.Count; r++)
+            // Prioritize Favorite (pass 0) before Normal (pass 1), and skip Disliked foods automatically
+            for (int pass = 0; pass < 2; pass++)
             {
-                if (remainingBudget - distributedThisSlot <= 0 || stock - distributedThisSlot <= 0) break;
-
-                var (habId, indivId) = residentsList[r];
-                var care = production.GetCareState(indivId);
-
-                int neededUnits = 0;
-                if (care != null)
+                CreatureFoodPreference targetPref = pass == 0 ? CreatureFoodPreference.Favorite : CreatureFoodPreference.Normal;
+                for (int r = 0; r < residentsList.Count; r++)
                 {
-                    float satietyDeficit = Mathf.Clamp(100f - (float)care.Satiety, 0f, 100f);
-                    neededUnits = Mathf.CeilToInt(satietyDeficit / (100f / seedUnits));
-                }
+                    if (remainingBudget - distributedThisSlot <= 0 || stock - distributedThisSlot <= 0) break;
 
-                long currentPantry = production.GetCreatureFoodAmount(indivId, foodId);
-                int hungerDeficit = Mathf.Max(0, neededUnits - (int)currentPantry);
+                    var (habId, indivId, speciesId) = residentsList[r];
+                    var choice = production.EvaluateFoodForSpecies(speciesId, foodId);
+                    CreatureFoodPreference pref = choice != null ? choice.Preference : CreatureFoodPreference.Normal;
+                    if (pref == CreatureFoodPreference.Disliked || pref != targetPref) continue;
 
-                if (hungerDeficit <= 0) continue;
+                    var care = production.GetCareState(indivId);
+                    double satietyPerUnit = choice != null && choice.SatietyPerUnit > 0 ? choice.SatietyPerUnit : (100.0 / seedUnits);
 
-                int availableForThis = Mathf.Min(hungerDeficit, Mathf.Min(remainingBudget - distributedThisSlot, stock - distributedThisSlot));
-                if (availableForThis <= 0) continue;
+                    int neededUnits = 0;
+                    if (care != null)
+                    {
+                        float satietyDeficit = Mathf.Clamp(100f - (float)care.Satiety, 0f, 100f);
+                        neededUnits = Mathf.CeilToInt(satietyDeficit / (float)satietyPerUnit);
+                    }
 
-                if (production.DepositCreatureFood(habId, indivId, foodId, availableForThis, out string reason))
-                {
-                    distributedThisSlot += availableForThis;
-                    totalDeposited += availableForThis;
-                }
-                else if (!string.IsNullOrEmpty(reason))
-                {
-                    lastFailureReason = reason;
+                    long currentPantry = production.GetCreatureFoodAmount(indivId, foodId);
+                    int hungerDeficit = Mathf.Max(0, neededUnits - (int)currentPantry);
+
+                    if (hungerDeficit <= 0) continue;
+
+                    int availableForThis = Mathf.Min(hungerDeficit, Mathf.Min(remainingBudget - distributedThisSlot, stock - distributedThisSlot));
+                    if (availableForThis <= 0) continue;
+
+                    if (production.DepositCreatureFood(habId, indivId, foodId, availableForThis, out string reason))
+                    {
+                        distributedThisSlot += availableForThis;
+                        totalDeposited += availableForThis;
+                    }
+                    else if (!string.IsNullOrEmpty(reason))
+                    {
+                        lastFailureReason = reason;
+                    }
                 }
             }
 
@@ -1858,19 +1923,20 @@ public class AutoFeedUI : MonoBehaviour
         {
             modalStorageText.text = $"Available in Inventory: {stock:N0}";
         }
+        modalMaxBudget = Mathf.Max(1, maxBudget);
         if (modalSlider != null)
         {
             modalSlider.minValue = 1;
-            modalSlider.maxValue = Mathf.Max(1, maxBudget);
-            modalSlider.SetValueWithoutNotify(Mathf.Clamp(initialAmount, 1, Mathf.Max(1, maxBudget)));
+            modalSlider.maxValue = modalMaxBudget;
+            modalSlider.SetValueWithoutNotify(Mathf.Clamp(initialAmount, 1, modalMaxBudget));
         }
 
-        modalCurrentAmount = Mathf.Clamp(initialAmount, 1, Mathf.Max(1, maxBudget));
+        modalCurrentAmount = Mathf.Clamp(initialAmount, 1, modalMaxBudget);
         UpdateModalAmountDisplay();
         quantityModalObj.SetActive(true);
         quantityModalObj.transform.SetAsLastSibling();
         modalFoodNameText?.ForceMeshUpdate();
-        modalAmountValueText?.ForceMeshUpdate();
+        if (modalAmountInput != null && modalAmountInput.textComponent != null) modalAmountInput.textComponent.ForceMeshUpdate();
         GameAudioManager.Instance?.PlayClick();
     }
 
@@ -1918,12 +1984,25 @@ public class AutoFeedUI : MonoBehaviour
         modalStorageText.fontStyle = FontStyles.Normal;
         SetTopLeft(modalStorageText.rectTransform, new Vector2(72f, -68f), new Vector2(260f, 22f));
 
-        modalAmountValueText = LumiWorldUITheme.CreateLabel(cRect, "AmountValue", "1", 24f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
-        SetTopLeft(modalAmountValueText.rectTransform, new Vector2(80f, -92f), new Vector2(200f, 38f));
+        Image amtBoxBg = LumiWorldUITheme.CreateRoundedSurface(cRect, "AmountInputBox", LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 10, 1.4f, 0f, 0f, raycastTarget: true);
+        SetTopLeft(amtBoxBg.rectTransform, new Vector2(116f, -91f), new Vector2(128f, 38f));
+        GameObject amtArea = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+        amtArea.transform.SetParent(amtBoxBg.transform, false);
+        LumiWorldUITheme.Stretch(amtArea.GetComponent<RectTransform>(), 4f);
+        TextMeshProUGUI amtTmp = LumiWorldUITheme.CreateLabel(amtArea.transform, "AmountValue", "1", 18.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(amtTmp.rectTransform);
+        modalAmountInput = amtBoxBg.gameObject.AddComponent<TMP_InputField>();
+        modalAmountInput.textViewport = amtArea.GetComponent<RectTransform>();
+        modalAmountInput.textComponent = amtTmp;
+        modalAmountInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+        modalAmountInput.characterLimit = 5;
+        LumiWorldUITheme.StyleInputField(modalAmountInput, amtBoxBg, radius: 10, normalFill: LumiWorldUITheme.Surface, focusBorder: LumiWorldUITheme.Primary, textSize: 18.5f);
+        modalAmountInput.onValueChanged.AddListener(OnModalAmountInputChanged);
+        modalAmountInput.onEndEdit.AddListener(OnModalAmountInputEnded);
 
         // Slider (clean supersampled circle knob + 8px recessed track)
         modalSlider = LumiWorldUITheme.CreateCleanSlider(cRect, "Slider", trackHeight: 8f, knobDiameter: 22f);
-        SetTopLeft(modalSlider.GetComponent<RectTransform>(), new Vector2(30f, -128f), new Vector2(300f, 28f));
+        SetTopLeft(modalSlider.GetComponent<RectTransform>(), new Vector2(30f, -138f), new Vector2(300f, 28f));
 
         modalSlider.onValueChanged.AddListener((v) =>
         {
@@ -1949,11 +2028,31 @@ public class AutoFeedUI : MonoBehaviour
         abRect.sizeDelta = new Vector2(142f, 38f);
     }
 
+    private void OnModalAmountInputChanged(string raw)
+    {
+        if (string.IsNullOrEmpty(raw) || !int.TryParse(raw, out int parsed)) return;
+        int clamped = Mathf.Clamp(parsed, 1, Mathf.Max(1, modalMaxBudget));
+        if (clamped != parsed && modalAmountInput != null)
+        {
+            modalAmountInput.SetTextWithoutNotify(clamped.ToString());
+        }
+        modalCurrentAmount = clamped;
+        modalSlider?.SetValueWithoutNotify(modalCurrentAmount);
+    }
+
+    private void OnModalAmountInputEnded(string raw)
+    {
+        int parsed = int.TryParse(raw, out int v) ? v : modalCurrentAmount;
+        modalCurrentAmount = Mathf.Clamp(parsed, 1, Mathf.Max(1, modalMaxBudget));
+        UpdateModalAmountDisplay();
+        modalSlider?.SetValueWithoutNotify(modalCurrentAmount);
+    }
+
     private void UpdateModalAmountDisplay()
     {
-        if (modalAmountValueText != null)
+        if (modalAmountInput != null)
         {
-            modalAmountValueText.text = $"{modalCurrentAmount:N0}";
+            modalAmountInput.SetTextWithoutNotify(modalCurrentAmount.ToString());
         }
     }
 
@@ -1984,14 +2083,150 @@ public class AutoFeedUI : MonoBehaviour
     }
 
     // =========================================================
-    // HELPERS
+    // UNSAVED CHANGES CONFIRMATION & HELPERS
     // =========================================================
+
+    private void OpenUnsavedConfirmModal()
+    {
+        if (unsavedConfirmOverlay == null)
+        {
+            BuildUnsavedConfirmModal();
+        }
+        unsavedConfirmOverlay.SetActive(true);
+        unsavedConfirmOverlay.transform.SetAsLastSibling();
+        GameAudioManager.Instance?.PlayClick();
+    }
+
+    private void CloseUnsavedConfirmModal()
+    {
+        if (unsavedConfirmOverlay != null)
+        {
+            unsavedConfirmOverlay.SetActive(false);
+        }
+        GameAudioManager.Instance?.PlayClick();
+    }
+
+    private void SaveAllDraftsAndClose()
+    {
+        var keys = new List<string>(draftsByCluster.Keys);
+        foreach (string key in keys)
+        {
+            if (draftsByCluster.TryGetValue(key, out var draft))
+            {
+                var slots = GetSlotsFor(key);
+                Array.Copy(draft.foodIds, slots.foodIds, slots.foodIds.Length);
+                Array.Copy(draft.budgets, slots.budgets, slots.budgets.Length);
+                draftsByCluster.Remove(key);
+                SaveClusterSlots(key);
+
+                var cluster = FindClusterByKey(key);
+                if (cluster != null)
+                {
+                    ExecuteClusterFeeding(cluster, out _, out _);
+                }
+                OnClusterSlotsUpdated?.Invoke(key);
+            }
+        }
+        Close();
+    }
+
+    private void BuildUnsavedConfirmModal()
+    {
+        if (panel == null) return;
+
+        unsavedConfirmOverlay = new GameObject("UnsavedChangesOverlay", typeof(RectTransform), typeof(Image), typeof(Button));
+        unsavedConfirmOverlay.transform.SetParent(panel, false);
+        EconomyHUD.Stretch(unsavedConfirmOverlay.GetComponent<RectTransform>());
+        var ovImg = unsavedConfirmOverlay.GetComponent<Image>();
+        ovImg.color = LumiWorldUITheme.Backdrop;
+        unsavedConfirmOverlay.AddComponent<ResourceUIInputBlocker>();
+        unsavedConfirmOverlay.GetComponent<Button>().onClick.AddListener(CloseUnsavedConfirmModal);
+
+        var cardObj = new GameObject("ConfirmCard", typeof(RectTransform), typeof(Image));
+        cardObj.transform.SetParent(unsavedConfirmOverlay.transform, false);
+        var cRect = cardObj.GetComponent<RectTransform>();
+        cRect.anchorMin = cRect.anchorMax = cRect.pivot = new Vector2(0.5f, 0.5f);
+        cRect.sizeDelta = new Vector2(484f, 272f);
+
+        var cImg = cardObj.GetComponent<Image>();
+        cImg.sprite = LumiWorldUITheme.WindowSprite;
+        cImg.type = Image.Type.Sliced;
+        cImg.color = LumiWorldUITheme.Window;
+        cardObj.AddComponent<ResourceUIInputBlocker>();
+        LumiWorldUITheme.AddSoftElevation(cardObj, 5f, 0.24f);
+
+        // Header box strip (Alert glyph + bold title + divider)
+        var hdrIconObj = new GameObject("WarnGlyph", typeof(RectTransform), typeof(Image));
+        hdrIconObj.transform.SetParent(cRect, false);
+        SetTopLeft(hdrIconObj.GetComponent<RectTransform>(), new Vector2(24f, -18f), new Vector2(26f, 26f));
+        var hdrIcImg = hdrIconObj.GetComponent<Image>();
+        hdrIcImg.sprite = LumiWorldUITheme.StatusLowSprite;
+        hdrIcImg.preserveAspect = true;
+        hdrIcImg.color = Color.white;
+        hdrIcImg.raycastTarget = false;
+
+        var tTxt = LumiWorldUITheme.CreateLabel(cRect, "Title", "Unsaved feeding changes", 20f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(tTxt.rectTransform, new Vector2(58f, -17f), new Vector2(398f, 28f));
+
+        var hdrDiv = new GameObject("HeaderDivider", typeof(RectTransform), typeof(Image));
+        hdrDiv.transform.SetParent(cRect, false);
+        SetTopLeft(hdrDiv.GetComponent<RectTransform>(), new Vector2(24f, -56f), new Vector2(436f, 2f));
+        hdrDiv.GetComponent<Image>().color = LumiWorldUITheme.Inset;
+        hdrDiv.GetComponent<Image>().raycastTarget = false;
+
+        // Structured Message Box (elevated ivory surface + dark high-contrast text)
+        Image msgBox = LumiWorldUITheme.CreateRoundedSurface(cRect, "MessageBox", LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 16, 1.3f, 2f, 0.10f, raycastTarget: false);
+        SetTopLeft(msgBox.rectTransform, new Vector2(24f, -70f), new Vector2(436f, 118f));
+
+        var badgeTxt = LumiWorldUITheme.CreateLabel(msgBox.transform, "SubHeader", "PENDING SETUP CHANGES", 12f, LumiWorldUITheme.Warning, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(badgeTxt.rectTransform, new Vector2(18f, -12f), new Vector2(400f, 18f));
+
+        var bodyTxt = LumiWorldUITheme.CreateLabel(
+            msgBox.transform,
+            "Body",
+            "You edited Automatic Feeding slots without saving.\nSave now to apply and feed nearby biomes, or discard changes.",
+            14.5f,
+            LumiWorldUITheme.Text,
+            headingFont: false,
+            align: TextAlignmentOptions.TopLeft,
+            wrap: true);
+        bodyTxt.fontStyle = FontStyles.Normal;
+        bodyTxt.lineSpacing = 4f;
+        SetTopLeft(bodyTxt.rectTransform, new Vector2(18f, -36f), new Vector2(400f, 68f));
+
+        Button discardBtn = LumiWorldUITheme.CreatePillButton(
+            cRect, "DiscardBtn", "Discard", null, primary: false, fontSize: 14f, onClick: Close, out _, out _, out _, radius: 20);
+        discardBtn.gameObject.AddComponent<DialogButtonJuice>();
+        LumiWorldUITheme.SetPillButtonColors(discardBtn, new Color(0.98f, 0.91f, 0.90f, 1f), new Color(0.78f, 0.36f, 0.30f, 1f), new Color(0.60f, 0.16f, 0.12f, 1f), 20);
+        RectTransform dRect = discardBtn.GetComponent<RectTransform>();
+        dRect.anchorMin = dRect.anchorMax = dRect.pivot = new Vector2(0f, 0f);
+        dRect.anchoredPosition = new Vector2(24f, 20f);
+        dRect.sizeDelta = new Vector2(132f, 42f);
+
+        Button cancelBtn = LumiWorldUITheme.CreatePillButton(
+            cRect, "CancelBtn", "Keep editing", null, primary: false, fontSize: 14f, onClick: CloseUnsavedConfirmModal, out _, out _, out _, radius: 20);
+        cancelBtn.gameObject.AddComponent<DialogButtonJuice>();
+        RectTransform kRect = cancelBtn.GetComponent<RectTransform>();
+        kRect.anchorMin = kRect.anchorMax = kRect.pivot = new Vector2(0.5f, 0f);
+        kRect.anchoredPosition = new Vector2(0f, 20f);
+        kRect.sizeDelta = new Vector2(142f, 42f);
+
+        Button saveBtn = LumiWorldUITheme.CreatePillButton(
+            cRect, "SaveAndCloseBtn", "Save", null, primary: true, fontSize: 14.5f, onClick: SaveAllDraftsAndClose, out _, out _, out _, radius: 20);
+        saveBtn.gameObject.AddComponent<DialogButtonJuice>();
+        RectTransform sRect = saveBtn.GetComponent<RectTransform>();
+        sRect.anchorMin = sRect.anchorMax = sRect.pivot = new Vector2(1f, 0f);
+        sRect.anchoredPosition = new Vector2(-24f, 20f);
+        sRect.sizeDelta = new Vector2(132f, 42f);
+    }
 
     private void ShowFeedback(string msg, Color col)
     {
         if (feedbackNotifyText == null) return;
         feedbackNotifyText.text = msg;
-        feedbackNotifyText.color = col;
+        feedbackNotifyText.color = new Color(col.r, col.g, col.b, 1f);
+        feedbackNotifyText.gameObject.SetActive(true);
+        feedbackNotifyText.transform.SetAsLastSibling();
 
         if (feedbackFadeRoutine != null) StopCoroutine(feedbackFadeRoutine);
         feedbackFadeRoutine = StartCoroutine(FadeFeedbackRoutine());
@@ -1999,11 +2234,41 @@ public class AutoFeedUI : MonoBehaviour
 
     private IEnumerator FadeFeedbackRoutine()
     {
-        yield return new WaitForSeconds(3.5f);
+        if (feedbackNotifyText == null) yield break;
+
+        RectTransform rt = feedbackNotifyText.rectTransform;
+        Color baseCol = feedbackNotifyText.color;
+        const float startY = 72f;
+        const float endY = 108f;
+        const float holdDuration = 0.7f;
+        const float driftDuration = 1.3f;
+
+        rt.anchoredPosition = new Vector2(0f, startY);
+        feedbackNotifyText.color = new Color(baseCol.r, baseCol.g, baseCol.b, 1f);
+
+        float elapsed = 0f;
+        float total = holdDuration + driftDuration;
+        while (elapsed < total)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float moveT = Mathf.Clamp01(elapsed / total);
+            float easeMove = 1f - Mathf.Pow(1f - moveT, 2f);
+            rt.anchoredPosition = new Vector2(0f, Mathf.Lerp(startY, endY, easeMove));
+
+            float alpha = elapsed <= holdDuration
+                ? 1f
+                : 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - holdDuration) / driftDuration));
+            feedbackNotifyText.color = new Color(baseCol.r, baseCol.g, baseCol.b, alpha);
+            yield return null;
+        }
+
         if (feedbackNotifyText != null)
         {
             feedbackNotifyText.text = "";
+            feedbackNotifyText.gameObject.SetActive(false);
+            rt.anchoredPosition = new Vector2(0f, startY);
         }
+        feedbackFadeRoutine = null;
     }
 
     private static void SetTopLeft(RectTransform rect, Vector2 pos, Vector2 size)

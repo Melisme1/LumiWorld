@@ -36,8 +36,8 @@ public class MapStructureInfoUI : MonoBehaviour
     private const float BuildingDirectUpgradeHeight = 360f;
     private const float RiverPanelHeight = 416f;
 
-    private const float DoubleClickMaxInterval = 0.35f;
-    private const float DoubleClickMaxDistance = 14f;
+    private const float DoubleClickMaxInterval = 0.50f;
+    private const float DoubleClickMaxDistance = 28f;
 
     private sealed class SlotRowView
     {
@@ -119,7 +119,8 @@ public class MapStructureInfoUI : MonoBehaviour
     private TextMeshProUGUI pickerDetailStatus;
     private GameObject pickerCapCard;
     private TextMeshProUGUI pickerCapStockText;
-    private TextMeshProUGUI pickerCapValueText;
+    private TMP_InputField pickerCapInput;
+    private int pickerCapMax = 1;
     private Button pickerDecBtn;
     private Button pickerIncBtn;
     private Button pickerMaxBtn;
@@ -254,15 +255,14 @@ public class MapStructureInfoUI : MonoBehaviour
         if (!mouse.leftButton.wasReleasedThisFrame || !mapPress) return;
         mapPress = false;
 
-        if (Vector2.Distance(pos, pressPosition) > 6f || EconomyHUD.IsPointerOverInteractiveUI(pos)) return;
+        if (Vector2.Distance(pos, pressPosition) > 12f || EconomyHUD.IsPointerOverInteractiveUI(pos)) return;
         if (!CanInspectWorld()) return;
 
         if (TryResolveStructureAtScreenPos(pos, out InspectedKind kind, out HexCoordinates hex))
         {
             float now = Time.unscaledTime;
             bool isDoubleClick =
-                kind == lastClickKind &&
-                hex == lastClickHex &&
+                IsSameInspectedTarget(kind, hex, lastClickKind, lastClickHex) &&
                 (now - lastClickTime) <= DoubleClickMaxInterval &&
                 Vector2.Distance(pos, lastClickPos) <= DoubleClickMaxDistance;
 
@@ -286,6 +286,36 @@ public class MapStructureInfoUI : MonoBehaviour
             lastClickKind = InspectedKind.None;
             lastClickTime = -10f;
         }
+    }
+
+    public bool RegisterExternalFirstClick(Vector2 screenPos)
+    {
+        if (!CanInspectWorld()) return false;
+        if (TryResolveStructureAtScreenPos(screenPos, out InspectedKind kind, out HexCoordinates hex))
+        {
+            lastClickKind = kind;
+            lastClickHex = hex;
+            lastClickTime = Time.unscaledTime;
+            lastClickPos = screenPos;
+            return true;
+        }
+        lastClickKind = InspectedKind.None;
+        lastClickTime = -10f;
+        return false;
+    }
+
+    private static bool IsSameInspectedTarget(InspectedKind kindA, HexCoordinates hexA, InspectedKind kindB, HexCoordinates hexB)
+    {
+        if (kindA == InspectedKind.None || kindA != kindB) return false;
+        if (hexA == hexB) return true;
+        if (kindA == InspectedKind.Building && SettlementClusterManager.Instance != null)
+        {
+            var cA = SettlementClusterManager.Instance.GetClusterInfo(hexA);
+            var cB = SettlementClusterManager.Instance.GetClusterInfo(hexB);
+            if (cA != null && cB != null && string.Equals(cA.ClusterKey, cB.ClusterKey, StringComparison.Ordinal))
+                return true;
+        }
+        return false;
     }
 
     public bool ShouldInterceptMapHit(in RaycastHit hit)
@@ -378,7 +408,7 @@ public class MapStructureInfoUI : MonoBehaviour
             Vector2 pos = mouse.position.ReadValue();
             if (TryResolveStructureAtScreenPos(pos, out InspectedKind kind, out HexCoordinates hex))
             {
-                if (kind == currentKind && hex == currentHex)
+                if (IsSameInspectedTarget(kind, hex, currentKind, currentHex))
                 {
                     Close();
                     return;
@@ -392,6 +422,12 @@ public class MapStructureInfoUI : MonoBehaviour
                 Close();
                 return;
             }
+
+            Close();
+            lastClickKind = InspectedKind.None;
+            lastClickTime = -10f;
+            ResourceInventoryUIController.Instance?.RegisterExternalFirstClick(pos);
+            return;
         }
 
         lastClickKind = InspectedKind.None;
@@ -543,7 +579,18 @@ public class MapStructureInfoUI : MonoBehaviour
         int unlockedSlots = cluster != null ? cluster.UnlockedFoodSlots : BuildingRules.GetUnlockedFoodSlots(typeId, level);
         currentBuildingClusterKey = cluster != null ? cluster.ClusterKey : BuildingRules.BuildClusterKey(typeId, clusterHexes);
 
-        ApplyHeaderEmblem(cardArtwork, LumiWorldUITheme.Glyph("G-17") ?? LumiWorldUITheme.Glyph("G-06"), new Color(0.95f, 0.78f, 0.28f, 0.28f));
+        // Sync Granary #N numbering cleanly with Automatic Feeding tabs
+        if (funcKind == BuildingFunctionKind.AutoFeeding && SettlementClusterManager.Instance != null)
+        {
+            var granaries = SettlementClusterManager.Instance.GetGranaryPostClusters();
+            int granaryIndex = granaries.FindIndex(c => c != null && string.Equals(c.ClusterKey, currentBuildingClusterKey, StringComparison.Ordinal));
+            if (granaryIndex >= 0)
+            {
+                displayName = $"{displayName} #{granaryIndex + 1}";
+            }
+        }
+
+        ApplyHeaderEmblem(cardArtwork, LumiWorldUITheme.Glyph("G-30") ?? LumiWorldUITheme.Glyph("G-06"), new Color(0.95f, 0.78f, 0.28f, 0.28f));
 
         titleText.text = displayName;
         levelPillBg.gameObject.SetActive(true);
@@ -975,8 +1022,13 @@ public class MapStructureInfoUI : MonoBehaviour
 
         if (pickerCapCard != null)
         {
+            pickerCapMax = maxCap;
             pickerCapStockText.text = valid ? $"Max: {maxCap:N0}" : "Max: —";
-            pickerCapValueText.text = valid ? pendingBudget.ToString() : "—";
+            if (pickerCapInput != null)
+            {
+                pickerCapInput.interactable = valid;
+                pickerCapInput.SetTextWithoutNotify(valid ? pendingBudget.ToString() : "");
+            }
 
             if (pickerDecBtn != null) pickerDecBtn.interactable = valid && pendingBudget > 1;
             if (pickerIncBtn != null) pickerIncBtn.interactable = valid && pendingBudget < maxCap;
@@ -1061,8 +1113,51 @@ public class MapStructureInfoUI : MonoBehaviour
         if (next == pendingBudget) return;
 
         pendingBudget = next;
-        if (pickerCapValueText != null) pickerCapValueText.text = pendingBudget.ToString();
+        if (pickerCapInput != null) pickerCapInput.SetTextWithoutNotify(pendingBudget.ToString());
         int maxCap = Mathf.Max(pendingBudget, GetInventoryStock(pendingFoodId));
+        pickerCapMax = maxCap;
+        if (pickerDecBtn != null) pickerDecBtn.interactable = pendingBudget > 1;
+        if (pickerIncBtn != null) pickerIncBtn.interactable = pendingBudget < maxCap;
+        if (pickerMaxBtn != null) pickerMaxBtn.interactable = maxCap > 0 && pendingBudget != maxCap;
+    }
+
+    private void OnPickerInputChanged(string raw)
+    {
+        if (string.IsNullOrEmpty(pendingFoodId) || string.IsNullOrEmpty(raw)) return;
+        if (!int.TryParse(raw, out int parsed)) return;
+
+        int maxCap = Mathf.Max(1, pickerCapMax);
+        int clamped = Mathf.Clamp(parsed, 1, maxCap);
+        if (clamped != parsed && pickerCapInput != null)
+        {
+            pickerCapInput.SetTextWithoutNotify(clamped.ToString());
+        }
+
+        pendingBudget = clamped;
+        if (pickerCapSlider != null)
+        {
+            suppressSliderCallback = true;
+            pickerCapSlider.SetValueWithoutNotify(pendingBudget);
+            suppressSliderCallback = false;
+        }
+        if (pickerDecBtn != null) pickerDecBtn.interactable = pendingBudget > 1;
+        if (pickerIncBtn != null) pickerIncBtn.interactable = pendingBudget < maxCap;
+        if (pickerMaxBtn != null) pickerMaxBtn.interactable = maxCap > 0 && pendingBudget != maxCap;
+    }
+
+    private void OnPickerInputEnded(string raw)
+    {
+        if (string.IsNullOrEmpty(pendingFoodId)) return;
+        int maxCap = Mathf.Max(1, pickerCapMax);
+        int parsed = int.TryParse(raw, out int v) ? v : pendingBudget;
+        pendingBudget = Mathf.Clamp(parsed, 1, maxCap);
+        if (pickerCapInput != null) pickerCapInput.SetTextWithoutNotify(pendingBudget.ToString());
+        if (pickerCapSlider != null)
+        {
+            suppressSliderCallback = true;
+            pickerCapSlider.SetValueWithoutNotify(pendingBudget);
+            suppressSliderCallback = false;
+        }
         if (pickerDecBtn != null) pickerDecBtn.interactable = pendingBudget > 1;
         if (pickerIncBtn != null) pickerIncBtn.interactable = pendingBudget < maxCap;
         if (pickerMaxBtn != null) pickerMaxBtn.interactable = maxCap > 0 && pendingBudget != maxCap;
@@ -1421,15 +1516,27 @@ public class MapStructureInfoUI : MonoBehaviour
                     hex = approx;
                     return true;
                 }
+                HexCoordinates bestNb = default;
+                float bestDistSq = float.MaxValue;
                 for (int d = 0; d < 6; d++)
                 {
                     var nb = approx.GetNeighbor(d);
-                    if (SettlementClusterManager.Instance.HasSettlement(nb))
+                    if (!SettlementClusterManager.Instance.HasSettlement(nb)) continue;
+                    Vector3 center = HexMetrics.HexToWorldPosition(nb, hit.point.y);
+                    float dx = hit.point.x - center.x;
+                    float dz = hit.point.z - center.z;
+                    float distSq = dx * dx + dz * dz;
+                    if (distSq < bestDistSq)
                     {
-                        kind = InspectedKind.Building;
-                        hex = nb;
-                        return true;
+                        bestDistSq = distSq;
+                        bestNb = nb;
                     }
+                }
+                if (bestDistSq < float.MaxValue)
+                {
+                    kind = InspectedKind.Building;
+                    hex = bestNb;
+                    return true;
                 }
             }
         }
@@ -1527,11 +1634,15 @@ public class MapStructureInfoUI : MonoBehaviour
         stageRect = stageObj.GetComponent<RectTransform>();
         SyncStageScale();
 
-        // --- MAIN PANEL (416 du wide, docked at y = -82 du matching P-05) ---
+        // --- MAIN PANEL (448 du wide, anchored far-right & vertically centered) ---
         GameObject panelObj = new GameObject("StructureInfoPanel", typeof(RectTransform), typeof(Image));
         panelObj.transform.SetParent(stageRect, false);
         panelRect = panelObj.GetComponent<RectTransform>();
-        LumiWorldUITheme.PlaceTopRight(panelRect, 14f, 82f, PanelWidth, GranaryPanelHeight);
+        panelRect.anchorMin = new Vector2(1f, 0.5f);
+        panelRect.anchorMax = new Vector2(1f, 0.5f);
+        panelRect.pivot = new Vector2(1f, 0.5f);
+        panelRect.anchoredPosition = new Vector2(-14f, 0f);
+        panelRect.sizeDelta = new Vector2(PanelWidth, GranaryPanelHeight);
 
         Image pBg = panelObj.GetComponent<Image>();
         pBg.sprite = LumiWorldUITheme.WindowSprite;
@@ -1890,10 +2001,21 @@ public class MapStructureInfoUI : MonoBehaviour
         pickerDecBtn = LumiWorldUITheme.CreateIconSquareButton(capCardImg.transform, "Dec", "Minus", 42f, 38f, () => ChangePickerBudget(-1), surfaceBg: true);
         LumiWorldUITheme.PlaceTopLeft(pickerDecBtn.GetComponent<RectTransform>(), 14f, 44f, 42f, 38f);
 
-        Image valBg = LumiWorldUITheme.CreateRoundedSurface(capCardImg.transform, "Val", LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 10, 1.2f, 0f, 0f);
+        Image valBg = LumiWorldUITheme.CreateRoundedSurface(capCardImg.transform, "Val", LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 10, 1.4f, 0f, 0f, raycastTarget: true);
         LumiWorldUITheme.PlaceTopLeft(valBg.rectTransform, 64f, 44f, 102f, 38f);
-        pickerCapValueText = LumiWorldUITheme.CreateLabel(valBg.transform, "Text", "20", 17f, LumiWorldUITheme.Text, true, TextAlignmentOptions.Center);
-        LumiWorldUITheme.Stretch(pickerCapValueText.rectTransform);
+        GameObject valArea = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+        valArea.transform.SetParent(valBg.transform, false);
+        LumiWorldUITheme.Stretch(valArea.GetComponent<RectTransform>(), 4f);
+        TextMeshProUGUI valTmp = LumiWorldUITheme.CreateLabel(valArea.transform, "Text", "20", 16.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(valTmp.rectTransform);
+        pickerCapInput = valBg.gameObject.AddComponent<TMP_InputField>();
+        pickerCapInput.textViewport = valArea.GetComponent<RectTransform>();
+        pickerCapInput.textComponent = valTmp;
+        pickerCapInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+        pickerCapInput.characterLimit = 5;
+        LumiWorldUITheme.StyleInputField(pickerCapInput, valBg, radius: 10, normalFill: LumiWorldUITheme.Surface, focusBorder: LumiWorldUITheme.Primary, textSize: 16.5f);
+        pickerCapInput.onValueChanged.AddListener(OnPickerInputChanged);
+        pickerCapInput.onEndEdit.AddListener(OnPickerInputEnded);
 
         pickerIncBtn = LumiWorldUITheme.CreateIconSquareButton(capCardImg.transform, "Inc", "Plus", 42f, 38f, () => ChangePickerBudget(1), surfaceBg: true);
         LumiWorldUITheme.PlaceTopLeft(pickerIncBtn.GetComponent<RectTransform>(), 174f, 44f, 42f, 38f);
@@ -1969,13 +2091,13 @@ public class MapStructureInfoUI : MonoBehaviour
         ic.preserveAspect = true;
         ic.raycastTarget = false;
 
-        // 2. Title & Status lines
+        // 2. Title & Status lines (strictly bounded before Assign/Change button at right edge)
         TextMeshProUGUI title = LumiWorldUITheme.CreateLabel(rt, "Title", "", 14.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
-        LumiWorldUITheme.PlaceTopLeft(title.rectTransform, 62f, 9f, 240f, 22f);
+        LumiWorldUITheme.PlaceTopLeft(title.rectTransform, 62f, 9f, 200f, 22f);
 
         TextMeshProUGUI sub = LumiWorldUITheme.CreateLabel(rt, "Sub", "", 12f, LumiWorldUITheme.Muted, true, TextAlignmentOptions.MidlineLeft);
-        sub.overflowMode = TextOverflowModes.Overflow;
-        LumiWorldUITheme.PlaceTopLeft(sub.rectTransform, 62f, 33f, 240f, 20f);
+        sub.overflowMode = TextOverflowModes.Ellipsis;
+        LumiWorldUITheme.PlaceTopLeft(sub.rectTransform, 62f, 33f, 200f, 20f);
 
         // 3. Action capsule button on the right ("Assign" / "Change")
         GameObject btnObj = new GameObject("SlotActionBtn", typeof(RectTransform), typeof(Image), typeof(Button));

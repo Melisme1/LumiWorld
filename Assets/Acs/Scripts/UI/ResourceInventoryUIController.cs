@@ -29,8 +29,8 @@ namespace LumiWorld.Acs
         private string lastClickedHabitatId;
         private float lastHabitatClickTime = -10f;
         private Vector2 lastHabitatClickPos;
-        private const float DoubleClickMaxInterval = 0.35f;
-        private const float DoubleClickMaxDistance = 14f;
+        private const float DoubleClickMaxInterval = 0.50f;
+        private const float DoubleClickMaxDistance = 28f;
         private List<ResourceUIItem> warehouseItems;
 
         public string SelectedHabitatId => selectedHabitatId;
@@ -268,53 +268,79 @@ namespace LumiWorld.Acs
             }
             if (!mouse.leftButton.wasReleasedThisFrame || !mapPress) return;
             mapPress = false;
-            if (Vector2.Distance(position, pressPosition) > 6 || EconomyHUD.IsPointerOverInteractiveUI(position)) return;
+            if (Vector2.Distance(position, pressPosition) > 12f || EconomyHUD.IsPointerOverInteractiveUI(position)) return;
             if (WildAlphaInteractable.IsModalOpen) return;
             var keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed)) return;
             foreach (var drag in FindObjectsByType<CardDrag>()) if (drag.IsDragging) return;
+            if (TryResolveClickedHabitatAtScreenPos(position, out var habitat))
+            {
+                float now = Time.unscaledTime;
+                bool isDoubleClick =
+                    string.Equals(lastClickedHabitatId, habitat.habitatId, StringComparison.Ordinal) &&
+                    (now - lastHabitatClickTime) <= DoubleClickMaxInterval &&
+                    Vector2.Distance(position, lastHabitatClickPos) <= DoubleClickMaxDistance;
+
+                if (isDoubleClick)
+                {
+                    lastClickedHabitatId = null;
+                    lastHabitatClickTime = -10f;
+                    Select(habitat);
+                }
+                else
+                {
+                    lastClickedHabitatId = habitat.habitatId;
+                    lastHabitatClickTime = now;
+                    lastHabitatClickPos = position;
+                }
+                return;
+            }
+
+            lastClickedHabitatId = null;
+            lastHabitatClickTime = -10f;
+        }
+
+        public bool RegisterExternalFirstClick(Vector2 screenPos)
+        {
+            if (WildAlphaInteractable.IsModalOpen) return false;
+            foreach (var drag in FindObjectsByType<CardDrag>()) if (drag.IsDragging) return false;
+            if (TryResolveClickedHabitatAtScreenPos(screenPos, out var habitat))
+            {
+                lastClickedHabitatId = habitat.habitatId;
+                lastHabitatClickTime = Time.unscaledTime;
+                lastHabitatClickPos = screenPos;
+                return true;
+            }
+            lastClickedHabitatId = null;
+            lastHabitatClickTime = -10f;
+            return false;
+        }
+
+        private bool TryResolveClickedHabitatAtScreenPos(Vector2 screenPos, out HabitatState matched)
+        {
+            matched = null;
             if (mapCamera == null) mapCamera = Camera.main;
-            if (mapCamera == null) return;
+            if (manager == null) HabitatRuntimeManager.TryGetActive(out manager);
+            if (mapCamera == null || manager == null) return false;
             manager.RefreshNow();
-            var hits = Physics.RaycastAll(mapCamera.ScreenPointToRay(position), 1000);
+            var hits = Physics.RaycastAll(mapCamera.ScreenPointToRay(screenPos), 1000f);
             Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (var hit in hits)
             {
                 if (MapStructureInfoUI.Instance != null && MapStructureInfoUI.Instance.ShouldInterceptMapHit(hit))
                 {
-                    lastClickedHabitatId = null;
-                    lastHabitatClickTime = -10f;
-                    return;
+                    return false;
                 }
 
                 if (BiomeSurface.TryResolveClickedHabitat(hit, manager, out var habitat, out bool hitBlockingSurface))
                 {
-                    float now = Time.unscaledTime;
-                    bool isDoubleClick =
-                        string.Equals(lastClickedHabitatId, habitat.habitatId, StringComparison.Ordinal) &&
-                        (now - lastHabitatClickTime) <= DoubleClickMaxInterval &&
-                        Vector2.Distance(position, lastHabitatClickPos) <= DoubleClickMaxDistance;
-
-                    if (isDoubleClick)
-                    {
-                        lastClickedHabitatId = null;
-                        lastHabitatClickTime = -10f;
-                        Select(habitat);
-                    }
-                    else
-                    {
-                        lastClickedHabitatId = habitat.habitatId;
-                        lastHabitatClickTime = now;
-                        lastHabitatClickPos = position;
-                    }
-                    return;
+                    matched = habitat;
+                    return true;
                 }
 
                 if (hitBlockingSurface) break;
             }
-
-            lastClickedHabitatId = null;
-            lastHabitatClickTime = -10f;
+            return false;
         }
 
         private void ShowModal(RectTransform modal)

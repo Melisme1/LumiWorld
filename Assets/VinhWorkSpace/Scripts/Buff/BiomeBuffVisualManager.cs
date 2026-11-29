@@ -66,6 +66,7 @@ public class BiomeBuffVisualManager : MonoBehaviour
         public Material Material;
         public Coroutine PulseCoroutine;
         public Color BaseColor;
+        public bool IsWildIncident;
     }
 
     private enum SelectionBuffKind
@@ -134,6 +135,19 @@ public class BiomeBuffVisualManager : MonoBehaviour
             Color c = _selectionAuraRingVisual.BaseColor;
             float pulse = 0.80f + 0.20f * Mathf.Sin(Time.unscaledTime * 3.2f);
             _selectionAuraRingVisual.Material.color = new Color(c.r, c.g, c.b, Mathf.Clamp01(c.a * pulse));
+        }
+
+        if (_borderVisuals.Count > 0)
+        {
+            float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.4f);
+            float incidentAlpha = Mathf.Lerp(0.56f, 0.98f, wave);
+            foreach (var kvp in _borderVisuals)
+            {
+                var visual = kvp.Value;
+                if (visual == null || !visual.IsWildIncident || visual.Material == null) continue;
+                Color c = visual.BaseColor;
+                visual.Material.color = new Color(c.r, c.g, c.b, incidentAlpha);
+            }
         }
     }
 
@@ -848,15 +862,21 @@ public class BiomeBuffVisualManager : MonoBehaviour
                 ? buildingBuffColor
                 : (_selectionBuffKind == SelectionBuffKind.River ? riverBuffColor : ResolveBorderColor(info.BuffState)));
         float targetAlpha = hasWildIncident ? borderIncidentAlpha : borderAmbientAlpha;
+        visual.IsWildIncident = hasWildIncident;
         visual.BaseColor = new Color(tint.r, tint.g, tint.b, targetAlpha);
 
-        if (pulseActivation)
+        if (pulseActivation && !hasWildIncident)
         {
             if (visual.PulseCoroutine != null) StopCoroutine(visual.PulseCoroutine);
             visual.PulseCoroutine = StartCoroutine(AnimateBorderPulseCoroutine(visual));
         }
-        else if (visual.PulseCoroutine == null)
+        else if (visual.PulseCoroutine == null || hasWildIncident)
         {
+            if (hasWildIncident && visual.PulseCoroutine != null)
+            {
+                StopCoroutine(visual.PulseCoroutine);
+                visual.PulseCoroutine = null;
+            }
             visual.Material.color = visual.BaseColor;
         }
     }
