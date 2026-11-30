@@ -22,8 +22,8 @@ public class CardCatalog : ScriptableObject
     {
         if (string.IsNullOrEmpty(cardId)) return null;
 
-        if (byId == null) Build();
-        if (byId.TryGetValue(cardId, out CardData card) && card != null)
+        CardData card = FindIndexed(cardId);
+        if (card != null)
         {
             if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
@@ -53,6 +53,14 @@ public class CardCatalog : ScriptableObject
         }
 
         return null;
+    }
+
+    /// <summary>Looks up only cards already in this catalog, without runtime fallbacks.</summary>
+    public CardData FindIndexed(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return null;
+        if (byId == null) Build();
+        return byId.TryGetValue(cardId, out CardData card) ? card : null;
     }
 
     private void Build()

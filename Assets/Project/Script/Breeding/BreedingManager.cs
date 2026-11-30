@@ -638,7 +638,8 @@ public class BreedingManager : MonoBehaviour
 
         if (!string.IsNullOrEmpty(exactId))
         {
-            CardData exact = catalog.Find(exactId);
+            // Avoid CardCatalog.Find's fallback into this resolver, which would recurse.
+            CardData exact = catalog.FindIndexed(exactId);
             if (exact != null) return exact;
         }
 

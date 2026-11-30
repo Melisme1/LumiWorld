@@ -28,7 +28,7 @@
 <article class="card tutorial-card" data-title="Thẻ bài" data-icon="🃏"><div class="num">1</div><div class="art">🃏</div><div><h3>Thẻ bài</h3></div><button class="detail-btn" type="button">Detail</button></article>
 <article class="card tutorial-card" data-title="Thẻ môi trường" data-icon="⬡"><div class="num">2</div><div class="art">⬡</div><div><h3>Thẻ môi trường</h3></div><button class="detail-btn" type="button">Detail</button></article>
 <article class="card tutorial-card" data-title="Thẻ Thú" data-icon="🌱"><div class="num">3</div><div class="art">🌱</div><div><h3>Thẻ thú</h3></div><button class="detail-btn" type="button">Detail</button></article>
-<article class="card tutorial-card" data-title="Thu hút sinh vật" data-icon="🦊"><div class="num">4</div><div class="art">🦊</div><div><h3>Thu hút sinh vật</h3></div><button class="detail-btn" type="button">Detail</button></article>
+<article class="card tutorial-card" data-title="Harmony" data-icon="🦊"><div class="num">4</div><div class="art">🦊</div><div><h3>Harmony</h3></div><button class="detail-btn" type="button">Detail</button></article>
 </div><aside class="detail-panel" id="step-detail" aria-live="polite"></aside></div></section>
 
 <footer>LumiWorld · Mỗi hòn đảo là một câu chuyện của riêng bạn.</footer>
@@ -39,7 +39,7 @@ const tutorialImages={
   'Thẻ bài':['img/1.png','img/3.png','img/2.png'],
   'Thẻ môi trường':['img/Nature.png','img/ruleNature.png','img/natureBeauty.png'],
   'Thẻ Thú':['','',''],
-  'Thu hút sinh vật':['','','']
+  'Harmony':['','','']
 };
 // Thêm/bớt step bằng cách thêm/xóa object trong mảng steps của mục tương ứng.
 const tutorialSteps={
@@ -61,11 +61,10 @@ const tutorialSteps={
   {image:'img/CreatureTame.png',text:'Đôi khi sẽ có những thú hoang sẽ xuất hiện ở môi trường của bạn click vào để bắt nhé'}
   
  ],
- 'Thu hút sinh vật':[
-  {image:'',text:'Tạo habitat phù hợp với loài thú.'},
-  {image:'',text:'Theo dõi sinh vật xuất hiện trên đảo.'},
-  {image:'',text:'Nhận thẻ thú và khám phá loài đó trong Collection.'},
-  {image:'',text:'Nhận thẻ thú và khám phá loài đó trong Collection.'}
+ 'Harmony':[
+  {image:'img/HarmornyScore.png',text:'Hamony là điểm quá trình khi bạn sử dụng thẻ bài.'},
+  {image:'img/HamonyCreate.png',text:'Đạt tới mốc điểm cho sẽ cho phép bạn tạo thêm ô đất.'},
+  {image:'img/HarmornyAchivement.png',text:'Biểu tượng viên lục giác ở Harmony nhấn vào sẽ hiện bảng thành tựu.'},
  ]
 };
 const detailPanel=document.getElementById('step-detail');
