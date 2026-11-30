@@ -239,6 +239,7 @@ public class CreatureModelPreviewer : MonoBehaviour
         inst.SetActive(true);
         inst.transform.localPosition = Vector3.zero;
         inst.transform.localRotation = prefabOrInstance.transform.localRotation;
+        AnimalMovementAI.EnsureValidCreatureMaterials(inst);
         slot.modelInstance = inst;
         slot.stageRoot.localRotation = Quaternion.identity;
 

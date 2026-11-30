@@ -380,6 +380,7 @@ public class AnimalMovementAI : MonoBehaviour
 
     private void Awake()
     {
+        EnsureValidCreatureMaterials(gameObject);
         anim = GetComponent<Animation>();
         if (anim == null || anim.GetClipCount() == 0)
         {
@@ -991,6 +992,107 @@ public class AnimalMovementAI : MonoBehaviour
             Gizmos.color = Color.magenta;
             Gizmos.DrawLine(transform.position, lastTargetDestination);
             Gizmos.DrawWireSphere(lastTargetDestination, 0.08f);
+        }
+    }
+
+    /// <summary>
+    /// Đảm bảo tất cả Material và Shader trên mô hình linh thú luôn hợp lệ trong URP,
+    /// tránh lỗi shader hỏng hoặc Built-in Standard shader gây tím / hồng (Magenta #FF00FF).
+    /// </summary>
+    public static void EnsureValidCreatureMaterials(GameObject go)
+    {
+        if (go == null) return;
+
+        bool isBraluff = go.name.IndexOf("braluff", StringComparison.OrdinalIgnoreCase) >= 0;
+        Material braluffMat = null;
+        if (isBraluff)
+        {
+            braluffMat = Resources.Load<Material>("CreatureModels/M_Braluff");
+#if UNITY_EDITOR
+            if (braluffMat == null)
+            {
+                braluffMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/conlai_laithu/M_Braluff.mat");
+            }
+#endif
+        }
+
+        var renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers == null || renderers.Length == 0) return;
+
+        Shader urpLitShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (urpLitShader == null) urpLitShader = Shader.Find("Universal Render Pipeline/Simple Lit");
+        if (urpLitShader == null) urpLitShader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (urpLitShader == null) urpLitShader = Shader.Find("Sprites/Default");
+
+        foreach (var rend in renderers)
+        {
+            if (rend == null) continue;
+
+            if (isBraluff && braluffMat != null)
+            {
+                Material[] newMats = new Material[rend.sharedMaterials.Length];
+                for (int m = 0; m < newMats.Length; m++)
+                {
+                    newMats[m] = braluffMat;
+                }
+                rend.sharedMaterials = newMats;
+                continue;
+            }
+
+            var sharedMats = rend.sharedMaterials;
+            bool modified = false;
+
+            for (int i = 0; i < sharedMats.Length; i++)
+            {
+                Material m = sharedMats[i];
+                if (m == null) continue;
+
+                bool isBroken = m.shader == null 
+                    || !m.shader.isSupported 
+                    || m.shader.name == "Hidden/InternalErrorShader" 
+                    || m.shader.name == "Standard"
+                    || m.shader.name.StartsWith("Legacy Shaders/");
+
+                if (isBroken && urpLitShader != null)
+                {
+                    Texture tex = m.mainTexture;
+                    if (tex == null && m.HasProperty("_BaseMap")) tex = m.GetTexture("_BaseMap");
+                    if (tex == null && m.HasProperty("_MainTex")) tex = m.GetTexture("_MainTex");
+
+                    if (tex == null && isBraluff)
+                    {
+                        tex = Resources.Load<Texture2D>("CreatureModels/Braluff_Tex");
+#if UNITY_EDITOR
+                        if (tex == null)
+                            tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff.png");
+#endif
+                    }
+
+                    Color baseCol = Color.white;
+                    if (m.HasProperty("_BaseColor")) baseCol = m.GetColor("_BaseColor");
+                    else if (m.HasProperty("_Color")) baseCol = m.GetColor("_Color");
+                    if (baseCol.a <= 0.01f) baseCol = Color.white;
+
+                    Material fixedMat = new Material(urpLitShader);
+                    fixedMat.name = $"{m.name}_URP_Fixed";
+                    if (tex != null)
+                    {
+                        if (fixedMat.HasProperty("_BaseMap")) fixedMat.SetTexture("_BaseMap", tex);
+                        if (fixedMat.HasProperty("_MainTex")) fixedMat.SetTexture("_MainTex", tex);
+                        fixedMat.mainTexture = tex;
+                    }
+                    if (fixedMat.HasProperty("_BaseColor")) fixedMat.SetColor("_BaseColor", baseCol);
+                    if (fixedMat.HasProperty("_Color")) fixedMat.SetColor("_Color", baseCol);
+
+                    sharedMats[i] = fixedMat;
+                    modified = true;
+                }
+            }
+
+            if (modified)
+            {
+                rend.sharedMaterials = sharedMats;
+            }
         }
     }
 }
