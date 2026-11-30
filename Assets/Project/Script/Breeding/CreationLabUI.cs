@@ -1397,9 +1397,10 @@ public class CreationLabUI : MonoBehaviour
         btnAdSkip.interactable = false;
         adSkipLabel = EconomyHUD.CreateText("Lbl", skipBtnRect, 12f, Color.white, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(adSkipLabel.rectTransform);
-        adSkipLabel.text = "<b>Skip in 20s</b>";
+        adSkipLabel.text = "<b>Skip Ad >></b>";
         AddButtonFeedback(btnAdSkip);
         btnAdSkip.onClick.AddListener(OnAdCompleted);
+        btnAdSkip.gameObject.SetActive(false);
 
         // Early Close 'X' Button
         RectTransform closeEarlyRect = EconomyHUD.CreateRect("Btn_CloseEarly", box);
@@ -1511,6 +1512,7 @@ public class CreationLabUI : MonoBehaviour
         adVideoPlayer.aspectRatio = VideoAspectRatio.FitInside;
         adVideoPlayer.source = VideoSource.Url;
         adVideoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        adVideoPlayer.controlledAudioTrackCount = 1;
         adVideoPlayer.EnableAudioTrack(0, true);
         adVideoPlayer.SetTargetAudioSource(0, adVideoAudioSource);
         adVideoPlayer.errorReceived += OnAdVideoError;
@@ -1703,6 +1705,28 @@ public class CreationLabUI : MonoBehaviour
                (a.Equals(t2, StringComparison.OrdinalIgnoreCase) && b.Equals(t1, StringComparison.OrdinalIgnoreCase));
     }
 
+    private static CardData LoadOffspringCardBuildSafe(string resourceName, params string[] fallbackKeys)
+    {
+        if (!string.IsNullOrEmpty(resourceName))
+        {
+            CardData direct = Resources.Load<CardData>($"Cards/{resourceName}");
+            if (direct != null)
+            {
+                BreedingManager.EnsureCardFullyConfigured(direct);
+                return direct;
+            }
+        }
+
+        CardData resolved = BreedingManager.ResolveCardSafe(resourceName, fallbackKeys);
+        if (resolved != null)
+        {
+            BreedingManager.EnsureCardFullyConfigured(resolved);
+            return resolved;
+        }
+
+        return null;
+    }
+
     public static BreedingRecipe GetRecipeDirect(CardData a, CardData b)
     {
         if (a == null || b == null) return null;
@@ -1711,15 +1735,20 @@ public class CreationLabUI : MonoBehaviour
         if (string.IsNullOrEmpty(nameA) || string.IsNullOrEmpty(nameB)) return null;
 
         string recName = "";
-        string offName = "";
+        string goodRes = "";
+        string epicRes = "";
+        string legRes = "";
         string dur = "01h 00m";
         int fee = 50;
         float sec = 3600f;
+        float gRate = 0.98f, eRate = 0.015f, lRate = 0.005f;
 
         if (IsPair(nameA, nameB, "Heathorn", "Dandrift"))
         {
             recName = "Recipe_Dandrift_Heathorn_Bloomhorn";
-            offName = "Bloomhorn";
+            goodRes = "Bloomhorn";
+            epicRes = "Mossgarg";
+            legRes  = "Breezehorn";
             dur = "01h 45m";
             fee = 55;
             sec = 6300f;
@@ -1727,7 +1756,9 @@ public class CreationLabUI : MonoBehaviour
         else if (IsPair(nameA, nameB, "Spriglide", "Galume"))
         {
             recName = "Recipe_Galume_Spriglide_Featherglide";
-            offName = "Featherglide";
+            goodRes = "Featherglide";
+            epicRes = "Breezehorn";
+            legRes  = "Prismagale";
             dur = "01h 20m";
             fee = 50;
             sec = 4800f;
@@ -1735,7 +1766,9 @@ public class CreationLabUI : MonoBehaviour
         else if (IsPair(nameA, nameB, "Fernkin", "Pebbara"))
         {
             recName = "Recipe_Fernkin_Pebbara_Fernbara";
-            offName = "Fernbara";
+            goodRes = "Fernbara";
+            epicRes = "Mossgarg";
+            legRes  = "Prismagale";
             dur = "02h 15m";
             fee = 65;
             sec = 8100f;
@@ -1743,7 +1776,9 @@ public class CreationLabUI : MonoBehaviour
         else if (IsPair(nameA, nameB, "Lotelle", "Rivlet"))
         {
             recName = "Recipe_Lotelle_Rivlet_Lotriv";
-            offName = "Lotriv";
+            goodRes = "Lotriv";
+            epicRes = "Mossgarg";
+            legRes  = "Seraphin";
             dur = "02h 45m";
             fee = 75;
             sec = 9900f;
@@ -1751,7 +1786,9 @@ public class CreationLabUI : MonoBehaviour
         else if (IsPair(nameA, nameB, "Puddleaf", "Heliko"))
         {
             recName = "Recipe_Puddleaf_Heliko_Raincroak";
-            offName = "Raincroak";
+            goodRes = "Raincroak";
+            epicRes = "Quetzalcroak";
+            legRes  = "Seraphin";
             dur = "02h 00m";
             fee = 60;
             sec = 7200f;
@@ -1759,7 +1796,10 @@ public class CreationLabUI : MonoBehaviour
         else if (IsPair(nameA, nameB, "Bramblet", "Petaluff"))
         {
             recName = "Recipe_Bramblet_Petaluff_Braluff";
-            offName = "Petaluff";
+            goodRes = "Caterpillar";
+            epicRes = "";
+            legRes  = "";
+            gRate = 0.98f; eRate = 0f; lRate = 0f;
             dur = "01h 00m";
             fee = 40;
             sec = 3600f;
@@ -1774,17 +1814,16 @@ public class CreationLabUI : MonoBehaviour
         rec.durationDisplay = dur;
         rec.feeCoins = fee;
         rec.incubationSeconds = sec;
-        rec.goodRate = 0.98f;
-        rec.epicRate = 0.015f;
-        rec.legendRate = 0.005f;
+        rec.goodRate = gRate;
+        rec.epicRate = eRate;
+        rec.legendRate = lRate;
 
-        // Ensure offspring CardData reference exists
-        CardData offCard = ScriptableObject.CreateInstance<CardData>();
-        offCard.name = offName;
-        offCard.cardName = offName;
-        offCard.cardID = $"creature_{offName.ToLowerInvariant()}";
-        offCard.cardType = CardType.Creature;
-        rec.offspring = offCard;
+        // Load REAL serialized CardData assets from Resources/Cards/ so cardImage & prefabToPlace work in standalone builds!
+        rec.offspring = LoadOffspringCardBuildSafe(goodRes, goodRes.ToLowerInvariant(), $"creature_{goodRes.ToLowerInvariant()}");
+        if (!string.IsNullOrEmpty(epicRes))
+            rec.epicOffspring = LoadOffspringCardBuildSafe(epicRes, epicRes.ToLowerInvariant(), $"creature_{epicRes.ToLowerInvariant()}");
+        if (!string.IsNullOrEmpty(legRes))
+            rec.legendOffspring = LoadOffspringCardBuildSafe(legRes, legRes.ToLowerInvariant(), $"creature_{legRes.ToLowerInvariant()}");
 
         return rec;
     }
@@ -2643,18 +2682,33 @@ public class CreationLabUI : MonoBehaviour
         adVideoPlayer.targetTexture = adVideoRenderTexture;
         adVideoSurface.texture = adVideoRenderTexture;
 
+        float targetVol = 0.85f;
+        var audio = GameAudioManager.Instance;
+        if (audio != null)
+        {
+            targetVol = audio.IsMuted ? 0f : Mathf.Clamp01(audio.MasterVolume * Mathf.Max(0.25f, audio.BGMVolume));
+        }
+
         if (adVideoAudioSource != null)
         {
-            var audio = GameAudioManager.Instance;
-            adVideoAudioSource.volume = audio != null
-                ? (audio.IsMuted ? 0f : audio.MasterVolume * audio.BGMVolume)
-                : 0.8f;
+            adVideoAudioSource.Stop();
+            adVideoAudioSource.mute = (targetVol <= 0.001f);
+            adVideoAudioSource.volume = targetVol;
+            adVideoAudioSource.spatialBlend = 0f;
         }
 
         GameAudioManager.Instance?.SetBgmPaused(true);
 
         adVideoFailed = false;
+        adVideoPlayer.Stop();
+        adVideoPlayer.source = VideoSource.Url;
         adVideoPlayer.url = new Uri(videoPath).AbsoluteUri;
+        // CRITICAL for Unity VideoPlayer with URL source: must set controlledAudioTrackCount = 1
+        // and bind target AudioSource BEFORE Prepare(), otherwise audio track 0 is silent!
+        adVideoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        adVideoPlayer.controlledAudioTrackCount = 1;
+        adVideoPlayer.EnableAudioTrack(0, true);
+        adVideoPlayer.SetTargetAudioSource(0, adVideoAudioSource);
         adVideoSurface.gameObject.SetActive(true);
         if (adFallbackContent != null) adFallbackContent.SetActive(false);
         adVideoPlayer.Prepare();
@@ -2684,10 +2738,14 @@ public class CreationLabUI : MonoBehaviour
 
     private IEnumerator AdWatchRoutine()
     {
-        // Reset UI
-        if (btnAdSkip != null) btnAdSkip.interactable = false;
+        // Reset UI: hide Skip button completely until full 20s elapsed
+        if (btnAdSkip != null)
+        {
+            btnAdSkip.interactable = false;
+            btnAdSkip.gameObject.SetActive(false);
+        }
         if (adSkipBg != null) adSkipBg.color = new Color(0.25f, 0.28f, 0.35f, 1f);
-        if (adSkipLabel != null) adSkipLabel.text = "<b>Skip in 20s</b>";
+        if (adSkipLabel != null) adSkipLabel.text = "<b>Skip Ad >></b>";
         if (adProgressBar != null) adProgressBar.fillAmount = 0f;
 
         // Prepare fallback spotlight creature avatar
@@ -2748,31 +2806,19 @@ public class CreationLabUI : MonoBehaviour
             if (adTimerText != null)
                 adTimerText.text = $"Reward in: <b>{remSec}s</b>";
 
-            if (adSkipLabel != null && (btnAdSkip == null || !btnAdSkip.interactable))
-                adSkipLabel.text = $"<b>Skip in {remSec}s</b>";
-
             if (adProgressBar != null)
                 adProgressBar.fillAmount = Mathf.Clamp01(elapsed / totalSeconds);
-
-#if UNITY_EDITOR
-            // In Unity Editor, allow clicking skip after 3 seconds for rapid iteration and testing
-            if (elapsed >= 3f && btnAdSkip != null && !btnAdSkip.interactable)
-            {
-                btnAdSkip.interactable = true;
-                if (adSkipBg != null) adSkipBg.color = new Color(0.18f, 0.68f, 0.32f, 1f);
-                if (adSkipLabel != null) adSkipLabel.text = $"<b>Skip ({remSec}s) [Dev]</b>";
-            }
-#endif
 
             yield return null;
         }
 
-        // Ad is finished! Enable Skip / Claim
+        // Ad is finished! Reveal and enable Skip / Claim button
         if (adTimerText != null)
             adTimerText.text = "<b><color=#4ADE80>Reward Ready!</color></b>";
 
         if (btnAdSkip != null)
         {
+            btnAdSkip.gameObject.SetActive(true);
             btnAdSkip.interactable = true;
             if (adSkipBg != null) adSkipBg.color = new Color(0.18f, 0.75f, 0.32f, 1f);
         }
@@ -2859,6 +2905,11 @@ public class CreationLabUI : MonoBehaviour
     public void TriggerHatchSequence(int chamberIndex, bool fromProgressView)
     {
         if (isHatching) return;
+        if (congratsPopup != null && congratsPopup.activeSelf) return;
+
+        var ch = BreedingManager.Instance?.GetChamber(chamberIndex);
+        if (ch == null || !ch.IsReady) return;
+
         StartCoroutine(HatchEggSequence(chamberIndex, fromProgressView));
     }
 
@@ -2926,9 +2977,13 @@ public class CreationLabUI : MonoBehaviour
             flashOverlay.gameObject.SetActive(false);
         }
 
-        // 3. Claim offspring from BreedingManager
+        // 3. Claim offspring from BreedingManager (this resets the chamber and grants EXACTLY 1 card to hand)
         CardData offspring = BreedingManager.Instance?.ClaimOffspring(chamberIndex);
-        if (offspring == null) offspring = BreedingManager.GetOrCreateBraluffCard();
+        if (offspring == null)
+        {
+            isHatching = false;
+            yield break;
+        }
 
         pendingClaimOffspring = offspring;
 
@@ -3004,12 +3059,9 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnClaimCongratsClicked()
     {
-        if (pendingClaimOffspring != null)
-        {
-            BreedingManager.EnsureCardFullyConfigured(pendingClaimOffspring);
-            CardDeskController.Instance?.AddRewardCard(pendingClaimOffspring);
-            pendingClaimOffspring = null;
-        }
+        // Note: BreedingManager.ClaimOffspring() already granted exactly 1 card to hand when hatching completed.
+        // Do NOT call AddRewardCard again here, otherwise the player receives 2 copies!
+        pendingClaimOffspring = null;
 
         if (congratsPopup != null) congratsPopup.SetActive(false);
         ShowView(0); // Return to Overview Shelf

@@ -42,6 +42,16 @@ public class CardCatalog : ScriptableObject
             }
         }
 
+        if (cardId.IndexOf("petaluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            CardData petaluff = Resources.Load<CardData>("Cards/Caterpillar");
+            if (petaluff != null)
+            {
+                byId[cardId] = petaluff;
+                return petaluff;
+            }
+        }
+
         // Fallback for hybrid creatures or any cards loaded in Resources/Cards
         CardData hybrid = Resources.Load<CardData>($"Cards/{cardId}")
                        ?? BreedingManager.ResolveCardSafe(cardId, cardId);

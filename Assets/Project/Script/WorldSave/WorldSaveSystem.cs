@@ -82,8 +82,8 @@ public class WorldSaveSystem : MonoBehaviour
         // Dựng lại thất bại: đảo đang thấy chỉ là đảo tạm và không được lưu. Báo cho người chơi biết,
         // để không chơi tiếp trên đảo tạm rồi tưởng đảo bị reset khi vào lại (chi tiết lỗi nằm trong Console).
         if (savesBlocked)
-            GameDialogUI.ShowNotice("Không mở được đảo đã lưu, đảo đang thấy là đảo tạm và sẽ KHÔNG được lưu. "
-                + "Đảo cũ vẫn còn nguyên trong bản lưu. Hãy báo nhóm phát triển và đừng xây tiếp trên đảo này.");
+            GameDialogUI.ShowNotice("Failed to load your saved island. The island currently shown is temporary and will NOT be saved. "
+                + "Your original island is still safe in the save file. Please report this to the development team and avoid building on this island.");
     }
 
     private void RestoreWorld()
