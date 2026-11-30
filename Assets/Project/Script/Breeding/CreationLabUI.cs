@@ -1800,7 +1800,7 @@ public class CreationLabUI : MonoBehaviour
         else if (IsPair(nameA, nameB, "Bramblet", "Petaluff"))
         {
             recName = "Recipe_Bramblet_Petaluff_Braluff";
-            goodRes = "Petaluff";
+            goodRes = "Braluff";
             epicRes = "";
             legRes  = "";
             gRate = 0.98f; eRate = 0f; lRate = 0f;

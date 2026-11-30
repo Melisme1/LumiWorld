@@ -78,7 +78,7 @@ public class BreedingRecipe : ScriptableObject
         return offspring != null ? offspring : (epicOffspring ?? legendOffspring);
     }
 
-    /// <summary>Formats the success rate display string for Setup view (e.g. '98% Bloomhorn' or '98% Petaluff').</summary>
+    /// <summary>Formats the success rate display string for Setup view (e.g. '98% Bloomhorn' or '98% Braluff').</summary>
     public string GetSuccessRateSummary()
     {
         string goodName = offspring != null ? CreationLabUI.GetCreatureDisplayName(offspring) : "";
@@ -90,9 +90,9 @@ public class BreedingRecipe : ScriptableObject
             else if (n.Contains("Fernbara")) goodName = "Fernbara";
             else if (n.Contains("Lotriv")) goodName = "Lotriv";
             else if (n.Contains("Raincroak")) goodName = "Raincroak";
-            else if (n.Contains("Braluff") || n.Contains("Petaluff")) goodName = "Petaluff";
+            else if (n.Contains("Braluff")) goodName = "Braluff";
+            else if (n.Contains("Petaluff")) goodName = "Braluff";
         }
-        if (goodName == "Braluff") goodName = "Petaluff";
         float pct = goodRate > 0f ? goodRate * 100f : successRate * 100f;
         if (!string.IsNullOrEmpty(goodName))
             return $"<b>{pct:0.#}%</b> {goodName}";
