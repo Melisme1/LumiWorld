@@ -545,6 +545,10 @@ public static class HexClusterVegetationSpawner
 
         GameObject propObj = UnityEngine.Object.Instantiate(prefab, spawnPos, rot, container);
         propObj.name = $"{namePrefix}_{prefab.name}";
+
+        Vector3 targetScale = prefab.transform.localScale * randomScale;
+        propObj.transform.localScale = targetScale;
+        HexHabitatSpawner.CenterPropVisualXZ(propObj, spawnPos, spawnPos, 0f);
         propObj.transform.localScale = Vector3.zero;
 
         Collider[] colliders = propObj.GetComponentsInChildren<Collider>();
@@ -556,7 +560,6 @@ public static class HexClusterVegetationSpawner
             renderers[r].shadowCastingMode = isMedium ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        Vector3 targetScale = prefab.transform.localScale * randomScale;
         if (coroutineRunner != null)
         {
             coroutineRunner.StartCoroutine(AnimatePropPopIn(propObj.transform, targetScale, animDelay));
