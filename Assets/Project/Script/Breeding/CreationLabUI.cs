@@ -1757,7 +1757,7 @@ public class CreationLabUI : MonoBehaviour
         {
             recName = "Recipe_Galume_Spriglide_Featherglide";
             goodRes = "Featherglide";
-            epicRes = "Breezehorn";
+            epicRes = "Quetzalcroak";
             legRes  = "Prismagale";
             dur = "01h 20m";
             fee = 50;

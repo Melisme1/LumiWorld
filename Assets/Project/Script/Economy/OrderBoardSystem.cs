@@ -220,10 +220,33 @@ public class OrderBoardSystem : MonoBehaviour
 
         // Trừ kho và cộng Coins trong cùng một frame, nên chúng luôn được lưu cùng nhau
         if (!ResourceInventory.Instance.TryRemoveAll(order.requirements)) return false;
-        CurrencyWallet.Instance.Add(order.rewardCoins, CoinReason.OrderReward);
+
+        // Mục 5: Thưởng thêm Coins từ Bảng Đơn Hàng nếu đảo có nuôi thú lai (Good +5%, Epic +15%, Legendary +30%)
+        List<LumiWorld.Acs.HabitatResident> allResidents = null;
+        if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager) && habitatManager.Habitats != null)
+        {
+            allResidents = new List<LumiWorld.Acs.HabitatResident>();
+            foreach (var h in habitatManager.Habitats)
+            {
+                if (h?.residents != null) allResidents.AddRange(h.residents);
+            }
+        }
+        double bonusMult = LumiWorld.Acs.HybridCreatureTraitService.CalculateOrderCoinBonusMultiplier(allResidents);
+        int baseReward = order.rewardCoins;
+        int totalReward = Mathf.RoundToInt((float)(baseReward * bonusMult));
+        int bonusCoins = totalReward - baseReward;
+
+        CurrencyWallet.Instance.Add(totalReward, CoinReason.OrderReward);
 
         orders.Remove(order);
-        Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {order.rewardCoins} Coins.</color>");
+        if (bonusCoins > 0)
+        {
+            Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {totalReward} Coins (gồm +{bonusCoins} Coins Hybrid Order Bonus).</color>");
+        }
+        else
+        {
+            Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {order.rewardCoins} Coins.</color>");
+        }
 
         TryCreateOrder(slot, GetProducingResourceIds());
         NotifyChanged();
