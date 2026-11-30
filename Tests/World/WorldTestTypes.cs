@@ -139,6 +139,7 @@ namespace UnityEngine
     }
 
     public sealed class SerializeField : Attribute { }
+    public sealed class HideInInspector : Attribute { }
     public sealed class Header : Attribute { public Header(string value) { } }
     public sealed class Tooltip : Attribute { public Tooltip(string value) { } }
     public sealed class TextArea : Attribute { public TextArea(int min, int max) { } }

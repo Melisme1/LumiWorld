@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b12995f0b94ac36498b536349c9d9af6, type: 3}
   m_Name: Lotelle
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardID: creature_lotusswan
+  cardID: creature_lotelle
   cardName: Lotelle
   cardImage: {fileID: 21300000, guid: 2fc3b96a42bea3b4e8afae16f877438f, type: 3}
   cardType: 0

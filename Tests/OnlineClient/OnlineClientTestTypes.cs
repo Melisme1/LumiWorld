@@ -144,6 +144,7 @@ namespace UnityEngine
     public sealed class TextAreaAttribute : Attribute { public TextAreaAttribute(int min, int max) { } }
     public sealed class MinAttribute : Attribute { public MinAttribute(float value) { } }
     public sealed class SerializeField : Attribute { }
+    public sealed class HideInInspector : Attribute { }
     public sealed class RangeAttribute : Attribute
     {
         public RangeAttribute(float min, float max) { }
