@@ -1054,9 +1054,11 @@ public class CardDeskController : MonoBehaviour
         return true;
     }
 
-    public void AddCardsWithoutSaving(CardData cardData, int count)
+    public bool AddCardsWithoutSaving(CardData cardData, int count)
     {
-        if (!HandReady || cardData == null || count <= 0) return;
+        if (!HandReady || cardData == null || count <= 0) return false;
+        string key = GetCardKey(cardData);
+        int heldBefore = GetHeldCount(key);
 
         bool wasSuppressed = suppressRewardFeedback;
         suppressRewardFeedback = true;
@@ -1070,6 +1072,7 @@ public class CardDeskController : MonoBehaviour
             deferHandFileWrite = false;
             suppressRewardFeedback = wasSuppressed;
         }
+        return GetHeldCount(key) - heldBefore == count || (cardData.reusable && heldBefore > 0);
     }
 
     private void GrantEarlyRewards()

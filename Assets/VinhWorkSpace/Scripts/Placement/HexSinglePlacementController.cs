@@ -744,10 +744,26 @@ public class HexSinglePlacementController : MonoBehaviour
             else removedRecords.Add(placed);
         }
 
-        // Refund before replacing the tile, while its card records are still intact.
+        // Refund every card owned by this tile before replacing it. Nature cards in the
+        // current deck have occupiesTile=false, so this must not be limited to occupants.
+        bool allCardsReturned = true;
         foreach (PlacedCard placed in occupying)
-            if (placed != null && placed.cardData != null && placed.cardData.occupiesTile)
-                HandCards.AddWithoutSaving(placed.cardData, 1);
+        {
+            if (placed != null && placed.cardData != null && ShouldReturnCardFromRestoredTile(placed.cardData))
+                allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
+        }
+        foreach (PlacedCard placed in removedRecords)
+        {
+            if (placed == null || placed.cardData == null) continue;
+            if (placed.cardData.IsRainCard() || ShouldReturnCardFromRestoredTile(placed.cardData))
+                allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
+        }
+        if (!allCardsReturned)
+        {
+            Debug.LogError("Restore card could not return every occupying card to the hand. Restoration was cancelled.", oldTile);
+            CancelPreview();
+            return false;
+        }
 
         GameObject originalPrefab = oldInfo.originalSourcePrefab;
         int originalTerrain = oldInfo.originalTerrainTypeIndex;
@@ -807,6 +823,13 @@ public class HexSinglePlacementController : MonoBehaviour
         WorldSaveSystem.MarkDirty();
         CancelPreview();
         return true;
+    }
+
+    private static bool ShouldReturnCardFromRestoredTile(CardData card)
+    {
+        if (card == null || card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard()) return false;
+        return card.occupiesTile || card.cardType == CardType.Terrain || card.cardType == CardType.Creature ||
+               card.cardType == CardType.Building || card.IsSettlementCard();
     }
 
     private bool ConfirmTriangleRainPlacement(CardData cardData, int placementFee)
