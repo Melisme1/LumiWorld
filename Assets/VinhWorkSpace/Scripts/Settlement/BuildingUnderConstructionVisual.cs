@@ -48,18 +48,30 @@ public sealed class BuildingUnderConstructionVisual : MonoBehaviour
     private string labelPrefix = "Build";
     private bool isInitialBuild;
     private float badgeHeight = 1.45f;
+    private bool showBadge = true;
+    private Vector3? customBadgeAnchorWorldPos;
     private bool isVisible;
     private int lastStrikeCycle = -1;
     private float siteTimer;
 
     private static Shader cachedLitShader;
 
-    public void Configure(string key, int completedLevel, int targetLevel, float heightAboveSurface, float initialRemainingSeconds, float initialProgress01)
+    public void Configure(
+        string key,
+        int completedLevel,
+        int targetLevel,
+        float heightAboveSurface,
+        float initialRemainingSeconds,
+        float initialProgress01,
+        bool showCountdownBadge = true,
+        Vector3? badgeAnchorWorldPos = null)
     {
         clusterKey = key;
         isInitialBuild = completedLevel <= 0;
         labelPrefix = isInitialBuild ? "Building" : "Upgrading";
         badgeHeight = Mathf.Max(1.30f, heightAboveSurface);
+        showBadge = showCountdownBadge;
+        customBadgeAnchorWorldPos = badgeAnchorWorldPos;
 
         EnsureBuilt();
         ApplyVisualState(true, initialRemainingSeconds, initialProgress01);
@@ -378,9 +390,18 @@ public sealed class BuildingUnderConstructionVisual : MonoBehaviour
             ringTransform.localScale = new Vector3(pulse, 1f, pulse);
         }
 
-        if (billboardTransform != null)
+        if (billboardTransform != null && showBadge)
         {
-            billboardTransform.localPosition = new Vector3(0f, badgeHeight + Mathf.Sin(t * 2.2f) * 0.04f, 0f);
+            float bob = Mathf.Sin(t * 2.2f) * 0.04f;
+            if (customBadgeAnchorWorldPos.HasValue)
+            {
+                Vector3 anchor = customBadgeAnchorWorldPos.Value;
+                billboardTransform.position = new Vector3(anchor.x, anchor.y + badgeHeight + bob, anchor.z);
+            }
+            else
+            {
+                billboardTransform.localPosition = new Vector3(0f, badgeHeight + bob, 0f);
+            }
             Camera cam = Camera.main;
             if (cam != null)
             {
@@ -446,6 +467,19 @@ public sealed class BuildingUnderConstructionVisual : MonoBehaviour
         if (fxRoot != null && fxRoot.gameObject.activeSelf != active)
         {
             fxRoot.gameObject.SetActive(active);
+        }
+        if (billboardTransform != null)
+        {
+            bool badgeActive = active && showBadge;
+            if (billboardTransform.gameObject.activeSelf != badgeActive)
+            {
+                billboardTransform.gameObject.SetActive(badgeActive);
+            }
+            if (badgeActive && customBadgeAnchorWorldPos.HasValue)
+            {
+                Vector3 anchor = customBadgeAnchorWorldPos.Value;
+                billboardTransform.position = new Vector3(anchor.x, anchor.y + badgeHeight, anchor.z);
+            }
         }
 
         if (foundationRoot != null)

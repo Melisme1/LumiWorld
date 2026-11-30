@@ -20,6 +20,8 @@ namespace LumiWorld.Acs
         [SerializeField] private CreatureCareSettings creatureCare = new CreatureCareSettings();
         [Tooltip("Chu kỳ cập nhật số hiển thị; sản lượng dùng đồng hồ gameplay chung, loại trừ quãng pause.")]
         [Min(0.1f)] [SerializeField] private float displayRefreshSeconds = 0.5f;
+        [Tooltip("Tăng năng suất cho toàn cụm Biome tiếp giáp suối (0.20 = +20%).")]
+        [Range(0f, 2f)] [SerializeField] private float riverProductivityBonus = 0.20f;
         [Tooltip("Kho dùng cho Collect. Có thể để trống để dùng ResourceInventory hiện có của game.")]
         [SerializeField] private ResourceInventory inventory = null;
 
@@ -43,6 +45,8 @@ namespace LumiWorld.Acs
         public HabitatRuntimeManager HabitatManager => habitatManager;
         public ProductionRuntimeSettings Settings => settings;
         public CreatureCareSettings CareSettings => creatureCare;
+        public float RiverProductivityBonus => Mathf.Max(0f, riverProductivityBonus);
+        public static float ActiveRiverProductivityBonus => instance != null ? instance.RiverProductivityBonus : 0.20f;
         public ResourceInventory Inventory => inventory != null ? inventory : (inventory = ResourceInventory.Instance);
         public IReadOnlyList<HabitatProductionState> States => ledger != null ? ledger.States : Array.Empty<HabitatProductionState>();
         private string status = "Chưa Play.";
@@ -187,6 +191,22 @@ namespace LumiWorld.Acs
             PublishState();
         }
 
+        public static bool HabitatHasRiverBuff(HabitatState habitat)
+        {
+            if (habitat == null || !habitat.IsFormedBiome || habitat.members == null || habitat.members.Count == 0)
+                return false;
+
+            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
+            if (riverMgr == null) return false;
+
+            var habHexes = new List<HexCoordinates>(habitat.members.Count);
+            for (int i = 0; i < habitat.members.Count; i++)
+            {
+                if (habitat.members[i] != null) habHexes.Add(habitat.members[i].hex);
+            }
+            return BiomeBuffCalculator.EvaluateRiverBuffForCluster(habHexes, h => riverMgr.HasRiver(h), null) != RiverBuffTier.None;
+        }
+
         private List<ProductionSlotRate> ApplyDisasterProductivity(HabitatState habitat, List<ProductionSlotRate> rates)
         {
             if (rates == null || habitat == null) return rates;
@@ -204,26 +224,41 @@ namespace LumiWorld.Acs
                 return rates;
             }
 
-            if (habitat.members == null || worldGenerator == null ||
-                !DisasterRuntimeManager.TryGetActive(out var disasterManager)) return rates;
-
             float multiplier = 1f;
-            foreach (HabitatHexMember member in habitat.members)
+            if (habitat.members != null && worldGenerator != null &&
+                DisasterRuntimeManager.TryGetActive(out var disasterManager))
             {
-                if (member == null || !worldGenerator.MapTiles.TryGetValue(member.hex, out GameObject tile) || tile == null)
-                    continue;
+                foreach (HabitatHexMember member in habitat.members)
+                {
+                    if (member == null || !worldGenerator.MapTiles.TryGetValue(member.hex, out GameObject tile) || tile == null)
+                        continue;
 
-                multiplier = Mathf.Min(multiplier, disasterManager.GetHarvestMultiplier(tile));
+                    multiplier = Mathf.Min(multiplier, disasterManager.GetHarvestMultiplier(tile));
+                }
             }
 
-            if (multiplier >= 0.999f) return rates;
+            bool hasRiverBuff = RiverProductivityBonus > 0f && HabitatHasRiverBuff(habitat);
+            float riverFactor = hasRiverBuff ? (1f + RiverProductivityBonus) : 1f;
+            float effectiveMultiplier = multiplier * riverFactor;
+
+            if (Mathf.Abs(effectiveMultiplier - 1f) < 0.001f) return rates;
             foreach (ProductionSlotRate rate in rates)
             {
                 if (rate == null) continue;
-                rate.unitsPerMinute *= multiplier;
+                rate.unitsPerMinute *= effectiveMultiplier;
                 if (rate.unitsPerMinute > 0)
-                    rate.reason = "Cyclone làm giảm năng suất môi trường còn " +
-                        (multiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%.";
+                {
+                    if (multiplier < 0.999f)
+                    {
+                        rate.reason = "Cyclone làm giảm năng suất môi trường còn " +
+                            (effectiveMultiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%.";
+                    }
+                    else if (hasRiverBuff)
+                    {
+                        rate.reason = "Stream boost (+" +
+                            (RiverProductivityBonus * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%).";
+                    }
+                }
             }
             return rates;
         }
@@ -235,9 +270,10 @@ namespace LumiWorld.Acs
             var wildMgr = FindAnyObjectByType<WildPackIncidentManager>();
             DisasterRuntimeManager disasterManager = null;
             bool hasDisasterMgr = worldGenerator != null && DisasterRuntimeManager.TryGetActive(out disasterManager);
-            if (wildMgr == null && !hasDisasterMgr) return string.Empty;
+            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
 
             var fingerprint = new StringBuilder();
+            fingerprint.Append("RB=").Append(Mathf.RoundToInt(RiverProductivityBonus * 1000f)).Append(';');
             foreach (HabitatState habitat in habitatManager.Habitats)
             {
                 if (habitat == null || habitat.members == null) continue;
@@ -245,6 +281,10 @@ namespace LumiWorld.Acs
                 if (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId))
                 {
                     fingerprint.Append("W=1;");
+                }
+                if (riverMgr != null && HabitatHasRiverBuff(habitat))
+                {
+                    fingerprint.Append("R=1;");
                 }
                 if (hasDisasterMgr)
                 {

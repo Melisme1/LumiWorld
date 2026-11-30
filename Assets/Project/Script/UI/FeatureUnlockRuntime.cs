@@ -24,6 +24,32 @@ public readonly struct FeatureUnlockAnnouncement
     }
 }
 
+public readonly struct BuildingUpgradeAnnouncement
+{
+    public readonly string LockToken;
+    public readonly BuildingFunctionKind FunctionKind;
+    public readonly int NewLevel;
+    public readonly string Title;
+    public readonly string Subtitle;
+    public readonly string GlyphId;
+
+    public BuildingUpgradeAnnouncement(
+        string lockToken,
+        BuildingFunctionKind functionKind,
+        int newLevel,
+        string title,
+        string subtitle,
+        string glyphId)
+    {
+        LockToken = lockToken;
+        FunctionKind = functionKind;
+        NewLevel = newLevel;
+        Title = title;
+        Subtitle = subtitle;
+        GlyphId = glyphId;
+    }
+}
+
 /// <summary>
 /// Tracks which major HUD gameplay features are locked or unlocked based on world building milestones.
 /// Fires OnFeatureUnlocked exactly when a player newly unlocks a feature so HUD can present the unlock effect.
@@ -58,12 +84,14 @@ public sealed class FeatureUnlockRuntime : MonoBehaviour
 
     public event Action OnFeatureLocksChanged;
     public event Action<FeatureUnlockAnnouncement> OnFeatureUnlocked;
+    public event Action<BuildingUpgradeAnnouncement> OnBuildingUpgraded;
 
     private readonly HashSet<GameFeatureId> unlocked = new HashSet<GameFeatureId>();
     private readonly HashSet<GameFeatureId> pendingUnlockCeremonies = new HashSet<GameFeatureId>();
+    private readonly HashSet<string> activeCeremonyTokens = new HashSet<string>(StringComparer.Ordinal);
     private bool subscribed;
 
-    public bool IsUnlockSequenceActive => pendingUnlockCeremonies.Count > 0;
+    public bool IsUnlockSequenceActive => pendingUnlockCeremonies.Count > 0 || activeCeremonyTokens.Count > 0;
     public bool IsPendingCeremony(GameFeatureId feature) => pendingUnlockCeremonies.Contains(feature);
 
     public void BeginUnlockCeremony(GameFeatureId feature)
@@ -82,11 +110,23 @@ public sealed class FeatureUnlockRuntime : MonoBehaviour
         }
     }
 
+    public void BeginCeremonyToken(string token)
+    {
+        if (!string.IsNullOrEmpty(token)) activeCeremonyTokens.Add(token);
+    }
+
+    public void EndCeremonyToken(string token)
+    {
+        if (!string.IsNullOrEmpty(token)) activeCeremonyTokens.Remove(token);
+    }
+
     public void ClearPendingCeremonies()
     {
-        if (pendingUnlockCeremonies.Count == 0) return;
+        bool hadFeatures = pendingUnlockCeremonies.Count > 0;
         pendingUnlockCeremonies.Clear();
-        OnFeatureLocksChanged?.Invoke();
+        activeCeremonyTokens.Clear();
+        if (hadFeatures)
+            OnFeatureLocksChanged?.Invoke();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -216,10 +256,57 @@ public sealed class FeatureUnlockRuntime : MonoBehaviour
     private void HandleBuildingCompleted(BuildingConstructionRuntime.CompletionInfo info)
     {
         if (info.CompletedLevel < 1) return;
+
+        bool newlyUnlockedFeature = false;
         if (info.FunctionKind == BuildingFunctionKind.AutoFeeding)
-            TryUnlockFeature(GameFeatureId.AutoFeeding, notifyUnlock: true);
+            newlyUnlockedFeature = TryUnlockFeature(GameFeatureId.AutoFeeding, notifyUnlock: true);
         else if (info.FunctionKind == BuildingFunctionKind.Breeding)
-            TryUnlockFeature(GameFeatureId.CreationLab, notifyUnlock: true);
+            newlyUnlockedFeature = TryUnlockFeature(GameFeatureId.CreationLab, notifyUnlock: true);
+
+        if (!newlyUnlockedFeature && !info.WasInitialBuild && info.CompletedLevel >= 2)
+        {
+            NotifyBuildingUpgraded(info);
+        }
+    }
+
+    private void NotifyBuildingUpgraded(BuildingConstructionRuntime.CompletionInfo info)
+    {
+        if (OnBuildingUpgraded == null) return;
+
+        int lv = Mathf.Max(2, info.CompletedLevel);
+        string name = !string.IsNullOrEmpty(info.DisplayName) ? info.DisplayName : "Building";
+        string token = $"Upgrade_{info.ClusterKey}_{lv}";
+        string glyphId;
+        string subtitle;
+
+        if (info.FunctionKind == BuildingFunctionKind.Breeding)
+        {
+            glyphId = "G-07";
+            int chambers = BuildingRules.GetUnlockedBreedingChambers(lv);
+            int speedBonus = BuildingRules.GetBreedingSpeedBonusPercent(lv);
+            subtitle = $"Chambers: {chambers}/3 unlocked · Breeding Duration -{speedBonus}%";
+        }
+        else if (info.FunctionKind == BuildingFunctionKind.AutoFeeding)
+        {
+            glyphId = "G-06";
+            int aura = BuildingRules.GetAuraRadius(info.BuildingTypeId, lv);
+            int slots = BuildingRules.GetUnlockedFoodSlots(info.BuildingTypeId, lv);
+            subtitle = $"Aura Range: {aura} hex · Auto-Feed Slots: {slots}/3";
+        }
+        else
+        {
+            glyphId = "G-17";
+            subtitle = $"{name} reached Level {lv}!";
+        }
+
+        activeCeremonyTokens.Add(token);
+        OnBuildingUpgraded?.Invoke(new BuildingUpgradeAnnouncement(
+            token,
+            info.FunctionKind,
+            lv,
+            $"{name} · Lv. {lv}",
+            subtitle,
+            glyphId));
     }
 
     private void HandleConstructionStateChanged()
@@ -240,9 +327,9 @@ public sealed class FeatureUnlockRuntime : MonoBehaviour
         OnFeatureLocksChanged?.Invoke();
     }
 
-    private void TryUnlockFeature(GameFeatureId feature, bool notifyUnlock)
+    private bool TryUnlockFeature(GameFeatureId feature, bool notifyUnlock)
     {
-        if (!unlocked.Add(feature)) return;
+        if (!unlocked.Add(feature)) return false;
 
         bool willPresent = notifyUnlock && OnFeatureUnlocked != null;
         if (willPresent)
@@ -258,6 +345,7 @@ public sealed class FeatureUnlockRuntime : MonoBehaviour
         {
             OnFeatureUnlocked?.Invoke(GetAnnouncement(feature));
         }
+        return true;
     }
 
     public void CaptureForSave(List<string> savedIds)

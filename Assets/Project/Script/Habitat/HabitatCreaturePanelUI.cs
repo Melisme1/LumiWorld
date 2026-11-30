@@ -2138,12 +2138,13 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                     : RiverBuffTier.None;
                 if (riverTier != RiverBuffTier.None)
                 {
+                    int riverPct = Mathf.RoundToInt(ResourceProductionRuntime.ActiveRiverProductivityBonus * 100f);
                     specs.Add(new CreatureBadgeSpec
                     {
                         Key = "BuffRiver",
-                        Text = "River Buff",
-                        TooltipTitle = riverTier == RiverBuffTier.Peninsula ? "River Buff · Peninsula" : "River Buff · Riverside",
-                        TooltipDesc = "Biome borders a river, granting active habitat water aura.",
+                        Text = "Near Stream",
+                        TooltipTitle = "Near Stream",
+                        TooltipDesc = $"Biome borders a stream: +{riverPct}% creature productivity & immune to Forest Fire.",
                         Fill = new Color(0.90f, 0.95f, 0.98f, 1f),
                         Border = new Color(0.38f, 0.66f, 0.80f, 1f),
                         TextColor = new Color(0.12f, 0.32f, 0.44f, 1f)
@@ -2215,9 +2216,9 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
         spawnedBadgePills.Clear();
 
-        // 4. Layout wrapping chips cleanly inside Traits & Effects card
+        // 4. Layout wrapping chips cleanly horizontally inside Traits & Effects card
         const float pillH = 26f;
-        const float gapX = 6f;
+        const float gapX = 5f;
         const float gapY = 6f;
         float contentW = P06PanelWidth - 40f; // 336
         float flowMaxW = contentW - 24f;      // 312
@@ -2243,13 +2244,15 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 fullCapsule: true,
                 raycastTarget: true);
 
-            TextMeshProUGUI lbl = LumiWorldUITheme.CreateLabel(pillBg.transform, "Label", spec.Text, 12f, spec.TextColor, headingFont: true, align: TextAlignmentOptions.Center);
-            LumiWorldUITheme.StretchHorizontal(lbl.rectTransform, 8f);
+            TextMeshProUGUI lbl = LumiWorldUITheme.CreateLabel(pillBg.transform, "Label", spec.Text, 11.5f, spec.TextColor, headingFont: true, align: TextAlignmentOptions.Center);
+            LumiWorldUITheme.StretchHorizontal(lbl.rectTransform, 6f);
+            lbl.textWrappingMode = TextWrappingModes.NoWrap;
             lbl.raycastTarget = false;
 
-            float pillW = Mathf.Clamp(Mathf.Ceil(lbl.GetPreferredValues(spec.Text).x) + 22f, 68f, flowMaxW);
+            float textPrefW = Mathf.Ceil(lbl.GetPreferredValues(spec.Text, 1000f, pillH).x);
+            float pillW = Mathf.Clamp(textPrefW + 16f, 58f, flowMaxW);
 
-            if (curX > 0.1f && curX + pillW > flowMaxW)
+            if (curX > 0.1f && curX + pillW > flowMaxW + 0.5f)
             {
                 row++;
                 curX = 0f;

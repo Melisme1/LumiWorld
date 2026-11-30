@@ -947,12 +947,34 @@ public class SettlementClusterManager : MonoBehaviour
         float rem = underConst ? bcr.GetRemainingSeconds(clusterKey) : 0f;
         float prog = underConst ? bcr.GetProgress01(clusterKey) : 1f;
 
-        // Show badge on primary anchor tile (lowest hex / core) and scaffold on all tiles in cluster
+        // Show a single countdown badge centered over the cluster while keeping construction visuals on every tile
+        Vector3 sumPos = Vector3.zero;
+        float maxSurfaceY = float.MinValue;
+        int validCount = 0;
+        SettlementTile badgeAnchorTile = null;
+
         for (int i = 0; i < clusterHexes.Count; i++)
         {
             if (_settlementTiles.TryGetValue(clusterHexes[i], out SettlementTile st) && st != null)
             {
-                st.ApplyConstructionVisualState(clusterKey, underConst, compLv, targLv, rem, prog);
+                if (badgeAnchorTile == null) badgeAnchorTile = st;
+                float sY = st.GetTileSurfaceY();
+                sumPos += new Vector3(st.transform.position.x, 0f, st.transform.position.z);
+                if (sY > maxSurfaceY) maxSurfaceY = sY;
+                validCount++;
+            }
+        }
+
+        Vector3? clusterBadgeAnchor = validCount > 0
+            ? new Vector3(sumPos.x / validCount, maxSurfaceY, sumPos.z / validCount)
+            : (Vector3?)null;
+
+        for (int i = 0; i < clusterHexes.Count; i++)
+        {
+            if (_settlementTiles.TryGetValue(clusterHexes[i], out SettlementTile st) && st != null)
+            {
+                bool showBadge = st == badgeAnchorTile;
+                st.ApplyConstructionVisualState(clusterKey, underConst, compLv, targLv, rem, prog, showBadge, showBadge ? clusterBadgeAnchor : null);
             }
         }
     }

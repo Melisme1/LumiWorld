@@ -1278,7 +1278,9 @@ public class SettlementTile : MonoBehaviour
         int completedLevel,
         int targetLevel,
         float remainingSeconds,
-        float progress01)
+        float progress01,
+        bool showCountdownBadge = true,
+        Vector3? badgeAnchorWorldPos = null)
     {
         var fx = GetComponent<BuildingUnderConstructionVisual>();
         if (!isUnderConstruction)
@@ -1290,7 +1292,7 @@ public class SettlementTile : MonoBehaviour
 
         if (fx == null) fx = gameObject.AddComponent<BuildingUnderConstructionVisual>();
         float badgeH = FunctionKind == BuildingFunctionKind.Breeding ? 2.45f : 1.55f;
-        fx.Configure(clusterKey, completedLevel, targetLevel, badgeH, remainingSeconds, progress01);
+        fx.Configure(clusterKey, completedLevel, targetLevel, badgeH, remainingSeconds, progress01, showCountdownBadge, badgeAnchorWorldPos);
     }
 
     private void BuildDirectUpgradeStructure(

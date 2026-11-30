@@ -453,11 +453,11 @@ public class HexHabitatSpawner : MonoBehaviour
         // Bán kính vùng cấm xung quanh suối:
         // Đoạn mương đá có nửa bề rộng ~0.14m. Cỏ và hoa có thể mọc ven mép mương (0.18m).
         // Cụm hoa cần 0.26m để tâm cụm không quá sát đá. Cây lớn cần 0.38m để không che lòng suối.
-        float reqDist = isClusterCenter ? 0.26f : (isHeavy ? 0.38f : 0.18f);
+        float reqDist = isClusterCenter ? 0.28f : (isHeavy ? 0.54f : 0.18f);
 
-        if (seg.pieceType == RiverPieceType.SpringHead)
+        if (seg.pieceType == RiverPieceType.SpringHead || seg.pieceType == RiverPieceType.PondBasin)
         {
-            if (localPos2D.magnitude < (isHeavy ? 0.45f : 0.30f)) return true;
+            if (localPos2D.magnitude < (isHeavy ? 0.60f : 0.34f)) return true;
         }
 
         if (seg.CachedPaths != null && seg.CachedPaths.Count > 0)

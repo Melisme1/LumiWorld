@@ -60,9 +60,20 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         public string unlockedLabel;
     }
     private readonly Dictionary<GameFeatureId, FeatureButtonBinding> featureButtons = new Dictionary<GameFeatureId, FeatureButtonBinding>();
-    private readonly Queue<FeatureUnlockAnnouncement> unlockQueue = new Queue<FeatureUnlockAnnouncement>();
+    private readonly Queue<CeremonyItem> ceremonyQueue = new Queue<CeremonyItem>();
     private Coroutine unlockEffectRoutine;
     private GameObject unlockInputBlockerCanvas;
+
+    private struct CeremonyItem
+    {
+        public bool IsFeatureUnlock;
+        public GameFeatureId Feature;
+        public string LockToken;
+        public string TagText;
+        public string Title;
+        public string Subtitle;
+        public string GlyphId;
+    }
     private GameObject craftingBadgeObj;
     private TextMeshProUGUI craftingBadgeText;
     private int pendingCraftingReadyCount;
@@ -102,6 +113,8 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         fur.OnFeatureLocksChanged += RefreshFeatureLocks;
         fur.OnFeatureUnlocked -= EnqueueFeatureUnlockEffect;
         fur.OnFeatureUnlocked += EnqueueFeatureUnlockEffect;
+        fur.OnBuildingUpgraded -= EnqueueBuildingUpgradeEffect;
+        fur.OnBuildingUpgraded += EnqueueBuildingUpgradeEffect;
     }
 
     private IEnumerator HideOldStandaloneButtonsDelayed()
@@ -466,6 +479,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             FeatureUnlockRuntime.Instance.ClearPendingCeremonies();
             FeatureUnlockRuntime.Instance.OnFeatureLocksChanged -= RefreshFeatureLocks;
             FeatureUnlockRuntime.Instance.OnFeatureUnlocked -= EnqueueFeatureUnlockEffect;
+            FeatureUnlockRuntime.Instance.OnBuildingUpgraded -= EnqueueBuildingUpgradeEffect;
         }
         if (eventsPopoverOverlay != null)
         {
@@ -977,10 +991,37 @@ public class CollapsibleHUDToolbar : MonoBehaviour
     private void EnqueueFeatureUnlockEffect(FeatureUnlockAnnouncement announcement)
     {
         FeatureUnlockRuntime.Instance?.BeginUnlockCeremony(announcement.Feature);
+        EnqueueCeremony(new CeremonyItem
+        {
+            IsFeatureUnlock = true,
+            Feature = announcement.Feature,
+            TagText = "NEW FEATURE UNLOCKED",
+            Title = announcement.Title,
+            Subtitle = announcement.Subtitle,
+            GlyphId = announcement.GlyphId
+        });
+    }
+
+    private void EnqueueBuildingUpgradeEffect(BuildingUpgradeAnnouncement announcement)
+    {
+        FeatureUnlockRuntime.Instance?.BeginCeremonyToken(announcement.LockToken);
+        EnqueueCeremony(new CeremonyItem
+        {
+            IsFeatureUnlock = false,
+            LockToken = announcement.LockToken,
+            TagText = "BUILDING UPGRADED!",
+            Title = announcement.Title,
+            Subtitle = announcement.Subtitle,
+            GlyphId = announcement.GlyphId
+        });
+    }
+
+    private void EnqueueCeremony(CeremonyItem item)
+    {
         EnsureUnlockInputBlocker();
         CloseEventsPopover();
         MapStructureInfoUI.Instance?.Close();
-        unlockQueue.Enqueue(announcement);
+        ceremonyQueue.Enqueue(item);
         if (unlockEffectRoutine == null)
         {
             unlockEffectRoutine = StartCoroutine(DrainFeatureUnlockEffects());
@@ -989,23 +1030,28 @@ public class CollapsibleHUDToolbar : MonoBehaviour
 
     private IEnumerator DrainFeatureUnlockEffects()
     {
-        while (unlockQueue.Count > 0)
+        while (ceremonyQueue.Count > 0)
         {
-            FeatureUnlockAnnouncement item = unlockQueue.Dequeue();
-            yield return PlayFeatureUnlockEffectRoutine(item);
-            FeatureUnlockRuntime.Instance?.EndUnlockCeremony(item.Feature);
+            CeremonyItem item = ceremonyQueue.Dequeue();
+            yield return PlayCeremonyRoutine(item);
+            if (item.IsFeatureUnlock)
+                FeatureUnlockRuntime.Instance?.EndUnlockCeremony(item.Feature);
+            else
+                FeatureUnlockRuntime.Instance?.EndCeremonyToken(item.LockToken);
         }
         DestroyUnlockInputBlocker();
         unlockEffectRoutine = null;
     }
 
-    private IEnumerator PlayFeatureUnlockEffectRoutine(FeatureUnlockAnnouncement announcement)
+    private IEnumerator PlayCeremonyRoutine(CeremonyItem announcement)
     {
         // Step 1: Wait briefly so the player admires the completed building + 3D firework burst first
         yield return new WaitForSecondsRealtime(1.55f);
 
         if (!isExpanded) SetExpanded(true);
-        featureButtons.TryGetValue(announcement.Feature, out FeatureButtonBinding binding);
+        FeatureButtonBinding binding = null;
+        if (announcement.IsFeatureUnlock)
+            featureButtons.TryGetValue(announcement.Feature, out binding);
 
         Transform rootParent = transform;
 
@@ -1108,10 +1154,12 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         Image fIcImg = featureIcObj.GetComponent<Image>();
         fIcImg.sprite = LumiWorldUITheme.Glyph(announcement.GlyphId);
         fIcImg.preserveAspect = true;
-        fIcImg.color = new Color(LumiWorldUITheme.Text.r, LumiWorldUITheme.Text.g, LumiWorldUITheme.Text.b, 0.35f);
+        fIcImg.color = announcement.IsFeatureUnlock
+            ? new Color(LumiWorldUITheme.Text.r, LumiWorldUITheme.Text.g, LumiWorldUITheme.Text.b, 0.35f)
+            : LumiWorldUITheme.Text;
         fIcImg.raycastTarget = false;
 
-        // Lock badge sitting centered over icon initially before popping open!
+        // Lock badge sitting centered over icon initially before popping open (only for feature unlocks)
         GameObject centerLockObj = new GameObject("CenterLock", typeof(RectTransform), typeof(Image));
         centerLockObj.transform.SetParent(medRt, false);
         RectTransform lockRt = centerLockObj.GetComponent<RectTransform>();
@@ -1132,6 +1180,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         lgImg.preserveAspect = true;
         lgImg.color = Color.white;
         lgImg.raycastTarget = false;
+        centerLockObj.SetActive(announcement.IsFeatureUnlock);
 
         // Sparkle burst dots around center medallion
         RectTransform[] burstDots = new RectTransform[12];
@@ -1160,7 +1209,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         tagRt.sizeDelta = new Vector2(204f, 28f);
 
         TextMeshProUGUI tagTxt = LumiWorldUITheme.CreateLabel(
-            tagRt, "Label", "NEW FEATURE UNLOCKED", 11.5f, new Color(0.22f, 0.15f, 0.04f, 1f),
+            tagRt, "Label", announcement.TagText, 11.5f, new Color(0.22f, 0.15f, 0.04f, 1f),
             headingFont: true, align: TextAlignmentOptions.Center);
         EconomyHUD.Stretch(tagTxt.rectTransform);
         tagTxt.raycastTarget = false;
@@ -1210,18 +1259,21 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         medRt.localScale = Vector3.one;
         cardRt.localScale = Vector3.one;
 
-        t = 0f;
-        while (t < 0.32f)
+        if (announcement.IsFeatureUnlock)
         {
-            t += Time.unscaledDeltaTime;
-            float p = Mathf.Clamp01(t / 0.32f);
-            float wobble = Mathf.Sin(p * Mathf.PI * 5f) * 14f * (1f - p * 0.2f);
-            lockRt.localRotation = Quaternion.Euler(0f, 0f, wobble);
-            yield return null;
+            t = 0f;
+            while (t < 0.32f)
+            {
+                t += Time.unscaledDeltaTime;
+                float p = Mathf.Clamp01(t / 0.32f);
+                float wobble = Mathf.Sin(p * Mathf.PI * 5f) * 14f * (1f - p * 0.2f);
+                lockRt.localRotation = Quaternion.Euler(0f, 0f, wobble);
+                yield return null;
+            }
+            lockRt.localRotation = Quaternion.identity;
         }
-        lockRt.localRotation = Quaternion.identity;
 
-        // Phase B: Unlock burst! Lock pops open, icon illuminates, shockwave + particles radiate!
+        // Phase B: Celebration burst! Icon illuminates, shockwave + particles radiate!
         GameAudioManager.Instance?.PlayClick();
         fIcImg.color = LumiWorldUITheme.Text;
         readyToTap = true;
@@ -1235,15 +1287,17 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             float p = Mathf.Clamp01(t / unlockPopDur);
             float ease = 1f - Mathf.Pow(1f - p, 3f);
 
-            // Pop lock off upward & fade
-            lockRt.anchoredPosition = new Vector2(0f, ease * 52f);
-            lockRt.localScale = Vector3.one * Mathf.Lerp(1f, 1.48f, ease);
-            Color lc = lockCircle.color;
-            lc.a = (1f - ease) * 0.94f;
-            lockCircle.color = lc;
-            Color lgc = lgImg.color;
-            lgc.a = 1f - ease;
-            lgImg.color = lgc;
+            if (announcement.IsFeatureUnlock)
+            {
+                lockRt.anchoredPosition = new Vector2(0f, ease * 52f);
+                lockRt.localScale = Vector3.one * Mathf.Lerp(1f, 1.48f, ease);
+                Color lc = lockCircle.color;
+                lc.a = (1f - ease) * 0.94f;
+                lockCircle.color = lc;
+                Color lgc = lgImg.color;
+                lgc.a = 1f - ease;
+                lgImg.color = lgc;
+            }
 
             // Bounce center medallion
             float bounce = 1f + Mathf.Sin(p * Mathf.PI) * 0.22f;
@@ -1319,7 +1373,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         }
         Destroy(overlayCanvasObj);
 
-        if (binding != null && binding.btnRect != null)
+        if (announcement.IsFeatureUnlock && binding != null && binding.btnRect != null)
         {
             GameObject orbObj = new GameObject("UnlockFlyOrb", typeof(RectTransform), typeof(Image));
             orbObj.transform.SetParent(rootParent, false);

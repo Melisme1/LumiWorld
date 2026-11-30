@@ -662,6 +662,7 @@ namespace LumiWorld.Acs
         public bool IsWaterTile(GameObject tileObj)
         {
             if (tileObj == null) return false;
+            if (tileObj.GetComponentInChildren<RiverTileSegment>() != null) return true;
 
             string name = tileObj.name;
             if (name.IndexOf("water", StringComparison.OrdinalIgnoreCase) >= 0 ||
