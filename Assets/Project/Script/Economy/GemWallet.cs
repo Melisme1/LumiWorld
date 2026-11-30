@@ -81,7 +81,12 @@ public class GemWallet : MonoBehaviour
 
         syncingRewards = true;
         string account = AuthSession.PlayerId;
+        // Thành tựu và cột mốc đảo (M1..M4, "wet:M..") dùng chung API và danh sách đã cộng (id không trùng nhau)
         var pending = progress.claimedAchievementIds.FindAll(id => !progress.gemRewardedAchievementIds.Contains(id));
+        if (progress.claimedMilestoneIds != null)
+            foreach (string id in progress.claimedMilestoneIds)
+                if (!string.IsNullOrEmpty(id) && !progress.gemRewardedAchievementIds.Contains(id) && !pending.Contains(id))
+                    pending.Add(id);
         long gained = 0;
         long latest = -1;
 
