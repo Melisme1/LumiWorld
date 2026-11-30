@@ -469,6 +469,13 @@ public class HexSinglePlacementController : MonoBehaviour
             return ConfirmTriangleRainPlacement(cardData, placementFee);
         }
 
+        // Thẻ khôi phục: trả ô về địa hình gốc và đưa các card đang chiếm ô về tay.
+        // Phải chạy trước các nhánh River / Transform / Habitat bên dưới.
+        if (cardData != null && cardData.IsRestoreCard())
+        {
+            return ConfirmRestorePlacement(cardData, targetTileObj, placementFee);
+        }
+
         if (cardData != null && cardData.elevationChange != 0)
         {
             bool changed = LumiWorld.Acs.Islands.IslandPlacementRules.TryTerraform(cardData, currentHoverHex, worldGenerator);
