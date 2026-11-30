@@ -266,6 +266,8 @@ public class BreedingManager : MonoBehaviour
         if (id.Contains("petaluff") || nm.Contains("petaluff") || id.Contains("caterpillar") || nm.Contains("caterpillar"))
         {
             CopyMissingVisualsFromResourceCard(card, "Caterpillar");
+            card.cardID = "creature_caterpillar";
+            card.cardName = "Petaluff";
             if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("CreatureAvatars/04_Petaluff");
             card.cardType = CardType.Creature;
             card.occupiesTile = true;
@@ -866,6 +868,7 @@ public class BreedingManager : MonoBehaviour
         {
             recName = "Recipe_Bramblet_Petaluff_Braluff";
             goodOff = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
+            if (goodOff != null) goodOff.cardName = "Petaluff";
             if (goodOff == null) goodOff = GetOrCreateBraluffCard();
             gRate = 0.98f; eRate = 0f; lRate = 0f;
             sec = 3600f; fee = 40; dur = "01h 00m";
