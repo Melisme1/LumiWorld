@@ -42,6 +42,7 @@ public class EconomySaveData
     // Id cột mốc (M1_...) và thành tựu đã nhận thưởng; đã có trong danh sách thì không bao giờ nhận lại.
     public List<string> claimedMilestoneIds = new List<string>();
     public List<string> claimedAchievementIds = new List<string>();
+    public List<AchievementProgressRecord> achievementProgress = new List<AchievementProgressRecord>();
     // Thành tựu server đã trả lời phần thưởng Gem (đã cộng, đã nhận trước đó, hoặc không có Gem). Thành tựu đã nhận mà
     // chưa có ở đây thì GemWallet gửi lại khi có mạng; bản lưu cũ để trống nên thành tựu đã nhận từ trước cũng được cộng bù.
     public List<string> gemRewardedAchievementIds = new List<string>();
