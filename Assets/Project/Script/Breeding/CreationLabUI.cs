@@ -3083,25 +3083,25 @@ public class CreationLabUI : MonoBehaviour
 
         // 2. Hybrid Creatures (Good & Advanced)
         if (id.Contains("fernbara") || name.Contains("fernbara") || assetName.Contains("fernbara"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Fernbara") ?? LoadSpriteSafe("UI_Breeding/Cards/fernbara_good_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Fernbara") ?? LoadSpriteSafe("CreatureAvatars/Fernbara") ?? LumiWorldUITheme.CreaturePortrait("Fernbara");
         if (id.Contains("lotriv") || name.Contains("lotriv") || assetName.Contains("lotriv"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Lotriv") ?? LoadSpriteSafe("UI_Breeding/Cards/lotriv_good_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Lotriv") ?? LoadSpriteSafe("CreatureAvatars/Lotriv") ?? LumiWorldUITheme.CreaturePortrait("Lotriv");
         if (id.Contains("bloomhorn") || name.Contains("bloomhorn") || assetName.Contains("bloomhorn"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Bloomhorn") ?? LoadSpriteSafe("UI_Breeding/Cards/bloomhorn_good_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Bloomhorn") ?? LoadSpriteSafe("CreatureAvatars/Bloomhorn") ?? LumiWorldUITheme.CreaturePortrait("Bloomhorn");
         if (id.Contains("raincroak") || name.Contains("raincroak") || assetName.Contains("raincroak"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Raincroak") ?? LoadSpriteSafe("UI_Breeding/Cards/raincroak_good_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Raincroak") ?? LoadSpriteSafe("CreatureAvatars/Raincroak") ?? LumiWorldUITheme.CreaturePortrait("Raincroak");
         if (id.Contains("featherglide") || name.Contains("featherglide") || assetName.Contains("featherglide"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Featherglide") ?? LoadSpriteSafe("UI_Breeding/Cards/featherglide_good_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Featherglide") ?? LoadSpriteSafe("CreatureAvatars/Featherglide") ?? LumiWorldUITheme.CreaturePortrait("Featherglide");
         if (id.Contains("mossgarg") || name.Contains("mossgarg") || assetName.Contains("mossgarg"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Mossgarg") ?? LoadSpriteSafe("UI_Breeding/Cards/mossgarg_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Mossgarg") ?? LoadSpriteSafe("CreatureAvatars/Mossgarg") ?? LumiWorldUITheme.CreaturePortrait("Mossgarg");
         if (id.Contains("prismagale") || name.Contains("prismagale") || assetName.Contains("prismagale"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Prismagale") ?? LoadSpriteSafe("UI_Breeding/Cards/prismagale_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Prismagale") ?? LoadSpriteSafe("CreatureAvatars/Prismagale") ?? LumiWorldUITheme.CreaturePortrait("Prismagale");
         if (id.Contains("seraphin") || name.Contains("seraphin") || assetName.Contains("seraphin"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Seraphin") ?? LoadSpriteSafe("UI_Breeding/Cards/seraphin_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Seraphin") ?? LoadSpriteSafe("CreatureAvatars/Seraphin") ?? LumiWorldUITheme.CreaturePortrait("Seraphin");
         if (id.Contains("breezehorn") || name.Contains("breezehorn") || assetName.Contains("breezehorn"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Breezehorn") ?? LoadSpriteSafe("UI_Breeding/Cards/breezehorn_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Breezehorn") ?? LoadSpriteSafe("CreatureAvatars/Breezehorn") ?? LumiWorldUITheme.CreaturePortrait("Breezehorn");
         if (id.Contains("quetzalcroak") || name.Contains("quetzalcroak") || assetName.Contains("quetzalcroak"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Quetzalcroak") ?? LoadSpriteSafe("UI_Breeding/Cards/quetzalcroak_card");
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Quetzalcroak") ?? LoadSpriteSafe("CreatureAvatars/Quetzalcroak") ?? LumiWorldUITheme.CreaturePortrait("Quetzalcroak");
 
         // 3. Direct name match in CreatureAvatars folder
         Sprite directAvatar = LoadSpriteSafe($"CreatureAvatars/Avatar_{card.name}")

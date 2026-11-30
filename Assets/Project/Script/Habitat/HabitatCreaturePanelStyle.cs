@@ -169,10 +169,16 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        // 1. Dedicated turnaround front-facing portraits in CreatureAvatars/ (Avatar_{Name}.png)
-        Sprite avt = Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
+        // 1. Dedicated turnaround front-facing portraits (UI/Production/Creatures/Portraits, CreatureAvatars, etc.)
+        Sprite avt = LumiWorldUITheme.CreaturePortrait(canonicalName)
+                  ?? Resources.Load<Sprite>("UI/Production/Creatures/Portraits/" + canonicalName)
+                  ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
                   ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
-                  ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                  ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/Portraits/" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/" + canonicalName)
                   ?? ResolveFromCreatureAvatarsFolder(canonicalName);
 
         if (avt != null)
@@ -181,11 +187,13 @@ public static class HabitatCreaturePanelStyle
             return avt;
         }
 
-        // 2. Fallback to cardSprite only if avatar portrait is not found anywhere
-        if (resolved.cardSprite != null)
+        // NEVER return cardSprite (the full card with frame and background) for an avatar/portrait!
+        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Braluff")
+                       ?? LumiWorldUITheme.CreaturePortrait("Petaluff");
+        if (fallback != null)
         {
-            creatureAvatarCache[cacheKey] = resolved.cardSprite;
-            return resolved.cardSprite;
+            creatureAvatarCache[cacheKey] = fallback;
+            return fallback;
         }
 
         return null;
@@ -202,10 +210,14 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        Sprite detailArt = Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
-                        ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
-                        ?? LumiWorldUITheme.CreatureDetailArt(canonicalName)
+        Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
                         ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                        ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
+                        ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
+                        ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
+                        ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/" + canonicalName)
                         ?? ResolveFromCreatureAvatarsFolder(canonicalName);
 
         if (detailArt != null)
@@ -214,10 +226,12 @@ public static class HabitatCreaturePanelStyle
             return detailArt;
         }
 
-        if (resolved.cardSprite != null)
+        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Braluff")
+                       ?? LumiWorldUITheme.CreaturePortrait("Braluff");
+        if (fallback != null)
         {
-            creatureAvatarCache[cacheKey] = resolved.cardSprite;
-            return resolved.cardSprite;
+            creatureAvatarCache[cacheKey] = fallback;
+            return fallback;
         }
 
         return null;
@@ -235,6 +249,19 @@ public static class HabitatCreaturePanelStyle
                 if (s == null) continue;
                 string sName = s.name.ToLowerInvariant();
                 if (sName.EndsWith(clean) || sName.Contains(clean)) return s;
+            }
+        }
+        var allTex = Resources.LoadAll<Texture2D>("CreatureAvatars");
+        if (allTex != null)
+        {
+            foreach (var t in allTex)
+            {
+                if (t == null) continue;
+                string tName = t.name.ToLowerInvariant();
+                if (tName.EndsWith(clean) || tName.Contains(clean))
+                {
+                    return Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f));
+                }
             }
         }
         return null;
