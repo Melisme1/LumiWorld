@@ -238,6 +238,18 @@ public class BreedingManager : MonoBehaviour
         return sp;
     }
 
+    private static void CopyMissingVisualsFromResourceCard(CardData card, string resourceCardName)
+    {
+        if (card == null || string.IsNullOrEmpty(resourceCardName)) return;
+        var src = Resources.Load<CardData>($"Cards/{resourceCardName}");
+        if (src == null || src == card) return;
+        if (card.cardImage == null && src.cardImage != null) card.cardImage = src.cardImage;
+        if (card.prefabToPlace == null && src.prefabToPlace != null) card.prefabToPlace = src.prefabToPlace;
+        if (card.animalSpeciesData == null && src.animalSpeciesData != null) card.animalSpeciesData = src.animalSpeciesData;
+        if ((card.allowedTilePrefabs == null || card.allowedTilePrefabs.Count == 0) && src.allowedTilePrefabs != null && src.allowedTilePrefabs.Count > 0)
+            card.allowedTilePrefabs = new List<GameObject>(src.allowedTilePrefabs);
+    }
+
     public static void EnsureCardFullyConfigured(CardData card)
     {
         if (card == null) return;
@@ -247,6 +259,16 @@ public class BreedingManager : MonoBehaviour
         if (id.Contains("braluff") || nm.Contains("braluff"))
         {
             EnsureBraluffCardConfigured(card);
+            CopyMissingVisualsFromResourceCard(card, "Caterpillar");
+            return;
+        }
+
+        if (id.Contains("petaluff") || nm.Contains("petaluff") || id.Contains("caterpillar") || nm.Contains("caterpillar"))
+        {
+            CopyMissingVisualsFromResourceCard(card, "Caterpillar");
+            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("CreatureAvatars/04_Petaluff");
+            card.cardType = CardType.Creature;
+            card.occupiesTile = true;
             return;
         }
 
@@ -256,6 +278,7 @@ public class BreedingManager : MonoBehaviour
 
         if (id.Contains("fernbara") || nm.Contains("fernbara"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Fernbara");
             card.cardID = "creature_fernbara";
             card.cardName = "Fernbara";
             card.rarity = CardRarity.Common;
@@ -267,6 +290,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("lotriv") || nm.Contains("lotriv"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Lotriv");
             card.cardID = "creature_lotriv";
             card.cardName = "Lotriv";
             card.rarity = CardRarity.Common;
@@ -278,6 +302,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("bloomhorn") || nm.Contains("bloomhorn"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Bloomhorn");
             card.cardID = "creature_bloomhorn";
             card.cardName = "Bloomhorn";
             card.rarity = CardRarity.Common;
@@ -289,6 +314,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("raincroak") || nm.Contains("raincroak"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Raincroak");
             card.cardID = "creature_raincroak";
             card.cardName = "Raincroak";
             card.rarity = CardRarity.Common;
@@ -300,6 +326,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("featherglide") || nm.Contains("featherglide"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Featherglide");
             card.cardID = "creature_featherglide";
             card.cardName = "Featherglide";
             card.rarity = CardRarity.Common;
@@ -311,6 +338,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("mossgarg") || nm.Contains("mossgarg"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Mossgarg");
             card.cardID = "creature_mossgarg";
             card.cardName = "Mossgarg";
             card.rarity = CardRarity.Epic;
@@ -322,6 +350,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("seraphin") || nm.Contains("seraphin"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Seraphin");
             card.cardID = "creature_seraphin";
             card.cardName = "Seraphin";
             card.rarity = CardRarity.Legend;
@@ -333,6 +362,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("breezehorn") || nm.Contains("breezehorn"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Breezehorn");
             card.cardID = "creature_breezehorn";
             card.cardName = "Breezehorn";
             card.rarity = CardRarity.Legend;
@@ -344,6 +374,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("prismagale") || nm.Contains("prismagale"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Prismagale");
             card.cardID = "creature_prismagale";
             card.cardName = "Prismagale";
             card.rarity = CardRarity.Legend;
@@ -355,6 +386,7 @@ public class BreedingManager : MonoBehaviour
         }
         else if (id.Contains("quetzalcroak") || nm.Contains("quetzalcroak"))
         {
+            CopyMissingVisualsFromResourceCard(card, "Quetzalcroak");
             card.cardID = "creature_quetzalcroak";
             card.cardName = "Quetzalcroak";
             card.rarity = CardRarity.Epic;

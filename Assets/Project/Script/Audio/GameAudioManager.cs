@@ -9,8 +9,9 @@ using UnityEngine.UI;
 /// <summary>
 /// Quản lý âm thanh toàn diện cho LumiWorld:
 /// - Nhạc nền (BGM):
-///   + Màn chơi chính (MapBuilding / Ingame): phát luân phiên 2 bài ingame1 và ingame2.
-///   + Tất cả các màn hình khác (Login, MainMenu, WorldMap, VisitWorld, Loading...): phát bài waitgame.
+///   + Màn chơi chính (MapBuilding / Ingame): phát luân phiên 5 bài ingame1..ingame5.
+///   + Màn hình bản đồ thế giới (WorldMap): phát bài worldmap (Cozy Café Groove).
+///   + Tất cả các màn hình khác (Login, MainMenu, VisitWorld, Loading...): phát bài waitgame.
 /// - Hiệu ứng âm thanh (SFX):
 ///   + Tiếng "tít" (PlayClick): tự động gắn cho TẤT CẢ nút bấm trong toàn bộ game.
 ///   + Tiếng "xoạc" (PlayPlace): khi đặt môi trường / terrain lên bản đồ.
@@ -51,13 +52,29 @@ public class GameAudioManager : MonoBehaviour
     private AudioClip placeClip;
     private AudioClip cardClip;
 
+    private enum BgmContext
+    {
+        Other,
+        InGame,
+        WorldMap
+    }
+
+    private static readonly string[] IngameTrackNames = new string[]
+    {
+        "ingame1",
+        "ingame2",
+        "ingame3",
+        "ingame4",
+        "ingame5"
+    };
+
     // Nhạc nền game theo màn hình
-    private AudioClip ingame1Clip;
-    private AudioClip ingame2Clip;
+    private readonly AudioClip[] ingameClips = new AudioClip[5];
+    private AudioClip worldmapClip;
     private AudioClip waitgameClip;
 
     private int currentIngameIndex = 0;
-    private bool isInGameScene = false;
+    private BgmContext currentBgmContext = BgmContext.Other;
     private bool bgmExternallyPaused = false;
 
     // Quản lý tự động gắn âm thanh cho tất cả Button trong game
@@ -191,29 +208,55 @@ public class GameAudioManager : MonoBehaviour
 
     private void CheckCurrentScene(string sceneName)
     {
-        // Màn chơi chính: MapBuilding (hoặc khi đang chơi trên đảo của mình)
-        bool newInGame = sceneName.Equals("MapBuilding", StringComparison.OrdinalIgnoreCase);
-
-        if (newInGame != isInGameScene || !bgmSource.isPlaying)
+        BgmContext newContext = BgmContext.Other;
+        if (sceneName.Equals("MapBuilding", StringComparison.OrdinalIgnoreCase))
         {
-            isInGameScene = newInGame;
+            newContext = BgmContext.InGame;
+        }
+        else if (sceneName.Equals("WorldMap", StringComparison.OrdinalIgnoreCase))
+        {
+            newContext = BgmContext.WorldMap;
+        }
+
+        if (newContext != currentBgmContext || !bgmSource.isPlaying)
+        {
+            currentBgmContext = newContext;
             PlayAppropriateBgm();
         }
     }
 
+    private AudioClip GetIngameClipAt(int preferredIndex)
+    {
+        int count = ingameClips.Length;
+        for (int offset = 0; offset < count; offset++)
+        {
+            int idx = (preferredIndex + offset) % count;
+            if (ingameClips[idx] != null)
+            {
+                currentIngameIndex = idx;
+                return ingameClips[idx];
+            }
+        }
+        return waitgameClip;
+    }
+
     private void PlayAppropriateBgm()
     {
-        if (isInGameScene)
+        if (currentBgmContext == BgmContext.InGame)
         {
-            // Trong màn chơi: phát ingame1 hoặc ingame2
-            AudioClip clip = currentIngameIndex == 0 ? ingame1Clip : ingame2Clip;
-            if (clip == null) clip = ingame1Clip ?? ingame2Clip ?? waitgameClip;
+            // Trong màn chơi: phát luân phiên 5 bài ingame1..ingame5
+            AudioClip clip = GetIngameClipAt(currentIngameIndex);
             PlayBgm(clip);
+        }
+        else if (currentBgmContext == BgmContext.WorldMap)
+        {
+            // Màn hình The World Map: phát worldmap
+            PlayBgm(worldmapClip ?? waitgameClip ?? GetIngameClipAt(0));
         }
         else
         {
-            // Tất cả màn hình khác (WorldMap, Login, MainMenu, Visit...): phát waitgame
-            PlayBgm(waitgameClip ?? ingame1Clip);
+            // Tất cả màn hình khác (Login, MainMenu, Visit...): phát waitgame
+            PlayBgm(waitgameClip ?? GetIngameClipAt(0));
         }
     }
 
@@ -237,13 +280,18 @@ public class GameAudioManager : MonoBehaviour
         if (bgmExternallyPaused) return;
         if (bgmSource == null || !bgmSource.isPlaying)
         {
-            if (isInGameScene)
+            if (currentBgmContext == BgmContext.InGame)
             {
-                // Chuyển luân phiên giữa ingame1 và ingame2
-                currentIngameIndex = (currentIngameIndex + 1) % 2;
-                AudioClip nextClip = currentIngameIndex == 0 ? ingame1Clip : ingame2Clip;
-                if (nextClip == null) nextClip = ingame1Clip ?? ingame2Clip ?? waitgameClip;
+                // Chuyển luân phiên qua 5 bài ingame1 -> ingame2 -> ingame3 -> ingame4 -> ingame5
+                int nextIdx = (currentIngameIndex + 1) % ingameClips.Length;
+                AudioClip nextClip = GetIngameClipAt(nextIdx);
                 PlayBgm(nextClip);
+            }
+            else if (currentBgmContext == BgmContext.WorldMap)
+            {
+                // Lặp lại nhạc World Map
+                AudioClip mapClip = worldmapClip ?? waitgameClip;
+                if (mapClip != null) PlayBgm(mapClip);
             }
             else
             {
@@ -263,18 +311,53 @@ public class GameAudioManager : MonoBehaviour
 
     private void LoadBgmClips()
     {
-        // 1. Thử tải từ Resources/Audio trước
-        ingame1Clip = Resources.Load<AudioClip>("Audio/ingame1");
-        ingame2Clip = Resources.Load<AudioClip>("Audio/ingame2");
+        // 1. Tải từ Resources/Audio trước (hoạt động cả trong Editor và bản Build)
+        for (int i = 0; i < IngameTrackNames.Length; i++)
+        {
+            ingameClips[i] = Resources.Load<AudioClip>("Audio/" + IngameTrackNames[i]);
+        }
+        worldmapClip = Resources.Load<AudioClip>("Audio/worldmap");
         waitgameClip = Resources.Load<AudioClip>("Audio/waitgame");
 
         // 2. Nếu Unity chưa import kịp vào Resources, load trực tiếp từ file mp3 trong Assets/nhacgame
-        if (ingame1Clip == null) StartCoroutine(LoadStreamingAudio("ingame1.mp3", (c) => { ingame1Clip = c; if (isInGameScene && !bgmSource.isPlaying) PlayAppropriateBgm(); }));
-        if (ingame2Clip == null) StartCoroutine(LoadStreamingAudio("ingame2.mp3", (c) => { ingame2Clip = c; }));
-        if (waitgameClip == null) StartCoroutine(LoadStreamingAudio("waitgame.mp3", (c) => { waitgameClip = c; if (!isInGameScene && !bgmSource.isPlaying) PlayAppropriateBgm(); }));
+        for (int i = 0; i < IngameTrackNames.Length; i++)
+        {
+            if (ingameClips[i] == null)
+            {
+                int trackIdx = i;
+                StartCoroutine(LoadStreamingAudio(IngameTrackNames[i] + ".mp3", (c) =>
+                {
+                    ingameClips[trackIdx] = c;
+                    if (currentBgmContext == BgmContext.InGame && !bgmSource.isPlaying)
+                        PlayAppropriateBgm();
+                }));
+            }
+        }
+        if (worldmapClip == null)
+        {
+            StartCoroutine(LoadStreamingAudio("worldmap.mp3", (c) =>
+            {
+                worldmapClip = c;
+                if (currentBgmContext == BgmContext.WorldMap && (bgmSource == null || !bgmSource.isPlaying || bgmSource.clip != worldmapClip))
+                    PlayAppropriateBgm();
+            }));
+        }
+        if (waitgameClip == null)
+        {
+            StartCoroutine(LoadStreamingAudio("waitgame.mp3", (c) =>
+            {
+                waitgameClip = c;
+                if (currentBgmContext == BgmContext.Other && !bgmSource.isPlaying)
+                    PlayAppropriateBgm();
+            }));
+        }
 
         // 3. Fallback: Nếu chưa load xong clip mp3 nào, dùng procedural loop tạm thời
-        if (ingame1Clip == null && waitgameClip == null)
+        bool anyLoaded = worldmapClip != null || waitgameClip != null;
+        for (int i = 0; i < ingameClips.Length && !anyLoaded; i++)
+            if (ingameClips[i] != null) anyLoaded = true;
+
+        if (!anyLoaded)
         {
             AudioClip fallbackBgm = CreateBgmClip("BGM_Fallback");
             PlayBgm(fallbackBgm);
