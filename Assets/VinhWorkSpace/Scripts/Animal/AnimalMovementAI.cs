@@ -1030,6 +1030,21 @@ public class AnimalMovementAI : MonoBehaviour
 
             if (isBraluff && braluffMat != null)
             {
+                if (braluffMat.mainTexture == null || braluffMat.GetTexture("_BaseMap") == null)
+                {
+                    Texture2D tex = Resources.Load<Texture2D>("CreatureModels/Braluff_Model_Tex");
+#if UNITY_EDITOR
+                    if (tex == null)
+                        tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff_Model_Tex.png");
+#endif
+                    if (tex != null)
+                    {
+                        braluffMat.SetTexture("_BaseMap", tex);
+                        braluffMat.SetTexture("_MainTex", tex);
+                        braluffMat.mainTexture = tex;
+                    }
+                }
+
                 Material[] newMats = new Material[rend.sharedMaterials.Length];
                 for (int m = 0; m < newMats.Length; m++)
                 {
@@ -1061,10 +1076,10 @@ public class AnimalMovementAI : MonoBehaviour
 
                     if (tex == null && isBraluff)
                     {
-                        tex = Resources.Load<Texture2D>("CreatureModels/Braluff_Tex");
+                        tex = Resources.Load<Texture2D>("CreatureModels/Braluff_Model_Tex");
 #if UNITY_EDITOR
                         if (tex == null)
-                            tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff.png");
+                            tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff_Model_Tex.png");
 #endif
                     }
 
