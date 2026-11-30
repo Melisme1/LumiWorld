@@ -541,7 +541,10 @@ public class AchievementUI : MonoBehaviour
                     ProgressFraction = frac,
                     RewardCoins = m.rewardCoins,
                     RewardHarmony = m.rewardHarmony,
-                    RewardBonus = m.rewardBonusInfo,
+                    RewardGems = m.rewardGems,
+                    RewardBonus = m.rewardGems > 0
+                        ? (string.IsNullOrEmpty(m.rewardBonusInfo) ? $"+{m.rewardGems} Gem" : $"+{m.rewardGems} Gem  |  {m.rewardBonusInfo}")
+                        : m.rewardBonusInfo,
                     IsCompleted = m.isCompleted,
                     IsClaimed = m.isClaimed
                 });
