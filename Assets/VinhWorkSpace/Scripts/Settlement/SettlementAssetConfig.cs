@@ -51,6 +51,9 @@ public class SettlementAssetConfig : ScriptableObject
     public List<GameObject> civicBuildings = new List<GameObject>();
 
     [Header("Công trình đơn lẻ (Legacy References)")]
+    [Tooltip("Prefab Tháp Lai Tạo (Breeding Tower - StylizedGuardTower_ArcaneMagic.glb)")]
+    public GameObject breedingTowerPrefab;
+
     [Tooltip("Khu chợ thương mại (building_market)")]
     public GameObject marketBuilding;
 

@@ -18,10 +18,31 @@ public class HexPlacementPreviewHUD : MonoBehaviour
 
     private Canvas hudCanvas;
     private RectTransform tooltipPill;
+    private Image tooltipBgImage;
+    private RectTransform headerRowRect;
     private TextMeshProUGUI cardNameText;
     private RectTransform costGroup;
     private Image coinIconImg;
     private TextMeshProUGUI costValueText;
+    private GameObject timerBadgeObj;
+    private TextMeshProUGUI timerBadgeText;
+
+    private GameObject reqDividerObj;
+    private GameObject reqRowObj;
+    private RectTransform reqRowRect;
+    private struct ResourceChipView
+    {
+        public GameObject root;
+        public RectTransform rect;
+        public Image bg;
+        public Image icon;
+        public TextMeshProUGUI nameLabel;
+        public TextMeshProUGUI qtyLabel;
+    }
+    private readonly ResourceChipView[] reqChips = new ResourceChipView[4];
+
+    private GameObject inlineErrorObj;
+    private TextMeshProUGUI inlineErrorText;
 
     private RectTransform toastPanel;
     private TextMeshProUGUI toastText;
@@ -60,7 +81,7 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         }
 
         // =====================================================================
-        // 1. P-04 FLOATING WHITE TOOLTIP PILL (Card Name + Coin Cost Only)
+        // 1. P-04 FLOATING TOOLTIP CARD (Header + Visual Building Requirements + Inline Status)
         // =====================================================================
         GameObject pillObj = new GameObject("P04_PlacementTooltipPill", typeof(RectTransform), typeof(Image));
         pillObj.transform.SetParent(transform, false);
@@ -70,39 +91,70 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         tooltipPill.pivot = new Vector2(0.5f, 0f);
         tooltipPill.sizeDelta = new Vector2(176f, 42f);
 
-        Image pillBg = pillObj.GetComponent<Image>();
-        pillBg.sprite = LumiWorldUITheme.PillSprite;
-        pillBg.type = Image.Type.Sliced;
-        pillBg.color = LumiWorldUITheme.Slot; // Clean warm white #FCFBF8
-        pillBg.raycastTarget = false;
+        tooltipBgImage = pillObj.GetComponent<Image>();
+        tooltipBgImage.sprite = LumiWorldUITheme.SurfaceSprite ?? LumiWorldUITheme.PillSprite;
+        tooltipBgImage.type = Image.Type.Sliced;
+        tooltipBgImage.color = LumiWorldUITheme.Slot; // Clean warm white #FCFBF8
+        tooltipBgImage.raycastTarget = false;
         LumiWorldUITheme.AddSoftElevation(pillObj, 4f, 0.22f);
+
+        // Header Row (top 40px)
+        GameObject headerObj = new GameObject("HeaderRow", typeof(RectTransform));
+        headerObj.transform.SetParent(tooltipPill, false);
+        headerRowRect = headerObj.GetComponent<RectTransform>();
+        headerRowRect.anchorMin = new Vector2(0f, 1f);
+        headerRowRect.anchorMax = new Vector2(1f, 1f);
+        headerRowRect.pivot = new Vector2(0.5f, 1f);
+        headerRowRect.anchoredPosition = Vector2.zero;
+        headerRowRect.sizeDelta = new Vector2(0f, 40f);
 
         // Card Name (left)
         GameObject nameObj = new GameObject("CardName", typeof(RectTransform), typeof(TextMeshProUGUI));
-        nameObj.transform.SetParent(tooltipPill, false);
+        nameObj.transform.SetParent(headerRowRect, false);
         RectTransform nameRect = nameObj.GetComponent<RectTransform>();
         nameRect.anchorMin = new Vector2(0f, 0f);
         nameRect.anchorMax = new Vector2(1f, 1f);
-        nameRect.offsetMin = new Vector2(18f, 0f);
+        nameRect.offsetMin = new Vector2(16f, 0f);
         nameRect.offsetMax = new Vector2(-68f, 0f);
 
         cardNameText = nameObj.GetComponent<TextMeshProUGUI>();
         cardNameText.font = LumiWorldUITheme.Body;
         cardNameText.alignment = TextAlignmentOptions.MidlineLeft;
-        cardNameText.fontSize = 16.5f;
+        cardNameText.fontSize = 16f;
         cardNameText.fontStyle = FontStyles.Bold;
         cardNameText.color = LumiWorldUITheme.Text;
         cardNameText.textWrappingMode = TextWrappingModes.NoWrap;
         cardNameText.raycastTarget = false;
 
+        // Build Time Pill Badge (optional, Building cards)
+        GameObject timerObj = new GameObject("TimerBadge", typeof(RectTransform), typeof(Image));
+        timerObj.transform.SetParent(headerRowRect, false);
+        timerBadgeObj = timerObj;
+        RectTransform timerRt = timerObj.GetComponent<RectTransform>();
+        timerRt.anchorMin = new Vector2(1f, 0.5f);
+        timerRt.anchorMax = new Vector2(1f, 0.5f);
+        timerRt.pivot = new Vector2(1f, 0.5f);
+        timerRt.anchoredPosition = new Vector2(-14f, 0f);
+        timerRt.sizeDelta = new Vector2(88f, 24f);
+        Image timerBg = timerObj.GetComponent<Image>();
+        timerBg.sprite = LumiWorldUITheme.GetCapsuleSprite(24);
+        timerBg.type = Image.Type.Sliced;
+        timerBg.color = LumiWorldUITheme.Inset;
+        timerBg.raycastTarget = false;
+        timerBadgeText = EconomyHUD.CreateText("Label", timerRt, 12f, LumiWorldUITheme.Text, TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(timerBadgeText.rectTransform);
+        timerBadgeText.fontStyle = FontStyles.Bold;
+        timerBadgeText.raycastTarget = false;
+        timerBadgeObj.SetActive(false);
+
         // Cost Group (right: Coin Icon + Cost Number)
         GameObject costObj = new GameObject("CostGroup", typeof(RectTransform));
-        costObj.transform.SetParent(tooltipPill, false);
+        costObj.transform.SetParent(headerRowRect, false);
         costGroup = costObj.GetComponent<RectTransform>();
         costGroup.anchorMin = new Vector2(1f, 0.5f);
         costGroup.anchorMax = new Vector2(1f, 0.5f);
         costGroup.pivot = new Vector2(1f, 0.5f);
-        costGroup.anchoredPosition = new Vector2(-16f, 0f);
+        costGroup.anchoredPosition = new Vector2(-14f, 0f);
         costGroup.sizeDelta = new Vector2(54f, 28f);
 
         GameObject coinObj = new GameObject("CoinIcon", typeof(RectTransform), typeof(Image));
@@ -112,7 +164,7 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         coinRect.anchorMax = new Vector2(0f, 0.5f);
         coinRect.pivot = new Vector2(0f, 0.5f);
         coinRect.anchoredPosition = new Vector2(0f, 0f);
-        coinRect.sizeDelta = new Vector2(20f, 20f);
+        coinRect.sizeDelta = new Vector2(18f, 18f);
 
         coinIconImg = coinObj.GetComponent<Image>();
         coinIconImg.sprite = EconomyHUD.CoinSprite;
@@ -124,29 +176,127 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         RectTransform valRect = valObj.GetComponent<RectTransform>();
         valRect.anchorMin = new Vector2(0f, 0f);
         valRect.anchorMax = new Vector2(1f, 1f);
-        valRect.offsetMin = new Vector2(24f, 0f);
+        valRect.offsetMin = new Vector2(22f, 0f);
         valRect.offsetMax = Vector2.zero;
 
         costValueText = valObj.GetComponent<TextMeshProUGUI>();
         costValueText.font = LumiWorldUITheme.Body;
         costValueText.alignment = TextAlignmentOptions.MidlineLeft;
-        costValueText.fontSize = 16.5f;
+        costValueText.fontSize = 15.5f;
         costValueText.fontStyle = FontStyles.Bold;
         costValueText.color = LumiWorldUITheme.Text;
         costValueText.raycastTarget = false;
 
+        // Subtle divider + vertical Resource Requirement stack (for clear, spacious readability)
+        reqDividerObj = new GameObject("ReqDivider", typeof(RectTransform), typeof(Image));
+        reqDividerObj.transform.SetParent(tooltipPill, false);
+        RectTransform divRt = reqDividerObj.GetComponent<RectTransform>();
+        divRt.anchorMin = new Vector2(0f, 1f);
+        divRt.anchorMax = new Vector2(1f, 1f);
+        divRt.pivot = new Vector2(0.5f, 1f);
+        divRt.anchoredPosition = new Vector2(0f, -43f);
+        divRt.sizeDelta = new Vector2(-28f, 1.5f);
+        Image divImg = reqDividerObj.GetComponent<Image>();
+        divImg.color = LumiWorldUITheme.Edge;
+        divImg.raycastTarget = false;
+        reqDividerObj.SetActive(false);
+
+        reqRowObj = new GameObject("ResourceReqColumn", typeof(RectTransform));
+        reqRowObj.transform.SetParent(tooltipPill, false);
+        reqRowRect = reqRowObj.GetComponent<RectTransform>();
+        reqRowRect.anchorMin = new Vector2(0f, 1f);
+        reqRowRect.anchorMax = new Vector2(1f, 1f);
+        reqRowRect.pivot = new Vector2(0.5f, 1f);
+        reqRowRect.anchoredPosition = new Vector2(0f, -52f);
+        reqRowRect.sizeDelta = new Vector2(0f, 120f);
+
+        for (int i = 0; i < reqChips.Length; i++)
+        {
+            GameObject cObj = new GameObject("ReqRow_" + i, typeof(RectTransform), typeof(Image));
+            cObj.transform.SetParent(reqRowRect, false);
+            RectTransform cRt = cObj.GetComponent<RectTransform>();
+            cRt.anchorMin = new Vector2(0f, 1f);
+            cRt.anchorMax = new Vector2(1f, 1f);
+            cRt.pivot = new Vector2(0.5f, 1f);
+            cRt.offsetMin = new Vector2(14f, 0f);
+            cRt.offsetMax = new Vector2(-14f, 0f);
+            cRt.sizeDelta = new Vector2(-28f, 34f);
+
+            Image cBg = cObj.GetComponent<Image>();
+            cBg.sprite = LumiWorldUITheme.SurfaceSprite ?? LumiWorldUITheme.GetCapsuleSprite(14);
+            cBg.type = Image.Type.Sliced;
+            cBg.color = LumiWorldUITheme.Inset;
+            cBg.raycastTarget = false;
+
+            GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icObj.transform.SetParent(cRt, false);
+            RectTransform icRt = icObj.GetComponent<RectTransform>();
+            icRt.anchorMin = new Vector2(0f, 0.5f);
+            icRt.anchorMax = new Vector2(0f, 0.5f);
+            icRt.pivot = new Vector2(0f, 0.5f);
+            icRt.anchoredPosition = new Vector2(10f, 0f);
+            icRt.sizeDelta = new Vector2(22f, 22f);
+            Image icImg = icObj.GetComponent<Image>();
+            icImg.preserveAspect = true;
+            icImg.raycastTarget = false;
+
+            TextMeshProUGUI nLbl = EconomyHUD.CreateText("Name", cRt, 14f, LumiWorldUITheme.Text, TextAlignmentOptions.MidlineLeft);
+            nLbl.rectTransform.anchorMin = Vector2.zero;
+            nLbl.rectTransform.anchorMax = Vector2.one;
+            nLbl.rectTransform.offsetMin = new Vector2(40f, 0f);
+            nLbl.rectTransform.offsetMax = new Vector2(-86f, 0f);
+            nLbl.fontStyle = FontStyles.Bold;
+            nLbl.textWrappingMode = TextWrappingModes.NoWrap;
+            nLbl.overflowMode = TextOverflowModes.Ellipsis;
+            nLbl.raycastTarget = false;
+
+            TextMeshProUGUI qLbl = EconomyHUD.CreateText("Qty", cRt, 14f, LumiWorldUITheme.Success, TextAlignmentOptions.MidlineRight);
+            qLbl.rectTransform.anchorMin = new Vector2(1f, 0f);
+            qLbl.rectTransform.anchorMax = new Vector2(1f, 1f);
+            qLbl.rectTransform.pivot = new Vector2(1f, 0.5f);
+            qLbl.rectTransform.anchoredPosition = new Vector2(-12f, 0f);
+            qLbl.rectTransform.sizeDelta = new Vector2(78f, 0f);
+            qLbl.fontStyle = FontStyles.Bold;
+            qLbl.textWrappingMode = TextWrappingModes.NoWrap;
+            qLbl.raycastTarget = false;
+
+            cObj.SetActive(false);
+            reqChips[i] = new ResourceChipView { root = cObj, rect = cRt, bg = cBg, icon = icImg, nameLabel = nLbl, qtyLabel = qLbl };
+        }
+        reqRowObj.SetActive(false);
+
+        // Inline Placement Error Note (shown right inside hover tooltip instead of distracting top banner)
+        inlineErrorObj = new GameObject("InlineError", typeof(RectTransform), typeof(TextMeshProUGUI));
+        inlineErrorObj.transform.SetParent(tooltipPill, false);
+        RectTransform errRt = inlineErrorObj.GetComponent<RectTransform>();
+        errRt.anchorMin = new Vector2(0f, 0f);
+        errRt.anchorMax = new Vector2(1f, 0f);
+        errRt.pivot = new Vector2(0.5f, 0f);
+        errRt.anchoredPosition = new Vector2(0f, 6f);
+        errRt.sizeDelta = new Vector2(-28f, 20f);
+        inlineErrorText = inlineErrorObj.GetComponent<TextMeshProUGUI>();
+        inlineErrorText.font = LumiWorldUITheme.Body;
+        inlineErrorText.fontSize = 12.5f;
+        inlineErrorText.fontStyle = FontStyles.Bold;
+        inlineErrorText.color = LumiWorldUITheme.Error;
+        inlineErrorText.alignment = TextAlignmentOptions.Center;
+        inlineErrorText.textWrappingMode = TextWrappingModes.NoWrap;
+        inlineErrorText.overflowMode = TextOverflowModes.Ellipsis;
+        inlineErrorText.raycastTarget = false;
+        inlineErrorObj.SetActive(false);
+
         tooltipPill.gameObject.SetActive(false);
 
         // =====================================================================
-        // 2. FEEDBACK TOAST (non-blocking top banner, never overlaps top HUD or freezes gameplay)
+        // 2. FEEDBACK TOAST (non-blocking bottom-center banner cleanly above Card Tray)
         // =====================================================================
         GameObject toastObj = new GameObject("FeedbackToast", typeof(RectTransform), typeof(Image));
         toastObj.transform.SetParent(transform, false);
         toastPanel = toastObj.GetComponent<RectTransform>();
-        toastPanel.anchorMin = new Vector2(0.5f, 1f);
-        toastPanel.anchorMax = new Vector2(0.5f, 1f);
-        toastPanel.pivot = new Vector2(0.5f, 1f);
-        toastPanel.anchoredPosition = new Vector2(0f, -86f);
+        toastPanel.anchorMin = new Vector2(0.5f, 0f);
+        toastPanel.anchorMax = new Vector2(0.5f, 0f);
+        toastPanel.pivot = new Vector2(0.5f, 0f);
+        toastPanel.anchoredPosition = new Vector2(0f, 210f);
         toastPanel.sizeDelta = new Vector2(360f, 40f);
 
         Image toastBg = toastObj.GetComponent<Image>();
@@ -197,29 +347,140 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         cardNameText.text = displayName;
         float textW = Mathf.Clamp(cardNameText.preferredWidth, 48f, 220f);
 
+        bool isSettlement = cardData.IsSettlementCard();
+        int targetLv = 1;
+        BuildingUpgradeRequirement buildReq = null;
+        if (isSettlement)
+        {
+            targetLv = SettlementClusterManager.Instance != null
+                ? SettlementClusterManager.Instance.PredictProspectiveLevel(targetHex, cardData)
+                : 1;
+            buildReq = BuildingRules.GetConstructionRequirement(cardData.GetBuildingTypeId(), targetLv, cardData.GetBuildingMaxLevel());
+        }
+
         bool hasFee = placementFee > 0;
+        bool hasEnoughCoins = !hasFee || (CurrencyWallet.Instance == null || CurrencyWallet.Instance.CanAfford(placementFee));
         if (costGroup != null) costGroup.gameObject.SetActive(hasFee);
 
-        float pillW;
+        float rightUsedW = 16f;
+        if (timerBadgeObj != null)
+        {
+            if (isSettlement && buildReq != null)
+            {
+                timerBadgeObj.SetActive(true);
+                timerBadgeText.text = $"Lv.{targetLv} · {BuildingRules.FormatDurationCompact(buildReq.DurationSeconds)}";
+                float timerW = Mathf.Clamp(timerBadgeText.preferredWidth + 18f, 76f, 118f);
+                timerBadgeObj.GetComponent<RectTransform>().sizeDelta = new Vector2(timerW, 24f);
+                rightUsedW += timerW + 6f;
+            }
+            else
+            {
+                timerBadgeObj.SetActive(false);
+            }
+        }
+
         if (hasFee)
         {
             if (costValueText != null)
             {
                 costValueText.text = placementFee.ToString();
-                costValueText.color = canAffordFee ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+                costValueText.color = hasEnoughCoins ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
             }
-            float costW = placementFee >= 10 ? 54f : 44f;
+            float costW = placementFee >= 10 ? 52f : 42f;
             costGroup.sizeDelta = new Vector2(costW, 28f);
-            cardNameText.rectTransform.offsetMax = new Vector2(-(costW + 24f), 0f);
-            pillW = textW + costW + 46f;
+            costGroup.anchoredPosition = new Vector2(-rightUsedW + 2f, 0f);
+            rightUsedW += costW + 8f;
+        }
+
+        cardNameText.rectTransform.offsetMax = new Vector2(-(rightUsedW + 8f), 0f);
+        float headerW = textW + rightUsedW + 28f;
+
+        // Visual resource requirement rows (vertical stack with comfortable padding)
+        const float reqRowH = 34f;
+        const float reqRowGap = 7f;
+        float reqColW = 0f;
+        float reqBlockH = 0f;
+        int shownChips = 0;
+        if (isSettlement && buildReq != null && buildReq.Resources.Count > 0 && reqRowObj != null)
+        {
+            var inv = ResourceInventory.Instance;
+            int count = Mathf.Min(buildReq.Resources.Count, reqChips.Length);
+            float cursorY = 0f;
+            float maxRowWidth = 264f;
+            for (int i = 0; i < count; i++)
+            {
+                var stack = buildReq.Resources[i];
+                var resData = ResourceCatalog.Find(stack.resourceId);
+                string resName = ResourceInventoryUIPresentation.LocalizeResourceName(
+                    stack.resourceId, resData != null ? resData.resourceName : stack.resourceId);
+                int have = inv != null ? inv.GetAmount(stack.resourceId) : 0;
+                bool ok = have >= stack.amount;
+
+                ref var chip = ref reqChips[i];
+                chip.root.SetActive(true);
+                chip.icon.sprite = resData != null ? resData.icon : null;
+                chip.icon.color = chip.icon.sprite != null ? Color.white : Color.clear;
+                chip.nameLabel.text = resName;
+                chip.qtyLabel.text = $"{have} / {stack.amount}";
+                chip.qtyLabel.color = ok ? LumiWorldUITheme.Success : LumiWorldUITheme.Error;
+                chip.bg.color = ok ? new Color(0.92f, 0.96f, 0.91f, 1f) : new Color(0.98f, 0.91f, 0.90f, 1f);
+
+                float neededW = chip.nameLabel.GetPreferredValues(resName).x
+                    + chip.qtyLabel.GetPreferredValues(chip.qtyLabel.text).x
+                    + 94f;
+                maxRowWidth = Mathf.Max(maxRowWidth, neededW);
+
+                chip.rect.anchoredPosition = new Vector2(0f, -cursorY);
+                chip.rect.sizeDelta = new Vector2(-28f, reqRowH);
+                cursorY += reqRowH + reqRowGap;
+                shownChips++;
+            }
+            for (int i = count; i < reqChips.Length; i++) reqChips[i].root.SetActive(false);
+
+            reqColW = Mathf.Clamp(maxRowWidth, 264f, 340f);
+            reqBlockH = count * reqRowH + Mathf.Max(0, count - 1) * reqRowGap;
+            reqRowRect.sizeDelta = new Vector2(0f, reqBlockH);
+            reqRowObj.SetActive(shownChips > 0);
+            if (reqDividerObj != null) reqDividerObj.SetActive(shownChips > 0);
         }
         else
         {
-            cardNameText.rectTransform.offsetMax = new Vector2(-18f, 0f);
-            pillW = textW + 36f;
+            if (reqRowObj != null) reqRowObj.SetActive(false);
+            if (reqDividerObj != null) reqDividerObj.SetActive(false);
         }
 
-        tooltipPill.sizeDelta = new Vector2(pillW, 42f);
+        // Inline error note only when tile is blocked or non-building error
+        string inlineErr = string.Empty;
+        if (!isValid || !canAffordFee)
+        {
+            // Resource chips already show exact shortages visually; show text only for terrain/coin/placement rules
+            bool isResourceShortage = isSettlement && buildReq != null && !BuildingRules.CanAffordRequirement(buildReq, 0, out _);
+            if (!hasEnoughCoins)
+            {
+                inlineErr = $"Need {placementFee} Coins";
+            }
+            else if (!isResourceShortage && !string.IsNullOrEmpty(validationError))
+            {
+                inlineErr = validationError;
+            }
+            else if (isResourceShortage && !string.IsNullOrEmpty(validationError) &&
+                     !validationError.StartsWith("Need ", System.StringComparison.OrdinalIgnoreCase))
+            {
+                inlineErr = validationError;
+            }
+        }
+
+        bool showErr = !string.IsNullOrEmpty(inlineErr) && inlineErrorObj != null;
+        if (inlineErrorObj != null)
+        {
+            inlineErrorObj.SetActive(showErr);
+            if (showErr) inlineErrorText.text = inlineErr;
+        }
+
+        float errW = showErr ? Mathf.Clamp(inlineErrorText.GetPreferredValues(inlineErr).x + 36f, 160f, 380f) : 0f;
+        float pillW = Mathf.Max(headerW, Mathf.Max(reqColW, errW));
+        float pillH = 44f + (shownChips > 0 ? (10f + reqBlockH + 12f) : 0f) + (showErr ? 26f : 0f);
+        tooltipPill.sizeDelta = new Vector2(pillW, pillH);
 
         // Position tooltip right above the dragged card / pointer in screen space
         RectTransform parentRect = tooltipPill.parent as RectTransform;
@@ -249,7 +510,8 @@ public class HexPlacementPreviewHUD : MonoBehaviour
                 float scale = hudCanvas.scaleFactor > 0f ? hudCanvas.scaleFactor : 1f;
                 float halfPillPx = (pillW * 0.5f + 12f) * scale;
                 screenPos.x = Mathf.Clamp(screenPos.x, halfPillPx, Mathf.Max(halfPillPx, Screen.width - halfPillPx));
-                screenPos.y = Mathf.Clamp(screenPos.y + 64f * scale, 80f * scale, Mathf.Max(80f * scale, Screen.height - 90f * scale));
+                float maxY = Mathf.Max(80f * scale, Screen.height - (pillH + 86f) * scale);
+                screenPos.y = Mathf.Clamp(screenPos.y + 62f * scale, 80f * scale, maxY);
 
                 Camera uiCam = hudCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : hudCanvas.worldCamera;
                 if (RectTransformUtility.ScreenPointToWorldPointInRectangle(parentRect, screenPos, uiCam, out Vector3 worldPt))
@@ -264,27 +526,9 @@ public class HexPlacementPreviewHUD : MonoBehaviour
             tooltipPill.gameObject.SetActive(true);
         }
 
-        if (toastPanel != null && toastText != null)
+        if (toastCoroutine == null && toastPanel != null && toastPanel.gameObject.activeSelf)
         {
-            if (isValid && canAffordFee)
-            {
-                if (toastPanel.gameObject.activeSelf) toastPanel.gameObject.SetActive(false);
-            }
-            else
-            {
-                if (toastCoroutine != null)
-                {
-                    StopCoroutine(toastCoroutine);
-                    toastCoroutine = null;
-                }
-                string reason = !canAffordFee
-                    ? $"Not enough Coins ({placementFee} required)."
-                    : (!string.IsNullOrEmpty(validationError) ? validationError : "Cannot place here.");
-                toastText.text = reason;
-                toastText.color = LumiWorldUITheme.Error;
-                ResizeToastToFit(reason);
-                if (!toastPanel.gameObject.activeSelf) toastPanel.gameObject.SetActive(true);
-            }
+            toastPanel.gameObject.SetActive(false);
         }
     }
 
@@ -324,6 +568,12 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         toastText.text = message;
         toastText.color = LumiWorldUITheme.Text;
         ResizeToastToFit(message);
+
+        // Position clearly above the bottom Card Tray so it never collides with Starter switcher or top toolbar
+        float scale = hudCanvas != null && hudCanvas.scaleFactor > 0.01f ? hudCanvas.scaleFactor : 1f;
+        float trayTopPx = CardDeskController.Instance != null ? CardDeskController.Instance.GetTrayTopScreenPixels() : 196f * scale;
+        toastPanel.anchoredPosition = new Vector2(0f, Mathf.Max(140f, (trayTopPx / scale) + 16f));
+
         toastPanel.gameObject.SetActive(true);
         toastPanel.SetAsLastSibling();
         toastCoroutine = StartCoroutine(HideToastAfterDelay(Mathf.Max(0.8f, duration)));

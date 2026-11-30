@@ -17,6 +17,10 @@ public static class CardShop
     {
         if (card == null || WorldLaunch.IsVisit) return false;
         var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (card.sharedAcrossUnlockedIslands)
+        {
+            return true;
+        }
         if (card.IsSharedRainCard())
         {
             if (islands == null || islands.Catalog == null || islands.Catalog.islands == null)
@@ -32,6 +36,34 @@ public static class CardShop
         }
         string islandId = string.IsNullOrEmpty(card.islandId) ? "starter" : card.islandId;
         return islandId == "starter" || (islands != null && islands.IsUnlocked(islandId));
+    }
+
+    public static int GetUnlockedIslandCount()
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (islands == null || islands.Catalog == null || islands.Catalog.islands == null || islands.Catalog.islands.Count == 0)
+            return 1;
+
+        int count = 0;
+        for (int i = 0; i < islands.Catalog.islands.Count; i++)
+        {
+            var island = islands.Catalog.islands[i];
+            if (island == null) continue;
+            if (island.id == "starter" || islands.IsUnlocked(island.id))
+                count++;
+        }
+        return Mathf.Max(1, count);
+    }
+
+    public static int GetRemainingPerIslandShopAllowance(CardData card)
+    {
+        if (card == null || !card.onePerIsland) return int.MaxValue;
+        int unlocked = GetUnlockedIslandCount();
+        int held = CardDeskController.Instance != null ? CardDeskController.Instance.GetHeldCount(card.cardID) : 0;
+        int built = card.IsSettlementCard() && SettlementClusterManager.Instance != null
+            ? SettlementClusterManager.Instance.CountBuildingClustersOfType(card.GetBuildingTypeId())
+            : 0;
+        return Mathf.Max(0, unlocked - held - built);
     }
 
     /// <summary>
@@ -55,23 +87,26 @@ public static class CardShop
     }
 
     /// <summary>
-    /// Số Coins phải có để mua một lá: giá thẻ cộng phí đặt. Chỉ trừ giá thẻ, phần phí đặt còn lại trong ví
-    /// để thẻ vừa mua luôn đặt được ngay, người chơi không bị kẹt vì tiêu hết Coins vào cửa hàng.
+    /// Số Coins cần để mua thẻ: chỉ tính giá mua thẻ (phí đặt sẽ trừ riêng khi đặt lên bản đồ).
     /// </summary>
     public static int GetRequiredCoins(CardData card, int quantity = 1)
     {
         quantity = Mathf.Max(1, quantity);
-        return card != null ? (GetPrice(card) * quantity) + Mathf.Max(0, card.placementFee) : 0;
+        return card != null ? GetPrice(card) * quantity : 0;
     }
 
     /// <summary>
-    /// Mua được khi thẻ có giá, màn chơi có bài trên tay và đủ Coins cho cả giá thẻ lẫn phí đặt.
+    /// Mua được khi thẻ có giá, màn chơi có bài trên tay và đủ Coins trả giá mua thẻ.
     /// </summary>
     public static bool CanBuy(CardData card, int quantity = 1)
     {
-        return IsAvailable(card) && (!card.reusable || (quantity == 1 && CardDeskController.Instance != null && CardDeskController.Instance.GetHeldCount(card.cardID) == 0)) && GetPrice(card) > 0
-            && CardDeskController.Instance != null
-            && CurrencyWallet.Instance.CanAfford(GetRequiredCoins(card, quantity));
+        if (!IsAvailable(card) || GetPrice(card) <= 0 || CardDeskController.Instance == null)
+            return false;
+        if (card.reusable && !(quantity == 1 && CardDeskController.Instance.GetHeldCount(card.cardID) == 0))
+            return false;
+        if (card.onePerIsland && quantity > GetRemainingPerIslandShopAllowance(card))
+            return false;
+        return CurrencyWallet.Instance.CanAfford(GetRequiredCoins(card, quantity));
     }
 
     /// <summary>
@@ -173,6 +208,7 @@ public static class CardShop
         if (key.Contains("lilywater")) return "Lilywater";
         if (key.Contains("streamstone")) return "Streamstone";
         if (key.Contains("làng trung cổ") || key.Contains("lang trung co") || key.Contains("medieval") || key.Contains("granary")) return BuildingRules.GranaryPostDisplayName;
+        if (key.Contains("breeding_tower") || key.Contains("breeding tower") || key.Contains("arcane tower")) return BuildingRules.BreedingTowerDisplayName;
         if (key.Contains("đồng cỏ") || key.Contains("dong co")) return "Meadows";
 
         return name;

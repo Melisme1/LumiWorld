@@ -40,6 +40,32 @@ public class WorldSaveData
 
     // Đàn thú hoang đang chiếm cụm và đồng hồ chờ đàn kế tiếp. wild.saved = false ở bản lưu cũ.
     public WildIncidentSaveData wild = new WildIncidentSaveData();
+
+    // Tiến trình xây dựng / nâng cấp Building đang đếm ngược & tính năng HUD đã mở khóa.
+    public BuildingConstructionSaveData buildingConstruction = new BuildingConstructionSaveData();
+    public List<string> unlockedFeatures = new List<string>();
+}
+
+[Serializable]
+public class BuildingConstructionSaveData
+{
+    public bool saved;
+    public string timerSnapshotJson;
+    public List<BuildingConstructionRecord> records = new List<BuildingConstructionRecord>();
+}
+
+[Serializable]
+public class BuildingConstructionRecord
+{
+    public string clusterKey;
+    public string buildingTypeId;
+    public string displayName;
+    public int functionKind;
+    public int completedLevel;
+    public int targetLevel;
+    public string timerId;
+    public float totalDurationSeconds;
+    public bool isConstructing;
 }
 
 /// <summary>

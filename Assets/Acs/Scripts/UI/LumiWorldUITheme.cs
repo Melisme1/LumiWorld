@@ -42,6 +42,7 @@ namespace LumiWorld.Acs
         private static Sprite surfaceSprite;
         private static Sprite borderSprite;
         private static Sprite bellSprite;
+        private static Sprite rightArrowSprite;
         private static readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>(StringComparer.Ordinal);
 
         public static TMP_FontAsset Body
@@ -1420,6 +1421,51 @@ namespace LumiWorld.Acs
             }
         }
 
+        private static float SdfSegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float lenSq = Vector2.Dot(ab, ab);
+            float t = lenSq > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / lenSq) : 0f;
+            return Vector2.Distance(p, a + t * ab);
+        }
+
+        public static Sprite GetRightArrowSprite()
+        {
+            if (rightArrowSprite != null) return rightArrowSprite;
+
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color[size * size];
+            const float stroke = 5.4f;
+            Vector2 tail = new Vector2(12f, 32f);
+            Vector2 tip = new Vector2(51f, 32f);
+            Vector2 topWing = new Vector2(36f, 46f);
+            Vector2 botWing = new Vector2(36f, 18f);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                    float dShaft = SdfSegmentDistance(p, tail, tip);
+                    float dTop = SdfSegmentDistance(p, topWing, tip);
+                    float dBot = SdfSegmentDistance(p, botWing, tip);
+                    float minD = Mathf.Min(dShaft, Mathf.Min(dTop, dBot));
+                    float alpha = Mathf.Clamp01(stroke * 0.5f + 0.9f - minD);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            rightArrowSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return rightArrowSprite;
+        }
+
         public static Sprite GetBellSprite()
         {
             if (bellSprite != null) return bellSprite;
@@ -1431,14 +1477,6 @@ namespace LumiWorld.Acs
                 wrapMode = TextureWrapMode.Clamp
             };
             var pixels = new Color[size * size];
-
-            static float SegDist(Vector2 p, Vector2 a, Vector2 b)
-            {
-                Vector2 ab = b - a;
-                float lenSq = Vector2.Dot(ab, ab);
-                float t = lenSq > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / lenSq) : 0f;
-                return Vector2.Distance(p, a + t * ab);
-            }
 
             const float stroke = 2.6f;
             for (int y = 0; y < size; y++)
@@ -1453,10 +1491,10 @@ namespace LumiWorld.Acs
                     if (p.y >= 33f)
                         dArch = Mathf.Abs(Vector2.Distance(p, new Vector2(32f, 34f)) - 13.5f);
                     // Bell sides flared slightly downward (y = 20..34)
-                    float dLeft = SegDist(p, new Vector2(18.5f, 34f), new Vector2(13.5f, 20f));
-                    float dRight = SegDist(p, new Vector2(45.5f, 34f), new Vector2(50.5f, 20f));
+                    float dLeft = SdfSegmentDistance(p, new Vector2(18.5f, 34f), new Vector2(13.5f, 20f));
+                    float dRight = SdfSegmentDistance(p, new Vector2(45.5f, 34f), new Vector2(50.5f, 20f));
                     // Bottom rim bar
-                    float dRim = SegDist(p, new Vector2(12f, 20f), new Vector2(52f, 20f));
+                    float dRim = SdfSegmentDistance(p, new Vector2(12f, 20f), new Vector2(52f, 20f));
                     // Clapper arc below rim
                     float dClapper = p.y <= 20f
                         ? Mathf.Abs(Vector2.Distance(p, new Vector2(32f, 18.5f)) - 4.2f)

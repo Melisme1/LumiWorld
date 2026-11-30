@@ -38,6 +38,10 @@ public class CardData : ScriptableObject
     public string islandId = "starter";
     [Tooltip("When enabled, this card is shared across every unlocked island with allowsRain = true instead of being locked to one islandId.")]
     public bool sharedAcrossRainIslands = false;
+    [Tooltip("When enabled, this card belongs to every unlocked island regardless of islandId.")]
+    public bool sharedAcrossUnlockedIslands = false;
+    [Tooltip("When enabled (for Building cards), at most 1 instance can exist on each island.")]
+    public bool onePerIsland = false;
     public bool reusable;
     [Range(-1, 1)] public int elevationChange;
     public bool isTriangleRain = false;
@@ -198,26 +202,40 @@ public class CardData : ScriptableObject
     public string GetBuildingDisplayName()
     {
         if (!string.IsNullOrWhiteSpace(buildingDisplayName)) return buildingDisplayName.Trim();
-        if (string.Equals(GetBuildingTypeId(), BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
+        string typeId = GetBuildingTypeId();
+        if (string.Equals(typeId, BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
             return BuildingRules.GranaryPostDisplayName;
-        return !string.IsNullOrWhiteSpace(cardName) ? cardName : GetBuildingTypeId();
+        if (string.Equals(typeId, BuildingRules.BreedingTowerTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingRules.BreedingTowerDisplayName;
+        return !string.IsNullOrWhiteSpace(cardName) ? cardName : typeId;
     }
 
     public BuildingUpgradeMethod GetBuildingUpgradeMethod() => buildingUpgradeMethod;
 
     public BuildingFunctionKind GetBuildingFunctionKind()
     {
-        if (string.Equals(GetBuildingTypeId(), BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
+        string typeId = GetBuildingTypeId();
+        if (string.Equals(typeId, BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
             return BuildingFunctionKind.AutoFeeding;
+        if (string.Equals(typeId, BuildingRules.BreedingTowerTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingFunctionKind.Breeding;
         return buildingFunctionKind;
+    }
+
+    public bool IsBreedingTowerCard()
+    {
+        return IsSettlementCard() && GetBuildingFunctionKind() == BuildingFunctionKind.Breeding;
     }
 
     public int GetBuildingMaxLevel()
     {
         if (buildingMaxLevel >= 1) return buildingMaxLevel;
-        return string.Equals(GetBuildingTypeId(), BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase)
-            ? BuildingRules.GranaryPostMaxLevel
-            : 1;
+        string typeId = GetBuildingTypeId();
+        if (string.Equals(typeId, BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingRules.GranaryPostMaxLevel;
+        if (string.Equals(typeId, BuildingRules.BreedingTowerTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingRules.BreedingTowerMaxLevel;
+        return 1;
     }
 
     /// <summary>

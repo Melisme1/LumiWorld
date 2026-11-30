@@ -150,6 +150,12 @@ public class SettlementTile : MonoBehaviour
 
         float spreadDist = Mathf.Clamp(Mathf.Max(config.GetHouseDistance(), 0.56f), 0.52f, 0.68f);
 
+        if (UpgradeMethod == BuildingUpgradeMethod.DirectUpgrade || FunctionKind == BuildingFunctionKind.Breeding)
+        {
+            BuildDirectUpgradeStructure(config, buildingLevel, rng, riverSeg, riverZones);
+            return;
+        }
+
         // 1. SINH CÔNG TRÌNH THEO BỐ CỤC VISUAL CỦA Ô
         if (visualPreset == BuildingVisualPreset.LandmarkCore)
         {
@@ -1026,9 +1032,10 @@ public class SettlementTile : MonoBehaviour
 
         // 1. Thu thập footprint thực tế của các công trình chính (bỏ qua phụ kiện nhỏ như thùng gỗ/bao tải/cờ)
         // Luôn giữ sạch lõi trung tâm (quảng trường / sân chính) để làng tách biệt rõ với rừng tự nhiên.
+        bool isBreedingTower = FunctionKind == BuildingFunctionKind.Breeding;
         List<(Vector2 localPos, float radius)> buildingZones = new List<(Vector2, float)>
         {
-            (Vector2.zero, 0.36f)
+            (Vector2.zero, isBreedingTower ? 0.56f : 0.36f)
         };
         foreach (var inst in _spawnedInstances)
         {
@@ -1036,7 +1043,8 @@ public class SettlementTile : MonoBehaviour
             string instName = inst.name.ToLowerInvariant();
 
             float radius;
-            if (instName.Contains("castle") || instName.Contains("church")) radius = 0.40f;
+            if (isBreedingTower) radius = 0.54f;
+            else if (instName.Contains("castle") || instName.Contains("church")) radius = 0.40f;
             else if (instName.Contains("building_") || instName.Contains("tower") || instName.Contains("market") || instName.Contains("blacksmith") || instName.Contains("tavern") || instName.Contains("windmill") || instName.Contains("barracks")) radius = 0.30f;
             else if (instName.Contains("well") || instName.Contains("tent") || instName.Contains("stage") || instName.Contains("scaffold")) radius = 0.22f;
             else continue; // Phụ kiện nhỏ ven đường không xóa thảm thực vật
@@ -1064,8 +1072,8 @@ public class SettlementTile : MonoBehaviour
 
         // Danh sách các prop lớn đã giữ chỗ để tránh dồn 2 cây/đá vào cùng 1 điểm khi tái phân phối
         List<(Vector2 localPos, float radius)> placedLargeProps = new List<(Vector2, float)>();
-        const int maxSettlementTrees = 2;
-        const int maxSettlementRocks = 2;
+        int maxSettlementTrees = isBreedingTower ? 1 : 2;
+        int maxSettlementRocks = isBreedingTower ? 1 : 2;
         int keptTrees = 0;
         int keptRocks = 0;
 
@@ -1078,8 +1086,11 @@ public class SettlementTile : MonoBehaviour
             if (container == null || container == contentRoot) continue;
 
             string cName = container.name;
-            if (cName.StartsWith("River_") || cName.StartsWith("Water_") || cName.StartsWith("Waterfall_")) continue;
-            if (cName.StartsWith("PlacedSettlement_") || cName.StartsWith("ConnectingTrenches")) continue;
+            if (!cName.StartsWith("Habitat_", System.StringComparison.Ordinal) &&
+                !cName.StartsWith("SettlementBiomeDecor_", System.StringComparison.Ordinal))
+            {
+                continue;
+            }
 
             List<Transform> props = new List<Transform>();
             CollectBiomePropsDirect(container, props);
@@ -1103,9 +1114,13 @@ public class SettlementTile : MonoBehaviour
                 float propRadius = isTree ? 0.14f : (isRock ? 0.12f : (isBush ? 0.07f : 0.03f));
 
                 bool hasConflict = IsBiomePropConflicting(propLocal, propRadius, isTree || isRock, buildingZones, riverZones, wallNormals);
-                if (!hasConflict && (isTree || isRock) && propLocal.magnitude < 0.44f)
+                if (!hasConflict && propLocal.magnitude < 0.50f)
                 {
-                    // Đẩy cây lớn / đá ra rìa sân để phần giữa làng thoáng sạch, dễ phân biệt với rừng rậm
+                    // Push all biome props (including flowers/tufts) cleanly outside the central building pad
+                    hasConflict = true;
+                }
+                if (!hasConflict && propLocal.magnitude > 0.84f)
+                {
                     hasConflict = true;
                 }
 
@@ -1139,12 +1154,12 @@ public class SettlementTile : MonoBehaviour
                     {
                         if (isRock)
                         {
-                            prop.localScale = prop.localScale * 0.55f;
+                            prop.localScale = prop.localScale * (isBreedingTower ? 0.34f : 0.55f);
                             prop.name = prop.name + "_scaled";
                         }
                         else if (isTree)
                         {
-                            prop.localScale = prop.localScale * 0.72f;
+                            prop.localScale = prop.localScale * (isBreedingTower ? 0.55f : 0.72f);
                             prop.name = prop.name + "_scaled";
                         }
                     }
@@ -1255,6 +1270,130 @@ public class SettlementTile : MonoBehaviour
                 result.Add(child);
             }
         }
+    }
+
+    public void ApplyConstructionVisualState(
+        string clusterKey,
+        bool isUnderConstruction,
+        int completedLevel,
+        int targetLevel,
+        float remainingSeconds,
+        float progress01)
+    {
+        var fx = GetComponent<BuildingUnderConstructionVisual>();
+        if (!isUnderConstruction)
+        {
+            if (fx != null) fx.ClearVisual();
+            else if (ContentRoot != null) ContentRoot.localScale = Vector3.one;
+            return;
+        }
+
+        if (fx == null) fx = gameObject.AddComponent<BuildingUnderConstructionVisual>();
+        float badgeH = FunctionKind == BuildingFunctionKind.Breeding ? 2.45f : 1.55f;
+        fx.Configure(clusterKey, completedLevel, targetLevel, badgeH, remainingSeconds, progress01);
+    }
+
+    private void BuildDirectUpgradeStructure(
+        SettlementAssetConfig config,
+        int buildingLevel,
+        System.Random rng,
+        RiverTileSegment riverSeg,
+        List<(Vector2 pos, float radius)> riverZones)
+    {
+        GameObject towerPrefab = config != null ? config.breedingTowerPrefab : null;
+#if UNITY_EDITOR
+        if (towerPrefab == null)
+        {
+            towerPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Acs/Art/Buildings/BreedingTower/StylizedGuardTower_ArcaneMagic.glb");
+        }
+#endif
+        if (towerPrefab == null)
+        {
+            Debug.LogWarning("[SettlementTile] Missing breedingTowerPrefab on SettlementAssetConfig.");
+            return;
+        }
+
+        Vector3 spawnPos = ContentRoot.position + new Vector3(0f, config != null ? config.buildingYOffset : 0f, 0f);
+        if (riverSeg != null)
+        {
+            int pA = riverSeg.primaryPortA >= 0 ? riverSeg.primaryPortA : 0;
+            Vector3 normA = RiverSplinePath.GetEdgeNormalLocal(pA);
+            Vector3 tangent = new Vector3(-normA.z, 0f, normA.x);
+            spawnPos += tangent * 0.28f;
+        }
+
+        Quaternion rot = Quaternion.Euler(0f, 150f, 0f);
+        GameObject towerInst = Instantiate(towerPrefab, spawnPos, rot, ContentRoot);
+        if (towerInst == null) return;
+        towerInst.name = $"{BuildingTypeId}_Lv{buildingLevel}";
+
+        // Normalize GLB bounds cleanly so the tower fits inside 1 hex with base grounded on surfaceY
+        var renderers = towerInst.GetComponentsInChildren<Renderer>(true);
+        if (renderers != null && renderers.Length > 0)
+        {
+            Bounds combined = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null) combined.Encapsulate(renderers[i].bounds);
+            }
+
+            float xzSpan = Mathf.Max(combined.size.x, combined.size.z);
+            if (xzSpan > 0.001f)
+            {
+                float targetSpan = 1.48f + Mathf.Clamp(buildingLevel - 1, 0, 4) * 0.035f;
+                float scaleFactor = targetSpan / xzSpan;
+                Vector3 ls = towerInst.transform.localScale;
+                towerInst.transform.localScale = new Vector3(
+                    ls.x * scaleFactor,
+                    ls.y * scaleFactor * 1.28f,
+                    ls.z * scaleFactor);
+            }
+
+            // Recompute bounds after scaling to anchor bottom flush onto tile surface
+            combined = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null) combined.Encapsulate(renderers[i].bounds);
+            }
+            float yLift = (spawnPos.y - combined.min.y);
+            towerInst.transform.position += new Vector3(0f, yLift, 0f);
+        }
+
+        ApplyBreedingTowerLevelStyling(towerInst.transform, buildingLevel);
+        _spawnedInstances.Add(towerInst);
+        HarmonizeBiomePropsForSettlement(config, _lastExternalDirs);
+    }
+
+    private static void ApplyBreedingTowerLevelStyling(Transform towerRoot, int level)
+    {
+        if (towerRoot == null) return;
+        int lv = Mathf.Clamp(level, 1, 5);
+
+        // Toggle subtle arcane visual cues across levels 1..5 on modular GLB nodes
+        Transform crystalTop = FindChildRecursive(towerRoot, "Crystal_Top");
+        Transform vfxTop = FindChildRecursive(towerRoot, "VFX_TopCrystal");
+        Transform vfxLanterns = FindChildRecursive(towerRoot, "VFX_Lanterns");
+
+        if (crystalTop != null)
+        {
+            float cScale = 0.85f + (lv - 1) * 0.08f;
+            crystalTop.localScale *= cScale;
+        }
+        if (vfxTop != null) vfxTop.gameObject.SetActive(lv >= 2);
+        if (vfxLanterns != null) vfxLanterns.gameObject.SetActive(lv >= 3);
+    }
+
+    private static Transform FindChildRecursive(Transform root, string targetName)
+    {
+        if (root == null) return null;
+        if (string.Equals(root.name, targetName, System.StringComparison.OrdinalIgnoreCase)) return root;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindChildRecursive(root.GetChild(i), targetName);
+            if (found != null) return found;
+        }
+        return null;
     }
 }
 

@@ -269,6 +269,7 @@ namespace LumiWorld.Acs
             if (!mouse.leftButton.wasReleasedThisFrame || !mapPress) return;
             mapPress = false;
             if (Vector2.Distance(position, pressPosition) > 12f || EconomyHUD.IsPointerOverInteractiveUI(position)) return;
+            if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive) return;
             if (WildAlphaInteractable.IsModalOpen) return;
             var keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed)) return;
@@ -302,6 +303,7 @@ namespace LumiWorld.Acs
 
         public bool RegisterExternalFirstClick(Vector2 screenPos)
         {
+            if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive) return false;
             if (WildAlphaInteractable.IsModalOpen) return false;
             foreach (var drag in FindObjectsByType<CardDrag>()) if (drag.IsDragging) return false;
             if (TryResolveClickedHabitatAtScreenPos(screenPos, out var habitat))
@@ -455,12 +457,26 @@ namespace LumiWorld.Acs
                 if (item.Transferred > 0)
                 {
                     var definition = HabitatEligibilityService.FindDefinition(manager.Catalog, item.ResourceId);
+                    string resName = ResourceInventoryUIPresentation.LocalizeResourceName(item.ResourceId, item.ResourceName);
                     var row = received.Find(r => r.resourceId == item.ResourceId);
                     if (row != null) row.amount += item.Transferred;
-                    else received.Add(new ResourceUIBuffer { resourceId = item.ResourceId, name = item.ResourceName, icon = definition?.resource?.icon, amount = item.Transferred });
+                    else received.Add(new ResourceUIBuffer { resourceId = item.ResourceId, name = resName, icon = definition?.resource?.icon, amount = item.Transferred });
                 }
-            view.ShowReceipt(receipt.Message + " Received " + receipt.TotalTransferred + "; remaining " + receipt.TotalRemaining + ".", received);
-            receiptUntil = Time.unscaledTime + 6;
+
+            string summary;
+            if (receipt.TotalTransferred > 0)
+            {
+                summary = receipt.TotalRemaining > 0
+                    ? $"Collected +{receipt.TotalTransferred} ({receipt.TotalRemaining} remaining)"
+                    : "Collected to Inventory";
+            }
+            else
+            {
+                summary = receipt.Message;
+            }
+
+            view.ShowReceipt(summary, received);
+            receiptUntil = Time.unscaledTime + 4.5f;
             dirty = true;
         }
 

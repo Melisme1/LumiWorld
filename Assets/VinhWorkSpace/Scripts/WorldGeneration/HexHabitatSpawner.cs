@@ -532,6 +532,39 @@ public class HexHabitatSpawner : MonoBehaviour
 
         GameObject propInstance = Instantiate(selectedPrefab, worldSpawnPos, randomRotation, container);
         propInstance.name = finalName;
+
+        Vector3 targetScale = selectedPrefab.transform.localScale * effectiveScale;
+        propInstance.transform.localScale = targetScale;
+
+        // Guard against off-center FBX pivots: keep visible mesh bounds strictly inside the hex
+        Renderer[] snapRends = propInstance.GetComponentsInChildren<Renderer>(true);
+        if (snapRends != null && snapRends.Length > 0)
+        {
+            Bounds combined = snapRends[0].bounds;
+            bool hasBounds = true;
+            for (int r = 1; r < snapRends.Length; r++)
+            {
+                if (snapRends[r] != null) combined.Encapsulate(snapRends[r].bounds);
+            }
+            if (hasBounds)
+            {
+                Vector2 meshOffsetXZ = new Vector2(combined.center.x - propInstance.transform.position.x, combined.center.z - propInstance.transform.position.z);
+                if (meshOffsetXZ.sqrMagnitude > 0.0025f)
+                {
+                    propInstance.transform.position -= new Vector3(meshOffsetXZ.x, 0f, meshOffsetXZ.y);
+                }
+                Vector2 deltaFromTile = new Vector2(combined.center.x - centerWorldPos.x - (meshOffsetXZ.sqrMagnitude > 0.0025f ? meshOffsetXZ.x : 0f),
+                                                     combined.center.z - centerWorldPos.z - (meshOffsetXZ.sqrMagnitude > 0.0025f ? meshOffsetXZ.y : 0f));
+                float maxAllowed = HexMetrics.InnerRadius * 0.86f;
+                if (deltaFromTile.magnitude > maxAllowed)
+                {
+                    Vector2 clamped = deltaFromTile.normalized * maxAllowed;
+                    Vector2 corr = clamped - deltaFromTile;
+                    propInstance.transform.position += new Vector3(corr.x, 0f, corr.y);
+                }
+            }
+        }
+
         propInstance.transform.localScale = Vector3.zero;
 
         // Tự động tắt Collider trên các props trang trí để giải phóng CPU Physics
@@ -551,7 +584,6 @@ public class HexHabitatSpawner : MonoBehaviour
             }
         }
 
-        Vector3 targetScale = selectedPrefab.transform.localScale * effectiveScale;
         StartCoroutine(AnimatePropPopIn(propInstance.transform, targetScale));
         return propInstance;
     }

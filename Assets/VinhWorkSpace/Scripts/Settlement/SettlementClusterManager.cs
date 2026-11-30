@@ -60,9 +60,13 @@ public class SettlementClusterManager : MonoBehaviour
         public BuildingUpgradeMethod UpgradeMethod;
         public BuildingFunctionKind FunctionKind;
         public int Level;
+        public int TargetLevel;
         public int MaxLevel;
         public int AuraRadius;
         public int UnlockedFoodSlots;
+        public bool IsUnderConstruction;
+        public bool IsInitialConstruction;
+        public bool IsOperational => Level >= 1;
         public List<HexCoordinates> Hexes = new List<HexCoordinates>();
     }
 
@@ -128,6 +132,8 @@ public class SettlementClusterManager : MonoBehaviour
     {
         var result = new List<BuildingClusterInfo>();
         var grouped = new Dictionary<string, BuildingClusterInfo>(System.StringComparer.Ordinal);
+        var bcr = BuildingConstructionRuntime.HasInstance ? BuildingConstructionRuntime.Instance : null;
+
         foreach (var kvp in _settlementTiles)
         {
             SettlementTile tile = kvp.Value;
@@ -139,6 +145,12 @@ public class SettlementClusterManager : MonoBehaviour
             if (!grouped.TryGetValue(key, out var info))
             {
                 _tileClusterMap.TryGetValue(tile.Coordinates, out int cid);
+                int rawLevel = Mathf.Max(1, tile.BuildingLevel);
+                int effLevel = bcr != null ? bcr.GetEffectiveCompletedLevel(key, rawLevel) : rawLevel;
+                int targetLv = bcr != null ? bcr.GetTargetLevel(key, rawLevel) : rawLevel;
+                bool underConst = bcr != null && bcr.IsUnderConstruction(key);
+                bool initialConst = bcr != null && bcr.IsInitialConstruction(key);
+
                 info = new BuildingClusterInfo
                 {
                     ClusterKey = key,
@@ -147,10 +159,13 @@ public class SettlementClusterManager : MonoBehaviour
                     DisplayName = tile.BuildingDisplayName,
                     UpgradeMethod = tile.UpgradeMethod,
                     FunctionKind = tile.FunctionKind,
-                    Level = Mathf.Max(1, tile.BuildingLevel),
+                    Level = effLevel,
+                    TargetLevel = targetLv,
                     MaxLevel = Mathf.Max(1, tile.MaxLevel),
-                    AuraRadius = BuildingRules.GetAuraRadius(tile.BuildingTypeId, tile.BuildingLevel),
-                    UnlockedFoodSlots = BuildingRules.GetUnlockedFoodSlots(tile.BuildingTypeId, tile.BuildingLevel)
+                    AuraRadius = effLevel >= 1 ? BuildingRules.GetAuraRadius(tile.BuildingTypeId, effLevel) : 0,
+                    UnlockedFoodSlots = effLevel >= 1 ? BuildingRules.GetUnlockedFoodSlots(tile.BuildingTypeId, effLevel) : 0,
+                    IsUnderConstruction = underConst,
+                    IsInitialConstruction = initialConst
                 };
                 grouped[key] = info;
                 result.Add(info);
@@ -173,6 +188,87 @@ public class SettlementClusterManager : MonoBehaviour
         return all;
     }
 
+    public List<BuildingClusterInfo> GetBreedingTowerClusters()
+    {
+        var all = GetAllBuildingClusters();
+        all.RemoveAll(c => c.FunctionKind != BuildingFunctionKind.Breeding);
+        return all;
+    }
+
+    public int CountBuildingClustersOfType(string buildingTypeId)
+    {
+        if (string.IsNullOrEmpty(buildingTypeId)) return 0;
+        var all = GetAllBuildingClusters();
+        int count = 0;
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] != null && string.Equals(all[i].BuildingTypeId, buildingTypeId, System.StringComparison.OrdinalIgnoreCase))
+                count++;
+        }
+        return count;
+    }
+
+    public bool HasBuildingTypeOnIsland(string buildingTypeId, string islandId)
+    {
+        if (string.IsNullOrEmpty(buildingTypeId)) return false;
+        string targetIsland = string.IsNullOrEmpty(islandId) ? "starter" : islandId;
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+
+        foreach (var kvp in _settlementTiles)
+        {
+            SettlementTile tile = kvp.Value;
+            if (tile == null || !string.Equals(tile.BuildingTypeId, buildingTypeId, System.StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            string tileIsland = islands != null ? (islands.IslandAt(tile.Coordinates) ?? "starter") : "starter";
+            if (string.Equals(tileIsland, targetIsland, System.StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    public int PredictProspectiveLevel(HexCoordinates targetHex, CardData cardData)
+    {
+        if (cardData == null) return 1;
+        if (cardData.GetBuildingUpgradeMethod() != BuildingUpgradeMethod.ClusterExpansion)
+            return 1;
+
+        string targetTypeId = cardData.GetBuildingTypeId();
+        var visited = new HashSet<HexCoordinates> { targetHex };
+        var queue = new Queue<HexCoordinates>();
+        for (int dir = 0; dir < 6; dir++)
+        {
+            HexCoordinates n = targetHex.GetNeighbor(dir);
+            if (_settlementTiles.TryGetValue(n, out SettlementTile st) &&
+                st != null &&
+                st.UpgradeMethod == BuildingUpgradeMethod.ClusterExpansion &&
+                string.Equals(st.BuildingTypeId, targetTypeId, System.StringComparison.OrdinalIgnoreCase) &&
+                visited.Add(n))
+            {
+                queue.Enqueue(n);
+            }
+        }
+
+        while (queue.Count > 0)
+        {
+            HexCoordinates cur = queue.Dequeue();
+            for (int dir = 0; dir < 6; dir++)
+            {
+                HexCoordinates n = cur.GetNeighbor(dir);
+                if (_settlementTiles.TryGetValue(n, out SettlementTile st) &&
+                    st != null &&
+                    st.UpgradeMethod == BuildingUpgradeMethod.ClusterExpansion &&
+                    string.Equals(st.BuildingTypeId, targetTypeId, System.StringComparison.OrdinalIgnoreCase) &&
+                    visited.Add(n))
+                {
+                    queue.Enqueue(n);
+                }
+            }
+        }
+
+        return BuildingRules.GetLevelForClusterSize(visited.Count, cardData.GetBuildingMaxLevel());
+    }
+
     public BuildingClusterInfo GetClusterInfo(HexCoordinates coords)
     {
         if (!_settlementTiles.TryGetValue(coords, out var tile) || tile == null) return null;
@@ -193,7 +289,8 @@ public class SettlementClusterManager : MonoBehaviour
         GameObject targetTileObj,
         CardData cardData,
         Vector3 spawnWorldPos,
-        int restoredLevel = 1)
+        int restoredLevel = 1,
+        bool isRestoring = false)
     {
         if (targetTileObj == null || cardData == null) return null;
 
@@ -234,7 +331,7 @@ public class SettlementClusterManager : MonoBehaviour
         EnsureSettlementBiomeDecor(targetTileObj, settlementTile);
 
         // 3. TÍNH TOÁN CỤM & CẬP NHẬT LEVEL / VISUAL
-        UpdateSettlementCluster(coords, placedCardInstance);
+        UpdateSettlementCluster(coords, placedCardInstance, beginConstructionTimer: !isRestoring);
 
         return placedCardInstance;
     }
@@ -252,17 +349,109 @@ public class SettlementClusterManager : MonoBehaviour
             reason = "Expand this building by placing adjacent cards of the same type.";
             return false;
         }
-        if (tile.BuildingLevel >= tile.MaxLevel)
+
+        string clusterKey = !string.IsNullOrEmpty(tile.ClusterKey)
+            ? tile.ClusterKey
+            : BuildingRules.BuildClusterKey(tile.BuildingTypeId, new[] { coords });
+        var bcr = Application.isPlaying ? BuildingConstructionRuntime.Instance : null;
+
+        if (bcr != null && bcr.IsUnderConstruction(clusterKey))
+        {
+            reason = "Construction is already in progress.";
+            return false;
+        }
+
+        int currentLevel = bcr != null
+            ? bcr.GetEffectiveCompletedLevel(clusterKey, tile.BuildingLevel)
+            : Mathf.Max(1, tile.BuildingLevel);
+
+        if (currentLevel >= tile.MaxLevel)
         {
             reason = "Building is already at Max Level.";
             return false;
         }
 
-        tile.BuildingLevel++;
-        PlacedCard pc = tile.GetComponentInChildren<PlacedCard>();
-        UpdateSettlementCluster(coords, pc);
+        int nextLevel = currentLevel + 1;
+        BuildingUpgradeRequirement req = BuildingRules.GetConstructionRequirement(tile.BuildingTypeId, nextLevel, tile.MaxLevel);
+        if (!BuildingRules.TryPayRequirement(req, 0, out reason))
+        {
+            return false;
+        }
+
+        if (bcr != null && req.DurationSeconds > 0.01f)
+        {
+            bcr.StartConstruction(
+                clusterKey,
+                tile.BuildingTypeId,
+                tile.BuildingDisplayName,
+                tile.FunctionKind,
+                completedLevelBefore: currentLevel,
+                targetLevel: nextLevel,
+                durationSeconds: req.DurationSeconds);
+
+            RefreshClusterConstructionVisuals(new List<HexCoordinates> { coords }, clusterKey);
+            OnBuildingClustersChanged?.Invoke();
+            HexPlacementPreviewHUD.ShowFeedbackToast(
+                $"Upgrading {tile.BuildingDisplayName} to Lv.{nextLevel} ({BuildingRules.FormatDurationCompact(req.DurationSeconds)})");
+        }
+        else
+        {
+            tile.BuildingLevel = nextLevel;
+            PlacedCard pc = tile.GetComponentInChildren<PlacedCard>();
+            UpdateSettlementCluster(coords, pc, beginConstructionTimer: false);
+        }
+
         WorldSaveSystem.MarkDirty();
         return true;
+    }
+
+    public void OnBuildingConstructionFinished(string clusterKey, int completedLevel)
+    {
+        if (string.IsNullOrEmpty(clusterKey)) return;
+
+        HexCoordinates anyHex = default;
+        bool found = false;
+        string displayName = BuildingRules.GranaryPostDisplayName;
+        int maxLevel = 5;
+
+        Vector3 burstCenter = Vector3.zero;
+        int tilePosCount = 0;
+        bool isTallBuilding = false;
+        foreach (var kvp in _settlementTiles)
+        {
+            SettlementTile tile = kvp.Value;
+            if (tile == null || !string.Equals(tile.ClusterKey, clusterKey, System.StringComparison.Ordinal))
+                continue;
+
+            tile.BuildingLevel = Mathf.Clamp(completedLevel, 1, tile.MaxLevel);
+            burstCenter += new Vector3(tile.transform.position.x, tile.GetTileSurfaceY(), tile.transform.position.z);
+            tilePosCount++;
+            if (tile.FunctionKind == BuildingFunctionKind.Breeding) isTallBuilding = true;
+            if (!found)
+            {
+                anyHex = kvp.Key;
+                displayName = tile.BuildingDisplayName;
+                maxLevel = tile.MaxLevel;
+                found = true;
+            }
+        }
+
+        if (!found) return;
+
+        if (_settlementTiles.TryGetValue(anyHex, out SettlementTile anchorTile) && anchorTile != null)
+        {
+            PlacedCard pc = anchorTile.GetComponentInChildren<PlacedCard>();
+            UpdateSettlementCluster(anyHex, pc, beginConstructionTimer: false);
+            if (BiomeBuffVisualManager.Instance != null && worldGenerator != null)
+            {
+                BiomeBuffVisualManager.Instance.RefreshAllBuffs(worldGenerator);
+            }
+            if (tilePosCount > 0 && Time.timeSinceLevelLoad > 0.5f)
+            {
+                BuildingUnderConstructionVisual.SpawnCompletionFirework(burstCenter / tilePosCount, isTallBuilding);
+            }
+            HexPlacementPreviewHUD.ShowFeedbackToast($"{displayName} Lv.{Mathf.Clamp(completedLevel, 1, maxLevel)} ready!");
+        }
     }
 
     public void EnsureSettlementBiomeDecor(GameObject targetTileObj, SettlementTile settlementTile = null)
@@ -360,7 +549,7 @@ public class SettlementClusterManager : MonoBehaviour
     /// <summary>
     /// Thuật toán quét gom cụm, phân vai trò ô và xây dựng lại vành đai khép kín 360 độ
     /// </summary>
-    private void UpdateSettlementCluster(HexCoordinates placedHex, PlacedCard placedCardInstance)
+    private void UpdateSettlementCluster(HexCoordinates placedHex, PlacedCard placedCardInstance, bool beginConstructionTimer = false)
     {
         if (HexBiomeClusterConnector.Instance != null)
         {
@@ -402,9 +591,41 @@ public class SettlementClusterManager : MonoBehaviour
         }
 
         string clusterKey = BuildingRules.BuildClusterKey(placedTile.BuildingTypeId, clusterHexes);
-        int resolvedLevel = placedTile.UpgradeMethod == BuildingUpgradeMethod.ClusterExpansion
+        int rawTargetLevel = placedTile.UpgradeMethod == BuildingUpgradeMethod.ClusterExpansion
             ? BuildingRules.GetLevelForClusterSize(clusterHexes.Count, placedTile.MaxLevel)
             : Mathf.Clamp(placedTile.BuildingLevel, 1, placedTile.MaxLevel);
+
+        var bcr = Application.isPlaying ? BuildingConstructionRuntime.Instance : null;
+        if (beginConstructionTimer && bcr != null)
+        {
+            BuildingUpgradeRequirement req = BuildingRules.GetConstructionRequirement(placedTile.BuildingTypeId, rawTargetLevel, placedTile.MaxLevel);
+            if (placedTile.UpgradeMethod == BuildingUpgradeMethod.ClusterExpansion)
+            {
+                bcr.BeginClusterExpansionConstruction(
+                    previousKeys,
+                    clusterKey,
+                    placedTile.BuildingTypeId,
+                    placedTile.BuildingDisplayName,
+                    placedTile.FunctionKind,
+                    rawTargetLevel,
+                    req.DurationSeconds);
+            }
+            else
+            {
+                bcr.StartConstruction(
+                    clusterKey,
+                    placedTile.BuildingTypeId,
+                    placedTile.BuildingDisplayName,
+                    placedTile.FunctionKind,
+                    completedLevelBefore: 0,
+                    targetLevel: 1,
+                    durationSeconds: req.DurationSeconds);
+            }
+        }
+
+        int operationalLevel = bcr != null ? bcr.GetEffectiveCompletedLevel(clusterKey, rawTargetLevel) : rawTargetLevel;
+        // Visuals build using operationalLevel when >= 1 (so Granary stays at Lv.2 walls until Lv.5 finishes!), or Lv.1 foundation during initial build.
+        int resolvedLevel = Mathf.Max(1, operationalLevel);
 
         // Cấp phát hoặc tái sử dụng Cluster ID nhỏ nhất (giữ nguyên thứ tự xây dựng cũ #1, #2...)
         var mergedOldIds = new HashSet<int>();
@@ -639,33 +860,53 @@ public class SettlementClusterManager : MonoBehaviour
                 externalDirs);
         }
 
-        // 6. XÂY DỰNG LẠI VÀNH ĐAI KHÉP KÍN 360 ĐỘ (SEALED PERIMETER)
-        // Bất biến: Tường ngăn bên trong bị dỡ bỏ, viền ngoài cùng được hàn kín 100%
-        SettlementBorderBuilder.Instance.BuildClosedBorders(
-            clusterId, 
-            clusterHexes, 
-            useStoneWalls, 
-            config, 
-            worldGenerator,
-            _settlementTiles);
-        SettlementBorderBuilder.Instance.DestroyOrphanedBorders(new HashSet<int>(_clusters.Keys));
+        bool isInitialBuild = bcr != null && bcr.IsInitialConstruction(clusterKey);
 
-        // 6.2. TÌM VỊ TRÍ CỔNG LÀNG VÀ XÂY DỰNG CƠ SỞ HẠ TẦNG (QUẢNG TRƯỜNG & ĐƯỜNG LÁT ĐÁ)
-        List<SettlementClusterCalculator.PerimeterEdge> perimeterEdges =
-            SettlementClusterCalculator.CalculatePerimeterEdges(clusterHexes);
-        Vector3 gateWorldPos = Vector3.zero;
-        foreach (var edge in perimeterEdges)
+        // 6. XÂY DỰNG LẠI VÀNH ĐAI KHÉP KÍN 360 ĐỘ (SEALED PERIMETER) — chỉ dành cho cụm ClusterExpansion đã hoàn thành Lv.1
+        if (placedTile.UpgradeMethod == BuildingUpgradeMethod.ClusterExpansion && !isInitialBuild)
         {
-            if (edge.IsGate && _settlementTiles.TryGetValue(edge.Hex, out SettlementTile gt))
-            {
-                Vector3 edgeMid = RiverSplinePath.GetEdgeMidpointLocal(edge.Direction);
-                float surfaceY = gt.GetTileSurfaceY();
-                gateWorldPos = new Vector3(gt.transform.position.x + edgeMid.x, surfaceY, gt.transform.position.z + edgeMid.z);
-                break;
-            }
-        }
+            SettlementBorderBuilder.Instance.BuildClosedBorders(
+                clusterId,
+                clusterHexes,
+                useStoneWalls,
+                config,
+                worldGenerator,
+                _settlementTiles);
 
-        BuildTownInfrastructure(clusterId, clusterHexes, isCompactHighLevel, config, clusterCenter, gateWorldPos);
+            // 6.2. TÌM VỊ TRÍ CỔNG LÀNG VÀ XÂY DỰNG CƠ SỞ HẠ TẦNG (QUẢNG TRƯỜNG & ĐƯỜNG LÁT ĐÁ)
+            List<SettlementClusterCalculator.PerimeterEdge> perimeterEdges =
+                SettlementClusterCalculator.CalculatePerimeterEdges(clusterHexes);
+            Vector3 gateWorldPos = Vector3.zero;
+            foreach (var edge in perimeterEdges)
+            {
+                if (edge.IsGate && _settlementTiles.TryGetValue(edge.Hex, out SettlementTile gt))
+                {
+                    Vector3 edgeMid = RiverSplinePath.GetEdgeMidpointLocal(edge.Direction);
+                    float surfaceY = gt.GetTileSurfaceY();
+                    gateWorldPos = new Vector3(gt.transform.position.x + edgeMid.x, surfaceY, gt.transform.position.z + edgeMid.z);
+                    break;
+                }
+            }
+
+            BuildTownInfrastructure(clusterId, clusterHexes, isCompactHighLevel, config, clusterCenter, gateWorldPos);
+        }
+        else
+        {
+            SettlementBorderBuilder.Instance.DestroyClusterBorders(clusterId);
+            string infraName = $"Settlement_Infrastructure_Cluster_{clusterId}";
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                Transform ch = transform.GetChild(i);
+                if (ch != null && string.Equals(ch.name, infraName, System.StringComparison.Ordinal))
+                {
+                    ch.gameObject.SetActive(false);
+                    if (Application.isPlaying) Destroy(ch.gameObject);
+                    else DestroyImmediate(ch.gameObject);
+                }
+            }
+            _sharedInfrastructureContainers.Remove(clusterId);
+        }
+        SettlementBorderBuilder.Instance.DestroyOrphanedBorders(new HashSet<int>(_clusters.Keys));
 
         // 6.5. HÀN GẮN VIỀN NỐI ĐẤT LIỀN MẠCH VÀ NẮP GÓC NGÃ BA GIỮA CÁC Ô TRONG CỤM (SEAM BRIDGES & CORNER FILLERS)
         if (HexBiomeClusterConnector.Instance != null)
@@ -676,9 +917,44 @@ public class SettlementClusterManager : MonoBehaviour
             }
         }
 
+        // 6.8. CẬP NHẬT HIỆU ỨNG ĐANG XÂY DỰNG (SCAFFOLDING & COUNTDOWN) TRÊN CỤM
+        RefreshClusterConstructionVisuals(clusterHexes, clusterKey);
+
         // 7. THÔNG BÁO VÀ PHẢN HỒI THỊ GIÁC (FEEDBACK)
-        AnnounceBuildingProgress(placedTile.BuildingDisplayName, resolvedLevel, placedTile.MaxLevel, clusterHexes.Count);
+        bool underConst = bcr != null && bcr.IsUnderConstruction(clusterKey);
+        if (beginConstructionTimer && underConst)
+        {
+            float rem = bcr.GetRemainingSeconds(clusterKey);
+            string msg = $"{placedTile.BuildingDisplayName} · Building Lv. {rawTargetLevel} ({BuildingRules.FormatDurationCompact(rem)})";
+            HexPlacementPreviewHUD.ShowFeedbackToast(msg);
+        }
+        else if (!underConst)
+        {
+            AnnounceBuildingProgress(placedTile.BuildingDisplayName, resolvedLevel, placedTile.MaxLevel, clusterHexes.Count);
+        }
         OnBuildingClustersChanged?.Invoke();
+    }
+
+    public void RefreshClusterConstructionVisuals(List<HexCoordinates> clusterHexes, string clusterKey)
+    {
+        if (clusterHexes == null || clusterHexes.Count == 0) return;
+        var bcr = Application.isPlaying && BuildingConstructionRuntime.HasInstance
+            ? BuildingConstructionRuntime.Instance
+            : null;
+        bool underConst = bcr != null && bcr.IsUnderConstruction(clusterKey);
+        int compLv = bcr != null ? bcr.GetEffectiveCompletedLevel(clusterKey, 1) : 1;
+        int targLv = bcr != null ? bcr.GetTargetLevel(clusterKey, compLv) : compLv;
+        float rem = underConst ? bcr.GetRemainingSeconds(clusterKey) : 0f;
+        float prog = underConst ? bcr.GetProgress01(clusterKey) : 1f;
+
+        // Show badge on primary anchor tile (lowest hex / core) and scaffold on all tiles in cluster
+        for (int i = 0; i < clusterHexes.Count; i++)
+        {
+            if (_settlementTiles.TryGetValue(clusterHexes[i], out SettlementTile st) && st != null)
+            {
+                st.ApplyConstructionVisualState(clusterKey, underConst, compLv, targLv, rem, prog);
+            }
+        }
     }
 
     /// <summary>

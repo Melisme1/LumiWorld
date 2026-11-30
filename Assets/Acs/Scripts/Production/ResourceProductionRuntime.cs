@@ -375,10 +375,10 @@ namespace LumiWorld.Acs
         }
 
         public ResourceCollectionReceipt CollectHabitat(string habitatId) => string.IsNullOrWhiteSpace(habitatId) ?
-            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Thiếu habitat ID.") : Collect(habitatId, null);
+            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Missing habitat ID.") : Collect(habitatId, null);
         public ResourceCollectionReceipt CollectResource(string habitatId, string resourceId) =>
             string.IsNullOrWhiteSpace(habitatId) || string.IsNullOrWhiteSpace(resourceId) ?
-            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Thiếu habitat hoặc resource ID.") : Collect(habitatId, resourceId);
+            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Missing habitat or resource ID.") : Collect(habitatId, resourceId);
         public ResourceCollectionReceipt CollectAll() => Collect(null, null);
         public ResourceCollectionReceipt CollectRecovery() => Collect(null, null, true);
 
@@ -388,11 +388,11 @@ namespace LumiWorld.Acs
 
         private ResourceCollectionReceipt Collect(string habitatId, string resourceId, bool recoveryOnly = false)
         {
-            if (collecting || feeding) return ResourceCollectionService.Failure(ResourceCollectionStatus.Busy, "Đang xử lý thao tác trước.");
+            if (collecting || feeding) return ResourceCollectionService.Failure(ResourceCollectionStatus.Busy, "Another action is in progress.");
             if (!Application.isPlaying || ledger == null || !isActiveAndEnabled)
-                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Collect cần ResourceProductionRuntime đang bật trong Play Mode.");
+                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Resource collection is currently unavailable.");
             if (clock.IsPaused)
-                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Game đang pause. Resume trước khi thu.");
+                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Game is paused. Resume before collecting.");
             collecting = true;
             try
             {

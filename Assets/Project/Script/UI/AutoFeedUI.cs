@@ -200,6 +200,11 @@ public class AutoFeedUI : MonoBehaviour
 
     public void OpenForCluster(string clusterKey)
     {
+        if (FeatureUnlockRuntime.HasInstance &&
+            (FeatureUnlockRuntime.Instance.IsUnlockSequenceActive || !FeatureUnlockRuntime.Instance.IsUnlocked(GameFeatureId.AutoFeeding)))
+        {
+            return;
+        }
         EnsureWorldConfigLoaded();
         if (!string.IsNullOrEmpty(clusterKey))
         {
@@ -787,7 +792,11 @@ public class AutoFeedUI : MonoBehaviour
         for (int i = 0; i < clusters.Count; i++)
         {
             var cluster = clusters[i];
-            string tabLabel = $"Granary #{i + 1} · Lv.{cluster.Level}";
+            string tabLabel = cluster.IsInitialConstruction
+                ? $"Granary #{i + 1} · Building"
+                : (cluster.IsUnderConstruction
+                    ? $"Granary #{i + 1} · Lv.{cluster.Level}→{cluster.TargetLevel}"
+                    : $"Granary #{i + 1} · Lv.{cluster.Level}");
 
             GameObject tabObj = new GameObject("GranaryTab_" + i, typeof(RectTransform), typeof(Image), typeof(Button));
             tabObj.transform.SetParent(biomeTabsContent, false);
@@ -1693,7 +1702,7 @@ public class AutoFeedUI : MonoBehaviour
         for (int c = 0; c < clusters.Count; c++)
         {
             var cluster = clusters[c];
-            if (cluster == null || string.IsNullOrEmpty(cluster.ClusterKey)) continue;
+            if (cluster == null || !cluster.IsOperational || string.IsNullOrEmpty(cluster.ClusterKey)) continue;
             if (draftsByCluster.ContainsKey(cluster.ClusterKey) ||
                 (string.Equals(cluster.ClusterKey, activeClusterKey, StringComparison.Ordinal) && modalEditingSlot >= 0))
             {

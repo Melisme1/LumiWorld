@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using LumiWorld.Acs;
 
@@ -48,6 +49,20 @@ public class CollapsibleHUDToolbar : MonoBehaviour
     private int lastShownEventsCount = -1;
 
     private readonly List<RectTransform> buttonRects = new List<RectTransform>();
+    private sealed class FeatureButtonBinding
+    {
+        public GameFeatureId featureId;
+        public RectTransform btnRect;
+        public Image bgImg;
+        public Image iconImg;
+        public Button button;
+        public GameObject lockBadge;
+        public string unlockedLabel;
+    }
+    private readonly Dictionary<GameFeatureId, FeatureButtonBinding> featureButtons = new Dictionary<GameFeatureId, FeatureButtonBinding>();
+    private readonly Queue<FeatureUnlockAnnouncement> unlockQueue = new Queue<FeatureUnlockAnnouncement>();
+    private Coroutine unlockEffectRoutine;
+    private GameObject unlockInputBlockerCanvas;
     private GameObject craftingBadgeObj;
     private TextMeshProUGUI craftingBadgeText;
     private int pendingCraftingReadyCount;
@@ -74,7 +89,19 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         BuildToolbar();
         BuildTopRightBar();
         BuildHoverTooltip();
+        SubscribeFeatureUnlocks();
+        RefreshFeatureLocks();
         StartCoroutine(HideOldStandaloneButtonsDelayed());
+    }
+
+    private void SubscribeFeatureUnlocks()
+    {
+        var fur = FeatureUnlockRuntime.Instance;
+        if (fur == null) return;
+        fur.OnFeatureLocksChanged -= RefreshFeatureLocks;
+        fur.OnFeatureLocksChanged += RefreshFeatureLocks;
+        fur.OnFeatureUnlocked -= EnqueueFeatureUnlockEffect;
+        fur.OnFeatureUnlocked += EnqueueFeatureUnlockEffect;
     }
 
     private IEnumerator HideOldStandaloneButtonsDelayed()
@@ -216,7 +243,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         CreateToolbarButton("Btn_AutoFeed", "G-06", "Auto Feeding", 5, () =>
         {
             AutoFeedUI.Instance?.Toggle();
-        });
+        }, GameFeatureId.AutoFeeding);
 
         CreateToolbarButton("Btn_CreationLab", "G-07", "Creation Lab", 6, () =>
         {
@@ -234,7 +261,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
                     CreationLabUI.Instance?.Open();
                 }
             }
-        });
+        }, GameFeatureId.CreationLab);
 
         CreateToolbarButton("Btn_CreatureCollection", "G-12", "Creature Collection", 7, () =>
         {
@@ -242,7 +269,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         });
     }
 
-    private void CreateToolbarButton(string objName, string glyphId, string tooltipLabel, int index, Action onClick)
+    private void CreateToolbarButton(string objName, string glyphId, string tooltipLabel, int index, Action onClick, GameFeatureId? gatedFeature = null)
     {
         GameObject btnObj = new GameObject(objName, typeof(RectTransform), typeof(Image), typeof(Button));
         btnObj.transform.SetParent(toolbarPanelRect, false);
@@ -288,10 +315,57 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         btn.onClick.AddListener(() =>
         {
             GameAudioManager.Instance?.PlayClick();
+            if (gatedFeature.HasValue && FeatureUnlockRuntime.HasInstance && !FeatureUnlockRuntime.Instance.IsUnlocked(gatedFeature.Value))
+            {
+                HexPlacementPreviewHUD.ShowFeedbackToast(FeatureUnlockRuntime.GetLockedMessage(gatedFeature.Value));
+                return;
+            }
             onClick?.Invoke();
         });
 
-        AttachTooltipTrigger(btnRect, tooltipLabel);
+        if (gatedFeature.HasValue)
+        {
+            GameFeatureId fId = gatedFeature.Value;
+            AttachTooltipTrigger(btnRect, () =>
+            {
+                bool isOpenFeature = !FeatureUnlockRuntime.HasInstance || FeatureUnlockRuntime.Instance.IsUnlocked(fId);
+                return isOpenFeature ? tooltipLabel : FeatureUnlockRuntime.GetLockTooltip(fId);
+            });
+
+            RectTransform lockRect = EconomyHUD.CreateRect("LockBadge", btnRect);
+            lockRect.anchorMin = lockRect.anchorMax = new Vector2(1f, 0f);
+            lockRect.pivot = new Vector2(0.5f, 0.5f);
+            lockRect.anchoredPosition = new Vector2(-4f, 4f);
+            lockRect.sizeDelta = new Vector2(18f, 18f);
+            Image lockBg = lockRect.gameObject.AddComponent<Image>();
+            lockBg.sprite = EconomyHUD.CircleSprite;
+            lockBg.color = new Color(0.20f, 0.18f, 0.16f, 0.96f);
+            lockBg.raycastTarget = false;
+
+            RectTransform lockGlyphRt = EconomyHUD.CreateRect("Glyph", lockRect);
+            lockGlyphRt.anchorMin = lockGlyphRt.anchorMax = lockGlyphRt.pivot = new Vector2(0.5f, 0.5f);
+            lockGlyphRt.sizeDelta = new Vector2(10f, 10f);
+            Image lockGlyph = lockGlyphRt.gameObject.AddComponent<Image>();
+            lockGlyph.sprite = LumiWorldUITheme.Glyph("Lock");
+            lockGlyph.preserveAspect = true;
+            lockGlyph.color = Color.white;
+            lockGlyph.raycastTarget = false;
+
+            featureButtons[fId] = new FeatureButtonBinding
+            {
+                featureId = fId,
+                btnRect = btnRect,
+                bgImg = btnImg,
+                iconImg = iconImg,
+                button = btn,
+                lockBadge = lockRect.gameObject,
+                unlockedLabel = tooltipLabel
+            };
+        }
+        else
+        {
+            AttachTooltipTrigger(btnRect, tooltipLabel);
+        }
 
         if (objName == "Btn_Crafting")
         {
@@ -386,6 +460,13 @@ public class CollapsibleHUDToolbar : MonoBehaviour
 
     private void OnDestroy()
     {
+        DestroyUnlockInputBlocker();
+        if (FeatureUnlockRuntime.HasInstance)
+        {
+            FeatureUnlockRuntime.Instance.ClearPendingCeremonies();
+            FeatureUnlockRuntime.Instance.OnFeatureLocksChanged -= RefreshFeatureLocks;
+            FeatureUnlockRuntime.Instance.OnFeatureUnlocked -= EnqueueFeatureUnlockEffect;
+        }
         if (eventsPopoverOverlay != null)
         {
             EconomyHUD.UnregisterWindow(eventsPopoverOverlay);
@@ -806,15 +887,508 @@ public class CollapsibleHUDToolbar : MonoBehaviour
 
     private void AttachTooltipTrigger(RectTransform target, string label)
     {
+        AttachTooltipTrigger(target, () => label);
+    }
+
+    private void AttachTooltipTrigger(RectTransform target, Func<string> labelProvider)
+    {
         var trigger = target.gameObject.AddComponent<EventTrigger>();
 
         var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-        enter.callback.AddListener(_ => ShowTooltip(target, label));
+        enter.callback.AddListener(_ => ShowTooltip(target, labelProvider != null ? labelProvider() : string.Empty));
         trigger.triggers.Add(enter);
 
         var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
         exit.callback.AddListener(_ => HideTooltip());
         trigger.triggers.Add(exit);
+    }
+
+    public void RefreshFeatureLocks()
+    {
+        var fur = FeatureUnlockRuntime.HasInstance ? FeatureUnlockRuntime.Instance : null;
+        foreach (var kv in featureButtons)
+        {
+            var binding = kv.Value;
+            if (binding == null) continue;
+            bool unlocked = fur == null || fur.IsUnlocked(binding.featureId);
+
+            if (binding.lockBadge != null)
+            {
+                binding.lockBadge.SetActive(!unlocked);
+            }
+            if (binding.bgImg != null)
+            {
+                binding.bgImg.color = unlocked ? ButtonNormalColor : LumiWorldUITheme.Inset;
+            }
+            if (binding.button != null)
+            {
+                var cols = binding.button.colors;
+                cols.normalColor = unlocked ? ButtonNormalColor : LumiWorldUITheme.Inset;
+                cols.highlightedColor = unlocked ? ButtonHoverColor : LumiWorldUITheme.Inset;
+                cols.pressedColor = unlocked ? ButtonPressedColor : LumiWorldUITheme.Inset;
+                binding.button.colors = cols;
+            }
+            if (binding.iconImg != null)
+            {
+                Color c = LumiWorldUITheme.Text;
+                c.a = unlocked ? 1f : 0.42f;
+                binding.iconImg.color = c;
+            }
+        }
+    }
+
+    private void EnsureUnlockInputBlocker()
+    {
+        if (unlockInputBlockerCanvas != null)
+        {
+            unlockInputBlockerCanvas.SetActive(true);
+            return;
+        }
+
+        unlockInputBlockerCanvas = new GameObject(
+            "FeatureUnlockInputBlocker",
+            typeof(RectTransform),
+            typeof(Canvas),
+            typeof(GraphicRaycaster));
+        Canvas c = unlockInputBlockerCanvas.GetComponent<Canvas>();
+        c.renderMode = RenderMode.ScreenSpaceOverlay;
+        c.sortingOrder = 1999;
+
+        GameObject shield = new GameObject("Shield", typeof(RectTransform), typeof(Image), typeof(Button), typeof(ResourceUIInputBlocker));
+        shield.transform.SetParent(unlockInputBlockerCanvas.transform, false);
+        EconomyHUD.Stretch(shield.GetComponent<RectTransform>());
+        Image img = shield.GetComponent<Image>();
+        img.color = Color.clear;
+        img.raycastTarget = true;
+        Button btn = shield.GetComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.navigation = new Navigation { mode = Navigation.Mode.None };
+    }
+
+    private void DestroyUnlockInputBlocker()
+    {
+        if (unlockInputBlockerCanvas != null)
+        {
+            Destroy(unlockInputBlockerCanvas);
+            unlockInputBlockerCanvas = null;
+        }
+    }
+
+    private void EnqueueFeatureUnlockEffect(FeatureUnlockAnnouncement announcement)
+    {
+        FeatureUnlockRuntime.Instance?.BeginUnlockCeremony(announcement.Feature);
+        EnsureUnlockInputBlocker();
+        CloseEventsPopover();
+        MapStructureInfoUI.Instance?.Close();
+        unlockQueue.Enqueue(announcement);
+        if (unlockEffectRoutine == null)
+        {
+            unlockEffectRoutine = StartCoroutine(DrainFeatureUnlockEffects());
+        }
+    }
+
+    private IEnumerator DrainFeatureUnlockEffects()
+    {
+        while (unlockQueue.Count > 0)
+        {
+            FeatureUnlockAnnouncement item = unlockQueue.Dequeue();
+            yield return PlayFeatureUnlockEffectRoutine(item);
+            FeatureUnlockRuntime.Instance?.EndUnlockCeremony(item.Feature);
+        }
+        DestroyUnlockInputBlocker();
+        unlockEffectRoutine = null;
+    }
+
+    private IEnumerator PlayFeatureUnlockEffectRoutine(FeatureUnlockAnnouncement announcement)
+    {
+        // Step 1: Wait briefly so the player admires the completed building + 3D firework burst first
+        yield return new WaitForSecondsRealtime(1.55f);
+
+        if (!isExpanded) SetExpanded(true);
+        featureButtons.TryGetValue(announcement.Feature, out FeatureButtonBinding binding);
+
+        Transform rootParent = transform;
+
+        // Step 2: Dedicated top-most ScreenSpaceOverlay Canvas (sortingOrder 2000) so ALL HUD chrome
+        // (Starter switcher, CardTray, Cyclone warning, top bars) dims cleanly behind the ceremony!
+        GameObject overlayCanvasObj = new GameObject(
+            "FeatureUnlockCeremonyCanvas",
+            typeof(RectTransform),
+            typeof(Canvas),
+            typeof(CanvasScaler),
+            typeof(GraphicRaycaster));
+        Canvas ovCanvas = overlayCanvasObj.GetComponent<Canvas>();
+        ovCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        ovCanvas.sortingOrder = 2000;
+        CanvasScaler ovScaler = overlayCanvasObj.GetComponent<CanvasScaler>();
+        ovScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        ovScaler.referenceResolution = new Vector2(1920f, 1080f);
+        ovScaler.matchWidthOrHeight = 0.5f;
+
+        GameObject overlayObj = new GameObject("FeatureUnlockCeremony", typeof(RectTransform), typeof(Image), typeof(Button), typeof(CanvasGroup));
+        overlayObj.transform.SetParent(overlayCanvasObj.transform, false);
+        RectTransform ovRt = overlayObj.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(ovRt);
+
+        Image scrimImg = overlayObj.GetComponent<Image>();
+        scrimImg.color = new Color(0.03f, 0.04f, 0.07f, 0.90f);
+        scrimImg.raycastTarget = true;
+
+        CanvasGroup ovCg = overlayObj.GetComponent<CanvasGroup>();
+        ovCg.alpha = 0f;
+
+        bool userDismissed = false;
+        bool readyToTap = false;
+        Button dismissBtn = overlayObj.GetComponent<Button>();
+        dismissBtn.transition = Selectable.Transition.None;
+        dismissBtn.onClick.AddListener(() =>
+        {
+            if (readyToTap) userDismissed = true;
+        });
+
+        // Soft warm sunlit spotlight behind center showcase card
+        GameObject outerGlowObj = new GameObject("SunburstGlow", typeof(RectTransform), typeof(Image));
+        outerGlowObj.transform.SetParent(ovRt, false);
+        RectTransform glowRt = outerGlowObj.GetComponent<RectTransform>();
+        glowRt.anchorMin = glowRt.anchorMax = glowRt.pivot = new Vector2(0.5f, 0.5f);
+        glowRt.anchoredPosition = new Vector2(0f, 88f);
+        glowRt.sizeDelta = new Vector2(400f, 400f);
+        Image glowImg = outerGlowObj.GetComponent<Image>();
+        glowImg.sprite = EconomyHUD.CircleSprite;
+        glowImg.color = new Color(1f, 0.85f, 0.42f, 0.22f);
+        glowImg.raycastTarget = false;
+
+        GameObject innerHaloObj = new GameObject("InnerHalo", typeof(RectTransform), typeof(Image));
+        innerHaloObj.transform.SetParent(ovRt, false);
+        RectTransform innerHaloRt = innerHaloObj.GetComponent<RectTransform>();
+        innerHaloRt.anchorMin = innerHaloRt.anchorMax = innerHaloRt.pivot = new Vector2(0.5f, 0.5f);
+        innerHaloRt.anchoredPosition = new Vector2(0f, 88f);
+        innerHaloRt.sizeDelta = new Vector2(246f, 246f);
+        Image innerHaloImg = innerHaloObj.GetComponent<Image>();
+        innerHaloImg.sprite = EconomyHUD.CircleSprite;
+        innerHaloImg.color = new Color(1f, 0.88f, 0.48f, 0.34f);
+        innerHaloImg.raycastTarget = false;
+
+        // Warm Stone cozy showcase card matching LumiWorld's native UI language (#F5F2EB + crisp stone border)
+        var cardSurface = LumiWorldUITheme.CreateVectorSurface(
+            ovRt, "ShowcaseCard",
+            LumiWorldUITheme.Window,
+            LumiWorldUITheme.Edge,
+            radius: 28f, borderThickness: 1.6f, shadowDepth: 18f, shadowAlpha: 0.36f, fullCapsule: false, raycastTarget: false);
+        RectTransform cardRt = cardSurface.rectTransform;
+        cardRt.anchorMin = cardRt.anchorMax = cardRt.pivot = new Vector2(0.5f, 0.5f);
+        cardRt.anchoredPosition = new Vector2(0f, -26f);
+        cardRt.sizeDelta = new Vector2(510f, 224f);
+
+        GameObject shockRingObj = new GameObject("UnlockShockwave", typeof(RectTransform), typeof(Image));
+        shockRingObj.transform.SetParent(ovRt, false);
+        RectTransform shockRt = shockRingObj.GetComponent<RectTransform>();
+        shockRt.anchorMin = shockRt.anchorMax = shockRt.pivot = new Vector2(0.5f, 0.5f);
+        shockRt.anchoredPosition = new Vector2(0f, 88f);
+        shockRt.sizeDelta = new Vector2(152f, 152f);
+        Image shockImg = shockRingObj.GetComponent<Image>();
+        shockImg.sprite = EconomyHUD.CircleSprite;
+        shockImg.color = new Color(1f, 0.88f, 0.40f, 0f);
+        shockImg.raycastTarget = false;
+
+        // Center large circular feature medallion crowned cleanly along the top edge of the Warm Stone card
+        var medallionSurface = LumiWorldUITheme.CreateVectorSurface(
+            ovRt, "CenterMedallion", LumiWorldUITheme.Slot, new Color(0.90f, 0.69f, 0.22f, 1f),
+            radius: 76f, borderThickness: 4f, shadowDepth: 10f, shadowAlpha: 0.28f, fullCapsule: true, raycastTarget: false);
+        RectTransform medRt = medallionSurface.rectTransform;
+        medRt.anchorMin = medRt.anchorMax = medRt.pivot = new Vector2(0.5f, 0.5f);
+        medRt.anchoredPosition = new Vector2(0f, 88f);
+        medRt.sizeDelta = new Vector2(152f, 152f);
+
+        GameObject featureIcObj = new GameObject("FeatureGlyph", typeof(RectTransform), typeof(Image));
+        featureIcObj.transform.SetParent(medRt, false);
+        RectTransform fIcRt = featureIcObj.GetComponent<RectTransform>();
+        fIcRt.anchorMin = fIcRt.anchorMax = fIcRt.pivot = new Vector2(0.5f, 0.5f);
+        fIcRt.sizeDelta = new Vector2(80f, 80f);
+        Image fIcImg = featureIcObj.GetComponent<Image>();
+        fIcImg.sprite = LumiWorldUITheme.Glyph(announcement.GlyphId);
+        fIcImg.preserveAspect = true;
+        fIcImg.color = new Color(LumiWorldUITheme.Text.r, LumiWorldUITheme.Text.g, LumiWorldUITheme.Text.b, 0.35f);
+        fIcImg.raycastTarget = false;
+
+        // Lock badge sitting centered over icon initially before popping open!
+        GameObject centerLockObj = new GameObject("CenterLock", typeof(RectTransform), typeof(Image));
+        centerLockObj.transform.SetParent(medRt, false);
+        RectTransform lockRt = centerLockObj.GetComponent<RectTransform>();
+        lockRt.anchorMin = lockRt.anchorMax = lockRt.pivot = new Vector2(0.5f, 0.5f);
+        lockRt.sizeDelta = new Vector2(64f, 64f);
+        Image lockCircle = centerLockObj.GetComponent<Image>();
+        lockCircle.sprite = EconomyHUD.CircleSprite;
+        lockCircle.color = new Color(0.18f, 0.16f, 0.14f, 0.94f);
+        lockCircle.raycastTarget = false;
+
+        GameObject lockGlyphObj = new GameObject("Glyph", typeof(RectTransform), typeof(Image));
+        lockGlyphObj.transform.SetParent(lockRt, false);
+        RectTransform lgRt = lockGlyphObj.GetComponent<RectTransform>();
+        lgRt.anchorMin = lgRt.anchorMax = lgRt.pivot = new Vector2(0.5f, 0.5f);
+        lgRt.sizeDelta = new Vector2(30f, 30f);
+        Image lgImg = lockGlyphObj.GetComponent<Image>();
+        lgImg.sprite = LumiWorldUITheme.Glyph("Lock");
+        lgImg.preserveAspect = true;
+        lgImg.color = Color.white;
+        lgImg.raycastTarget = false;
+
+        // Sparkle burst dots around center medallion
+        RectTransform[] burstDots = new RectTransform[12];
+        Image[] burstDotImgs = new Image[12];
+        for (int i = 0; i < burstDots.Length; i++)
+        {
+            GameObject dotObj = new GameObject("BurstDot_" + i, typeof(RectTransform), typeof(Image));
+            dotObj.transform.SetParent(ovRt, false);
+            burstDots[i] = dotObj.GetComponent<RectTransform>();
+            burstDots[i].anchorMin = burstDots[i].anchorMax = burstDots[i].pivot = new Vector2(0.5f, 0.5f);
+            burstDots[i].anchoredPosition = new Vector2(0f, 88f);
+            burstDots[i].sizeDelta = new Vector2(13f, 13f);
+            burstDotImgs[i] = dotObj.GetComponent<Image>();
+            burstDotImgs[i].sprite = EconomyHUD.CircleSprite;
+            burstDotImgs[i].color = new Color(1f, 0.88f, 0.35f, 0f);
+            burstDotImgs[i].raycastTarget = false;
+        }
+
+        // Tag pill, crisp dark-ink title & muted subtitle neatly inside the Warm Stone card
+        var tagSurface = LumiWorldUITheme.CreateVectorSurface(
+            cardRt, "TagPill", new Color(0.95f, 0.81f, 0.35f, 1f), new Color(0.86f, 0.67f, 0.18f, 1f),
+            radius: 14f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: true, raycastTarget: false);
+        RectTransform tagRt = tagSurface.rectTransform;
+        tagRt.anchorMin = tagRt.anchorMax = tagRt.pivot = new Vector2(0.5f, 0.5f);
+        tagRt.anchoredPosition = new Vector2(0f, 18f);
+        tagRt.sizeDelta = new Vector2(204f, 28f);
+
+        TextMeshProUGUI tagTxt = LumiWorldUITheme.CreateLabel(
+            tagRt, "Label", "NEW FEATURE UNLOCKED", 11.5f, new Color(0.22f, 0.15f, 0.04f, 1f),
+            headingFont: true, align: TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(tagTxt.rectTransform);
+        tagTxt.raycastTarget = false;
+
+        TextMeshProUGUI titleTxt = LumiWorldUITheme.CreateLabel(
+            cardRt, "Title", announcement.Title, 30f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+        titleTxt.rectTransform.anchorMin = titleTxt.rectTransform.anchorMax = titleTxt.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        titleTxt.rectTransform.anchoredPosition = new Vector2(0f, -26f);
+        titleTxt.rectTransform.sizeDelta = new Vector2(460f, 40f);
+        titleTxt.raycastTarget = false;
+
+        TextMeshProUGUI subTxt = LumiWorldUITheme.CreateLabel(
+            cardRt, "Subtitle", announcement.Subtitle, 15.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.Center);
+        subTxt.rectTransform.anchorMin = subTxt.rectTransform.anchorMax = subTxt.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        subTxt.rectTransform.anchoredPosition = new Vector2(0f, -68f);
+        subTxt.rectTransform.sizeDelta = new Vector2(440f, 36f);
+        subTxt.raycastTarget = false;
+
+        // Prominent bright capsule prompt tucked cleanly below the card (well above bottom Card Tray!)
+        var tapPillSurface = LumiWorldUITheme.CreateVectorSurface(
+            ovRt, "TapPromptPill", LumiWorldUITheme.Slot, new Color(0.92f, 0.72f, 0.24f, 0.9f),
+            radius: 20f, borderThickness: 1.5f, shadowDepth: 6f, shadowAlpha: 0.25f, fullCapsule: true, raycastTarget: false);
+        RectTransform tapPillRt = tapPillSurface.rectTransform;
+        tapPillRt.anchorMin = tapPillRt.anchorMax = tapPillRt.pivot = new Vector2(0.5f, 0.5f);
+        tapPillRt.anchoredPosition = new Vector2(0f, -184f);
+        tapPillRt.sizeDelta = new Vector2(268f, 40f);
+        tapPillRt.gameObject.SetActive(false);
+
+        TextMeshProUGUI tapTxt = LumiWorldUITheme.CreateLabel(
+            tapPillRt, "TapToContinue", "Tap anywhere to continue", 14.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(tapTxt.rectTransform);
+        tapTxt.raycastTarget = false;
+
+        // Phase A: Fade in dimmed screen + medallion with lock shaking
+        float t = 0f;
+        while (t < 0.30f)
+        {
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / 0.30f);
+            float ease = 1f - Mathf.Pow(1f - p, 3f);
+            ovCg.alpha = ease;
+            medRt.localScale = Vector3.one * Mathf.Lerp(0.70f, 1f, ease);
+            cardRt.localScale = Vector3.one * Mathf.Lerp(0.92f, 1f, ease);
+            yield return null;
+        }
+        ovCg.alpha = 1f;
+        medRt.localScale = Vector3.one;
+        cardRt.localScale = Vector3.one;
+
+        t = 0f;
+        while (t < 0.32f)
+        {
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / 0.32f);
+            float wobble = Mathf.Sin(p * Mathf.PI * 5f) * 14f * (1f - p * 0.2f);
+            lockRt.localRotation = Quaternion.Euler(0f, 0f, wobble);
+            yield return null;
+        }
+        lockRt.localRotation = Quaternion.identity;
+
+        // Phase B: Unlock burst! Lock pops open, icon illuminates, shockwave + particles radiate!
+        GameAudioManager.Instance?.PlayClick();
+        fIcImg.color = LumiWorldUITheme.Text;
+        readyToTap = true;
+        tapPillRt.gameObject.SetActive(true);
+
+        t = 0f;
+        const float unlockPopDur = 0.55f;
+        while (t < unlockPopDur && !userDismissed)
+        {
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / unlockPopDur);
+            float ease = 1f - Mathf.Pow(1f - p, 3f);
+
+            // Pop lock off upward & fade
+            lockRt.anchoredPosition = new Vector2(0f, ease * 52f);
+            lockRt.localScale = Vector3.one * Mathf.Lerp(1f, 1.48f, ease);
+            Color lc = lockCircle.color;
+            lc.a = (1f - ease) * 0.94f;
+            lockCircle.color = lc;
+            Color lgc = lgImg.color;
+            lgc.a = 1f - ease;
+            lgImg.color = lgc;
+
+            // Bounce center medallion
+            float bounce = 1f + Mathf.Sin(p * Mathf.PI) * 0.22f;
+            medRt.localScale = Vector3.one * bounce;
+
+            // Shockwave ring
+            float sScale = Mathf.Lerp(1f, 2.55f, ease);
+            shockRt.localScale = Vector3.one * sScale;
+            shockImg.color = new Color(1f, 0.88f, 0.40f, (1f - ease) * 0.72f);
+
+            // Radial burst dots
+            for (int i = 0; i < burstDots.Length; i++)
+            {
+                float ang = (i * (360f / burstDots.Length)) * Mathf.Deg2Rad;
+                float dist = Mathf.Lerp(56f, 165f, ease);
+                burstDots[i].anchoredPosition = new Vector2(Mathf.Cos(ang) * dist, 88f + Mathf.Sin(ang) * dist);
+                burstDots[i].localScale = Vector3.one * (1f - ease * 0.55f);
+                burstDotImgs[i].color = new Color(1f, 0.88f, 0.35f, 1f - ease);
+            }
+
+            if (Keyboard.current != null &&
+                (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame))
+            {
+                if (t > 0.35f) userDismissed = true;
+            }
+            yield return null;
+        }
+        centerLockObj.SetActive(false);
+        shockRingObj.SetActive(false);
+        medRt.localScale = Vector3.one;
+
+        // Phase C: Pulse "Tap anywhere to continue" while gently breathing center glow until user taps
+        while (!userDismissed)
+        {
+            float time = Time.unscaledTime;
+            float glowPulse = 1f + Mathf.Sin(time * 2.5f) * 0.08f;
+            glowRt.localScale = Vector3.one * glowPulse;
+            innerHaloRt.localScale = Vector3.one * (1f + Mathf.Sin(time * 2.5f + 0.5f) * 0.06f);
+            glowImg.color = new Color(1f, 0.85f, 0.42f, 0.18f + 0.07f * Mathf.Sin(time * 2.5f));
+            innerHaloImg.color = new Color(1f, 0.88f, 0.48f, 0.28f + 0.09f * Mathf.Sin(time * 2.5f));
+
+            float promptScale = 1f + 0.03f * Mathf.Sin(time * 3.2f);
+            tapPillRt.localScale = Vector3.one * promptScale;
+            tapTxt.color = LumiWorldUITheme.Text;
+
+            if (Keyboard.current != null &&
+                (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame))
+            {
+                userDismissed = true;
+            }
+            yield return null;
+        }
+
+        // Phase D: Convert center medallion screen position to HUD space, fade out ceremony, then fly orb!
+        Vector2 medScreenPos = RectTransformUtility.WorldToScreenPoint(null, medRt.position);
+        Vector3 flyStartPos = rootParent.position;
+        Canvas hudCanvas = rootParent.GetComponentInParent<Canvas>();
+        Camera hudCam = (hudCanvas != null && hudCanvas.renderMode != RenderMode.ScreenSpaceOverlay) ? hudCanvas.worldCamera : null;
+        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(rootParent as RectTransform, medScreenPos, hudCam, out Vector3 mappedPos))
+        {
+            flyStartPos = mappedPos;
+        }
+        GameAudioManager.Instance?.PlayClick();
+
+        t = 0f;
+        while (t < 0.20f)
+        {
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / 0.20f);
+            ovCg.alpha = 1f - p;
+            medRt.localScale = Vector3.one * Mathf.Lerp(1f, 0.45f, p);
+            yield return null;
+        }
+        Destroy(overlayCanvasObj);
+
+        if (binding != null && binding.btnRect != null)
+        {
+            GameObject orbObj = new GameObject("UnlockFlyOrb", typeof(RectTransform), typeof(Image));
+            orbObj.transform.SetParent(rootParent, false);
+            RectTransform orbRt = orbObj.GetComponent<RectTransform>();
+            orbRt.sizeDelta = new Vector2(28f, 28f);
+            Image orbImg = orbObj.GetComponent<Image>();
+            orbImg.sprite = EconomyHUD.CircleSprite;
+            orbImg.color = new Color(1f, 0.84f, 0.30f, 0.96f);
+            orbImg.raycastTarget = false;
+
+            t = 0f;
+            const float flyDur = 0.45f;
+            while (t < flyDur)
+            {
+                t += Time.unscaledDeltaTime;
+                float p = Mathf.Clamp01(t / flyDur);
+                float smooth = p * p * (3f - 2f * p);
+                Vector3 endPos = binding.btnRect.position;
+                Vector3 pos = Vector3.Lerp(flyStartPos, endPos, smooth);
+                pos.y += Mathf.Sin(smooth * Mathf.PI) * 42f;
+                orbRt.position = pos;
+                orbRt.localScale = Vector3.one * Mathf.Lerp(1.25f, 0.65f, smooth);
+                yield return null;
+            }
+            Destroy(orbObj);
+
+            FeatureUnlockRuntime.Instance?.EndUnlockCeremony(announcement.Feature);
+            RefreshFeatureLocks();
+
+            GameObject ringObj = new GameObject("UnlockHaloRing", typeof(RectTransform), typeof(Image));
+            ringObj.transform.SetParent(rootParent, false);
+            RectTransform ringRt = ringObj.GetComponent<RectTransform>();
+            ringRt.position = binding.btnRect.position;
+            ringRt.sizeDelta = new Vector2(innerButtonSize, innerButtonSize);
+            Image ringImg = ringObj.GetComponent<Image>();
+            ringImg.sprite = EconomyHUD.CircleSprite;
+            ringImg.color = new Color(0.98f, 0.78f, 0.22f, 0.80f);
+            ringImg.raycastTarget = false;
+
+            t = 0f;
+            const float burstDur = 0.48f;
+            while (t < burstDur)
+            {
+                t += Time.unscaledDeltaTime;
+                float p = Mathf.Clamp01(t / burstDur);
+                float ease = 1f - Mathf.Pow(1f - p, 2f);
+
+                float ringScale = Mathf.Lerp(0.85f, 2.25f, ease);
+                ringRt.localScale = new Vector3(ringScale, ringScale, 1f);
+                ringImg.color = new Color(0.98f, 0.78f, 0.22f, (1f - ease) * 0.75f);
+
+                float punch = 1f + Mathf.Sin(p * Mathf.PI * 2f) * 0.24f * (1f - p);
+                binding.btnRect.localScale = new Vector3(punch, punch, 1f);
+
+                if (binding.bgImg != null)
+                {
+                    binding.bgImg.color = Color.Lerp(new Color(1f, 0.91f, 0.62f, 1f), ButtonNormalColor, ease);
+                }
+                yield return null;
+            }
+
+            binding.btnRect.localScale = Vector3.one;
+            if (binding.bgImg != null) binding.bgImg.color = ButtonNormalColor;
+            Destroy(ringObj);
+        }
+        else
+        {
+            RefreshFeatureLocks();
+        }
     }
 
     private void ShowTooltip(RectTransform target, string label)

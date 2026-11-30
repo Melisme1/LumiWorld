@@ -115,6 +115,8 @@ public class EconomyHUD : MonoBehaviour
 
     private void Update()
     {
+        if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive)
+            return;
         if (!GameDialogUI.IsAnyOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             TryCloseTopWindow();
     }
@@ -239,6 +241,7 @@ public class EconomyHUD : MonoBehaviour
     public static bool IsPointerOverInteractiveUI(Vector2 screenPosition)
     {
         if (IsWindowOpen) return true;
+        if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive) return true;
 
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null) return false;

@@ -776,7 +776,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             shadowAlpha: 0f,
             fullCapsule: true,
             raycastTarget: true);
-        SetTopLeft(statusBadgeGraphic.rectTransform, new Vector2(20f, -192f), new Vector2(96f, 28f));
+        SetTopLeft(statusBadgeGraphic.rectTransform, new Vector2(20f, -192f), new Vector2(100f, 28f));
 
         statusBadgeText = LumiWorldUITheme.CreateLabel(statusBadgeGraphic.transform, "Label", "Healthy", 12f, new Color(0.16f, 0.33f, 0.11f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
         EconomyHUD.Stretch(statusBadgeText.rectTransform);
@@ -797,30 +797,38 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         RectTransform rpRect = rankPillGraphic.rectTransform;
         rpRect.anchorMin = rpRect.anchorMax = rpRect.pivot = new Vector2(1f, 1f);
         rpRect.anchoredPosition = new Vector2(-20f, -192f);
-        rpRect.sizeDelta = new Vector2(96f, 28f);
+        rpRect.sizeDelta = new Vector2(100f, 28f);
 
         GameObject rpInner = new GameObject("Content", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         rpInner.transform.SetParent(rpRect, false);
         EconomyHUD.Stretch(rpInner.GetComponent<RectTransform>());
         var rpHlg = rpInner.GetComponent<HorizontalLayoutGroup>();
+        rpHlg.padding = new RectOffset(11, 9, 0, 0);
         rpHlg.childAlignment = TextAnchor.MiddleCenter;
-        rpHlg.spacing = 6f;
+        rpHlg.spacing = 5f;
         rpHlg.childControlWidth = true;
         rpHlg.childControlHeight = false;
         rpHlg.childForceExpandWidth = false;
         rpHlg.childForceExpandHeight = false;
 
-        rankPillText = LumiWorldUITheme.CreateLabel(rpInner.transform, "RankLabel", "Rank I", 12.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+        rankPillText = LumiWorldUITheme.CreateLabel(rpInner.transform, "RankLabel", "Rank I", 12f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Midline);
         rankPillText.rectTransform.sizeDelta = new Vector2(0f, 20f);
 
-        GameObject chvObj = new GameObject("Chevron", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-        chvObj.transform.SetParent(rpInner.transform, false);
+        GameObject chvSlot = new GameObject("ChevronSlot", typeof(RectTransform), typeof(LayoutElement));
+        chvSlot.transform.SetParent(rpInner.transform, false);
+        var chvSlotRt = chvSlot.GetComponent<RectTransform>();
+        chvSlotRt.sizeDelta = new Vector2(9f, 20f);
+        var chvLe = chvSlot.GetComponent<LayoutElement>();
+        chvLe.preferredWidth = 9f;
+        chvLe.preferredHeight = 20f;
+
+        GameObject chvObj = new GameObject("Chevron", typeof(RectTransform), typeof(Image));
+        chvObj.transform.SetParent(chvSlot.transform, false);
         var chvRt = chvObj.GetComponent<RectTransform>();
-        chvRt.sizeDelta = new Vector2(10f, 10f);
+        chvRt.anchorMin = chvRt.anchorMax = chvRt.pivot = new Vector2(0.5f, 0.5f);
+        chvRt.anchoredPosition = new Vector2(0f, -0.5f);
+        chvRt.sizeDelta = new Vector2(9f, 9f);
         chvRt.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        var chvLe = chvObj.GetComponent<LayoutElement>();
-        chvLe.preferredWidth = 10f;
-        chvLe.preferredHeight = 10f;
         rankPillChevronImg = chvObj.GetComponent<Image>();
         rankPillChevronImg.sprite = LumiWorldUITheme.Glyph("ChevronDown");
         rankPillChevronImg.preserveAspect = true;

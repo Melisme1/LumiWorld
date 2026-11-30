@@ -293,6 +293,18 @@ public class HexPlacementValidator : MonoBehaviour
                 return false;
             }
 
+            if (cardData.onePerIsland && SettlementClusterManager.Instance != null)
+            {
+                string islandAtHex = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null
+                    ? (LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.IslandAt(coords) ?? "starter")
+                    : "starter";
+                if (SettlementClusterManager.Instance.HasBuildingTypeOnIsland(cardData.GetBuildingTypeId(), islandAtHex))
+                {
+                    lastValidationError = $"Only 1 {cardData.GetBuildingDisplayName()} can be built per island.";
+                    return false;
+                }
+            }
+
             if (IsTileOccupied(tileObj))
             {
                 lastValidationError = "This tile is already occupied.";

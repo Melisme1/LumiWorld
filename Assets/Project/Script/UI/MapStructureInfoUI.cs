@@ -163,6 +163,10 @@ public class MapStructureInfoUI : MonoBehaviour
         instance = this;
         AutoFeedUI.OnClusterSlotsUpdated += HandleAutoFeedClusterUpdated;
         SettlementClusterManager.OnBuildingClustersChanged += HandleBuildingClustersChanged;
+        if (BuildingConstructionRuntime.Instance != null)
+        {
+            BuildingConstructionRuntime.Instance.OnConstructionStateChanged += HandleBuildingClustersChanged;
+        }
         BuildUI();
     }
 
@@ -187,6 +191,10 @@ public class MapStructureInfoUI : MonoBehaviour
     {
         AutoFeedUI.OnClusterSlotsUpdated -= HandleAutoFeedClusterUpdated;
         SettlementClusterManager.OnBuildingClustersChanged -= HandleBuildingClustersChanged;
+        if (BuildingConstructionRuntime.HasInstance)
+        {
+            BuildingConstructionRuntime.Instance.OnConstructionStateChanged -= HandleBuildingClustersChanged;
+        }
         EconomyHUD.UnregisterWindow(rootModal);
         if (instance == this) instance = null;
     }
@@ -196,6 +204,20 @@ public class MapStructureInfoUI : MonoBehaviour
         if (IsOpen)
         {
             SyncStageScale();
+            if (currentKind == InspectedKind.Building && !string.IsNullOrEmpty(currentBuildingClusterKey) &&
+                BuildingConstructionRuntime.HasInstance &&
+                BuildingConstructionRuntime.Instance.IsUnderConstruction(currentBuildingClusterKey))
+            {
+                float rem = BuildingConstructionRuntime.Instance.GetRemainingSeconds(currentBuildingClusterKey);
+                if (effectTitleText != null && BuildingConstructionRuntime.Instance.IsInitialConstruction(currentBuildingClusterKey))
+                {
+                    effectTitleText.text = $"Under Construction · {BuildingRules.FormatDurationCompact(rem)}";
+                }
+                else if (slotsHintText != null)
+                {
+                    slotsHintText.text = $"Building · {BuildingRules.FormatDurationCompact(rem)}";
+                }
+            }
         }
 
         if (WorldLaunch.IsVisit) return;
@@ -270,7 +292,29 @@ public class MapStructureInfoUI : MonoBehaviour
             {
                 lastClickKind = InspectedKind.None;
                 lastClickTime = -10f;
-                if (kind == InspectedKind.Building) OpenForBuilding(hex);
+                if (kind == InspectedKind.Building)
+                {
+                    var cluster = SettlementClusterManager.Instance != null
+                        ? SettlementClusterManager.Instance.GetClusterInfo(hex)
+                        : null;
+                    if (cluster != null && cluster.FunctionKind == BuildingFunctionKind.Breeding)
+                    {
+                        bool labReady = (!cluster.IsInitialConstruction) &&
+                            (!FeatureUnlockRuntime.HasInstance || FeatureUnlockRuntime.Instance.IsUnlocked(GameFeatureId.CreationLab));
+                        if (labReady)
+                        {
+                            OpenBreedingTowerUI(hex);
+                        }
+                        else
+                        {
+                            OpenForBuilding(hex);
+                        }
+                    }
+                    else
+                    {
+                        OpenForBuilding(hex);
+                    }
+                }
                 else if (kind == InspectedKind.River) OpenForRiver(hex);
             }
             else
@@ -326,6 +370,7 @@ public class MapStructureInfoUI : MonoBehaviour
 
     private bool CanInspectWorld()
     {
+        if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive) return false;
         if (WildAlphaInteractable.IsModalOpen) return false;
         var kb = Keyboard.current;
         if (kb != null && (kb.leftAltKey.isPressed || kb.rightAltKey.isPressed)) return false;
@@ -337,8 +382,27 @@ public class MapStructureInfoUI : MonoBehaviour
         return true;
     }
 
+    private static void OpenBreedingTowerUI(HexCoordinates hex)
+    {
+        if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive) return;
+        if (CreationLabUI.Instance != null)
+        {
+            CreationLabUI.Instance.OpenForTower(hex);
+            return;
+        }
+
+        var canvas = FindAnyObjectByType<Canvas>();
+        if (canvas != null)
+        {
+            var uiGo = new GameObject("CreationLabUI", typeof(CreationLabUI));
+            uiGo.transform.SetParent(canvas.transform, false);
+            CreationLabUI.Instance?.OpenForTower(hex);
+        }
+    }
+
     public void OpenForBuilding(HexCoordinates hex)
     {
+        if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive) return;
         var worldGen = FindAnyObjectByType<HexWorldGenerator>();
         if (worldGen == null || worldGen.MapTiles == null) return;
 
@@ -592,11 +656,26 @@ public class MapStructureInfoUI : MonoBehaviour
 
         ApplyHeaderEmblem(cardArtwork, LumiWorldUITheme.Glyph("G-30") ?? LumiWorldUITheme.Glyph("G-06"), new Color(0.95f, 0.78f, 0.28f, 0.28f));
 
+        bool isInitialBuild = cluster != null && cluster.IsInitialConstruction;
+        bool isUnderConst = cluster != null && cluster.IsUnderConstruction;
+        float buildRem = (isUnderConst && BuildingConstructionRuntime.HasInstance)
+            ? BuildingConstructionRuntime.Instance.GetRemainingSeconds(currentBuildingClusterKey)
+            : 0f;
+
         titleText.text = displayName;
         levelPillBg.gameObject.SetActive(true);
-        levelPillBg.color = level >= maxLevel ? new Color(0.84f, 0.90f, 0.80f, 1f) : LumiWorldUITheme.Inset;
-        levelPillText.text = $"Lv. {level}/{maxLevel}";
-        levelPillText.color = level >= maxLevel ? LumiWorldUITheme.Success : LumiWorldUITheme.Text;
+        if (isInitialBuild)
+        {
+            levelPillBg.color = new Color(0.97f, 0.92f, 0.80f, 1f);
+            levelPillText.text = "Building Lv. 1";
+            levelPillText.color = new Color(0.62f, 0.39f, 0.08f, 1f);
+        }
+        else
+        {
+            levelPillBg.color = level >= maxLevel ? new Color(0.84f, 0.90f, 0.80f, 1f) : LumiWorldUITheme.Inset;
+            levelPillText.text = $"Lv. {level}/{maxLevel}";
+            levelPillText.color = level >= maxLevel ? LumiWorldUITheme.Success : LumiWorldUITheme.Text;
+        }
 
         LumiWorldUITheme.PlaceTopLeft(footprintGroup, 174f, 52f, 180f, 24f);
         footprintGlyphImg.sprite = LumiWorldUITheme.FootprintGlyph(tileCount);
@@ -609,22 +688,34 @@ public class MapStructureInfoUI : MonoBehaviour
         {
             effectWellBg.color = LumiWorldUITheme.Slot;
             effectIcon.sprite = LumiWorldUITheme.Glyph("G-06") ?? LumiWorldUITheme.Glyph("G-17");
-            effectIcon.color = buffedCount > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Muted;
 
-            if (buffedCount > 0)
+            if (isInitialBuild)
             {
+                effectIcon.color = new Color(0.82f, 0.56f, 0.14f, 1f);
+                effectTitleText.text = $"Under Construction · {BuildingRules.FormatDurationCompact(buildRem)}";
+                effectTitleText.color = new Color(0.62f, 0.39f, 0.08f, 1f);
+                effectText.text = "Completes Lv. 1 to unlock Auto Feeding";
+            }
+            else if (buffedCount > 0)
+            {
+                effectIcon.color = LumiWorldUITheme.Success;
                 string joined = buffedCount <= 2
                     ? string.Join(", ", buffedBiomeNames)
                     : $"{buffedBiomeNames[0]}, {buffedBiomeNames[1]} +{buffedCount - 2}";
                 effectTitleText.text = $"Feeding {joined}";
                 effectTitleText.color = LumiWorldUITheme.Success;
-                effectText.text = $"{radius}-hex aura · {buffedCount} {(buffedCount == 1 ? "Biome" : "Biomes")}";
+                effectText.text = isUnderConst
+                    ? $"{radius}-hex aura · Expanding to Lv. {cluster.TargetLevel}"
+                    : $"{radius}-hex aura · {buffedCount} {(buffedCount == 1 ? "Biome" : "Biomes")}";
             }
             else
             {
+                effectIcon.color = LumiWorldUITheme.Muted;
                 effectTitleText.text = $"Auto-Feed · {radius}-hex aura";
                 effectTitleText.color = LumiWorldUITheme.Text;
-                effectText.text = "No Biomes within range yet";
+                effectText.text = isUnderConst
+                    ? $"Expanding to Lv. {cluster.TargetLevel}"
+                    : "No Biomes within range yet";
             }
 
             slotsSectionObj.SetActive(true);
@@ -635,11 +726,13 @@ public class MapStructureInfoUI : MonoBehaviour
                 ? AutoFeedUI.Instance.GetClusterConfiguredSlotCount(currentBuildingClusterKey)
                 : 0;
             slotsHeaderText.text = $"Auto-Feed ({configuredSlots}/{unlockedSlots})";
-            slotsHintText.text = level >= maxLevel ? "Max Lv. 5" : (tileCount < 5 ? $"+{5 - tileCount} for Lv.5" : "Lv. 5");
+            slotsHintText.text = isUnderConst
+                ? $"Building · {BuildingRules.FormatDurationCompact(buildRem)}"
+                : string.Empty;
 
             for (int i = 0; i < 3; i++)
             {
-                bool unlocked = i < unlockedSlots;
+                bool unlocked = !isInitialBuild && i < unlockedSlots;
                 int unlockLv = BuildingRules.GetRequiredLevelForFoodSlot(i);
                 string foodId = string.Empty;
                 int budget = 0;
@@ -649,11 +742,11 @@ public class MapStructureInfoUI : MonoBehaviour
             }
             UpdateSlotSelectionOutlines();
 
-            bool canFeedNow = configuredSlots > 0;
+            bool canFeedNow = !isInitialBuild && configuredSlots > 0;
             ConfigureActionButton(
                 visible: true,
                 interactable: canFeedNow,
-                label: canFeedNow ? "Feed Nearby Now" : "Tap a slot to add food",
+                label: isInitialBuild ? "Building in progress..." : (canFeedNow ? "Feed Nearby Now" : "Tap a slot to add food"),
                 primary: canFeedNow,
                 topY: GranaryPanelHeight - 64f);
             panelRect.sizeDelta = new Vector2(PanelWidth, GranaryPanelHeight);

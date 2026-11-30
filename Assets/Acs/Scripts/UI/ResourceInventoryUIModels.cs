@@ -37,6 +37,16 @@ namespace LumiWorld.Acs
         public List<ResourceUISlot> slots = new List<ResourceUISlot>();
         public List<ResourceUIBuffer> buffers = new List<ResourceUIBuffer>();
     }
+    public sealed class ResourceRequiredCreatureInfo
+    {
+        public string displayName;
+        public string biomeName;
+        public string roleLabel;
+        public bool present;
+        public Sprite cardSprite;
+        public Sprite iconSprite;
+    }
+
     public sealed class ResourceUIOption
     {
         public string id, name, requirements, reason;
@@ -46,6 +56,7 @@ namespace LumiWorld.Acs
         public BiomeAffinity affinity;
         public string description;
         public ResourceTier tier;
+        public List<ResourceRequiredCreatureInfo> requiredCreatures = new List<ResourceRequiredCreatureInfo>();
     }
 
     public static class ResourceInventoryUILayout

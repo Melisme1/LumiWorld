@@ -284,6 +284,19 @@ public class HexSinglePlacementController : MonoBehaviour
             // Thẻ có phí đặt mà ví không đủ Coins thì ô cũng hiện đỏ như ô không hợp lệ
             int placementFee = currentCardData != null ? currentCardData.placementFee : 0;
             bool canAffordFee = placementFee <= 0 || CurrencyWallet.Instance.CanAfford(placementFee);
+            string extraAffordError = string.Empty;
+            if (canAffordFee && currentCardData != null && currentCardData.IsSettlementCard())
+            {
+                int targetLv = SettlementClusterManager.Instance != null
+                    ? SettlementClusterManager.Instance.PredictProspectiveLevel(targetHex, currentCardData)
+                    : 1;
+                BuildingUpgradeRequirement req = BuildingRules.GetConstructionRequirement(
+                    currentCardData.GetBuildingTypeId(), targetLv, currentCardData.GetBuildingMaxLevel());
+                if (!BuildingRules.CanAffordRequirement(req, 0, out extraAffordError))
+                {
+                    canAffordFee = false;
+                }
+            }
 
             bool isTriangleRain = currentCardData != null && currentCardData.isTriangleRain;
             bool isValid;
@@ -311,11 +324,14 @@ public class HexSinglePlacementController : MonoBehaviour
 
             if (HexPlacementPreviewHUD.Instance != null)
             {
+                string previewErr = !string.IsNullOrEmpty(extraAffordError)
+                    ? extraAffordError
+                    : (validator != null ? validator.LastValidationError : string.Empty);
                 HexPlacementPreviewHUD.Instance.UpdatePlacementPreview(
                     currentCardData,
                     targetHex,
                     isValid,
-                    validator != null ? validator.LastValidationError : string.Empty,
+                    previewErr,
                     prospectiveSize,
                     placementFee,
                     canAffordFee);
@@ -422,7 +438,7 @@ public class HexSinglePlacementController : MonoBehaviour
             return false;
         }
 
-        // Thiếu Coins trả phí đặt thẻ: không đặt, CardDrag đưa lá bài về tay
+        // Thiếu Coins trả phí đặt thẻ hoặc thiếu nguyên liệu xây Building: không đặt, CardDrag đưa lá bài về tay
         int placementFee = cardData != null ? cardData.placementFee : 0;
         if (placementFee > 0 && !CurrencyWallet.Instance.CanAfford(placementFee))
         {
@@ -430,6 +446,22 @@ public class HexSinglePlacementController : MonoBehaviour
             HexPlacementPreviewHUD.ShowFeedbackToast($"Not enough Coins! You need {placementFee} Coins to place this card.");
             CancelPreview();
             return false;
+        }
+
+        BuildingUpgradeRequirement settlementBuildReq = null;
+        if (cardData != null && cardData.IsSettlementCard())
+        {
+            int targetLv = SettlementClusterManager.Instance != null
+                ? SettlementClusterManager.Instance.PredictProspectiveLevel(currentHoverHex, cardData)
+                : 1;
+            settlementBuildReq = BuildingRules.GetConstructionRequirement(
+                cardData.GetBuildingTypeId(), targetLv, cardData.GetBuildingMaxLevel());
+            if (!BuildingRules.CanAffordRequirement(settlementBuildReq, 0, out string resourceError))
+            {
+                HexPlacementPreviewHUD.ShowFeedbackToast(resourceError);
+                CancelPreview();
+                return false;
+            }
         }
 
         if (isTriangle)
@@ -532,10 +564,16 @@ public class HexSinglePlacementController : MonoBehaviour
             // TRƯỜNG HỢP 0.5: THẺ KHU DÂN CƯ / LÀNG MẠC (SETTLEMENT CARD)
             else if (cardData.IsSettlementCard())
             {
+                if (settlementBuildReq != null && !BuildingRules.TryPayRequirement(settlementBuildReq, 0, out string payError))
+                {
+                    HexPlacementPreviewHUD.ShowFeedbackToast(payError);
+                    CancelPreview();
+                    return false;
+                }
                 RelocateCreaturesFromSettlementHex(currentHoverHex, targetTileObj);
                 if (SettlementClusterManager.Instance != null)
                 {
-                    placedCardInstance = SettlementClusterManager.Instance.PlaceSettlement(currentHoverHex, targetTileObj, cardData, spawnWorldPos);
+                    placedCardInstance = SettlementClusterManager.Instance.PlaceSettlement(currentHoverHex, targetTileObj, cardData, spawnWorldPos, isRestoring: false);
                 }
                 PlayCardUseEffect(cardData, spawnWorldPos);
             }

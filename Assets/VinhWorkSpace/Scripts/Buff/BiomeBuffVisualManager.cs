@@ -571,40 +571,17 @@ public class BiomeBuffVisualManager : MonoBehaviour
         mesh.Clear();
         if (zoneHexes == null || zoneHexes.Count == 0) return;
 
-        // Lấy độ cao cao nhất trong cụm/vùng ảnh hưởng để vòng bao luôn nổi rõ, không bị chìm dưới vách đá khi xoay camera
-        float maxSurfaceY = HexMetrics.DefaultTileY + HexMetrics.TileHeight;
-        if (worldGen != null && worldGen.MapTiles != null)
-        {
-            foreach (var zh in zoneHexes)
-            {
-                if (worldGen.MapTiles.TryGetValue(zh, out GameObject tObj) && tObj != null)
-                {
-                    maxSurfaceY = Mathf.Max(maxSurfaceY, GetTileSurfaceY(tObj));
-                }
-            }
-            if (sourceHexes != null)
-            {
-                foreach (var sh in sourceHexes)
-                {
-                    if (worldGen.MapTiles.TryGetValue(sh, out GameObject st) && st != null)
-                    {
-                        maxSurfaceY = Mathf.Max(maxSurfaceY, GetTileSurfaceY(st));
-                    }
-                }
-            }
-        }
-
         List<Vector3> vertices = new List<Vector3>();
         List<Color> colors = new List<Color>();
         List<int> triangles = new List<int>();
 
-        float rInner = HexMetrics.OuterRadius * 0.78f;
-        float rOuter = HexMetrics.OuterRadius * 1.03f;
+        float rInner = HexMetrics.OuterRadius * 0.80f;
+        float rOuter = HexMetrics.OuterRadius * 1.02f;
         Color innerColor = new Color(1f, 1f, 1f, 0.25f);
         Color outerColor = new Color(1f, 1f, 1f, 1f);
         Color topFadeColor = new Color(1f, 1f, 1f, 0f);
-        float ringBaseY = maxSurfaceY + 0.14f;
-        float rimH = 0.52f;
+        float fallbackY = HexMetrics.DefaultTileY + HexMetrics.TileHeight;
+        float rimH = 0.18f;
 
         foreach (var hex in zoneHexes)
         {
@@ -612,6 +589,7 @@ public class BiomeBuffVisualManager : MonoBehaviour
             bool hasTile = worldGen != null && worldGen.MapTiles != null &&
                            worldGen.MapTiles.TryGetValue(hex, out tileObj) && tileObj != null;
             Vector3 center = hasTile ? tileObj.transform.position : HexMetrics.HexToWorldPosition(hex, HexMetrics.DefaultTileY);
+            float hexSurfaceY = (hasTile ? GetTileSurfaceY(tileObj) : fallbackY) + 0.055f;
 
             for (int dir = 0; dir < 6; dir++)
             {
@@ -625,10 +603,10 @@ public class BiomeBuffVisualManager : MonoBehaviour
                 Vector3 dir1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
 
                 int baseIdx = vertices.Count;
-                Vector3 pInner0 = new Vector3(center.x + dir0.x * rInner, ringBaseY, center.z + dir0.z * rInner);
-                Vector3 pOuter0 = new Vector3(center.x + dir0.x * rOuter, ringBaseY, center.z + dir0.z * rOuter);
-                Vector3 pOuter1 = new Vector3(center.x + dir1.x * rOuter, ringBaseY, center.z + dir1.z * rOuter);
-                Vector3 pInner1 = new Vector3(center.x + dir1.x * rInner, ringBaseY, center.z + dir1.z * rInner);
+                Vector3 pInner0 = new Vector3(center.x + dir0.x * rInner, hexSurfaceY, center.z + dir0.z * rInner);
+                Vector3 pOuter0 = new Vector3(center.x + dir0.x * rOuter, hexSurfaceY, center.z + dir0.z * rOuter);
+                Vector3 pOuter1 = new Vector3(center.x + dir1.x * rOuter, hexSurfaceY, center.z + dir1.z * rOuter);
+                Vector3 pInner1 = new Vector3(center.x + dir1.x * rInner, hexSurfaceY, center.z + dir1.z * rInner);
 
                 vertices.Add(pInner0); colors.Add(innerColor);
                 vertices.Add(pOuter0); colors.Add(outerColor);
