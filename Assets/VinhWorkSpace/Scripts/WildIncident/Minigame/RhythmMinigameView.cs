@@ -56,6 +56,7 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
     private AudioSource audioSource;
     private LumiWorld.Acs.ResourceInventoryUISkin skin;
     private TMP_FontAsset fontAsset;
+    private bool isCountingDown = false;
 
     private float displayHarmonyProgress = 0f;
     private float targetHarmonyProgress = 0f;
@@ -84,7 +85,7 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
 
         BindUIElements(bindings);
 
-        StartCoroutine(AnimateModalIntroRoutine(panelRect, dimOverlayImg));
+        StartCoroutine(IntroAndCountdownRoutine());
 
         engine = new RhythmMinigameEngine();
         engine.OnPhaseChanged += HandlePhaseChanged;
@@ -96,7 +97,26 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
         engine.OnSessionFinished += HandleSessionFinished;
 
         engine.Initialize(context.Rank, context.TimeLimitSeconds);
-        engine.StartPlaying();
+        isCountingDown = true;
+    }
+
+    private IEnumerator IntroAndCountdownRoutine()
+    {
+        yield return AnimateModalIntroRoutine(panelRect, dimOverlayImg);
+        yield return MinigameCountdownOverlay.Run(
+            panelRect,
+            fontAsset,
+            audioSource,
+            "FOLLOW THE BEAT!",
+            () => !isSessionActive,
+            () =>
+            {
+                isCountingDown = false;
+                if (isSessionActive && engine != null)
+                {
+                    engine.StartPlaying();
+                }
+            });
     }
 
     public void CancelSession()
@@ -137,6 +157,12 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
     {
         if (!isSessionActive || engine == null) return;
 
+        if (isCountingDown)
+        {
+            if (timerText != null) timerText.text = $"<b>{engine.TimeRemaining:F1}s</b>";
+            return;
+        }
+
         // 1. Cập nhật nhịp đồng hồ cho Engine
         engine.Tick(Time.deltaTime);
 
@@ -161,6 +187,7 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
 
     private void OnBeatButtonClicked()
     {
+        if (isCountingDown) return;
         if (beatButtonImg != null)
         {
             StartCoroutine(PunchScaleRoutine(beatButtonImg.transform, 1.08f, 0.12f));
@@ -178,6 +205,7 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
 
     private void HandleKeyboardInput()
     {
+        if (isCountingDown) return;
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 

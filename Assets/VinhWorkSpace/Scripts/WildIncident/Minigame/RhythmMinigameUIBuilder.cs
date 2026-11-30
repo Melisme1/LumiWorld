@@ -571,7 +571,7 @@ public static class RhythmMinigameUIBuilder
         if (action != null) btn.onClick.AddListener(action);
     }
 
-    private static void CreateTopIvyGarland(Transform parent, Vector2 pos)
+    public static void CreateTopIvyGarland(Transform parent, Vector2 pos)
     {
         GameObject garlandObj = new GameObject("TopIvyGarland");
         garlandObj.transform.SetParent(parent, false);
@@ -585,13 +585,13 @@ public static class RhythmMinigameUIBuilder
         img.raycastTarget = false;
     }
 
-    private static void CreateSideIvyGarland(Transform parent, bool isRight)
+    public static void CreateSideIvyGarland(Transform parent, bool isRight, float offsetX = 368f)
     {
         GameObject ivyObj = new GameObject(isRight ? "SideIvyRight" : "SideIvyLeft");
         ivyObj.transform.SetParent(parent, false);
         RectTransform r = ivyObj.AddComponent<RectTransform>();
         r.sizeDelta = new Vector2(46f, 480f);
-        r.anchoredPosition = new Vector2(isRight ? 368f : -368f, 0f);
+        r.anchoredPosition = new Vector2(isRight ? offsetX : -offsetX, 0f);
 
         Image img = ivyObj.AddComponent<Image>();
         img.sprite = isRight ? RhythmProceduralSprites.SideIvyRight : RhythmProceduralSprites.SideIvyLeft;
@@ -599,7 +599,7 @@ public static class RhythmMinigameUIBuilder
         img.raycastTarget = false;
     }
 
-    private static void CreateFloraBouquet(Transform parent, Vector2 pos, bool isRight)
+    public static void CreateFloraBouquet(Transform parent, Vector2 pos, bool isRight)
     {
         GameObject floraObj = new GameObject(isRight ? "FloraBouquetRight" : "FloraBouquetLeft");
         floraObj.transform.SetParent(parent, false);
@@ -614,7 +614,7 @@ public static class RhythmMinigameUIBuilder
         img.raycastTarget = false;
     }
 
-    private static void CreateBarWing(Transform parent, Vector2 pos, float rotY)
+    public static void CreateBarWing(Transform parent, Vector2 pos, float rotY)
     {
         GameObject wingObj = new GameObject("BarWing");
         wingObj.transform.SetParent(parent, false);
@@ -629,7 +629,7 @@ public static class RhythmMinigameUIBuilder
         img.raycastTarget = false;
     }
 
-    private static void CreateCornerDecoration(Transform parent, Vector2 pos, float rotZ)
+    public static void CreateCornerDecoration(Transform parent, Vector2 pos, float rotZ)
     {
         GameObject decoObj = new GameObject("CornerFlora");
         decoObj.transform.SetParent(parent, false);

@@ -36,7 +36,6 @@ public class AutoFeedUI : MonoBehaviour
     private RectTransform biomeTabsRow;
     private RectTransform biomeTabsContent;
     private TextMeshProUGUI clusterStatusPillText;
-    private TextMeshProUGUI clusterCoverageText;
     private Button locateClusterBtn;
     private RectTransform foodListContent;
     private TextMeshProUGUI emptyFoodNoticeText;
@@ -964,12 +963,9 @@ public class AutoFeedUI : MonoBehaviour
         rightCard.AddComponent<ResourceUIInputBlocker>();
         LumiWorldUITheme.AddSoftElevation(rightCard, 4f, 0.16f);
 
-        // Header: "Assigned foods" + coverage summary + [Locate] button
+        // Header: "Assigned foods" + [Locate] button
         var hdrTxt = LumiWorldUITheme.CreateLabel(rRect, "AssignedHeader", "Assigned foods", 18f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(hdrTxt.rectTransform, new Vector2(20f, -12f), new Vector2(240f, 26f));
-
-        clusterCoverageText = LumiWorldUITheme.CreateLabel(rRect, "CoverageSub", "Select a Granary Post", 12.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(clusterCoverageText.rectTransform, new Vector2(20f, -39f), new Vector2(344f, 20f));
+        SetTopLeft(hdrTxt.rectTransform, new Vector2(20f, -16f), new Vector2(280f, 28f));
 
         locateClusterBtn = LumiWorldUITheme.CreatePillButton(
             rRect,
@@ -984,13 +980,13 @@ public class AutoFeedUI : MonoBehaviour
             out _,
             radius: 17);
         locateClusterBtn.gameObject.AddComponent<DialogButtonJuice>();
-        LumiWorldUITheme.PlaceTopRight(locateClusterBtn.GetComponent<RectTransform>(), 20f, 16f, 106f, 34f);
+        LumiWorldUITheme.PlaceTopRight(locateClusterBtn.GetComponent<RectTransform>(), 20f, 14f, 106f, 34f);
 
-        // 3 Vertical Food Slot Rows (balanced 20px side margins, 22px bottom margin)
+        // 3 Vertical Food Slot Rows (balanced 20px side margins, clean spacing without subtitle clutter)
         const float slotW = 460f;
-        const float slotH = 94f;
-        const float startY = -74f;
-        const float gapY = 12f;
+        const float slotH = 98f;
+        const float startY = -64f;
+        const float gapY = 14f;
 
         for (int i = 0; i < 3; i++)
         {
@@ -1532,21 +1528,6 @@ public class AutoFeedUI : MonoBehaviour
         var cluster = FindClusterByKey(activeClusterKey);
         int unlockedSlots = cluster != null ? Mathf.Clamp(cluster.UnlockedFoodSlots, 0, 3) : 0;
 
-        if (clusterCoverageText != null)
-        {
-            if (cluster == null)
-            {
-                clusterCoverageText.text = "No Granary Post placed";
-                clusterCoverageText.color = LumiWorldUITheme.Muted;
-            }
-            else
-            {
-                var covered = CollectCoveredBiomeNames(cluster);
-                string biomeText = covered.Count > 0 ? $"Feeds: {string.Join(", ", covered)}" : "No biomes in range";
-                clusterCoverageText.text = $"Lv.{cluster.Level} · {cluster.Hexes.Count} {(cluster.Hexes.Count == 1 ? "tile" : "tiles")} · {cluster.AuraRadius}-hex · {biomeText}";
-                clusterCoverageText.color = covered.Count > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Muted;
-            }
-        }
         if (locateClusterBtn != null)
         {
             locateClusterBtn.interactable = cluster != null && cluster.Hexes != null && cluster.Hexes.Count > 0;

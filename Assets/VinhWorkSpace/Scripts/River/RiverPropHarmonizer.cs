@@ -91,6 +91,41 @@ public static class RiverPropHarmonizer
             }
         }
 
+        // 3. Quét thêm vật cản nặng từ các ô láng giềng xung quanh (ví dụ tảng đá núi / cây to ở ô bên cạnh chồm vào lòng hồ/thác)
+        if (riverSegment != null)
+        {
+            HexWorldGenerator worldGen = Object.FindAnyObjectByType<HexWorldGenerator>();
+            if (worldGen != null && worldGen.MapTiles != null)
+            {
+                for (int dir = 0; dir < 6; dir++)
+                {
+                    HexCoordinates nb = riverSegment.placedHex.GetNeighbor(dir);
+                    if (!worldGen.MapTiles.TryGetValue(nb, out GameObject nbTile) || nbTile == null) continue;
+                    for (int i = 0; i < nbTile.transform.childCount; i++)
+                    {
+                        Transform container = nbTile.transform.GetChild(i);
+                        if (container == null) continue;
+                        string cName = container.name;
+                        if (cName.StartsWith("River_") || cName.StartsWith("Water_") || cName.StartsWith("Waterfall_") ||
+                            cName == "Settlement_Content" || cName.StartsWith("PlacedSettlement_") || cName.StartsWith("ConnectingTrenches"))
+                        {
+                            continue;
+                        }
+                        var nbProps = new List<Transform>();
+                        CollectLeafProps(container, nbProps);
+                        for (int p = 0; p < nbProps.Count; p++)
+                        {
+                            Transform np = nbProps[p];
+                            if (np != null && IsHeavyObstacle(np))
+                            {
+                                allProps.Add(np);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         List<Transform> propsToReposition = new List<Transform>();
         List<Vector3> targetWorldPositions = new List<Vector3>();
         List<Transform> propsToRemove = new List<Transform>();
@@ -181,16 +216,22 @@ public static class RiverPropHarmonizer
                 continue;
             }
 
-            // 2. CÂY CỐI & HOA CỎ (Flora, Bushes, Shade Trees)
+            // 2. VẬT CẢN NẶNG & ĐÁ NÚI / CÂY LỚN (Rocks, Boulders, Big Trees):
+            // Không đẩy vật cản lớn ra sát mép bờ 0.4m vì tán/khối đá sẽ vẫn che khuất mặt hồ & suối! Phải dọn sạch khỏi vùng nước.
+            if (isHeavy)
+            {
+                propsToRemove.Add(prop);
+                continue;
+            }
+
+            // 3. CÂY CỎ & HOA NHỎ (Flora, Bushes):
             // ƯU TIÊN ĐẨY DẠT RA VEN BỜ (Riverbank Repulsion) THAY VÌ XÓA BỎ!
-            // Cây cối ven suối tạo nên khung cảnh suối rừng / suối hoa thơ mộng rực rỡ sắc màu
             Vector2 delta2D = new Vector2(targetWorldPos.x - tileCenter.x, targetWorldPos.z - tileCenter.z);
             float maxR = HEX_INNER_RADIUS * 0.90f;
             bool canFitOnBank = delta2D.magnitude <= maxR;
 
             if (canFitOnBank)
             {
-                // Đẩy dạt ra hai bên bờ suối tạo hàng cây và thảm hoa ven sông sinh thái!
                 propsToReposition.Add(prop);
                 targetWorldPositions.Add(targetWorldPos);
                 continue;
@@ -336,18 +377,18 @@ public static class RiverPropHarmonizer
         isDeepWater = false;
         suggestedShorelineWorld = propWorldPos;
 
-        // 1. Kiểm tra Non bộ Grotto nếu là SpringHead (Scale ~0.68)
+        // 1. Kiểm tra Non bộ Grotto nếu là SpringHead (xóa rộng đá tảng & cây lớn để lộ rõ nguồn nước)
         if (pieceType == RiverPieceType.SpringHead)
         {
             Vector2 delta2D = new Vector2(propWorldPos.x - tileCenter.x, propWorldPos.z - tileCenter.z);
             float distToCenter = delta2D.magnitude;
-            float clearRadius = isHeavy ? 0.48f : 0.35f;
+            float clearRadius = isHeavy ? 0.64f : 0.36f;
             if (distToCenter < clearRadius)
             {
                 isInWater = true;
-                isDeepWater = distToCenter < 0.22f;
+                isDeepWater = distToCenter < 0.25f;
                 Vector2 dir = (distToCenter > 0.01f) ? delta2D.normalized : Vector2.left;
-                suggestedShorelineWorld = new Vector3(tileCenter.x + dir.x * 0.42f, propWorldPos.y, tileCenter.z + dir.y * 0.42f);
+                suggestedShorelineWorld = new Vector3(tileCenter.x + dir.x * 0.44f, propWorldPos.y, tileCenter.z + dir.y * 0.44f);
                 return;
             }
         }
@@ -356,13 +397,13 @@ public static class RiverPropHarmonizer
             Vector3 pondCenterWorld = segment.transform.TransformPoint(segment.GetPondCenterLocal());
             Vector2 delta2D = new Vector2(propWorldPos.x - pondCenterWorld.x, propWorldPos.z - pondCenterWorld.z);
             float distToCenter = delta2D.magnitude;
-            float clearRadius = isHeavy ? 0.45f : 0.35f;
+            float clearRadius = isHeavy ? 0.62f : 0.36f;
             if (distToCenter < clearRadius)
             {
                 isInWater = true;
-                isDeepWater = distToCenter < 0.20f;
+                isDeepWater = distToCenter < 0.24f;
                 Vector2 dir = (distToCenter > 0.01f) ? delta2D.normalized : Vector2.right;
-                suggestedShorelineWorld = new Vector3(pondCenterWorld.x + dir.x * 0.40f, propWorldPos.y, pondCenterWorld.z + dir.y * 0.40f);
+                suggestedShorelineWorld = new Vector3(pondCenterWorld.x + dir.x * 0.42f, propWorldPos.y, pondCenterWorld.z + dir.y * 0.42f);
                 return;
             }
         }
@@ -393,8 +434,8 @@ public static class RiverPropHarmonizer
         }
 
         float halfWater = 0.10f;
-        // Bán kính dọn dẹp cản trở: Cây lớn 0.38m, Cỏ và hoa 0.18m (đảm bảo hoa bụi không đè lên mép mương đá 0.14m)
-        float bankOuter = isHeavy ? 0.38f : 0.18f;
+        // Bán kính dọn dẹp cản trở: Cây lớn & đá tảng 0.50m, Cỏ và hoa 0.18m
+        float bankOuter = isHeavy ? 0.50f : 0.18f;
 
         if (minDistance < bankOuter)
         {
@@ -566,11 +607,14 @@ public static class RiverPropHarmonizer
         if (IsSettlementOrBuilding(prop)) return false; // Không bao giờ coi công trình kiến trúc là vật cản thiên nhiên để xóa
 
         string name = prop.name.ToLowerInvariant();
-        if (name.Contains("tree") || name.Contains("oak") || name.Contains("birch") || 
-            name.Contains("pine") || name.Contains("trunk") || name.Contains("boulder") || 
-            name.Contains("rock_large") || name.Contains("anchor") || name.Contains("gnarled") || 
-            name.Contains("windswept") || name.Contains("log") || name.Contains("stump") ||
-            name.Contains("canopy") || name.Contains("branch") || name.Contains("clustercenter"))
+        bool isTinyPebble = name.Contains("pebble") || name.Contains("gravel") || name.Contains("smallrock");
+        if (!isTinyPebble && (name.Contains("tree") || name.Contains("oak") || name.Contains("birch") ||
+            name.Contains("pine") || name.Contains("trunk") || name.Contains("boulder") ||
+            name.Contains("rock") || name.Contains("stone") || name.Contains("cliff") ||
+            name.Contains("crag") || name.Contains("crystal") || name.Contains("mineral") ||
+            name.Contains("anchor") || name.Contains("gnarled") || name.Contains("windswept") ||
+            name.Contains("log") || name.Contains("stump") || name.Contains("canopy") ||
+            name.Contains("branch") || name.Contains("clustercenter")))
         {
             return true;
         }
@@ -580,18 +624,23 @@ public static class RiverPropHarmonizer
         while (p != null)
         {
             string pName = p.name.ToLowerInvariant();
-            if (pName.Contains("tree") || pName.Contains("trunk") || pName.Contains("clustercenter") || pName.Contains("connectormedprop"))
+            if (pName.Contains("tree") || pName.Contains("trunk") || pName.Contains("clustercenter") ||
+                pName.Contains("connectormedprop") || pName.Contains("rock") || pName.Contains("cliff") || pName.Contains("boulder"))
                 return true;
             if (pName.StartsWith("habitat_") || pName.StartsWith("tile_") || pName.StartsWith("biomeconnections")) break;
             p = p.parent;
         }
 
-        // Chỉ những cây/khối đá cao thực sự (> 0.9m) mới là vật cản nặng chắn suối
+        // Bất kỳ khối đá/cây rộng > 0.42m hoặc cao > 0.60m đều là vật cản che khuất suối/hồ
         MeshFilter mf = prop.GetComponentInChildren<MeshFilter>();
         if (mf != null && mf.sharedMesh != null)
         {
-            float height = mf.sharedMesh.bounds.size.y * prop.lossyScale.y;
-            if (height > 0.90f) return true;
+            Vector3 sz = mf.sharedMesh.bounds.size;
+            Vector3 sc = prop.lossyScale;
+            float widthX = Mathf.Abs(sz.x * sc.x);
+            float widthZ = Mathf.Abs(sz.z * sc.z);
+            float height = Mathf.Abs(sz.y * sc.y);
+            if (height > 0.60f || widthX > 0.42f || widthZ > 0.42f) return true;
         }
 
         return false;

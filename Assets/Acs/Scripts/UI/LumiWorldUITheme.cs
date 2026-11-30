@@ -43,6 +43,7 @@ namespace LumiWorld.Acs
         private static Sprite borderSprite;
         private static Sprite bellSprite;
         private static Sprite rightArrowSprite;
+        private static Sprite waterDropletSprite;
         private static readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>(StringComparer.Ordinal);
 
         public static TMP_FontAsset Body
@@ -1464,6 +1465,55 @@ namespace LumiWorld.Acs
             texture.Apply();
             rightArrowSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             return rightArrowSprite;
+        }
+
+        public static Sprite GetWaterDropletSprite()
+        {
+            if (waterDropletSprite != null) return waterDropletSprite;
+
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color[size * size];
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float px = (x + 0.5f) / size;
+                    float py = (y + 0.5f) / size;
+
+                    // Plump teardrop: circular base around y=0.35 tapering smoothly up to tip at y=0.88
+                    float dyBase = py - 0.35f;
+                    float halfWidth = py >= 0.35f
+                        ? 0.25f * Mathf.Pow(Mathf.Clamp01(1f - (py - 0.35f) / 0.53f), 0.72f)
+                        : Mathf.Sqrt(Mathf.Max(0f, 0.25f * 0.25f - dyBase * dyBase));
+
+                    float dist = py > 0.88f
+                        ? Vector2.Distance(new Vector2(px, py), new Vector2(0.5f, 0.88f))
+                        : (py < 0.10f
+                            ? Vector2.Distance(new Vector2(px, py), new Vector2(0.5f, 0.35f)) - 0.25f
+                            : Mathf.Abs(px - 0.5f) - halfWidth);
+
+                    if (py < 0.35f)
+                        dist = Vector2.Distance(new Vector2(px, py), new Vector2(0.5f, 0.35f)) - 0.25f;
+
+                    float alpha = Mathf.Clamp01(0.028f - dist) / 0.028f;
+                    // Subtle glossy highlight arc on upper-left belly
+                    float hiDist = Vector2.Distance(new Vector2(px, py), new Vector2(0.41f, 0.38f));
+                    bool inHighlight = hiDist > 0.055f && hiDist < 0.085f && px < 0.43f && py < 0.44f;
+                    float finalA = inHighlight ? alpha * 0.45f : alpha;
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, finalA);
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            waterDropletSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return waterDropletSprite;
         }
 
         public static Sprite GetBellSprite()

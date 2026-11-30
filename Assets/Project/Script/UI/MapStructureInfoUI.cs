@@ -34,7 +34,7 @@ public class MapStructureInfoUI : MonoBehaviour
     private const float GranaryPanelHeight = 492f;
     private const float BuildingCompactHeight = 290f;
     private const float BuildingDirectUpgradeHeight = 360f;
-    private const float RiverPanelHeight = 416f;
+    private const float RiverPanelHeight = 392f;
 
     private const float DoubleClickMaxInterval = 0.50f;
     private const float DoubleClickMaxDistance = 28f;
@@ -725,10 +725,13 @@ public class MapStructureInfoUI : MonoBehaviour
             int configuredSlots = AutoFeedUI.Instance != null
                 ? AutoFeedUI.Instance.GetClusterConfiguredSlotCount(currentBuildingClusterKey)
                 : 0;
+            int threshold = ResourceProductionRuntime.Instance?.CareSettings != null
+                ? Mathf.RoundToInt(ResourceProductionRuntime.Instance.CareSettings.autoFeedAtSatiety)
+                : 50;
             slotsHeaderText.text = $"Auto-Feed ({configuredSlots}/{unlockedSlots})";
             slotsHintText.text = isUnderConst
                 ? $"Building · {BuildingRules.FormatDurationCompact(buildRem)}"
-                : string.Empty;
+                : $"Auto-eats at ≤ {threshold}% Fullness";
 
             for (int i = 0; i < 3; i++)
             {
@@ -1295,7 +1298,6 @@ public class MapStructureInfoUI : MonoBehaviour
     {
         var riverMgr = RiverNetworkManager.Instance;
         RiverTileSegment seg = riverMgr != null ? riverMgr.GetRiver(hex) : null;
-        RiverConfig cfg = riverMgr != null ? riverMgr.Config : null;
 
         List<HexCoordinates> riverCluster = BiomeBuffCalculator.CollectConnectedRiverCluster(
             hex,
@@ -1303,8 +1305,8 @@ public class MapStructureInfoUI : MonoBehaviour
         int tileCount = Mathf.Max(1, riverCluster.Count);
         HashSet<HexCoordinates> riverSet = new HashSet<HexCoordinates>(riverCluster);
 
-        int riversideClusters = 0;
-        int peninsulaClusters = 0;
+        int buffedBiomes = 0;
+        var boostedResidentIds = new HashSet<string>(StringComparer.Ordinal);
         if (HabitatRuntimeManager.TryGetActive(out var hm) && hm.Habitats != null)
         {
             foreach (var hab in hm.Habitats)
@@ -1318,72 +1320,73 @@ public class MapStructureInfoUI : MonoBehaviour
                     h => riverMgr != null && riverMgr.HasRiver(h),
                     riverSet);
 
-                if (rTier == RiverBuffTier.Peninsula) peninsulaClusters++;
-                else if (rTier == RiverBuffTier.Riverside) riversideClusters++;
+                if (rTier != RiverBuffTier.None)
+                {
+                    buffedBiomes++;
+                    if (hab.residents != null)
+                    {
+                        foreach (var res in hab.residents)
+                        {
+                            if (res != null && !string.IsNullOrEmpty(res.individualId))
+                                boostedResidentIds.Add(res.individualId);
+                        }
+                    }
+                }
             }
         }
 
-        int wateredCreatures = 0;
-        int peninsulaCreatures = 0;
-        PlacedCard[] allCards = FindObjectsByType<PlacedCard>(FindObjectsInactive.Exclude);
-        foreach (var card in allCards)
+        int boostedCreatures = boostedResidentIds.Count;
+        int bonusPct = Mathf.RoundToInt(ResourceProductionRuntime.ActiveRiverProductivityBonus * 100f);
+
+        Sprite waterIcon = LumiWorldUITheme.GetWaterDropletSprite();
+        Color deepWater = new Color(0.08f, 0.44f, 0.60f, 1f);
+        ApplyHeaderEmblem(null, waterIcon, new Color(0.84f, 0.94f, 0.99f, 1f));
+        if (emblemFallbackIcon != null)
         {
-            if (card == null || card.cardData == null || card.cardData.cardType != CardType.Creature) continue;
-            bool onRiver = riverSet.Contains(card.placedHex);
-            int touchingCount = 0;
-            for (int dir = 0; dir < 6; dir++)
-            {
-                if (riverSet.Contains(card.placedHex.GetNeighbor(dir))) touchingCount++;
-            }
-
-            if (onRiver || touchingCount > 0)
-            {
-                wateredCreatures++;
-                if (touchingCount >= 2) peninsulaCreatures++;
-            }
+            emblemFallbackIcon.color = deepWater;
         }
-
-        int ptsCoLoc = cfg != null ? cfg.pointsPerCoLocatedBiome : 2;
-        int ptsAdjBiome = cfg != null ? cfg.pointsPerAdjacentBiome : 1;
-        int ptsCreature = cfg != null ? cfg.pointsPerAdjacentCreature : 5;
-        int ptsPeninsula = cfg != null ? cfg.pointsPeninsulaBonus : 5;
-        int totalBuffedBiomes = riversideClusters + peninsulaClusters;
-
-        ApplyHeaderEmblem(null, LumiWorldUITheme.Glyph("I-02") ?? LumiWorldUITheme.Glyph("G-08"), new Color(0.22f, 0.80f, 0.94f, 0.24f));
 
         titleText.text = FormatRiverPiece(seg != null ? seg.pieceType : RiverPieceType.Straight);
-        levelPillBg.gameObject.SetActive(false);
-        LumiWorldUITheme.PlaceTopLeft(footprintGroup, 96f, 52f, 220f, 24f);
+        levelPillBg.gameObject.SetActive(true);
+        levelPillBg.color = new Color(0.84f, 0.94f, 0.99f, 1f);
+        levelPillText.text = "Water";
+        levelPillText.color = deepWater;
+        LumiWorldUITheme.PlaceTopLeft(footprintGroup, 166f, 52f, 150f, 24f);
         footprintGlyphImg.sprite = LumiWorldUITheme.FootprintGlyph(tileCount);
         subtitleText.text = $"{tileCount} {(tileCount == 1 ? "tile" : "tiles")}";
 
-        effectWellBg.color = new Color(0.84f, 0.94f, 0.98f, 1f);
-        effectIcon.sprite = LumiWorldUITheme.Glyph("I-02") ?? LumiWorldUITheme.Glyph("G-08");
-        effectIcon.color = new Color(0.16f, 0.56f, 0.72f, 1f);
-        effectTitleText.text = "Harmony & Watering";
-        effectTitleText.color = LumiWorldUITheme.Text;
-        effectText.text = $"{totalBuffedBiomes} Biomes · {wateredCreatures} Creatures buffed";
+        effectWellBg.color = new Color(0.87f, 0.95f, 0.99f, 1f);
+        effectIcon.sprite = waterIcon;
+        effectIcon.color = deepWater;
+        effectTitleText.text = buffedBiomes > 0 ? $"Active Stream · +{bonusPct}% Prod" : "Place Near Biomes";
+        effectTitleText.color = buffedBiomes > 0 ? deepWater : LumiWorldUITheme.Text;
+        effectText.text = buffedBiomes > 0
+            ? $"Fireproof {buffedBiomes} {(buffedBiomes == 1 ? "biome" : "biomes")} · {boostedCreatures} {(boostedCreatures == 1 ? "creature" : "creatures")}"
+            : "Shields touching biomes & boosts output";
 
         slotsSectionObj.SetActive(false);
         metricsSectionObj.SetActive(true);
         rulesContainer.SetActive(true);
 
         metric1Label.text = "Biomes";
-        metric1Value.text = $"{totalBuffedBiomes}";
-        metric1Value.color = totalBuffedBiomes > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Muted;
-        metric1Sub.text = totalBuffedBiomes > 0 ? $"{riversideClusters} Side · {peninsulaClusters} Pen." : "0 in range";
-        metric1Sub.color = LumiWorldUITheme.Muted;
+        metric1Value.text = $"{buffedBiomes}";
+        metric1Value.color = buffedBiomes > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Muted;
+        metric1Sub.text = buffedBiomes > 0 ? "Fireproof" : "None bordering";
+        metric1Sub.color = buffedBiomes > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Muted;
 
         metric2Label.text = "Creatures";
-        metric2Value.text = $"{wateredCreatures}";
-        metric2Value.color = wateredCreatures > 0 ? LumiWorldUITheme.Text : LumiWorldUITheme.Muted;
-        metric2Sub.text = peninsulaCreatures > 0 ? $"{peninsulaCreatures} Peninsula" : "Beside stream";
-        metric2Sub.color = LumiWorldUITheme.Muted;
+        metric2Value.text = $"{boostedCreatures}";
+        metric2Value.color = boostedCreatures > 0 ? LumiWorldUITheme.Text : LumiWorldUITheme.Muted;
+        metric2Sub.text = boostedCreatures > 0 ? $"+{bonusPct}% productivity" : "None in buffed biomes";
+        metric2Sub.color = boostedCreatures > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Muted;
 
-        rulesHeaderText.text = "Bonuses";
-        SetRuleRow(0, "Riverside", $"+{ptsAdjBiome} edge / +{ptsCoLoc} tile");
-        SetRuleRow(1, "Peninsula (2+)", $"+{ptsPeninsula} bonus pts");
-        SetRuleRow(2, "Watering hole", $"+{ptsCreature} pts / creature");
+        rulesHeaderText.text = "Stream Effects";
+        SetRuleRow(0, "Productivity", $"+{bonusPct}% creature output");
+        if (ruleRightTexts[0] != null) ruleRightTexts[0].color = LumiWorldUITheme.Success;
+        SetRuleRow(1, "Fire Protection", "Blocks Forest Fire");
+        if (ruleRightTexts[1] != null) ruleRightTexts[1].color = LumiWorldUITheme.Text;
+        if (ruleRows[2] != null) ruleRows[2].SetActive(false);
+        if (rulesCardBg != null) rulesCardBg.rectTransform.sizeDelta = new Vector2(PanelWidth - 40f, 62f);
 
         ConfigureActionButton(visible: false, interactable: false, label: string.Empty, primary: false, topY: 222f);
         panelRect.sizeDelta = new Vector2(PanelWidth, RiverPanelHeight);

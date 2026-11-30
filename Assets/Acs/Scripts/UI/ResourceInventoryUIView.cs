@@ -54,6 +54,7 @@ namespace LumiWorld.Acs
         private Image selectorDetailReqIcon;
         private Image selectorDetailReqHintIcon;
         private ResourceUIOption selectorDetailCurrentOption;
+        private string selectorDetailSignature;
         private RectTransform selectorCreatureTooltip;
         private List<ResourceUIOption> cachedOptions = new List<ResourceUIOption>();
         private RectTransform mainSelectorPanel;
@@ -1462,10 +1463,34 @@ namespace LumiWorld.Acs
             BindSelectorDetailOption(selectedOpt);
         }
 
+        private static string BuildSelectorDetailSignature(ResourceUIOption opt)
+        {
+            if (opt == null) return string.Empty;
+            var sb = new System.Text.StringBuilder();
+            sb.Append(opt.id).Append('|').Append(opt.eligible ? '1' : '0')
+              .Append('|').Append(opt.requirements).Append('|').Append(opt.reason);
+            if (opt.requiredCreatures != null)
+            {
+                for (int i = 0; i < opt.requiredCreatures.Count; i++)
+                {
+                    var rc = opt.requiredCreatures[i];
+                    sb.Append('|').Append(rc.displayName).Append(':').Append(rc.present ? '1' : '0');
+                }
+            }
+            return sb.ToString();
+        }
+
         private void BindSelectorDetailOption(ResourceUIOption selectedOpt)
         {
+            string newSig = BuildSelectorDetailSignature(selectedOpt);
+            bool detailChanged = !string.Equals(selectorDetailSignature, newSig, StringComparison.Ordinal);
+            selectorDetailSignature = newSig;
             selectorDetailCurrentOption = selectedOpt;
-            HideSelectorCreatureTooltip();
+
+            if (detailChanged || selectedOpt == null)
+            {
+                HideSelectorCreatureTooltip();
+            }
             if (selectedOpt != null)
             {
                 if (selectorDetailIcon != null)
@@ -1558,7 +1583,9 @@ namespace LumiWorld.Acs
             selectorCreatureTooltip.sizeDelta = new Vector2(popW, popH);
 
             // Position right above RequirementPill cleanly inside Assign Resource panel
-            Vector3 pillTopWorld = selectorDetailTimePill.transform.TransformPoint(new Vector3(0f, 22f, 0f));
+            var reqRt = selectorDetailTimePill.transform as RectTransform;
+            Vector3 pillTopLocal = reqRt != null ? new Vector3(reqRt.rect.center.x, reqRt.rect.yMax, 0f) : new Vector3(0f, 22f, 0f);
+            Vector3 pillTopWorld = selectorDetailTimePill.transform.TransformPoint(pillTopLocal);
             Vector2 localTop = mainSelectorPanel.InverseTransformPoint(pillTopWorld);
             float halfW = mainSelectorPanel.rect.width * 0.5f;
             float halfH = mainSelectorPanel.rect.height * 0.5f;
