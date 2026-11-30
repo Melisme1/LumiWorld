@@ -60,6 +60,17 @@ public class GemOrderDto
     public string payUrl;   // chỉ có khi vừa tạo đơn
 }
 
+/// <summary>Kết quả nhận Gem thưởng thành tựu (POST /api/v1/gems/rewards/achievements/{id}).</summary>
+[Serializable]
+public class AchievementGemResponse
+{
+    public string achievementId;
+    public int gems;
+    public bool granted;
+    public bool alreadyClaimed;
+    public long balance;
+}
+
 /// <summary>Payload mục hộp thư GemsPurchased: server đã cộng Gem cho một đơn nạp.</summary>
 [Serializable]
 public class GemsPurchasedPayload

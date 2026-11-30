@@ -45,12 +45,71 @@ public class GemWallet : MonoBehaviour
         _instance = go.AddComponent<GemWallet>();
     }
 
-    private void Start() => Refresh();
+    private bool syncingRewards;
 
-    // Người chơi thanh toán ở trình duyệt rồi quay lại game: đọc lại số Gem
+    private void Start()
+    {
+        Refresh();
+        SyncAchievementRewards();
+    }
+
+    // Người chơi thanh toán ở trình duyệt rồi quay lại game: đọc lại số Gem (và gửi thưởng thành tựu còn sót)
     private void OnApplicationFocus(bool focused)
     {
-        if (focused) Refresh();
+        if (!focused) return;
+        Refresh();
+        SyncAchievementRewards();
+    }
+
+    /// <summary>
+    /// Gửi phần thưởng Gem của các thành tựu đã nhận mà server chưa trả lời (mặc định 1 Gem mỗi thành tựu).
+    /// Server chỉ cộng mỗi thành tựu một lần, nên gửi lại khi mất mạng hay mở lại game đều an toàn; thành tựu nhận từ
+    /// trước khi có thưởng Gem cũng được cộng bù. Gọi sau khi nhận thành tựu, lúc vào game và khi quay lại cửa sổ game.
+    /// </summary>
+    public static void SyncAchievementRewards()
+    {
+        GemWallet wallet = Instance;
+        if (wallet.syncingRewards || !AuthSession.IsLoggedIn || WorldLaunch.IsVisit) return;
+        wallet.StartCoroutine(wallet.SyncRewardsRoutine());
+    }
+
+    private IEnumerator SyncRewardsRoutine()
+    {
+        EconomySaveSystem save = EconomySaveSystem.Instance;
+        EconomySaveData progress = save != null ? save.Progress : null;
+        if (progress == null) yield break;
+
+        syncingRewards = true;
+        string account = AuthSession.PlayerId;
+        var pending = progress.claimedAchievementIds.FindAll(id => !progress.gemRewardedAchievementIds.Contains(id));
+        long gained = 0;
+        long latest = -1;
+
+        foreach (string id in pending)
+        {
+            AchievementGemResponse result = null;
+            ApiError error = null;
+            yield return ApiClient.Post<EmptyRequest, AchievementGemResponse>(
+                "/api/v1/gems/rewards/achievements/" + UnityEngine.Networking.UnityWebRequest.EscapeURL(id),
+                new EmptyRequest(), true, r => result = r, e => error = e);
+            if (AuthSession.PlayerId != account) break;
+
+            // Server đã trả lời (cộng, đã nhận trước đó, hoặc thành tựu không có Gem): ghi nhận để không gửi lại.
+            // Mất mạng hoặc server lỗi: dừng, lần sau gửi tiếp.
+            bool answered = result != null || (error != null && error.Code == "GEM_REWARD_UNKNOWN");
+            if (!answered) break;
+            if (!progress.gemRewardedAchievementIds.Contains(id)) progress.gemRewardedAchievementIds.Add(id);
+            save.MarkDirty();
+            if (result != null && result.granted)
+            {
+                gained += result.gems;
+                latest = result.balance;
+            }
+        }
+
+        if (pending.Count > 0 && AuthSession.PlayerId == account) save.SaveNow();
+        syncingRewards = false;
+        if (latest >= 0 && AuthSession.PlayerId == account) Set(latest, gained);
     }
 
     /// <summary>Đọc lại số Gem từ server (bỏ qua nếu chưa đăng nhập hoặc đang đọc).</summary>

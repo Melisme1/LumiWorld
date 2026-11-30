@@ -32,6 +32,8 @@ public class AchievementGoal
     public int currentCount;
     public int rewardCoins;
     public int harmonyPoints;
+    // Gem thưởng do server cộng (bảng gem_reward_sources, mặc định 1 mỗi thành tựu); ở đây chỉ để hiển thị
+    public int rewardGems = 1;
     public bool isClaimed;
 
     public bool IsCompleted => currentCount >= targetCount;
@@ -773,7 +775,12 @@ public class AchievementManager : MonoBehaviour
 
         SaveProgressNow();
 
-        rewardInfo = $"+{goal.rewardCoins} Coins & +{goal.harmonyPoints} Harmony!";
+        // 4. Gem: server cộng (mỗi thành tựu một lần); mất mạng thì GemWallet gửi lại sau
+        if (goal.rewardGems > 0) GemWallet.SyncAchievementRewards();
+
+        rewardInfo = goal.rewardGems > 0
+            ? $"+{goal.rewardCoins} Coins, +{goal.harmonyPoints} Harmony & +{goal.rewardGems} Gem!"
+            : $"+{goal.rewardCoins} Coins & +{goal.harmonyPoints} Harmony!";
         OnAchievementsUpdated?.Invoke();
         return true;
     }

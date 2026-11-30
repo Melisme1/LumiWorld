@@ -471,6 +471,7 @@ public class EconomySaveSystem : MonoBehaviour
         if (data.pendingTradeOps == null) data.pendingTradeOps = new List<PendingTradeOp>();
         if (data.claimedMilestoneIds == null) data.claimedMilestoneIds = new List<string>();
         if (data.claimedAchievementIds == null) data.claimedAchievementIds = new List<string>();
+        if (data.gemRewardedAchievementIds == null) data.gemRewardedAchievementIds = new List<string>();
         if (data.hand == null) data.hand = new List<HandCardStack>();
         if (data.discoveredCreatureIds == null) data.discoveredCreatureIds = new List<string>();
         if (data.craftingJobs == null) data.craftingJobs = new List<CraftingJobRecord>();
