@@ -150,37 +150,52 @@ public class GemWallet : MonoBehaviour
         Changed?.Invoke(balance, gained);
     }
 
-    private const string LocalGemPrefKey = "LocalPlayerGems";
+    /// <summary>
+    /// Số Gem đọc từ server lần gần nhất có đủ không (chỉ để làm mờ nút trước khi gọi Spend; server mới là nơi quyết định).
+    /// Chưa đọc được số dư (chưa đăng nhập, mất mạng) thì coi như không đủ: Gem không bao giờ có ở máy mà không có trên server.
+    /// </summary>
+    public static bool CanAfford(long amount) => amount <= 0 || (Balance >= 0 && Balance >= amount);
 
-    /// <summary>Kiểm tra số dư Gem thực tế có đủ không (tuyệt đối không tự cấp gem ảo).</summary>
-    public static bool CanAfford(long amount)
+    /// <summary>
+    /// Tiêu Gem: server trừ (POST /api/v1/gems/spend, có Idempotency-Key, không bao giờ âm) rồi mới báo xong.
+    /// reason phải có trong gem_spend_reasons trên server (ví dụ "lab_speedup"). done(true, null) khi đã trừ;
+    /// done(false, lý do) khi không đủ Gem, mất mạng hoặc server từ chối (khi đó không trừ gì).
+    /// Trước đây trừ trong bộ nhớ nên lần đọc lại kế tiếp (vào game, New Game, quay lại cửa sổ) số Gem quay về như cũ.
+    /// </summary>
+    public static void Spend(long amount, string reason, Action<bool, string> done)
     {
-        if (amount <= 0) return true;
-        if (Balance >= 0)
+        if (amount <= 0)
         {
-            return Balance >= amount;
+            done?.Invoke(true, null);
+            return;
         }
-        // Khi offline / chưa sync server, kiểm tra số dư gem local đã lưu (mặc định = 0)
-        long local = PlayerPrefs.GetInt(LocalGemPrefKey, 0);
-        return local >= amount;
+        if (!CanAfford(amount))
+        {
+            done?.Invoke(false, Balance < 0 ? "Gems are not loaded yet. Check your connection." : $"Not enough Gems: need {amount}.");
+            return;
+        }
+        Instance.StartCoroutine(Instance.SpendRoutine(amount, reason, done));
     }
 
-    /// <summary>Trừ Gem nếu đủ và cập nhật số dư. Không đủ thì trả về false.</summary>
-    public static bool TrySpend(long amount)
+    private IEnumerator SpendRoutine(long amount, string reason, Action<bool, string> done)
     {
-        if (!CanAfford(amount)) return false;
-        if (Balance >= 0)
+        string account = AuthSession.PlayerId;
+        GemSpendResponse result = null;
+        ApiError error = null;
+        yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
+            new GemSpendRequest { amount = amount, reason = reason }, true,
+            r => result = r, e => error = e, Guid.NewGuid().ToString("N"));
+
+        if (AuthSession.PlayerId != account) yield break;
+        if (result == null)
         {
-            Set(Balance - amount, -amount);
+            // Không đủ Gem trên server (số trên máy cũ hơn): đọc lại để HUD đúng
+            if (error != null && error.Code == "GEMS_NOT_ENOUGH") Refresh();
+            done?.Invoke(false, MarketSync.Describe(error));
+            yield break;
         }
-        else
-        {
-            long local = PlayerPrefs.GetInt(LocalGemPrefKey, 0);
-            local -= amount;
-            PlayerPrefs.SetInt(LocalGemPrefKey, (int)local);
-            PlayerPrefs.Save();
-            Changed?.Invoke(local, -amount);
-        }
-        return true;
+
+        Set(result.balance, -amount);
+        done?.Invoke(true, null);
     }
 }

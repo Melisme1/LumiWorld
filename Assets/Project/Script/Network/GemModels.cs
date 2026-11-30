@@ -60,6 +60,21 @@ public class GemOrderDto
     public string payUrl;   // chỉ có khi vừa tạo đơn
 }
 
+[Serializable]
+public class GemSpendRequest
+{
+    public long amount;
+    public string reason;
+}
+
+[Serializable]
+public class GemSpendResponse
+{
+    public long spent;
+    public string reason;
+    public long balance;
+}
+
 /// <summary>Kết quả nhận Gem thưởng thành tựu (POST /api/v1/gems/rewards/achievements/{id}).</summary>
 [Serializable]
 public class AchievementGemResponse

@@ -2530,14 +2530,23 @@ public class CreationLabUI : MonoBehaviour
     private void OnSpeedUpWithGems()
     {
         const int gemCost = 50;
-        if (!GemWallet.CanAfford(gemCost) || !GemWallet.TrySpend(gemCost))
+        if (!GemWallet.CanAfford(gemCost))
         {
             GameDialogUI.ShowNotice($"Not enough gems! Need {gemCost} Gems to speed up.");
             return;
         }
 
-        if (speedUpDialog != null) speedUpDialog.SetActive(false);
-        ApplySpeedUpBoost("50 Gems");
+        // Server trừ Gem (lý do "lab_speedup" trong gem_spend_reasons); chỉ tăng tốc khi server đã trừ xong
+        GemWallet.Spend(gemCost, "lab_speedup", (ok, message) =>
+        {
+            if (!ok)
+            {
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(message) ? $"Not enough gems! Need {gemCost} Gems to speed up." : message);
+                return;
+            }
+            if (speedUpDialog != null) speedUpDialog.SetActive(false);
+            ApplySpeedUpBoost("50 Gems");
+        });
     }
 
     private static string GetTodayAdDateKey() => DateTime.Now.ToString("yyyy-MM-dd");
