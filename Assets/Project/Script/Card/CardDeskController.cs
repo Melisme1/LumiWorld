@@ -131,7 +131,7 @@ public class CardDeskController : MonoBehaviour
     public static TrayCategory ClassifyCard(CardData data)
     {
         if (data == null) return TrayCategory.Nature;
-        if (data.IsRiverCard() || data.IsTileTransformCard() || data.cardType == CardType.Special ||
+        if (data.IsRestoreCard() || data.IsRiverCard() || data.IsTileTransformCard() || data.cardType == CardType.Special ||
             string.Equals(data.cardID, "Rain", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(data.cardID, "River", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(data.cardName, "Rain", StringComparison.OrdinalIgnoreCase) ||

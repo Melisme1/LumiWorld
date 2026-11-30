@@ -216,6 +216,11 @@ public class TileRecord
     public bool hasLushEnvironment;
     public int rotationStep;      // 0..5, mỗi bước 60 độ
     public bool isOccupied;
+    public string originalModel;
+    public int originalTerrainTypeIndex = -1;
+    public int originalElevationLevel = -1;
+    public bool originalHasLushEnvironment;
+    public bool hasOriginalTileState;
 }
 
 [Serializable]

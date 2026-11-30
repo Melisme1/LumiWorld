@@ -62,6 +62,13 @@ public class WorldSaveSystem : MonoBehaviour
         Instance.dirty = true;
     }
 
+    public static void ForgetPlacements(IEnumerable<PlacedCard> cards)
+    {
+        if (Instance == null || cards == null || WorldLaunch.IsVisit) return;
+        foreach (PlacedCard card in cards) Instance.placedCards.Remove(card);
+        Instance.dirty = true;
+    }
+
     private void Awake()
     {
         Instance = this;
@@ -421,6 +428,14 @@ public class WorldSaveSystem : MonoBehaviour
         else if (card.IsTileTransformCard())
         {
             // TileRecord already stores the transformed tile. Replaying Rain would replace it twice.
+            HexTileInfo tileInfo = tile.GetComponent<HexTileInfo>();
+            if (tileInfo != null && !tileInfo.hasOriginalTileState &&
+                card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab))
+            {
+                tileInfo.CaptureOriginalState(originalPrefab, tileInfo.ElevationLevel,
+                    tileInfo.ElevationLevel,
+                    originalPrefab.name.IndexOf("_Lush", StringComparison.OrdinalIgnoreCase) >= 0);
+            }
             objectToPlace = new GameObject($"PlacedCard_{card.cardName}");
             objectToPlace.transform.SetParent(tile.transform, false);
         }
@@ -675,6 +690,8 @@ public class WorldSaveSystem : MonoBehaviour
     private TileRecord CaptureTile(HexCoordinates coords, GameObject tileObject)
     {
         HexTileInfo info = tileObject.GetComponent<HexTileInfo>();
+        if (info != null && !info.hasOriginalTileState && info.sourcePrefab != null)
+            info.CaptureOriginalState(info.sourcePrefab, info.terrainTypeIndex, info.ElevationLevel, info.hasLushEnvironment);
         string model = info != null && info.sourcePrefab != null && tileCatalog != null ? tileCatalog.KeyOf(info.sourcePrefab) : "";
         if (string.IsNullOrEmpty(model))
         {
@@ -695,6 +712,11 @@ public class WorldSaveSystem : MonoBehaviour
             hasLushEnvironment = info.hasLushEnvironment,
             rotationStep = RotationStep(tileObject.transform.rotation),
             isOccupied = info.isOccupied,
+            originalModel = info.originalSourcePrefab != null && tileCatalog != null ? tileCatalog.KeyOf(info.originalSourcePrefab) : model,
+            originalTerrainTypeIndex = info.originalTerrainTypeIndex,
+            originalElevationLevel = info.originalElevationLevel,
+            originalHasLushEnvironment = info.originalHasLushEnvironment,
+            hasOriginalTileState = info.hasOriginalTileState,
         };
     }
 

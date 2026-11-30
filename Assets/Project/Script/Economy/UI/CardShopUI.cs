@@ -1021,7 +1021,7 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return ShopTab.Nature;
         if (card.cardType == CardType.Creature || card.animalSpeciesData != null) return ShopTab.Creatures;
-        if (card.IsRiverCard() || card.IsTileTransformCard() || card.cardType == CardType.Special ||
+        if (card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard() || card.cardType == CardType.Special ||
             string.Equals(card.cardID, "Rain", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(card.cardID, "River", StringComparison.OrdinalIgnoreCase))
         {

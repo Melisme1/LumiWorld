@@ -51,6 +51,43 @@ public class HexPlacementValidator : MonoBehaviour
 
         bool useHabitatRules = LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager);
         if (!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(cardData, coords, tileObj, out lastValidationError)) return false;
+        if (cardData != null && cardData.IsRestoreCard())
+        {
+            HexTileInfo info = tileObj.GetComponent<HexTileInfo>();
+            if (info == null) return false;
+            if (!info.hasOriginalTileState)
+            {
+                foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
+                {
+                    if (placed != null && placed.cardData != null &&
+                        placed.cardData.TryGetOriginalTilePrefab(tileObj, out GameObject originalPrefab))
+                    {
+                        info.CaptureOriginalState(originalPrefab, info.ElevationLevel,
+                            info.ElevationLevel,
+                            originalPrefab.name.IndexOf("_Lush", System.StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    }
+                }
+            }
+            if (!info.hasOriginalTileState || info.originalSourcePrefab == null)
+            {
+                lastValidationError = "This tile has no saved original terrain to restore.";
+                return false;
+            }
+
+            bool canRestore = info.sourcePrefab != info.originalSourcePrefab;
+            foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
+                if (placed != null && (placed.cardData == null || placed.cardData.occupiesTile)) { canRestore = true; break; }
+            var restoreState = tileObj.GetComponent<LumiWorld.Acs.TileDisasterState>();
+            if (restoreState != null && (restoreState.HasAnyDisaster || restoreState.hasObstacle || restoreState.isBurned ||
+                restoreState.aridity > 0f || restoreState.hasReceivedWater)) canRestore = true;
+            if (!canRestore)
+            {
+                lastValidationError = "There are no occupying cards or terrain changes to restore.";
+                return false;
+            }
+            return true;
+        }
         if (cardData != null && cardData.elevationChange != 0) return true;
 
         // 0. Kiểm tra thẻ Mưa (Rain Card) và trạng thái thiên tai / cháy rụi (isBurned)
