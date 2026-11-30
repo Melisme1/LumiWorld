@@ -64,13 +64,16 @@ namespace LumiWorld.Acs
                 var individuals = new HashSet<string>(StringComparer.Ordinal);
                 if (habitat.residents != null)
                     foreach (var resident in habitat.residents)
-                        if (resident != null && resident.speciesId == entry.SpeciesId && resident.role == requirement.role &&
-                            !string.IsNullOrEmpty(resident.individualId) && habitat.ContainsHex(resident.homeHex) &&
-                            individuals.Add(resident.individualId))
+                    {
+                        if (resident == null || string.IsNullOrEmpty(resident.individualId) || !habitat.ContainsHex(resident.homeHex)) continue;
+                        bool matches = (resident.speciesId == entry.SpeciesId && resident.role == requirement.role) ||
+                                       HybridCreatureTraitService.CanSatisfySpecies(resident.speciesId, entry.SpeciesId);
+                        if (matches && individuals.Add(resident.individualId))
                         {
                             residentCount++;
                             if (canProduce == null || canProduce(resident.individualId)) count++;
                         }
+                    }
                 if (count < requirement.minimumCount)
                 {
                     string name = string.IsNullOrEmpty(entry.displayName) ? entry.gddKey : entry.displayName;

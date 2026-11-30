@@ -87,10 +87,14 @@ namespace LumiWorld.Acs
         private static string WorkId(string id) => "work:" + id;
         private static string BiteId(string id) => "bite:" + id;
 
-        public void Register(string id, CreatureQualityRank rank, CreatureCareRules rules)
+        public void Register(string id, CreatureQualityRank rank, CreatureCareRules rules, string speciesId = null)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Individual ID is required.");
             double threshold = rules.Threshold(rank);
+            if (!string.IsNullOrEmpty(speciesId))
+            {
+                threshold *= HybridCreatureTraitService.GetHungerWorkThresholdMultiplier(speciesId);
+            }
             if (!individuals.TryGetValue(id, out var state))
             {
                 state = new Individual { id = id, rank = rank, threshold = threshold };
@@ -108,11 +112,16 @@ namespace LumiWorld.Acs
         /// Nạp độ no đã lưu trước khi Register (độ no đứng yên khi tắt game). Đang ăn dở thì nạp như
         /// Eating chưa cắn: lần chuẩn bị ăn kế tiếp tự lấy miếng mới từ ngăn thức ăn.
         /// </summary>
-        public void RestoreState(string id, CreatureQualityRank rank, CreatureCareRules rules, double satiety, CreatureHungerStatus status)
+        public void RestoreState(string id, CreatureQualityRank rank, CreatureCareRules rules, double satiety, CreatureHungerStatus status, string speciesId = null)
         {
             if (string.IsNullOrWhiteSpace(id) || rules == null || individuals.ContainsKey(id)) return;
             if (double.IsNaN(satiety) || double.IsInfinity(satiety)) satiety = 100;
-            var state = new Individual { id = id, rank = rank, threshold = rules.Threshold(rank),
+            double threshold = rules.Threshold(rank);
+            if (!string.IsNullOrEmpty(speciesId))
+            {
+                threshold *= HybridCreatureTraitService.GetHungerWorkThresholdMultiplier(speciesId);
+            }
+            var state = new Individual { id = id, rank = rank, threshold = threshold,
                 satiety = Math.Max(0, Math.Min(100, satiety)), status = status };
             if (state.satiety <= 0 && state.status == CreatureHungerStatus.Healthy) state.status = CreatureHungerStatus.Hungry;
             individuals.Add(id, state);

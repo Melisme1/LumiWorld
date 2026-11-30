@@ -598,9 +598,9 @@ public class BreedingManager : MonoBehaviour
         ensureRecipe("Recipe_Dandrift_Heathorn_Bloomhorn", dandriftCard, heathornCard,
             bloomhornCard, mossgargCard, breezehornCard, 0.98f, 0.015f, 0.005f, 6300f, 55, "01h 45m");
 
-        // Pair 2: Galume + Spriglide -> Featherglide (~95%/98%), Prismagale (~0.5%/1.5% Legendary)
+        // Pair 2: Galume + Spriglide -> Featherglide (~95%/98%), Quetzalcroak (Epic), Prismagale (~0.5%/1.5% Legendary)
         ensureRecipe("Recipe_Galume_Spriglide_Featherglide", galumeCard, spriglideCard,
-            featherglideCard, breezehornCard, prismagaleCard, 0.98f, 0.015f, 0.005f, 4800f, 50, "01h 20m");
+            featherglideCard, quetzalcroakCard, prismagaleCard, 0.98f, 0.015f, 0.005f, 4800f, 50, "01h 20m");
 
         // Pair 3: Fernkin + Pebbara -> Fernbara (~95%/98%), Mossgarg (~0.5%/1.5% Epic)
         ensureRecipe("Recipe_Fernkin_Pebbara_Fernbara", fernkinCard, pebbaraCard,
@@ -873,7 +873,7 @@ public class BreedingManager : MonoBehaviour
         {
             recName = "Recipe_Galume_Spriglide_Featherglide";
             goodOff = ResolveCardSafe("Featherglide", "featherglide");
-            epicOff = ResolveCardSafe("Breezehorn", "breezehorn");
+            epicOff = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
             legOff  = ResolveCardSafe("Prismagale", "prismagale");
             sec = 4800f; fee = 50; dur = "01h 20m";
         }

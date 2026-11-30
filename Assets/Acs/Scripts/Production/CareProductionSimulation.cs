@@ -30,7 +30,7 @@ namespace LumiWorld.Acs
             FoodRules = foods;
             Food.Synchronize(habitats);
             foreach (var habitat in habitats)
-                foreach (var resident in habitat.residents) Care.Register(resident.individualId, resident.qualityRank, rules);
+                foreach (var resident in habitat.residents) Care.Register(resident.individualId, resident.qualityRank, rules, resident.speciesId);
             buildRates = rateFactory; producing = true;
             PrepareEating(); RefreshRates();
         }
