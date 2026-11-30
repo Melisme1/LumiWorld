@@ -120,7 +120,16 @@ namespace UnityEngine
         public static int Abs(int value) => Math.Abs(value);
         public static float Abs(float value) => Math.Abs(value);
         public static int Max(int a, int b) => Math.Max(a, b);
+        public static float Max(float a, float b) => Math.Max(a, b);
+        public static int Clamp(int value, int min, int max) => value < min ? min : (value > max ? max : value);
+        public static int CeilToInt(float value) => (int)Math.Ceiling(value);
+        public static int FloorToInt(float value) => (int)Math.Floor(value);
         public static int RoundToInt(float value) => (int)Math.Round(value, MidpointRounding.ToEven);
+    }
+
+    public static class Random
+    {
+        public static float value => 0.5f;
     }
 
     public static class Debug
@@ -157,9 +166,74 @@ namespace LumiWorld.Acs
     public class BiomeSurface { }
 }
 
+namespace LumiWorld.Acs.Islands
+{
+    public class IslandCatalogStub
+    {
+        public UnityEngine.GameObject TryResolveRainLushTile(UnityEngine.GameObject tile) => null;
+        public bool IsRainTransformableDryTile(UnityEngine.GameObject tile) => false;
+    }
+
+    public class IslandRuntimeManager : UnityEngine.MonoBehaviour
+    {
+        public static IslandRuntimeManager Instance { get; set; }
+        public IslandCatalogStub Catalog { get; set; }
+    }
+}
+
+public static class CreationLabUI
+{
+    public static string GetCreatureDisplayName(CardData card) => card != null ? card.cardName : "Good";
+}
+
 public class ResourceData : UnityEngine.ScriptableObject
 {
     public string resourceID;
+    public string resourceName;
+}
+
+public enum CoinReason
+{
+    StarterKit,
+    OrderReward,
+    NpcSale,
+    Milestone,
+    CardPurchase,
+    PlacementFee,
+    IslandUnlock,
+    DevCheat,
+    MarketPurchase,
+    MarketSale,
+    MarketRefund,
+    ObstacleSend,
+    ObstacleRefund
+}
+
+public class CurrencyWallet : UnityEngine.MonoBehaviour
+{
+    public static CurrencyWallet Instance { get; set; }
+    public int Balance { get; set; }
+    public bool CanAfford(int amount) => Balance >= amount;
+    public bool TrySpend(int amount, CoinReason reason)
+    {
+        if (Balance < amount) return false;
+        Balance -= amount;
+        return true;
+    }
+    public void Add(int amount, CoinReason reason) => Balance += amount;
+}
+
+public static class ResourceCatalog
+{
+    public static ResourceData Find(string id) => null;
+}
+
+public class ResourceInventory : UnityEngine.MonoBehaviour
+{
+    public static ResourceInventory Instance { get; set; }
+    public int GetAmount(string id) => 0;
+    public bool HasAll(IEnumerable<ResourceStack> stacks) => true;
+    public bool TryRemoveFromAccount(IEnumerable<ResourceStack> stacks) => true;
 }
 
 public class HexWorldGenerator : UnityEngine.MonoBehaviour

@@ -36,33 +36,41 @@ public class RunnerObstacleState
 public class RunnerMinigameEngine
 {
     // Kích thước không gian logic (đơn vị px trên viewport UI)
-    public const float TrackWidth = 920f;
+    public const float TrackWidth = 960f;
     public const float TrackHeight = 290f;
-    public const float PlayerX = 110f;
+    public const float PlayerX = 114f;
     public const float PlayerSize = 68f;
 
-    // Vật lý Trên Cạn (Ground)
-    private const float GroundJumpVelocity = 700f;
-    private const float GroundGravity = -1950f;
+    // Vật lý Trên Cạn (Ground) — nhảy dứt khoát để theo kịp tốc độ cao về cuối
+    private const float GroundJumpVelocity = 760f;
+    private const float GroundGravity = -2250f;
 
     // Vật lý Trên Trời (Sky)
-    private const float SkyThrustAccel = 1750f;
-    private const float SkyGravity = -980f;
-    private const float SkyMaxUpVelocity = 420f;
-    private const float SkyMaxDownVelocity = -440f;
+    private const float SkyThrustAccel = 1850f;
+    private const float SkyGravity = -1040f;
+    private const float SkyMaxUpVelocity = 440f;
+    private const float SkyMaxDownVelocity = -460f;
 
-    // Tốc độ cuộn và hệ số tăng tốc
-    private const float BaseScrollSpeed = 380f;
-    private const float MaxSpeedBonus = 0.75f; // Cuối thanh đạt 1.75x
+    // Tốc độ cuộn và đường cong tăng tốc theo thời gian (1.0x -> 2.45x)
+    private const float BaseScrollSpeed = 400f;
+    private const float MaxSpeedBonus = 1.45f;
 
     private readonly Random random = new Random();
     private readonly List<RunnerObstacleState> obstacles = new List<RunnerObstacleState>();
 
     public RunnerEnvironmentMode Mode { get; private set; } = RunnerEnvironmentMode.Ground;
-    public float Duration { get; private set; } = 18f;
+    public float Duration { get; private set; } = 22f;
     public float Elapsed { get; private set; } = 0f;
     public float Progress => Duration > 0f ? Math.Min(1f, Math.Max(0f, Elapsed / Duration)) : 1f;
-    public float SpeedMultiplier => 1f + MaxSpeedBonus * Progress;
+    public float SpeedMultiplier
+    {
+        get
+        {
+            float p = Progress;
+            float curve = 0.70f * p + 0.30f * p * p;
+            return 1f + MaxSpeedBonus * curve;
+        }
+    }
     public float CurrentScrollSpeed => BaseScrollSpeed * SpeedMultiplier;
 
     public int MaxLives { get; private set; } = 3;
@@ -279,23 +287,26 @@ public class RunnerMinigameEngine
             }
         }
 
-        // 2. Sinh chướng ngại vật mới theo quãng đường nhảy thực tế (đủ thời gian rơi xuống & bấm nhảy tiếp)
+        // 2. Sinh chướng ngại vật mới theo quãng đường nhảy thực tế và siết dần khoảng trống theo thời gian
         distanceUntilNextSpawn -= moveDist;
-        if (distanceUntilNextSpawn <= 0f && Elapsed < Duration - 1.3f)
+        if (distanceUntilNextSpawn <= 0f && Elapsed < Duration - 1.25f)
         {
             SpawnObstacle();
+            float p = Progress;
             float minGap;
             if (Mode == RunnerEnvironmentMode.Ground)
             {
-                float jumpAirTime = (2f * GroundJumpVelocity) / (-GroundGravity); // ~0.72s
-                minGap = CurrentScrollSpeed * (jumpAirTime + 0.30f);
+                float jumpAirTime = (2f * GroundJumpVelocity) / (-GroundGravity); // ~0.675s
+                float reactionSlack = 0.36f + (0.15f - 0.36f) * p;
+                minGap = CurrentScrollSpeed * (jumpAirTime + reactionSlack);
             }
             else
             {
-                minGap = CurrentScrollSpeed * 0.85f;
+                float airGapSec = 0.95f + (0.62f - 0.95f) * p;
+                minGap = CurrentScrollSpeed * airGapSec;
             }
-            float maxGap = minGap + 190f;
-            distanceUntilNextSpawn = minGap + (float)random.NextDouble() * (maxGap - minGap);
+            float gapSpread = 205f + (95f - 205f) * p;
+            distanceUntilNextSpawn = minGap + (float)random.NextDouble() * gapSpread;
         }
     }
 
@@ -309,26 +320,36 @@ public class RunnerMinigameEngine
 
         if (Mode == RunnerEnvironmentMode.Ground)
         {
+            float p = Progress;
+            bool allowWideCluster = p >= 0.38f && random.NextDouble() < (0.24f + 0.22f * p);
             int variant = random.Next(0, 3);
-            if (variant == 0)
+            if (allowWideCluster)
+            {
+                // Cụm bụi gai kép rộng hơn khi tốc độ cao để tăng thử thách căn nhảy
+                obs.Kind = RunnerObstacleKind.ThornBush;
+                obs.Width = 86f;
+                obs.Height = 64f;
+                obs.Y = 0f;
+            }
+            else if (variant == 0)
             {
                 obs.Kind = RunnerObstacleKind.Rock;
-                obs.Width = 46f;
-                obs.Height = 52f;
+                obs.Width = 50f;
+                obs.Height = 56f;
                 obs.Y = 0f;
             }
             else if (variant == 1)
             {
                 obs.Kind = RunnerObstacleKind.ThornBush;
-                obs.Width = 54f;
+                obs.Width = 56f;
                 obs.Height = 68f;
                 obs.Y = 0f;
             }
             else
             {
                 obs.Kind = RunnerObstacleKind.FallenLog;
-                obs.Width = 74f;
-                obs.Height = 44f;
+                obs.Width = 76f;
+                obs.Height = 46f;
                 obs.Y = 0f;
             }
         }

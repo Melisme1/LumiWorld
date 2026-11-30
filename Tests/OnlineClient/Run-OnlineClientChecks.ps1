@@ -28,6 +28,7 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Animal/AnimalSpeciesData.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexCoordinates.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexTileInfo.cs'),
+    (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Settlement/BuildingSystemTypes.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Card/CardData.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Card/CardTradeIds.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Card/CardLockManager.cs'),

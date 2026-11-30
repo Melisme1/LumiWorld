@@ -18,7 +18,8 @@ public static class HandCards
 
     /// <summary>Có thể cộng hoặc trừ thẻ lúc này không (ở đảo mình mà tay bài chưa nạp xong thì chưa).</summary>
     public static bool Available =>
-        Desk != null || (WorldLaunch.IsVisit && EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.SavedHandReady);
+        Desk != null || (!WorldLaunch.IsVisit && EconomySaveSystem.Instance != null) ||
+        (WorldLaunch.IsVisit && EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.SavedHandReady);
 
     public static int Count(string cardId)
     {
@@ -56,10 +57,14 @@ public static class HandCards
         return Available && EconomySaveSystem.Instance.TakeSavedHandCards(cardId, count);
     }
 
-    public static void AddWithoutSaving(CardData card, int count)
+    public static bool AddWithoutSaving(CardData card, int count)
     {
+        if (card == null || count <= 0) return false;
         CardDeskController desk = Desk;
-        if (desk != null) desk.AddCardsWithoutSaving(card, count);
-        else if (Available) EconomySaveSystem.Instance.AddSavedHandCards(card.cardID, count);
+        if (desk != null) return desk.AddCardsWithoutSaving(card, count);
+        if (!Available || EconomySaveSystem.Instance == null) return false;
+        if (card.reusable && EconomySaveSystem.Instance.GetSavedHandCount(card.cardID) > 0) return true;
+        EconomySaveSystem.Instance.AddSavedHandCards(card.cardID, count);
+        return true;
     }
 }

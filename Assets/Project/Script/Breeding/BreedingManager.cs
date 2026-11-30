@@ -28,11 +28,12 @@ public class BreedingChamberState
     public bool IsEmpty => status == Status.Empty;
     public bool IsBusy => status == Status.Incubating;
 
-    public void StartIncubation(CardData a, CardData b, BreedingRecipe r)
+    public void StartIncubation(CardData a, CardData b, BreedingRecipe r, float durationMultiplier = 1f)
     {
         parentA = a;
         parentB = b;
         recipe = r;
+        float mult = Mathf.Clamp(durationMultiplier, 0.25f, 1f);
         if (r != null)
         {
             if (r.incubationSeconds > 0f && r.incubationSeconds < 600f)
@@ -42,11 +43,11 @@ public class BreedingChamberState
             int h = Mathf.FloorToInt(r.incubationSeconds / 3600f);
             int m = Mathf.FloorToInt((r.incubationSeconds % 3600f) / 60f);
             r.durationDisplay = $"{h:D2}h {m:D2}m";
-            totalSeconds = r.incubationSeconds;
+            totalSeconds = Mathf.Max(1f, r.incubationSeconds * mult);
         }
         else
         {
-            totalSeconds = 6300f; // 01h 45m default
+            totalSeconds = Mathf.Max(1f, 6300f * mult); // 01h 45m default
         }
         elapsedSeconds = 0f;
         progress = 0f;
@@ -58,18 +59,11 @@ public class BreedingChamberState
     {
         if (status != Status.Incubating) return;
 
-        // Auto-heal active incubation if it was started with legacy test seconds (< 600s)
-        if (totalSeconds > 0f && totalSeconds < 600f)
+        // Auto-heal active incubation only if started with legacy test seconds when total was < 600s and unscaled recipe was < 600s
+        if (totalSeconds > 0f && totalSeconds < 600f && recipe != null && recipe.incubationSeconds < 600f)
         {
-            if (recipe != null)
-            {
-                if (recipe.incubationSeconds < 600f) recipe.incubationSeconds *= 60f;
-                totalSeconds = recipe.incubationSeconds;
-            }
-            else
-            {
-                totalSeconds = 6300f; // 01h 45m default
-            }
+            recipe.incubationSeconds *= 60f;
+            totalSeconds = recipe.incubationSeconds;
             elapsedSeconds = progress * totalSeconds;
         }
 
@@ -274,6 +268,15 @@ public class BreedingManager : MonoBehaviour
             return;
         }
 
+        // Catch-all chỉ dành cho thú lai: thẻ không phải Creature (Terrain / Building / Special / Restore,
+        // hoặc thẻ dùng hệ Habitat khác) phải giữ nguyên loại. Trước đây dòng này ép MỌI card thành
+        // Creature lúc runtime (Kphuc bị đổi thành Creature khi HabitatRuntimeManager quét world).
+        if (card.cardType != CardType.Creature && card.animalSpeciesData == null &&
+            card.prefabToPlace == null && !HasKnownHybridName(id, nm))
+        {
+            return;
+        }
+
         card.cardType = CardType.Creature;
         card.occupiesTile = true;
         if (card.allowedTilePrefabs == null) card.allowedTilePrefabs = new List<GameObject>();
@@ -403,6 +406,21 @@ public class BreedingManager : MonoBehaviour
         {
             card.animalSpeciesData = GetOrCreateHybridSpecies(card.cardName.ToLowerInvariant(), card.cardName);
         }
+    }
+
+    /// <summary>Tên các thú lai cần cấu hình tự động; tách khỏi hàm để dùng cho kiểm tra catch-all.</summary>
+    private static bool HasKnownHybridName(string id, string nm)
+    {
+        return ContainsSpeciesName(id, nm, "fernbara") || ContainsSpeciesName(id, nm, "lotriv") ||
+               ContainsSpeciesName(id, nm, "bloomhorn") || ContainsSpeciesName(id, nm, "raincroak") ||
+               ContainsSpeciesName(id, nm, "featherglide") || ContainsSpeciesName(id, nm, "mossgarg") ||
+               ContainsSpeciesName(id, nm, "seraphin") || ContainsSpeciesName(id, nm, "breezehorn") ||
+               ContainsSpeciesName(id, nm, "prismagale") || ContainsSpeciesName(id, nm, "quetzalcroak");
+    }
+
+    private static bool ContainsSpeciesName(string id, string nm, string key)
+    {
+        return id.Contains(key) || nm.Contains(key);
     }
 
     // ---- Events ----
@@ -672,7 +690,8 @@ public class BreedingManager : MonoBehaviour
 
         if (!string.IsNullOrEmpty(exactId))
         {
-            CardData exact = catalog.Find(exactId);
+            // Avoid CardCatalog.Find's fallback into this resolver, which would recurse.
+            CardData exact = catalog.FindIndexed(exactId);
             if (exact != null) return exact;
         }
 
@@ -779,10 +798,54 @@ public class BreedingManager : MonoBehaviour
     // ---- Public API ----
 
     public int TotalChambers => totalChambers;
-    public int UnlockedChambers => unlockedChambers;
+
+    public int GetActiveTowerLevel()
+    {
+        if (BuildingConstructionRuntime.HasInstance)
+        {
+            return BuildingConstructionRuntime.Instance.GetHighestCompletedLevel(BuildingFunctionKind.Breeding);
+        }
+        var mgr = FindAnyObjectByType<SettlementClusterManager>();
+        if (mgr != null)
+        {
+            var towers = mgr.GetBreedingTowerClusters();
+            int best = 0;
+            for (int i = 0; i < towers.Count; i++)
+            {
+                if (towers[i] != null && towers[i].Level > best) best = towers[i].Level;
+            }
+            return best;
+        }
+        return unlockedChambers;
+    }
+
+    public int UnlockedChambers
+    {
+        get
+        {
+            if (FindAnyObjectByType<SettlementClusterManager>() != null || BuildingConstructionRuntime.HasInstance)
+            {
+                return Mathf.Clamp(BuildingRules.GetUnlockedBreedingChambers(GetActiveTowerLevel()), 0, totalChambers);
+            }
+            return Mathf.Clamp(unlockedChambers, 0, totalChambers);
+        }
+    }
+
+    public float GetDurationMultiplier()
+    {
+        int lv = GetActiveTowerLevel();
+        return lv >= 1 ? BuildingRules.GetBreedingDurationMultiplier(lv) : 1f;
+    }
+
+    public int GetSpeedBonusPercent()
+    {
+        int lv = GetActiveTowerLevel();
+        return lv >= 1 ? BuildingRules.GetBreedingSpeedBonusPercent(lv) : 0;
+    }
+
     public BreedingChamberState GetChamber(int index) => (index >= 0 && index < chambers.Length) ? chambers[index] : null;
 
-    public bool IsChamberUnlocked(int index) => index >= 0 && index < unlockedChambers;
+    public bool IsChamberUnlocked(int index) => index >= 0 && index < UnlockedChambers;
 
     /// <summary>
     /// Looks up a recipe matching parentA + parentB.
@@ -925,7 +988,7 @@ public class BreedingManager : MonoBehaviour
         ConsumeCardFromHand(parentA);
         ConsumeCardFromHand(parentB);
 
-        ch.StartIncubation(parentA, parentB, recipe);
+        ch.StartIncubation(parentA, parentB, recipe, GetDurationMultiplier());
         OnChamberStateChanged?.Invoke(chamberIndex);
         return true;
     }

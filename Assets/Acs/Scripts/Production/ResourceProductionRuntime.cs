@@ -20,6 +20,8 @@ namespace LumiWorld.Acs
         [SerializeField] private CreatureCareSettings creatureCare = new CreatureCareSettings();
         [Tooltip("Chu kỳ cập nhật số hiển thị; sản lượng dùng đồng hồ gameplay chung, loại trừ quãng pause.")]
         [Min(0.1f)] [SerializeField] private float displayRefreshSeconds = 0.5f;
+        [Tooltip("Tăng năng suất cho toàn cụm Biome tiếp giáp suối (0.20 = +20%).")]
+        [Range(0f, 2f)] [SerializeField] private float riverProductivityBonus = 0.20f;
         [Tooltip("Kho dùng cho Collect. Có thể để trống để dùng ResourceInventory hiện có của game.")]
         [SerializeField] private ResourceInventory inventory = null;
 
@@ -43,6 +45,8 @@ namespace LumiWorld.Acs
         public HabitatRuntimeManager HabitatManager => habitatManager;
         public ProductionRuntimeSettings Settings => settings;
         public CreatureCareSettings CareSettings => creatureCare;
+        public float RiverProductivityBonus => Mathf.Max(0f, riverProductivityBonus);
+        public static float ActiveRiverProductivityBonus => instance != null ? instance.RiverProductivityBonus : 0.20f;
         public ResourceInventory Inventory => inventory != null ? inventory : (inventory = ResourceInventory.Instance);
         public IReadOnlyList<HabitatProductionState> States => ledger != null ? ledger.States : Array.Empty<HabitatProductionState>();
         private string status = "Chưa Play.";
@@ -158,7 +162,12 @@ namespace LumiWorld.Acs
             Status = reason;
             if (creatureCare == null || !creatureCare.TryGetRules(out var careRules, out _))
             { simulation.Stop(ProductionSeconds); Status = "Cấu hình thời gian đói không hợp lệ; sửa Creature Care trong Inspector."; return; }
-            if (!creatureCare.TryGetFoodRules(out var foodRules, out var foodReason))
+            var activeSpeciesIds = new List<string>();
+            if (habitatManager.Catalog?.speciesRegistry?.entries != null)
+                foreach (var sp in habitatManager.Catalog.speciesRegistry.entries)
+                    if (sp != null && sp.IsActive && !string.IsNullOrEmpty(sp.SpeciesId))
+                        activeSpeciesIds.Add(sp.SpeciesId);
+            if (!creatureCare.TryGetFoodRules(out var foodRules, out var foodReason, activeSpeciesIds))
             { simulation.Stop(ProductionSeconds); Status = "Cấu hình thức ăn: " + foodReason; return; }
             foreach (var diet in creatureCare.speciesDiets ?? new List<SpeciesDietSettings>())
                 if (!habitatManager.Catalog.speciesRegistry.TryGetActiveBySpeciesId(diet.speciesId, out _))
@@ -182,6 +191,22 @@ namespace LumiWorld.Acs
             PublishState();
         }
 
+        public static bool HabitatHasRiverBuff(HabitatState habitat)
+        {
+            if (habitat == null || !habitat.IsFormedBiome || habitat.members == null || habitat.members.Count == 0)
+                return false;
+
+            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
+            if (riverMgr == null) return false;
+
+            var habHexes = new List<HexCoordinates>(habitat.members.Count);
+            for (int i = 0; i < habitat.members.Count; i++)
+            {
+                if (habitat.members[i] != null) habHexes.Add(habitat.members[i].hex);
+            }
+            return BiomeBuffCalculator.EvaluateRiverBuffForCluster(habHexes, h => riverMgr.HasRiver(h), null) != RiverBuffTier.None;
+        }
+
         private List<ProductionSlotRate> ApplyDisasterProductivity(HabitatState habitat, List<ProductionSlotRate> rates)
         {
             if (rates == null || habitat == null) return rates;
@@ -199,26 +224,41 @@ namespace LumiWorld.Acs
                 return rates;
             }
 
-            if (habitat.members == null || worldGenerator == null ||
-                !DisasterRuntimeManager.TryGetActive(out var disasterManager)) return rates;
-
             float multiplier = 1f;
-            foreach (HabitatHexMember member in habitat.members)
+            if (habitat.members != null && worldGenerator != null &&
+                DisasterRuntimeManager.TryGetActive(out var disasterManager))
             {
-                if (member == null || !worldGenerator.MapTiles.TryGetValue(member.hex, out GameObject tile) || tile == null)
-                    continue;
+                foreach (HabitatHexMember member in habitat.members)
+                {
+                    if (member == null || !worldGenerator.MapTiles.TryGetValue(member.hex, out GameObject tile) || tile == null)
+                        continue;
 
-                multiplier = Mathf.Min(multiplier, disasterManager.GetHarvestMultiplier(tile));
+                    multiplier = Mathf.Min(multiplier, disasterManager.GetHarvestMultiplier(tile));
+                }
             }
 
-            if (multiplier >= 0.999f) return rates;
+            bool hasRiverBuff = RiverProductivityBonus > 0f && HabitatHasRiverBuff(habitat);
+            float riverFactor = hasRiverBuff ? (1f + RiverProductivityBonus) : 1f;
+            float effectiveMultiplier = multiplier * riverFactor;
+
+            if (Mathf.Abs(effectiveMultiplier - 1f) < 0.001f) return rates;
             foreach (ProductionSlotRate rate in rates)
             {
                 if (rate == null) continue;
-                rate.unitsPerMinute *= multiplier;
+                rate.unitsPerMinute *= effectiveMultiplier;
                 if (rate.unitsPerMinute > 0)
-                    rate.reason = "Cyclone làm giảm năng suất môi trường còn " +
-                        (multiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%.";
+                {
+                    if (multiplier < 0.999f)
+                    {
+                        rate.reason = "Cyclone làm giảm năng suất môi trường còn " +
+                            (effectiveMultiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%.";
+                    }
+                    else if (hasRiverBuff)
+                    {
+                        rate.reason = "Stream boost (+" +
+                            (RiverProductivityBonus * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%).";
+                    }
+                }
             }
             return rates;
         }
@@ -230,9 +270,10 @@ namespace LumiWorld.Acs
             var wildMgr = FindAnyObjectByType<WildPackIncidentManager>();
             DisasterRuntimeManager disasterManager = null;
             bool hasDisasterMgr = worldGenerator != null && DisasterRuntimeManager.TryGetActive(out disasterManager);
-            if (wildMgr == null && !hasDisasterMgr) return string.Empty;
+            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
 
             var fingerprint = new StringBuilder();
+            fingerprint.Append("RB=").Append(Mathf.RoundToInt(RiverProductivityBonus * 1000f)).Append(';');
             foreach (HabitatState habitat in habitatManager.Habitats)
             {
                 if (habitat == null || habitat.members == null) continue;
@@ -240,6 +281,10 @@ namespace LumiWorld.Acs
                 if (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId))
                 {
                     fingerprint.Append("W=1;");
+                }
+                if (riverMgr != null && HabitatHasRiverBuff(habitat))
+                {
+                    fingerprint.Append("R=1;");
                 }
                 if (hasDisasterMgr)
                 {
@@ -370,10 +415,10 @@ namespace LumiWorld.Acs
         }
 
         public ResourceCollectionReceipt CollectHabitat(string habitatId) => string.IsNullOrWhiteSpace(habitatId) ?
-            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Thiếu habitat ID.") : Collect(habitatId, null);
+            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Missing habitat ID.") : Collect(habitatId, null);
         public ResourceCollectionReceipt CollectResource(string habitatId, string resourceId) =>
             string.IsNullOrWhiteSpace(habitatId) || string.IsNullOrWhiteSpace(resourceId) ?
-            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Thiếu habitat hoặc resource ID.") : Collect(habitatId, resourceId);
+            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Missing habitat or resource ID.") : Collect(habitatId, resourceId);
         public ResourceCollectionReceipt CollectAll() => Collect(null, null);
         public ResourceCollectionReceipt CollectRecovery() => Collect(null, null, true);
 
@@ -383,11 +428,11 @@ namespace LumiWorld.Acs
 
         private ResourceCollectionReceipt Collect(string habitatId, string resourceId, bool recoveryOnly = false)
         {
-            if (collecting || feeding) return ResourceCollectionService.Failure(ResourceCollectionStatus.Busy, "Đang xử lý thao tác trước.");
+            if (collecting || feeding) return ResourceCollectionService.Failure(ResourceCollectionStatus.Busy, "Another action is in progress.");
             if (!Application.isPlaying || ledger == null || !isActiveAndEnabled)
-                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Collect cần ResourceProductionRuntime đang bật trong Play Mode.");
+                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Resource collection is currently unavailable.");
             if (clock.IsPaused)
-                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Game đang pause. Resume trước khi thu.");
+                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Game is paused. Resume before collecting.");
             collecting = true;
             try
             {
@@ -514,6 +559,91 @@ namespace LumiWorld.Acs
         public long GetCreatureFoodAmount(string individualId, string resourceId)
             => simulation?.Food.GetAmount(individualId, resourceId) ?? 0;
         public IReadOnlyList<CreatureFoodRule> FoodTypes => simulation?.FoodRules?.Foods ?? Array.Empty<CreatureFoodRule>();
+
+        public CreatureFoodPreference GetFoodPreference(string speciesId, string foodId)
+            => simulation?.FoodRules != null ? simulation.FoodRules.GetPreference(speciesId, foodId) : CreatureFoodPreference.Normal;
+
+        public CreatureFoodChoice EvaluateFoodForSpecies(string speciesId, string foodId)
+            => simulation?.FoodRules?.EvaluateFood(speciesId, foodId);
+
+        public bool TryManualFeed(string habitatId, string individualId, string foodId, out int unitsUsed, out CreatureFoodChoice choice, out string reason)
+        {
+            unitsUsed = 0;
+            choice = null;
+            if (WorldLaunch.IsVisit)
+            {
+                reason = "Cannot feed creatures on another island.";
+                return false;
+            }
+            if (!PrepareFoodCommand(out reason)) return false;
+            feeding = true;
+            try
+            {
+                SettleFoodCommand();
+                var habitat = habitatManager.FindHabitat(habitatId);
+                var resident = habitat?.residents?.Find(r => r.individualId == individualId);
+                if (!simulation.IsRunning || creatureCare == null || simulation.FoodRules == null || habitat == null || resident == null)
+                {
+                    reason = "Creature or food rules unavailable.";
+                    return false;
+                }
+
+                choice = simulation.FoodRules.EvaluateFood(resident.speciesId, foodId);
+                if (choice == null)
+                {
+                    reason = "This creature cannot eat that food.";
+                    return false;
+                }
+
+                var careState = simulation.Care.Read(individualId);
+                if (careState == null || careState.Satiety >= 99.99)
+                {
+                    reason = "Already full (100 / 100).";
+                    return false;
+                }
+
+                double deficit = Math.Max(0, 100.0 - careState.Satiety);
+                int requiredUnits = (int)Math.Max(1, Math.Ceiling(deficit / choice.SatietyPerUnit - 1e-9));
+                long existingPantry = simulation.Food.GetAmount(individualId, foodId);
+                int depositNeeded = (int)Math.Max(0, requiredUnits - existingPantry);
+                int inventoryStock = Inventory != null ? Inventory.GetAmount(foodId) : 0;
+                int depositAmount = Math.Min(depositNeeded, inventoryStock);
+
+                if (existingPantry <= 0 && depositAmount <= 0)
+                {
+                    reason = "Out of food in Inventory.";
+                    return false;
+                }
+
+                if (depositAmount > 0)
+                {
+                    if (!CreatureFoodTransferService.Deposit(Inventory, simulation.Food, simulation.FoodRules,
+                        habitatId, individualId, foodId, depositAmount, out reason))
+                    {
+                        return false;
+                    }
+                    unitsUsed = depositAmount;
+                }
+                else
+                {
+                    unitsUsed = (int)Math.Min(existingPantry, requiredUnits);
+                }
+
+                bool started = simulation.TryFeed(habitatId, individualId, out _, foodId, allowDisliked: true);
+                if (started)
+                {
+                    PublishState();
+                }
+
+                reason = choice.Preference == CreatureFoodPreference.Favorite
+                    ? $"Loves it! Fed {unitsUsed}"
+                    : choice.Preference == CreatureFoodPreference.Disliked
+                        ? $"Dislikes it (0.5x). Fed {unitsUsed}"
+                        : $"Fed {unitsUsed}";
+                return true;
+            }
+            finally { feeding = false; }
+        }
 
         // Deposit is all-or-nothing; withdrawal returns as much as Warehouse can accept.
         public bool DepositCreatureFood(string habitatId, string individualId, string resourceId, int amount, out string reason)

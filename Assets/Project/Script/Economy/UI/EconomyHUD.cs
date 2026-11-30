@@ -75,6 +75,7 @@ public class EconomyHUD : MonoBehaviour
         CreateOverlay<HexPlacementPreviewHUD>("HexPlacementPreviewHUD");
         CreateOverlay<GameSettingsUI>("GameSettingsUI");
         CreateOverlay<AutoFeedUI>("AutoFeedUI");
+        CreateOverlay<MapStructureInfoUI>("MapStructureInfoUI");
         CreateOverlay<CollapsibleHUDToolbar>("CollapsibleHUDToolbar");
         CreateOverlay<CreationLabUI>("CreationLabUI");
 
@@ -114,6 +115,8 @@ public class EconomyHUD : MonoBehaviour
 
     private void Update()
     {
+        if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive)
+            return;
         if (!GameDialogUI.IsAnyOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             TryCloseTopWindow();
     }
@@ -159,18 +162,22 @@ public class EconomyHUD : MonoBehaviour
         fittedCanvasScale = canvasScale;
         fittedCanvasSize = canvasSize;
 
-        // Mỗi gốc phủ kín parent (thường là Canvas), nhưng 1 đơn vị bên trong luôn bằng 1 pixel màn hình
+        Vector2 pixels = canvasSize * canvasScale;
+        float fit = Mathf.Max(0.45f, LumiWorld.Acs.ResourceInventoryUILayout.FitScale(pixels.x, pixels.y));
+        float relScale = fit / canvasScale;
+
+        // Đồng bộ hệ quy chiếu FitScale (1280x720+) với IslandNavigation, CardTray và các panel P-05/P-06
         foreach (RectTransform root in pixelRoots)
         {
             if (root == null) continue;
 
-            Vector2 area = root.parent is RectTransform parent ? parent.rect.size : canvasSize;
+            Vector2 area = root.parent is RectTransform parent ? parent.rect.size * canvasScale : pixels;
             root.anchorMin = Vector2.zero;
             root.anchorMax = Vector2.zero;
             root.pivot = Vector2.zero;
             root.anchoredPosition = Vector2.zero;
-            root.sizeDelta = area * canvasScale;
-            root.localScale = new Vector3(1f / canvasScale, 1f / canvasScale, 1f);
+            root.sizeDelta = area / fit;
+            root.localScale = new Vector3(relScale, relScale, 1f);
         }
     }
 
@@ -234,6 +241,7 @@ public class EconomyHUD : MonoBehaviour
     public static bool IsPointerOverInteractiveUI(Vector2 screenPosition)
     {
         if (IsWindowOpen) return true;
+        if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive) return true;
 
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null) return false;

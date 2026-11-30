@@ -22,6 +22,7 @@ using UnityEngine.UI;
 public class GameAudioManager : MonoBehaviour
 {
     private static GameAudioManager instance;
+    private static bool isShuttingDown;
     public static GameAudioManager Instance
     {
         get
@@ -29,7 +30,7 @@ public class GameAudioManager : MonoBehaviour
             if (instance == null)
             {
                 instance = FindAnyObjectByType<GameAudioManager>();
-                if (instance == null)
+                if (instance == null && !isShuttingDown && Application.isPlaying)
                 {
                     GameObject go = new GameObject("GameAudioManager");
                     instance = go.AddComponent<GameAudioManager>();
@@ -90,6 +91,7 @@ public class GameAudioManager : MonoBehaviour
 
     private void Awake()
     {
+        isShuttingDown = false;
         if (instance != null && instance != this)
         {
             Destroy(gameObject);
@@ -110,6 +112,12 @@ public class GameAudioManager : MonoBehaviour
     private void OnDestroy()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (instance == this) instance = null;
+    }
+
+    private void OnApplicationQuit()
+    {
+        isShuttingDown = true;
     }
 
     private void Update()

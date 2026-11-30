@@ -119,6 +119,7 @@ public class WildPackIncidentManager : MonoBehaviour
     {
         // Khởi động chu kỳ ngẫu nhiên đầu tiên khi bắt đầu màn chơi
         if (!cooldownRestored) StartNextSpawnCooldown();
+        LumiWorld.WildIncident.WildPackWarningUI.AttachWhenReady(this);
     }
 
     // =========================================================================

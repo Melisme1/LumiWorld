@@ -9,7 +9,10 @@ namespace LumiWorld.Acs
         public int Required { get; internal set; }
         public long Available { get; internal set; }
         public double EstimatedEatingSeconds { get; internal set; }
+        public double EffectiveSatietyPerUnit { get; internal set; }
+        public CreatureFoodPreference Preference { get; internal set; }
         public bool IsFavorite { get; internal set; }
+        public bool IsDisliked { get; internal set; }
         public bool CanFeed { get; internal set; }
         public string Reason { get; internal set; }
     }
@@ -19,8 +22,17 @@ namespace LumiWorld.Acs
         public static CreatureFeedPreview Preview(CreatureCareView state, CreatureFoodChoice food,
             long available, double unitsPerSecond)
         {
-            var result = new CreatureFeedPreview { IndividualId = state?.IndividualId, ResourceId = food?.ResourceId,
-                Available = available, IsFavorite = food != null && food.IsFavorite };
+            var pref = food != null ? food.Preference : CreatureFoodPreference.Normal;
+            var result = new CreatureFeedPreview
+            {
+                IndividualId = state?.IndividualId,
+                ResourceId = food?.ResourceId,
+                Available = available,
+                EffectiveSatietyPerUnit = food != null ? food.SatietyPerUnit : 0,
+                Preference = pref,
+                IsFavorite = pref == CreatureFoodPreference.Favorite,
+                IsDisliked = pref == CreatureFoodPreference.Disliked
+            };
             result.Reason = state == null ? "Không tìm thấy cá thể." :
                 state.Satiety >= 100 ? "Đã no đầy." :
                 state.Status == CreatureHungerStatus.Eating ? state.WaitingForFood ?

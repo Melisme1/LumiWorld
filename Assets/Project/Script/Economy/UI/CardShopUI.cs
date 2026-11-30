@@ -373,6 +373,7 @@ public class CardShopUI : MonoBehaviour
         int totalCost = unitPrice * selectedQuantity;
         int required = CardShop.GetRequiredCoins(selectedCard, selectedQuantity);
         bool affordable = wallet != null && wallet.CanAfford(required);
+        bool cappedOnePerIsland = selectedCard.onePerIsland && CardShop.GetRemainingPerIslandShopAllowance(selectedCard) < selectedQuantity;
         bool canBuy = CardShop.CanBuy(selectedCard, selectedQuantity);
 
         detailBuyPriceValue.text = FormatNumber(unitPrice) + " coins";
@@ -385,7 +386,7 @@ public class CardShopUI : MonoBehaviour
         buyBtnBg.color = canBuy ? LumiWorldUITheme.Primary : new Color(0.62f, 0.59f, 0.55f, 1f);
         buyBtnIcon.color = Color.white;
         buyBtnLabel.color = Color.white;
-        buyBtnLabel.text = affordable ? "Buy card" : "Need " + FormatNumber(required);
+        buyBtnLabel.text = cappedOnePerIsland ? "1 per island" : (affordable ? "Buy card" : "Need " + FormatNumber(required));
     }
 
     private void ShowIslandPopover(CardData card, RectTransform anchor)
@@ -1021,7 +1022,7 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return ShopTab.Nature;
         if (card.cardType == CardType.Creature || card.animalSpeciesData != null) return ShopTab.Creatures;
-        if (card.IsRiverCard() || card.IsTileTransformCard() || card.cardType == CardType.Special ||
+        if (card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard() || card.cardType == CardType.Special ||
             string.Equals(card.cardID, "Rain", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(card.cardID, "River", StringComparison.OrdinalIgnoreCase))
         {

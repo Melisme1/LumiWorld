@@ -272,17 +272,26 @@ namespace LumiWorld.Acs
 
                 string timeStr = FormatDuration(dur);
                 string desc = (definition.resource != null) ? LocalizeResourceDescription(definition.ResourceId, definition.resource.description) : "";
+                BuildRequirementSummary(
+                    habitat,
+                    definition,
+                    eligibility,
+                    catalog.speciesRegistry,
+                    out string reqText,
+                    out List<ResourceRequiredCreatureInfo> reqCreatures);
+
                 result.Add(new ResourceUIOption {
                     id = definition.ResourceId,
                     name = LocalizeResourceName(definition.ResourceId, definition.resource.resourceName),
                     icon = definition.resource.icon,
-                    requirements = Requirements(habitat, definition, catalog.speciesRegistry),
+                    requirements = reqText,
                     eligible = eligibility.IsEligible,
                     reason = eligibility.Reason,
                     timeText = timeStr,
                     affinity = definition.affinity,
                     description = desc,
-                    tier = definition.tier
+                    tier = definition.tier,
+                    requiredCreatures = reqCreatures
                 });
             }
             return result;
@@ -300,20 +309,112 @@ namespace LumiWorld.Acs
             }
             return $"{s}s";
         }
-        private static string Requirements(HabitatState habitat, ResourceProductionDefinition definition, SpeciesMappingRegistry registry)
+
+        private static Dictionary<string, CardData> creatureCardByKeyCache;
+
+        private static CardData ResolveCreatureCard(SpeciesMappingEntry entry)
         {
-            var primary = new List<string>(); var secondary = new List<string>();
+            if (entry == null) return null;
+            if (entry.creatureCard != null && entry.creatureCard.cardImage != null)
+                return entry.creatureCard;
+
+            if (creatureCardByKeyCache == null)
+            {
+                creatureCardByKeyCache = new Dictionary<string, CardData>(StringComparer.OrdinalIgnoreCase);
+                void IndexCard(CardData card)
+                {
+                    if (card == null || card.cardType != CardType.Creature) return;
+                    if (!string.IsNullOrEmpty(card.cardID)) creatureCardByKeyCache[card.cardID] = card;
+                    if (!string.IsNullOrEmpty(card.cardName)) creatureCardByKeyCache[card.cardName] = card;
+                    if (card.animalSpeciesData != null && !string.IsNullOrEmpty(card.animalSpeciesData.speciesID))
+                        creatureCardByKeyCache[card.animalSpeciesData.speciesID] = card;
+                }
+
+                foreach (var c in Resources.LoadAll<CardData>("Cards")) IndexCard(c);
+                foreach (var c in Resources.LoadAll<CardData>("Shop")) IndexCard(c);
+                if (CardShop.Cards != null)
+                    for (int i = 0; i < CardShop.Cards.Count; i++) IndexCard(CardShop.Cards[i]);
+            }
+
+            if (!string.IsNullOrEmpty(entry.SpeciesId) && creatureCardByKeyCache.TryGetValue(entry.SpeciesId, out var bySpecies) && bySpecies != null)
+                return bySpecies;
+            if (!string.IsNullOrEmpty(entry.gddKey) && creatureCardByKeyCache.TryGetValue(entry.gddKey, out var byGdd) && byGdd != null)
+                return byGdd;
+            if (!string.IsNullOrEmpty(entry.displayName) && creatureCardByKeyCache.TryGetValue(entry.displayName, out var byName) && byName != null)
+                return byName;
+            return entry.creatureCard;
+        }
+
+        private static void BuildRequirementSummary(
+            HabitatState habitat,
+            ResourceProductionDefinition definition,
+            HabitatEligibilityResult eligibility,
+            SpeciesMappingRegistry registry,
+            out string requirementsText,
+            out List<ResourceRequiredCreatureInfo> requiredCreatures)
+        {
+            requiredCreatures = new List<ResourceRequiredCreatureInfo>();
+            string biomeName = LocalizeBiomeName(habitat != null ? habitat.affinity.ToString() : "");
+            if (definition == null || definition.requirements == null || definition.requirements.Count == 0)
+            {
+                requirementsText = eligibility != null ? eligibility.Reason : string.Empty;
+                return;
+            }
+
+            var present = new List<string>();
+            var missing = new List<string>();
             foreach (var requirement in definition.requirements)
             {
-                if (!registry.TryGetByGddKey(requirement.gddSpeciesKey, out var entry)) continue;
-                var individuals = new HashSet<string>(); int count = 0;
-                foreach (var resident in habitat.residents)
-                    if (resident.speciesId == entry.SpeciesId && resident.role == requirement.role && habitat.ContainsHex(resident.homeHex) &&
-                        !string.IsNullOrEmpty(resident.individualId) && individuals.Add(resident.individualId)) count++;
-                (requirement.role == AffinityRole.Primary ? primary : secondary).Add(entry.displayName + " " + count + "/" + requirement.minimumCount);
+                if (requirement == null || !registry.TryGetByGddKey(requirement.gddSpeciesKey, out var entry)) continue;
+                var individuals = new HashSet<string>();
+                int count = 0;
+                if (habitat != null && habitat.residents != null)
+                {
+                    foreach (var resident in habitat.residents)
+                        if (resident.speciesId == entry.SpeciesId && resident.role == requirement.role &&
+                            habitat.ContainsHex(resident.homeHex) &&
+                            !string.IsNullOrEmpty(resident.individualId) && individuals.Add(resident.individualId))
+                        {
+                            count++;
+                        }
+                }
+
+                string creatureName = !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : entry.gddKey;
+                string roleLabel = requirement.role == AffinityRole.Primary ? "Primary" : "Secondary";
+                bool isMet = count >= requirement.minimumCount;
+
+                CardData card = ResolveCreatureCard(entry);
+                requiredCreatures.Add(new ResourceRequiredCreatureInfo
+                {
+                    displayName = creatureName,
+                    biomeName = biomeName,
+                    roleLabel = roleLabel,
+                    present = isMet,
+                    cardSprite = card != null ? card.cardImage : null,
+                    iconSprite = LumiWorldUITheme.CreatureDetailArt(creatureName)
+                });
+
+                if (isMet)
+                    present.Add($"{creatureName} ({count}/{requirement.minimumCount})");
+                else
+                    missing.Add($"{creatureName} [{roleLabel} {count}/{requirement.minimumCount}]");
             }
-            return "Primary: " + (primary.Count == 0 ? "—" : string.Join(", ", primary)) +
-                "\nSecondary: " + (secondary.Count == 0 ? "—" : string.Join(", ", secondary));
+
+            if (eligibility != null && eligibility.IsEligible && present.Count > 0)
+            {
+                requirementsText = $"Resident ready: {string.Join(", ", present)} in {biomeName}";
+                return;
+            }
+
+            if (missing.Count > 0)
+            {
+                requirementsText = $"Place in {biomeName}: {string.Join(", ", missing)}";
+                return;
+            }
+
+            requirementsText = eligibility != null && !string.IsNullOrEmpty(eligibility.Reason)
+                ? eligibility.Reason
+                : $"Requires creature in {biomeName}";
         }
 
         public static List<ResourceUIBuffer> Buffers(IReadOnlyList<HabitatProductionState> states,

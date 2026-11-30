@@ -213,17 +213,17 @@ public class RiverConfig : ScriptableObject
     [Tooltip("Điểm cơ bản cho mỗi ô lục giác có suối chảy qua")]
     public int pointsPerRiverTile = 3;
 
-    [Tooltip("Điểm cộng hưởng khi suối chảy xuyên qua một ô ĐÃ CÓ Biome (Địa hình)")]
-    public int pointsPerCoLocatedBiome = 2;
+    [Tooltip("Điểm cộng hưởng khi suối chảy xuyên qua một ô ĐÃ CÓ Biome (mặc định 0 — chỉ tính các ô Biome xung quanh)")]
+    public int pointsPerCoLocatedBiome = 0;
 
     [Tooltip("Điểm thưởng cho mỗi ô Biome kề sát bờ suối (Sinh thái ven sông)")]
-    public int pointsPerAdjacentBiome = 1;
+    public int pointsPerAdjacentBiome = 2;
 
-    [Tooltip("Điểm bến nước muôn loài (Watering Hole) cho mỗi con thú sinh sống ở ô kề sát suối")]
+    [Tooltip("Điểm bến nước muôn loài (Watering Hole) cho mỗi con thú sinh sống ở ô trên/kề sát suối")]
     public int pointsPerAdjacentCreature = 5;
 
-    [Tooltip("Điểm thưởng Bán đảo êm đềm: Khi 1 ô thú được dòng suối uốn lượn ôm từ 2 phía trở lên")]
-    public int pointsPeninsulaBonus = 5;
+    [Tooltip("Không còn dùng thưởng bán đảo (giữ 0 để tương thích serialize)")]
+    public int pointsPeninsulaBonus = 0;
 
     /// <summary>
     /// Lấy Prefab phù hợp tương ứng với loại miếng suối

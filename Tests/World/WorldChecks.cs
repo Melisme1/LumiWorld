@@ -138,7 +138,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunSettlementChecks()
     {
-        Record("FN-02", "UTCID01", "TC-F02-01", "N", "Compact 7-hex cluster -> GrandCity & dry CoreTile", () =>
+        Record("FN-02", "UTCID01", "TC-F02-01", "N", "Compact 7-hex cluster -> Lv.5 Granary & dry CoreTile", () =>
         {
             var center = new HexCoordinates(0, 0);
             var hexes = new HashSet<HexCoordinates> { center };
@@ -147,7 +147,8 @@ public static class WorldChecks
             var cluster = SettlementClusterCalculator.FindConnectedCluster(center, h => hexes.Contains(h));
             AssertEqual(7, cluster.Count, "BFS cluster count");
             AssertTrue(!SettlementClusterCalculator.IsLinearCluster(cluster), "7-hex flower is non-linear");
-            AssertEqual(SettlementTier.GrandCity, SettlementClusterCalculator.DetermineTier(cluster), "7-hex flower evolves GrandCity");
+            AssertEqual(5, BuildingRules.GetLevelForClusterSize(cluster.Count, BuildingRules.GranaryPostMaxLevel), "7-hex flower caps at Lv.5");
+            AssertEqual(3, BuildingRules.GetAuraRadius(BuildingRules.GranaryPostTypeId, 5), "Lv.5 Granary aura radius = 3");
             AssertEqual(center, SettlementClusterCalculator.FindCoreTile(cluster, _ => false), "Center hex has max degree (6)");
 
             // Tie-break dry vs river test on 3-triangle cluster (every node has degree 2)
@@ -156,7 +157,7 @@ public static class WorldChecks
             AssertTrue(core != tri[0], "FindCoreTile avoids river hex when tied");
         });
 
-        Record("FN-02", "UTCID02", "TC-F02-01", "N", "Linear 5-hex strip -> TradingAvenue + 22 perimeter edges", () =>
+        Record("FN-02", "UTCID02", "TC-F02-01", "N", "Linear 5-hex strip -> BuildClusterKey + 22 perimeter edges", () =>
         {
             var chain = new List<HexCoordinates>
             {
@@ -167,7 +168,7 @@ public static class WorldChecks
             var cluster = SettlementClusterCalculator.FindConnectedCluster(chain[0], h => set.Contains(h));
             AssertEqual(5, cluster.Count, "Chain size");
             AssertTrue(SettlementClusterCalculator.IsLinearCluster(cluster), "Max degree <= 2 -> Linear");
-            AssertEqual(SettlementTier.TradingAvenue, SettlementClusterCalculator.DetermineTier(cluster), "5-hex linear evolves TradingAvenue");
+            AssertEqual("granary_post:0,0", BuildingRules.BuildClusterKey(BuildingRules.GranaryPostTypeId, cluster), "Deterministic anchor key");
             var edges = SettlementClusterCalculator.CalculatePerimeterEdges(cluster, chain[0]);
             // 5 hexes * 6 - 4 internal seams * 2 = 22 outer edges
             AssertEqual(22, edges.Count, "Open perimeter edge count");
@@ -176,13 +177,21 @@ public static class WorldChecks
             AssertEqual(1, gateCount, "Exactly 1 gate assigned on outer perimeter");
         });
 
-        Record("FN-02", "UTCID03", "TC-F02-02", "B", "Tier boundaries: 1=Hamlet, 2..4=Town, 5=Trading/Grand", () =>
+        Record("FN-02", "UTCID03", "TC-F02-02", "B", "Building level curves: Granary slots (1/2/3) & Breeding chambers/speed", () =>
         {
-            AssertEqual(SettlementTier.Hamlet, SettlementClusterCalculator.DetermineTier(new List<HexCoordinates> { new HexCoordinates(0, 0) }), "1 tile -> Hamlet");
-            AssertEqual(SettlementTier.Town, SettlementClusterCalculator.DetermineTier(new List<HexCoordinates> { new HexCoordinates(0, 0), new HexCoordinates(1, 0) }), "2 tiles -> Town");
-            AssertEqual(SettlementTier.Town, SettlementClusterCalculator.DetermineTier(new List<HexCoordinates> {
-                new HexCoordinates(0, 0), new HexCoordinates(1, 0), new HexCoordinates(2, 0), new HexCoordinates(3, 0)
-            }), "4 tiles -> Town");
+            AssertEqual(1, BuildingRules.GetLevelForClusterSize(1, 5), "1 tile -> Lv.1");
+            AssertEqual(2, BuildingRules.GetLevelForClusterSize(2, 5), "2 tiles -> Lv.2");
+            AssertEqual(4, BuildingRules.GetLevelForClusterSize(4, 5), "4 tiles -> Lv.4");
+            AssertEqual(5, BuildingRules.GetLevelForClusterSize(7, 5), "7 tiles -> capped Lv.5");
+
+            AssertEqual(1, BuildingRules.GetUnlockedFoodSlots(BuildingRules.GranaryPostTypeId, 1), "Lv.1 -> 1 food slot");
+            AssertEqual(2, BuildingRules.GetUnlockedFoodSlots(BuildingRules.GranaryPostTypeId, 2), "Lv.2 -> 2 food slots");
+            AssertEqual(3, BuildingRules.GetUnlockedFoodSlots(BuildingRules.GranaryPostTypeId, 4), "Lv.4 -> 3 food slots");
+
+            AssertEqual(1, BuildingRules.GetUnlockedBreedingChambers(1), "Tower Lv.1 -> 1 chamber");
+            AssertEqual(2, BuildingRules.GetUnlockedBreedingChambers(3), "Tower Lv.3 -> 2 chambers");
+            AssertEqual(3, BuildingRules.GetUnlockedBreedingChambers(5), "Tower Lv.5 -> 3 chambers");
+            AssertEqual(30, BuildingRules.GetBreedingSpeedBonusPercent(5), "Tower Lv.5 -> +30% speed");
         });
 
         Record("FN-02", "UTCID04", "TC-F02-03", "A", "Null/empty cluster & null predicate safe handling", () =>
@@ -192,7 +201,8 @@ public static class WorldChecks
             AssertEqual(0, empty1.Count, "Null predicate returns empty");
             AssertEqual(0, empty2.Count, "Non-settlement start returns empty");
             AssertEqual(0, SettlementClusterCalculator.CalculatePerimeterEdges(null).Count, "Null cluster edges empty");
-            AssertEqual(SettlementTier.Hamlet, SettlementClusterCalculator.DetermineTier(null), "Null cluster defaults Hamlet");
+            AssertEqual(1, BuildingRules.GetLevelForClusterSize(0, 5), "Zero/empty cluster safely clamps to Lv.1");
+            AssertEqual(0, BuildingRules.GetAuraRadius(BuildingRules.BreedingTowerTypeId, 5), "BreedingTower emits 0 aura radius");
         });
     }
 
@@ -201,9 +211,9 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunBiomeBuffChecks()
     {
-        Record("FN-03", "UTCID01", "TC-F03-01", "N", "Town (3-hex) & Peninsula river buffs propagate to whole biome", () =>
+        Record("FN-03", "UTCID01", "TC-F03-01", "N", "Town (3-hex Granary) & Peninsula river buffs propagate to whole biome", () =>
         {
-            // Biome cluster of 3 hexes: (0,0), (1,0), (0,1); only (0,1) touches building aura & (0,0) touches 2 river hexes
+            // Biome cluster of 3 hexes: (0,0), (1,0), (0,1); (0,1) touches building aura & (0,0) touches 2 river hexes
             var b1 = new HexCoordinates(0, 0);
             var b2 = new HexCoordinates(1, 0);
             var b3 = new HexCoordinates(0, 1);
@@ -223,7 +233,7 @@ public static class WorldChecks
 
             AssertEqual(1, infos.Count, "Single biome cluster excluding buildings");
             AssertEqual(3, infos[0].Hexes.Count, "Biome tile count excludes building tiles");
-            AssertEqual(BuildingBuffTier.Town, infos[0].BuffState.BuildingTier, "3-hex building radius 1 touches (0,1)");
+            AssertEqual(BuildingBuffTier.Town, infos[0].BuffState.BuildingTier, "3-hex Granary grants Town buff");
             AssertEqual(RiverBuffTier.Peninsula, infos[0].BuffState.RiverTier, "2 adjacent rivers grant Peninsula buff");
         });
 
@@ -242,34 +252,38 @@ public static class WorldChecks
             var existingBldg = new HashSet<HexCoordinates> { new HexCoordinates(1, 0), new HexCoordinates(2, 0) };
             var aura = BiomeBuffCalculator.CollectBuildingAuraHexes(new HexCoordinates(0, 0), h => existingBldg.Contains(h), out int size, out int radius);
             AssertEqual(3, size, "Prospective building cluster size = 3");
-            AssertEqual(1, radius, "Radius = 1 for 3-hex cluster");
+            AssertEqual(2, radius, "Radius = 2 for 3-hex Granary Post (Lv.3)");
             AssertTrue(!aura.Contains(new HexCoordinates(0, 0)) && !aura.Contains(new HexCoordinates(1, 0)), "Aura excludes building tiles");
             AssertEqual(7, BiomeBuffCalculator.CollectRiverAuraHexes(new HexCoordinates(0, 0)).Count, "River aura = center + 6 neighbors");
         });
 
-        Record("FN-03", "UTCID03", "TC-F03-02", "B", "Building aura radius boundaries: 2->0, 3->1, 4->1, 5->2", () =>
+        Record("FN-03", "UTCID03", "TC-F03-02", "B", "Granary aura radius boundaries: 0->0, 1..2->1, 3..4->2, 5+->3", () =>
         {
-            AssertEqual(0, BiomeBuffCalculator.GetBuildingAuraRadius(2), "Size 2 -> radius 0");
-            AssertEqual(1, BiomeBuffCalculator.GetBuildingAuraRadius(3), "Size 3 -> radius 1");
-            AssertEqual(1, BiomeBuffCalculator.GetBuildingAuraRadius(4), "Size 4 -> radius 1");
-            AssertEqual(2, BiomeBuffCalculator.GetBuildingAuraRadius(5), "Size 5 -> radius 2");
-            AssertEqual(BuildingBuffTier.None, BiomeBuffCalculator.GetBuildingBuffTier(2), "Size 2 -> None");
+            AssertEqual(0, BiomeBuffCalculator.GetBuildingAuraRadius(0), "Size 0 -> radius 0");
+            AssertEqual(1, BiomeBuffCalculator.GetBuildingAuraRadius(1), "Size 1 -> radius 1");
+            AssertEqual(1, BiomeBuffCalculator.GetBuildingAuraRadius(2), "Size 2 -> radius 1");
+            AssertEqual(2, BiomeBuffCalculator.GetBuildingAuraRadius(3), "Size 3 -> radius 2");
+            AssertEqual(2, BiomeBuffCalculator.GetBuildingAuraRadius(4), "Size 4 -> radius 2");
+            AssertEqual(3, BiomeBuffCalculator.GetBuildingAuraRadius(5), "Size 5 -> radius 3");
+            AssertEqual(BuildingBuffTier.None, BiomeBuffCalculator.GetBuildingBuffTier(0), "Size 0 -> None");
+            AssertEqual(BuildingBuffTier.Town, BiomeBuffCalculator.GetBuildingBuffTier(2), "Size 2 -> Town");
             AssertEqual(BuildingBuffTier.Town, BiomeBuffCalculator.GetBuildingBuffTier(4), "Size 4 -> Town");
             AssertEqual(BuildingBuffTier.Grand, BiomeBuffCalculator.GetBuildingBuffTier(5), "Size 5 -> Grand");
         });
 
-        Record("FN-03", "UTCID04", "TC-F03-03", "A", "Null inputs return empty list safely & <3 building grants None", () =>
+        Record("FN-03", "UTCID04", "TC-F03-03", "A", "Null inputs safe & out-of-range / non-aura buildings never leak buff", () =>
         {
             AssertEqual(0, BiomeBuffCalculator.EvaluateAllBiomeBuffs(null, _ => "x", null, null, null).Count, "Null allHexes safe");
             AssertEqual(0, BiomeBuffCalculator.EvaluateAllBiomeBuffs(new[] { new HexCoordinates(0, 0) }, null, null, null, null).Count, "Null terrain func safe");
-            var smallBldg = new HashSet<HexCoordinates> { new HexCoordinates(0, 1), new HexCoordinates(1, 1) };
+            // Distant 2-hex Granary (radius 1) at distance 3 from (0,0) emits zero buff to (0,0)
+            var farBldg = new HashSet<HexCoordinates> { new HexCoordinates(3, 0), new HexCoordinates(4, 0) };
             var res = BiomeBuffCalculator.EvaluateAllBiomeBuffs(
-                new[] { new HexCoordinates(0, 0), new HexCoordinates(0, 1), new HexCoordinates(1, 1) },
+                new[] { new HexCoordinates(0, 0), new HexCoordinates(3, 0), new HexCoordinates(4, 0) },
                 h => h == new HexCoordinates(0, 0) ? "bloomfield" : null,
                 _ => 1,
-                h => smallBldg.Contains(h),
+                h => farBldg.Contains(h),
                 null);
-            AssertEqual(BuildingBuffTier.None, res[0].BuffState.BuildingTier, "2-hex building emits zero aura");
+            AssertEqual(BuildingBuffTier.None, res[0].BuffState.BuildingTier, "Out-of-range Granary emits zero buff");
         });
     }
 
@@ -341,6 +355,9 @@ public static class WorldChecks
             bool? finishedSuccess = null;
             eng.OnSessionFinished += (ok, _) => finishedSuccess = ok;
             eng.Initialize(AnimalRank.Common, 25f);
+            float beforeStart = eng.TimeRemaining;
+            eng.Tick(1.0f);
+            AssertNear(beforeStart, eng.TimeRemaining, 0.001f, "ReadyCountdown pauses session clock until StartPlaying");
             eng.StartPlaying();
             AssertEqual(RhythmPhase.OrbGliding, eng.Phase, "StartPlaying enters OrbGliding");
 
@@ -439,7 +456,7 @@ public static class WorldChecks
             sky.Initialize(RunnerEnvironmentMode.Sky, 5f, 99); // high lives to guarantee surviving random spawns to duration
             for (int i = 0; i < 110; i++) sky.Tick(0.05f);
             AssertTrue(sky.IsFinished && skyWin == true, "Reaching duration ends in Victory");
-            AssertNear(1.75f, sky.SpeedMultiplier, 0.001f, "SpeedMultiplier reaches 1.75x at 100% progress");
+            AssertNear(2.45f, sky.SpeedMultiplier, 0.001f, "SpeedMultiplier reaches 2.45x at 100% progress");
             AssertNear(1.0f, sky.Progress, 0.001f, "Progress reaches 1.0");
             _ = finished;
         });
@@ -509,23 +526,23 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunIntegrationChecks()
     {
-        Record("INT-01", "UTCID01", "TC-F02-04", "N", "Placement + Settlement Town->GrandCity evolution + Biome aura reach", () =>
+        Record("INT-01", "UTCID01", "TC-F02-04", "N", "Placement + Granary Lv.3->Lv.5 expansion + Biome aura reach (radius 3)", () =>
         {
             var v1 = new HexCoordinates(0, 0);
             var v2 = new HexCoordinates(1, 0);
             var v3 = new HexCoordinates(0, 1);
             var villages = new HashSet<HexCoordinates> { v1, v2, v3 };
             var cluster3 = SettlementClusterCalculator.FindConnectedCluster(v1, h => villages.Contains(h));
-            AssertEqual(SettlementTier.Town, SettlementClusterCalculator.DetermineTier(cluster3), "3 villages form Town");
+            AssertEqual(3, BuildingRules.GetLevelForClusterSize(cluster3.Count, 5), "3 Granary tiles -> Lv.3");
             AssertEqual(12, SettlementClusterCalculator.CalculatePerimeterEdges(cluster3).Count, "3-hex triangle outer perimeter (18-6=12)");
 
-            // Add 2 more compact villages (5 compact hexes -> GrandCity + radius 2 aura reaching biome at dist 2)
+            // Add 2 more compact tiles (5 compact hexes -> Lv.5 + radius 3 aura reaching biome at dist 3)
             villages.Add(new HexCoordinates(1, -1));
             villages.Add(new HexCoordinates(-1, 1));
             var cluster5 = SettlementClusterCalculator.FindConnectedCluster(v1, h => villages.Contains(h));
-            AssertEqual(SettlementTier.GrandCity, SettlementClusterCalculator.DetermineTier(cluster5), "5 compact villages evolve GrandCity");
+            AssertEqual(5, BuildingRules.GetLevelForClusterSize(cluster5.Count, 5), "5 compact tiles evolve Lv.5");
 
-            var biomeHex = new HexCoordinates(3, -1); // distance 2 from (1,-1)
+            var biomeHex = new HexCoordinates(4, -1); // distance 3 from (1,-1)
             var allHexes = new List<HexCoordinates>(villages) { biomeHex };
             var buffInfos = BiomeBuffCalculator.EvaluateAllBiomeBuffs(
                 allHexes,
@@ -534,7 +551,7 @@ public static class WorldChecks
                 h => villages.Contains(h),
                 null);
             AssertEqual(1, buffInfos.Count, "Single biome evaluated");
-            AssertEqual(BuildingBuffTier.Grand, buffInfos[0].BuffState.BuildingTier, "GrandCity radius=2 reaches biome at distance 2");
+            AssertEqual(BuildingBuffTier.Grand, buffInfos[0].BuffState.BuildingTier, "Lv.5 Granary radius=3 reaches biome at distance 3");
         });
 
         Record("INT-02", "UTCID02", "TC-F02-05", "A", "CardData settlement/rain rules & HexTileInfo elevation preservation", () =>
@@ -599,23 +616,24 @@ public static class WorldChecks
             AssertEqual(RiverBuffTier.Peninsula, res[0].BuffState.RiverTier, "Peninsula tier from 2 touching rivers");
         });
 
-        Record("INT-04", "UTCID04", "TC-F03-05", "A", "Building exclusion & <3 settlement never leaks buff across split clusters", () =>
+        Record("INT-04", "UTCID04", "TC-F03-05", "A", "Building exclusion & out-of-range settlement never leaks buff across split clusters", () =>
         {
             var h0 = new HexCoordinates(0, 0);
             var h1 = new HexCoordinates(1, 0);
             var h2 = new HexCoordinates(2, 0);
-            var bldg2 = new HashSet<HexCoordinates> { new HexCoordinates(0, 1), new HexCoordinates(1, 1) }; // only 2 tiles (<3)
+            // 2-tile Granary (radius 1) located at dist 3+ from biome hexes -> zero buff leakage
+            var farBldg = new HashSet<HexCoordinates> { new HexCoordinates(0, 4), new HexCoordinates(1, 4) };
             var all = new List<HexCoordinates> { h0, h1, h2 };
-            all.AddRange(bldg2);
+            all.AddRange(farBldg);
 
             var infos = BiomeBuffCalculator.EvaluateAllBiomeBuffs(
                 all,
                 h => all.Contains(h) ? "leafwood" : null, // even if building tiles had terrain
                 h => h == h2 ? 2 : 1,
-                h => bldg2.Contains(h),
+                h => farBldg.Contains(h),
                 null);
             AssertEqual(2, infos.Count, "Building tiles excluded & clusterId 1 vs 2 split cleanly");
-            AssertEqual(BuildingBuffTier.None, infos[0].BuffState.BuildingTier, "<3 building grants zero buff");
+            AssertEqual(BuildingBuffTier.None, infos[0].BuffState.BuildingTier, "Out-of-range building grants zero buff");
             AssertEqual(BuildingBuffTier.None, infos[1].BuffState.BuildingTier, "Second split cluster grants zero buff");
         });
 
@@ -723,31 +741,37 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunStateTransitionChecks()
     {
-        Record("STR-03", "UTCID01", "TC-TR-07", "N", "STATE-03: Preview -> Established (Hamlet->Town & closed borders)", () =>
+        Record("STR-03", "UTCID01", "TC-TR-07", "N", "STATE-03: Preview -> Established (Granary Lv.1->Lv.3 & closed borders)", () =>
         {
             var hexes = new HashSet<HexCoordinates> { new HexCoordinates(0, 0) };
-            var hamlet = SettlementClusterCalculator.FindConnectedCluster(new HexCoordinates(0, 0), h => hexes.Contains(h));
-            AssertEqual(SettlementTier.Hamlet, SettlementClusterCalculator.DetermineTier(hamlet), "Initial 1 hex = Hamlet");
-            AssertEqual(6, SettlementClusterCalculator.CalculatePerimeterEdges(hamlet).Count, "Hamlet has 6 borders");
+            var lv1 = SettlementClusterCalculator.FindConnectedCluster(new HexCoordinates(0, 0), h => hexes.Contains(h));
+            AssertEqual(1, BuildingRules.GetLevelForClusterSize(lv1.Count, 5), "Initial 1 hex = Lv.1");
+            AssertEqual(6, SettlementClusterCalculator.CalculatePerimeterEdges(lv1).Count, "Lv.1 has 6 borders");
 
-            // Expand to 3 connected hexes -> transitions cleanly to Town removing internal walls
+            // Expand to 3 connected hexes -> transitions cleanly to Lv.3 removing internal walls
             hexes.Add(new HexCoordinates(1, 0));
             hexes.Add(new HexCoordinates(0, 1));
-            var town = SettlementClusterCalculator.FindConnectedCluster(new HexCoordinates(0, 0), h => hexes.Contains(h));
-            AssertEqual(SettlementTier.Town, SettlementClusterCalculator.DetermineTier(town), "3 hexes transition to Town");
-            AssertEqual(12, SettlementClusterCalculator.CalculatePerimeterEdges(town).Count, "Town removes internal seams (18-6=12)");
+            var lv3 = SettlementClusterCalculator.FindConnectedCluster(new HexCoordinates(0, 0), h => hexes.Contains(h));
+            AssertEqual(3, BuildingRules.GetLevelForClusterSize(lv3.Count, 5), "3 hexes transition to Lv.3");
+            AssertEqual(2, BuildingRules.GetUnlockedFoodSlots(BuildingRules.GranaryPostTypeId, 3), "Lv.3 unlocks 2 food slots");
+            AssertEqual(12, SettlementClusterCalculator.CalculatePerimeterEdges(lv3).Count, "Expansion removes internal seams (18-6=12)");
         });
 
-        Record("STR-03", "UTCID02", "TC-TR-08", "A", "STATE-03: Preview -> Preview [Forbidden empty/arid Village stays unchanged]", () =>
+        Record("STR-03", "UTCID02", "TC-TR-08", "A", "STATE-03: Preview -> Preview [Forbidden empty/arid tile keeps Lv.1 / Breeding check]", () =>
         {
             var townTile = new UnityEngine.GameObject { name = "Hex_0_0_[Tile_Leafwood_Arid]" };
-            var riverCard = UnityEngine.ScriptableObject.CreateInstance<CardData>();
-            riverCard.cardID = "River";
             var biomeAllowedCheck = new CardData { allowedTilePrefabs = new List<UnityEngine.GameObject> { new UnityEngine.GameObject { name = "Tile_Leafwood_Lush" } } };
 
             AssertTrue(!biomeAllowedCheck.MatchesAnyAllowedPrefab(townTile), "Arid tile rejected for Lush-only rule");
-            var unchanged = SettlementClusterCalculator.DetermineTier(new List<HexCoordinates>());
-            AssertEqual(SettlementTier.Hamlet, unchanged, "Rejected transition leaves cluster unchanged");
+            AssertEqual(1, BuildingRules.GetLevelForClusterSize(0, 5), "Rejected transition leaves building at Lv.1 baseline");
+
+            var towerCard = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            towerCard.cardType = CardType.Building;
+            towerCard.isSettlementCard = true;
+            towerCard.buildingTypeId = BuildingRules.BreedingTowerTypeId;
+            towerCard.buildingUpgradeMethod = BuildingUpgradeMethod.DirectUpgrade;
+            AssertTrue(towerCard.IsBreedingTowerCard(), "BreedingTower recognized as Breeding function building");
+            AssertEqual(BuildingUpgradeMethod.DirectUpgrade, towerCard.GetBuildingUpgradeMethod(), "DirectUpgrade method preserved");
         });
 
         Record("STR-03", "UTCID03", "TC-TR-09", "N", "STATE-03: Damaged/Arid -> Established via Rain transform + Height retained", () =>
