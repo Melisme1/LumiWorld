@@ -139,8 +139,12 @@ public static class RiverPropHarmonizer
             bool isGrass = IsGrassOrFoliage(prop);
             bool isHeavy = IsHeavyObstacle(prop);
 
+            Vector2 visualXZ = HexHabitatSpawner.GetVisualCenterXZ(prop);
+            Vector2 pivotToVisual = visualXZ - new Vector2(prop.position.x, prop.position.z);
+            Vector3 visualPos = new Vector3(visualXZ.x, prop.position.y, visualXZ.y);
+
             // Tọa độ thế giới sang 2D tương đối so với tâm ô
-            Vector2 worldDelta = new Vector2(prop.position.x - tileCenter.x, prop.position.z - tileCenter.z);
+            Vector2 worldDelta = new Vector2(visualPos.x - tileCenter.x, visualPos.z - tileCenter.z);
 
             // Chuyển sang hệ tọa độ cục bộ theo hướng dòng chảy (Local Alignment)
             Vector2 localPos = new Vector2(
@@ -155,7 +159,7 @@ public static class RiverPropHarmonizer
             if (riverSegment != null && riverSegment.CachedPaths != null && riverSegment.CachedPaths.Count > 0)
             {
                 EvaluateWaterZoneSpline(
-                    prop.position,
+                    visualPos,
                     tileCenter,
                     riverSegment,
                     pieceType,
@@ -200,6 +204,12 @@ public static class RiverPropHarmonizer
                 continue;
             }
 
+            Vector3 targetPivotPos = new Vector3(
+                targetWorldPos.x - pivotToVisual.x,
+                targetWorldPos.y,
+                targetWorldPos.z - pivotToVisual.y
+            );
+
             // 1. BẢO VỆ TUYỆT ĐỐI CÔNG TRÌNH XÂY DỰNG & ĐÔ THỊ (Settlement Buildings & Props)
             // Tuyệt đối không bao giờ xóa nhà ở, chợ, lâu đài hay tường rào do người chơi tạo dựng!
             if (IsSettlementOrBuilding(prop))
@@ -210,7 +220,7 @@ public static class RiverPropHarmonizer
                 if (isDeepWater && !propName.Contains("building_") && !propName.Contains("wall_") && !propName.Contains("fence_") && !propName.Contains("tower_"))
                 {
                     propsToReposition.Add(prop);
-                    targetWorldPositions.Add(targetWorldPos);
+                    targetWorldPositions.Add(targetPivotPos);
                 }
                 // Các công trình kiến trúc lớn giữ nguyên vị trí, suối uốn lượn ven nhà tạo vẻ đẹp kênh đào hữu tình
                 continue;
@@ -233,7 +243,7 @@ public static class RiverPropHarmonizer
             if (canFitOnBank)
             {
                 propsToReposition.Add(prop);
-                targetWorldPositions.Add(targetWorldPos);
+                targetWorldPositions.Add(targetPivotPos);
                 continue;
             }
 

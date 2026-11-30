@@ -34,7 +34,7 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexMetrics.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexTileInfo.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Card/CardData.cs'),
-    (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Settlement/SettlementEnums.cs'),
+    (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Settlement/BuildingSystemTypes.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Settlement/SettlementClusterCalculator.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Buff/BiomeBuffCalculator.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/River/RiverPieceType.cs'),

@@ -315,10 +315,18 @@ public class WorldSaveSystem : MonoBehaviour
 
         if (connector != null)
         {
+            var settlementHexes = new HashSet<HexCoordinates>();
+            foreach (PlacementRecord record in keptPlacements)
+            {
+                CardData card = cardCatalog.Find(record.cardID);
+                if (card != null && card.IsSettlementCard())
+                    settlementHexes.Add(new HexCoordinates(record.q, record.r));
+            }
             try
             {
                 foreach (PlacedCard placed in placedCards)
-                    if (placed != null && placed.cardData != null && placed.cardData.cardType == CardType.Terrain)
+                    if (placed != null && placed.cardData != null && placed.cardData.cardType == CardType.Terrain &&
+                        !settlementHexes.Contains(placed.placedHex))
                         connector.ConnectCluster(placed);
             }
             catch (Exception exception)

@@ -439,6 +439,15 @@ public class HexHabitatSpawner : MonoBehaviour
             );
         }
 
+        if (!isSettlementDecor)
+        {
+            var settlementTile = tileTransform.GetComponent<SettlementTile>();
+            if (settlementTile != null)
+            {
+                settlementTile.ReharmonizeBiomeDecor();
+            }
+        }
+
         onCompleted?.Invoke();
     }
 
@@ -539,34 +548,8 @@ public class HexHabitatSpawner : MonoBehaviour
         Vector3 targetScale = selectedPrefab.transform.localScale * effectiveScale;
         propInstance.transform.localScale = targetScale;
 
-        // Guard against off-center FBX pivots: keep visible mesh bounds strictly inside the hex
-        Renderer[] snapRends = propInstance.GetComponentsInChildren<Renderer>(true);
-        if (snapRends != null && snapRends.Length > 0)
-        {
-            Bounds combined = snapRends[0].bounds;
-            bool hasBounds = true;
-            for (int r = 1; r < snapRends.Length; r++)
-            {
-                if (snapRends[r] != null) combined.Encapsulate(snapRends[r].bounds);
-            }
-            if (hasBounds)
-            {
-                Vector2 meshOffsetXZ = new Vector2(combined.center.x - propInstance.transform.position.x, combined.center.z - propInstance.transform.position.z);
-                if (meshOffsetXZ.sqrMagnitude > 0.0025f)
-                {
-                    propInstance.transform.position -= new Vector3(meshOffsetXZ.x, 0f, meshOffsetXZ.y);
-                }
-                Vector2 deltaFromTile = new Vector2(combined.center.x - centerWorldPos.x - (meshOffsetXZ.sqrMagnitude > 0.0025f ? meshOffsetXZ.x : 0f),
-                                                     combined.center.z - centerWorldPos.z - (meshOffsetXZ.sqrMagnitude > 0.0025f ? meshOffsetXZ.y : 0f));
-                float maxAllowed = HexMetrics.InnerRadius * 0.86f;
-                if (deltaFromTile.magnitude > maxAllowed)
-                {
-                    Vector2 clamped = deltaFromTile.normalized * maxAllowed;
-                    Vector2 corr = clamped - deltaFromTile;
-                    propInstance.transform.position += new Vector3(corr.x, 0f, corr.y);
-                }
-            }
-        }
+        // Deterministically center off-center FBX pivots using MeshFilter geometry (safe in Frame 0 Start() too)
+        CenterPropVisualXZ(propInstance, worldSpawnPos, centerWorldPos, HexMetrics.InnerRadius * 0.86f);
 
         propInstance.transform.localScale = Vector3.zero;
 
@@ -610,6 +593,110 @@ public class HexHabitatSpawner : MonoBehaviour
 
         Matrix4x4 rootMat = Matrix4x4.TRS(Vector3.zero, prefab.transform.localRotation, prefab.transform.localScale);
         return rootMat * localToRoot;
+    }
+
+    public static bool TryComputeWorldMeshBounds(GameObject instance, out Bounds worldBounds)
+    {
+        worldBounds = default;
+        if (instance == null) return false;
+
+        MeshFilter[] filters = instance.GetComponentsInChildren<MeshFilter>(true);
+        bool hasBounds = false;
+        if (filters != null)
+        {
+            foreach (var mf in filters)
+            {
+                if (mf == null || mf.sharedMesh == null) continue;
+                Matrix4x4 m = mf.transform.localToWorldMatrix;
+                Bounds b = mf.sharedMesh.bounds;
+                for (int x = 0; x <= 1; x++)
+                {
+                    for (int y = 0; y <= 1; y++)
+                    {
+                        for (int z = 0; z <= 1; z++)
+                        {
+                            Vector3 corner = new Vector3(
+                                x == 0 ? b.min.x : b.max.x,
+                                y == 0 ? b.min.y : b.max.y,
+                                z == 0 ? b.min.z : b.max.z);
+                            Vector3 worldPt = m.MultiplyPoint3x4(corner);
+                            if (!hasBounds)
+                            {
+                                worldBounds = new Bounds(worldPt, Vector3.zero);
+                                hasBounds = true;
+                            }
+                            else
+                            {
+                                worldBounds.Encapsulate(worldPt);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return hasBounds;
+    }
+
+    public static void CenterPropVisualXZ(GameObject instance, Vector3 targetWorldPos, Vector3 tileCenterWorldPos, float maxHexInnerRadius)
+    {
+        if (instance == null) return;
+        if (!TryComputeWorldMeshBounds(instance, out Bounds worldBounds)) return;
+
+        Vector2 currentPosXZ = new Vector2(instance.transform.position.x, instance.transform.position.z);
+        Vector2 meshCenterXZ = new Vector2(worldBounds.center.x, worldBounds.center.z);
+        Vector2 pivotToMeshXZ = meshCenterXZ - currentPosXZ;
+
+        Vector2 desiredVisualXZ = new Vector2(targetWorldPos.x, targetWorldPos.z);
+        if (maxHexInnerRadius > 0.001f)
+        {
+            Vector2 rel = desiredVisualXZ - new Vector2(tileCenterWorldPos.x, tileCenterWorldPos.z);
+            if (!IsPointInHexagon(rel, maxHexInnerRadius))
+            {
+                float len = rel.magnitude;
+                if (len > 0.0001f)
+                {
+                    desiredVisualXZ = new Vector2(tileCenterWorldPos.x, tileCenterWorldPos.z) + (rel / len) * (maxHexInnerRadius * 0.92f);
+                }
+                else
+                {
+                    desiredVisualXZ = new Vector2(tileCenterWorldPos.x, tileCenterWorldPos.z);
+                }
+            }
+        }
+
+        Vector2 newTransformXZ = desiredVisualXZ - pivotToMeshXZ;
+        instance.transform.position = new Vector3(newTransformXZ.x, instance.transform.position.y, newTransformXZ.y);
+
+        if (pivotToMeshXZ.sqrMagnitude > 1e-6f)
+        {
+            var marker = instance.GetComponent<HexPropPivotOffset>();
+            if (marker == null) marker = instance.AddComponent<HexPropPivotOffset>();
+            marker.OffsetXZ = pivotToMeshXZ;
+        }
+    }
+
+    public static Vector2 GetVisualCenterXZ(Transform prop)
+    {
+        if (prop == null) return Vector2.zero;
+        var marker = prop.GetComponent<HexPropPivotOffset>();
+        if (marker != null)
+        {
+            return new Vector2(prop.position.x + marker.OffsetXZ.x, prop.position.z + marker.OffsetXZ.y);
+        }
+        if (prop.localScale.sqrMagnitude > 1e-6f && TryComputeWorldMeshBounds(prop.gameObject, out Bounds wb))
+        {
+            return new Vector2(wb.center.x, wb.center.z);
+        }
+        return new Vector2(prop.position.x, prop.position.z);
+    }
+
+    public static void MoveVisualToXZ(Transform prop, Vector2 targetVisualXZ)
+    {
+        if (prop == null) return;
+        Vector2 curVisual = GetVisualCenterXZ(prop);
+        Vector2 curPos = new Vector2(prop.position.x, prop.position.z);
+        Vector2 offset = curVisual - curPos;
+        prop.position = new Vector3(targetVisualXZ.x - offset.x, prop.position.y, targetVisualXZ.y - offset.y);
     }
 
     /// <summary>
@@ -834,4 +921,9 @@ public class HexHabitatSpawner : MonoBehaviour
         }
     }
 
+}
+
+public sealed class HexPropPivotOffset : MonoBehaviour
+{
+    public Vector2 OffsetXZ;
 }

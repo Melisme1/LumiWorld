@@ -1098,7 +1098,8 @@ public class SettlementTile : MonoBehaviour
             foreach (var prop in props)
             {
                 if (prop == null) continue;
-                Vector2 propLocal = new Vector2(prop.position.x - tileCenter2D.x, prop.position.z - tileCenter2D.y);
+                Vector2 visualCenter2D = HexHabitatSpawner.GetVisualCenterXZ(prop);
+                Vector2 propLocal = visualCenter2D - tileCenter2D;
                 string pName = prop.name.ToLowerInvariant();
 
                 bool isRock = pName.Contains("stone") || pName.Contains("rock") || pName.Contains("boulder");
@@ -1129,7 +1130,7 @@ public class SettlementTile : MonoBehaviour
                     // Thử đẩy dạt / tái phân phối vào khoảng trống hợp lệ ở rìa sân (giữa nhà, tường và suối)
                     if (TryFindOpenBiomePropSpot(rng, propLocal, propRadius, isTree || isRock, buildingZones, riverZones, wallNormals, placedLargeProps, out Vector2 newLocal))
                     {
-                        prop.position = new Vector3(tileCenter2D.x + newLocal.x, prop.position.y, tileCenter2D.y + newLocal.y);
+                        HexHabitatSpawner.MoveVisualToXZ(prop, tileCenter2D + newLocal);
                         propLocal = newLocal;
                         hasConflict = false;
                     }
@@ -1152,15 +1153,17 @@ public class SettlementTile : MonoBehaviour
                     // Cân bằng tỉ lệ nhẹ để Biome không che khuất Building/Suối nhưng vẫn giữ rõ nét đặc trưng
                     if (!prop.name.EndsWith("_scaled"))
                     {
-                        if (isRock)
+                        float scaleMult = isRock ? (isBreedingTower ? 0.34f : 0.55f) : (isTree ? (isBreedingTower ? 0.55f : 0.72f) : 1f);
+                        if (isRock || isTree)
                         {
-                            prop.localScale = prop.localScale * (isBreedingTower ? 0.34f : 0.55f);
+                            prop.localScale = prop.localScale * scaleMult;
                             prop.name = prop.name + "_scaled";
-                        }
-                        else if (isTree)
-                        {
-                            prop.localScale = prop.localScale * (isBreedingTower ? 0.55f : 0.72f);
-                            prop.name = prop.name + "_scaled";
+                            var marker = prop.GetComponent<HexPropPivotOffset>();
+                            if (marker != null)
+                            {
+                                marker.OffsetXZ *= scaleMult;
+                                HexHabitatSpawner.MoveVisualToXZ(prop, tileCenter2D + propLocal);
+                            }
                         }
                     }
                 }
