@@ -268,6 +268,15 @@ public class BreedingManager : MonoBehaviour
             return;
         }
 
+        // Catch-all chỉ dành cho thú lai: thẻ không phải Creature (Terrain / Building / Special / Restore,
+        // hoặc thẻ dùng hệ Habitat khác) phải giữ nguyên loại. Trước đây dòng này ép MỌI card thành
+        // Creature lúc runtime (Kphuc bị đổi thành Creature khi HabitatRuntimeManager quét world).
+        if (card.cardType != CardType.Creature && card.animalSpeciesData == null &&
+            card.prefabToPlace == null && !HasKnownHybridName(id, nm))
+        {
+            return;
+        }
+
         card.cardType = CardType.Creature;
         card.occupiesTile = true;
         if (card.allowedTilePrefabs == null) card.allowedTilePrefabs = new List<GameObject>();
@@ -397,6 +406,21 @@ public class BreedingManager : MonoBehaviour
         {
             card.animalSpeciesData = GetOrCreateHybridSpecies(card.cardName.ToLowerInvariant(), card.cardName);
         }
+    }
+
+    /// <summary>Tên các thú lai cần cấu hình tự động; tách khỏi hàm để dùng cho kiểm tra catch-all.</summary>
+    private static bool HasKnownHybridName(string id, string nm)
+    {
+        return ContainsSpeciesName(id, nm, "fernbara") || ContainsSpeciesName(id, nm, "lotriv") ||
+               ContainsSpeciesName(id, nm, "bloomhorn") || ContainsSpeciesName(id, nm, "raincroak") ||
+               ContainsSpeciesName(id, nm, "featherglide") || ContainsSpeciesName(id, nm, "mossgarg") ||
+               ContainsSpeciesName(id, nm, "seraphin") || ContainsSpeciesName(id, nm, "breezehorn") ||
+               ContainsSpeciesName(id, nm, "prismagale") || ContainsSpeciesName(id, nm, "quetzalcroak");
+    }
+
+    private static bool ContainsSpeciesName(string id, string nm, string key)
+    {
+        return id.Contains(key) || nm.Contains(key);
     }
 
     // ---- Events ----
