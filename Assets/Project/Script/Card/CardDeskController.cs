@@ -996,8 +996,13 @@ public class CardDeskController : MonoBehaviour
     private bool deferHandFileWrite;
 
     public string ActiveIslandId { get; private set; } = "starter";
-    private bool BelongsToActiveIsland(CardData data) =>
-        LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(data, ActiveIslandId);
+    private bool BelongsToActiveIsland(CardData data)
+    {
+        if (data == null) return false;
+        // Thẻ linh thú có thể giữ trên tay và xem giữa các đảo sau khi mua/thu phục
+        if (data.cardType == CardType.Creature) return true;
+        return LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(data, ActiveIslandId);
+    }
 
     public void SelectIsland(string islandId)
     {

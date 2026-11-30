@@ -681,32 +681,37 @@ public class CreationLabUI : MonoBehaviour
         leftCol.anchoredPosition = new Vector2(-215f, -22f);
         leftCol.sizeDelta = new Vector2(370f, 350f);
 
-        // Scrollable view for creature avatar tiles (Reliable, no mask clipping bugs)
-        GameObject scrollGo = new GameObject("ScrollRect", typeof(RectTransform), typeof(ScrollRect));
+        // Scrollable view for creature avatar tiles (Strictly masked inside white card)
+        GameObject scrollGo = new GameObject("ScrollRect", typeof(RectTransform), typeof(ScrollRect), typeof(Image), typeof(RectMask2D));
         scrollGo.transform.SetParent(leftCol, false);
+        Image scrollBg = scrollGo.GetComponent<Image>();
+        scrollBg.color = Color.clear;
+        scrollBg.raycastTarget = true;
+
         RectTransform scrollRect = scrollGo.GetComponent<RectTransform>();
         EconomyHUD.Stretch(scrollRect);
-        scrollRect.offsetMin = new Vector2(10f, 10f);
-        scrollRect.offsetMax = new Vector2(-10f, -40f);
+        scrollRect.offsetMin = new Vector2(8f, 10f);
+        scrollRect.offsetMax = new Vector2(-8f, -44f);
 
         ScrollRect sr = scrollGo.GetComponent<ScrollRect>();
         sr.horizontal = false;
         sr.vertical = true;
         sr.movementType = ScrollRect.MovementType.Clamped;
+        sr.scrollSensitivity = 25f;
 
         RectTransform content = EconomyHUD.CreateRect("GridContent", scrollRect);
         content.anchorMin = new Vector2(0f, 1f);
         content.anchorMax = new Vector2(1f, 1f);
         content.pivot = new Vector2(0.5f, 1f);
         content.anchoredPosition = Vector2.zero;
-        content.sizeDelta = new Vector2(0f, 400f);
+        content.sizeDelta = new Vector2(0f, 300f);
         sr.content = content;
         sr.viewport = scrollRect;
         creatureGridContent = content;
 
         GridLayoutGroup glg = content.gameObject.AddComponent<GridLayoutGroup>();
-        glg.cellSize = new Vector2(94f, 96f);
-        glg.spacing = new Vector2(10f, 10f);
+        glg.cellSize = new Vector2(78f, 88f);
+        glg.spacing = new Vector2(8f, 8f);
         glg.padding = new RectOffset(6, 6, 6, 6);
         glg.childAlignment = TextAnchor.UpperCenter;
 
@@ -2089,6 +2094,17 @@ public class CreationLabUI : MonoBehaviour
         var result = new List<CardData>();
         var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        void TryAddCard(CardData c)
+        {
+            if (c == null) return;
+            if (!HasValidBreedingRecipe(c)) return;
+            string canon = GetCreatureDisplayName(c);
+            if (!string.IsNullOrEmpty(canon) && seenKeys.Add(canon))
+            {
+                result.Add(c);
+            }
+        }
+
         // Source 1: Check CardDeskController held cards (exact cards from player's hand)
         if (CardDeskController.Instance != null)
         {
@@ -2099,12 +2115,9 @@ public class CreationLabUI : MonoBehaviour
                 {
                     foreach (var pair in held)
                     {
-                        if (pair.Key == null || pair.Value <= 0) continue;
-                        if (!HasValidBreedingRecipe(pair.Key)) continue;
-                        string key = pair.Key.cardID ?? pair.Key.name;
-                        if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
+                        if (pair.Key != null && pair.Value > 0)
                         {
-                            result.Add(pair.Key);
+                            TryAddCard(pair.Key);
                         }
                     }
                 }
@@ -2121,20 +2134,33 @@ public class CreationLabUI : MonoBehaviour
                 foreach (var cui in cardUIs)
                 {
                     if (cui == null || cui.CardData == null) continue;
-                    if (cui.Count <= 0 && CardDeskController.Instance != null && CardDeskController.Instance.GetHeldCount(cui.CardData.cardID ?? cui.CardData.name) <= 0) continue;
-                    if (!HasValidBreedingRecipe(cui.CardData)) continue;
+                    int count = cui.Count;
+                    if (count <= 0 && CardDeskController.Instance != null)
+                        count = CardDeskController.Instance.GetHeldCount(cui.CardData.cardID ?? cui.CardData.name);
+                    if (count > 0) TryAddCard(cui.CardData);
+                }
+            }
+        }
+        catch { }
 
-                    string key = cui.CardData.cardID ?? cui.CardData.name;
-                    if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
+        // Source 3: Search all placed creatures on the island tiles
+        try
+        {
+            var placedCards = FindObjectsByType<PlacedCard>(FindObjectsInactive.Exclude);
+            if (placedCards != null)
+            {
+                foreach (var placed in placedCards)
+                {
+                    if (placed != null && placed.cardData != null && placed.cardData.cardType == CardType.Creature)
                     {
-                        result.Add(cui.CardData);
+                        TryAddCard(placed.cardData);
                     }
                 }
             }
         }
         catch { }
 
-        // Source 3: Check HandCards static utility
+        // Source 4: Check HandCards static utility
         try
         {
             var handCreatures = HandCards.Creatures();
@@ -2142,19 +2168,16 @@ public class CreationLabUI : MonoBehaviour
             {
                 foreach (var pair in handCreatures)
                 {
-                    if (pair.Key == null || pair.Value <= 0) continue;
-                    if (!HasValidBreedingRecipe(pair.Key)) continue;
-                    string key = pair.Key.cardID ?? pair.Key.name;
-                    if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
+                    if (pair.Key != null && pair.Value > 0)
                     {
-                        result.Add(pair.Key);
+                        TryAddCard(pair.Key);
                     }
                 }
             }
         }
         catch { }
 
-        // Source 4: Check EconomySaveSystem SavedHand
+        // Source 5: Check EconomySaveSystem SavedHand
         try
         {
             if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.SavedHand != null)
@@ -2165,39 +2188,41 @@ public class CreationLabUI : MonoBehaviour
                     if (stack == null || stack.count <= 0 || string.IsNullOrEmpty(stack.cardId)) continue;
                     CardData c = catalog != null ? catalog.Find(stack.cardId) : null;
                     if (c == null) c = BreedingManager.ResolveCardSafe(stack.cardId, stack.cardId);
-                    if (c != null && HasValidBreedingRecipe(c))
-                    {
-                        string key = c.cardID ?? c.name;
-                        if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
-                        {
-                            result.Add(c);
-                        }
-                    }
+                    TryAddCard(c);
                 }
             }
         }
         catch { }
 
-        // Source 5: Absolute Fallback: Resolve all 12 parent species from BreedingManager
+        // Source 6: Absolute Fallback: Resolve all 12 parent species from BreedingManager
         if (result.Count == 0)
         {
             var fallbackNames = new string[] {
-                "Petaluff", "Bramblet", "Dandrift", "Heathorn", "Galume", "Spriglide",
-                "Fernkin", "Pebbara", "Lotelle", "Rivlet", "Puddleaf", "Heliko"
+                "Bramblet", "Petaluff", "Dandrift", "Heathorn",
+                "Galume", "Spriglide", "Fernkin", "Pebbara",
+                "Lotelle", "Rivlet", "Puddleaf", "Heliko"
             };
             foreach (var name in fallbackNames)
             {
                 CardData c = BreedingManager.ResolveCardSafe(name, name);
-                if (c != null && HasValidBreedingRecipe(c))
-                {
-                    string key = c.cardID ?? c.name;
-                    if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
-                    {
-                        result.Add(c);
-                    }
-                }
+                TryAddCard(c);
             }
         }
+
+        // Sort canonical species by pairs so partners are displayed side by side
+        var order = new List<string> {
+            "Bramblet", "Petaluff", "Dandrift", "Heathorn",
+            "Galume", "Spriglide", "Fernkin", "Pebbara",
+            "Lotelle", "Rivlet", "Puddleaf", "Heliko"
+        };
+        result.Sort((a, b) => {
+            int idxA = order.IndexOf(GetCreatureDisplayName(a));
+            int idxB = order.IndexOf(GetCreatureDisplayName(b));
+            if (idxA < 0) idxA = 999;
+            if (idxB < 0) idxB = 999;
+            int cmp = idxA.CompareTo(idxB);
+            return cmp != 0 ? cmp : string.Compare(a.cardName, b.cardName, StringComparison.OrdinalIgnoreCase);
+        });
 
         return result;
     }
@@ -2209,7 +2234,7 @@ public class CreationLabUI : MonoBehaviour
         RectTransform rect = itemGo.GetComponent<RectTransform>();
         rect.localScale = Vector3.one;
         rect.localPosition = Vector3.zero;
-        rect.sizeDelta = new Vector2(94f, 96f);
+        rect.sizeDelta = new Vector2(78f, 88f);
 
         Image bg = itemGo.GetComponent<Image>();
         Sprite roundSp = EconomyHUD.RoundedSprite ?? LumiWorldUITheme.GetCapsuleSprite(16);
@@ -2230,14 +2255,14 @@ public class CreationLabUI : MonoBehaviour
         {
             Outline outline = itemGo.AddComponent<Outline>();
             outline.effectColor = GreenSuccess;
-            outline.effectDistance = new Vector2(3f, 3f);
+            outline.effectDistance = new Vector2(2.5f, 2.5f);
         }
 
         // Chibi Creature Avatar (from Portraits folder)
         RectTransform avtRect = EconomyHUD.CreateRect("Avatar", rect);
         avtRect.anchorMin = avtRect.anchorMax = avtRect.pivot = new Vector2(0.5f, 1f);
-        avtRect.anchoredPosition = new Vector2(0f, -6f);
-        avtRect.sizeDelta = new Vector2(58f, 58f);
+        avtRect.anchoredPosition = new Vector2(0f, -4f);
+        avtRect.sizeDelta = new Vector2(50f, 50f);
         Image avtImg = avtRect.gameObject.AddComponent<Image>();
         Sprite avtSprite = GetCreatureAvatar(card) ?? card.cardImage;
         avtImg.sprite = avtSprite;
@@ -2245,12 +2270,12 @@ public class CreationLabUI : MonoBehaviour
         avtImg.color = avtSprite != null ? Color.white : Color.clear;
 
         // Name text below avatar
-        TextMeshProUGUI nameLbl = EconomyHUD.CreateText("Name", rect, 11f, TextDark, TextAlignmentOptions.Center);
+        TextMeshProUGUI nameLbl = EconomyHUD.CreateText("Name", rect, 10f, TextDark, TextAlignmentOptions.Center);
         nameLbl.rectTransform.anchorMin = new Vector2(0f, 0f);
         nameLbl.rectTransform.anchorMax = new Vector2(1f, 0f);
         nameLbl.rectTransform.pivot = new Vector2(0.5f, 0f);
-        nameLbl.rectTransform.anchoredPosition = new Vector2(0f, 6f);
-        nameLbl.rectTransform.sizeDelta = new Vector2(0f, 22f);
+        nameLbl.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+        nameLbl.rectTransform.sizeDelta = new Vector2(0f, 20f);
         nameLbl.text = $"<b>{GetCreatureDisplayName(card)}</b>";
 
         var widget = itemGo.AddComponent<CreatureSelectCardItem>();
