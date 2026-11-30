@@ -1004,7 +1004,13 @@ public class AnimalMovementAI : MonoBehaviour
         if (go == null) return;
 
         bool isBraluff = go.name.IndexOf("braluff", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!isBraluff && go.transform.parent != null)
+        {
+            isBraluff = go.transform.parent.name.IndexOf("braluff", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
         Material braluffMat = null;
+        Texture2D braluffTex = null;
+
         if (isBraluff)
         {
             braluffMat = Resources.Load<Material>("CreatureModels/M_Braluff");
@@ -1014,10 +1020,23 @@ public class AnimalMovementAI : MonoBehaviour
                 braluffMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/conlai_laithu/M_Braluff.mat");
             }
 #endif
+            braluffTex = Resources.Load<Texture2D>("CreatureModels/Braluff_Model_Tex");
+#if UNITY_EDITOR
+            if (braluffTex == null)
+            {
+                braluffTex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff_Model_Tex.png");
+            }
+#endif
         }
 
         var renderers = go.GetComponentsInChildren<Renderer>(true);
         if (renderers == null || renderers.Length == 0) return;
+
+        // Ưu tiên shader Unlit để giữ trọn vẹn màu sắc vẽ tay thuần khiết, tươi sáng của nai tiên Braluff
+        Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (unlitShader == null) unlitShader = Shader.Find("Unlit/Texture");
+        if (unlitShader == null) unlitShader = Shader.Find("Universal Render Pipeline/Simple Lit");
+        if (unlitShader == null) unlitShader = Shader.Find("Universal Render Pipeline/Lit");
 
         Shader urpLitShader = Shader.Find("Universal Render Pipeline/Lit");
         if (urpLitShader == null) urpLitShader = Shader.Find("Universal Render Pipeline/Simple Lit");
@@ -1028,30 +1047,44 @@ public class AnimalMovementAI : MonoBehaviour
         {
             if (rend == null) continue;
 
-            if (isBraluff && braluffMat != null)
+            if (isBraluff)
             {
-                if (braluffMat.mainTexture == null || braluffMat.GetTexture("_BaseMap") == null)
+                Material appliedMat = braluffMat != null ? new Material(braluffMat) : (unlitShader != null ? new Material(unlitShader) : null);
+                if (appliedMat != null)
                 {
-                    Texture2D tex = Resources.Load<Texture2D>("CreatureModels/Braluff_Model_Tex");
-#if UNITY_EDITOR
-                    if (tex == null)
-                        tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff_Model_Tex.png");
-#endif
-                    if (tex != null)
+                    appliedMat.name = "M_Braluff_Unlit";
+                    if (braluffTex != null)
                     {
-                        braluffMat.SetTexture("_BaseMap", tex);
-                        braluffMat.SetTexture("_MainTex", tex);
-                        braluffMat.mainTexture = tex;
+                        if (appliedMat.HasProperty("_BaseMap")) appliedMat.SetTexture("_BaseMap", braluffTex);
+                        if (appliedMat.HasProperty("_MainTex")) appliedMat.SetTexture("_MainTex", braluffTex);
+                        if (appliedMat.HasProperty("baseColorTexture")) appliedMat.SetTexture("baseColorTexture", braluffTex);
+                        if (appliedMat.HasProperty("_ColorTex")) appliedMat.SetTexture("_ColorTex", braluffTex);
+                        appliedMat.mainTexture = braluffTex;
                     }
-                }
 
-                Material[] newMats = new Material[rend.sharedMaterials.Length];
-                for (int m = 0; m < newMats.Length; m++)
-                {
-                    newMats[m] = braluffMat;
+                    // Không dùng Normal Map để tránh lật pháp tuyến làm đen thú khi đứng dưới bóng râm
+                    if (appliedMat.HasProperty("normalTexture")) appliedMat.SetTexture("normalTexture", null);
+                    if (appliedMat.HasProperty("_BumpMap")) appliedMat.SetTexture("_BumpMap", null);
+
+                    if (appliedMat.HasProperty("_BaseColor")) appliedMat.SetColor("_BaseColor", Color.white);
+                    if (appliedMat.HasProperty("_Color")) appliedMat.SetColor("_Color", Color.white);
+                    if (appliedMat.HasProperty("baseColorFactor")) appliedMat.SetColor("baseColorFactor", Color.white);
+
+                    // Hiển thị 2 mặt (Cull Off) cho cánh bướm và viền tai
+                    if (appliedMat.HasProperty("_Cull")) appliedMat.SetFloat("_Cull", 0f);
+
+                    int count = rend.sharedMaterials != null && rend.sharedMaterials.Length > 0 ? rend.sharedMaterials.Length : 1;
+                    Material[] newMats = new Material[count];
+                    for (int m = 0; m < count; m++)
+                    {
+                        newMats[m] = appliedMat;
+                    }
+                    rend.sharedMaterials = newMats;
+                    rend.materials = newMats;
+                    // Không nhận bóng đen từ tán cây để giữ độ sáng rực rỡ như thiết kế gốc
+                    rend.receiveShadows = false;
+                    continue;
                 }
-                rend.sharedMaterials = newMats;
-                continue;
             }
 
             var sharedMats = rend.sharedMaterials;
