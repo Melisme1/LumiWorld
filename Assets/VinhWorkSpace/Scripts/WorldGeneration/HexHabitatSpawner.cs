@@ -58,6 +58,8 @@ public class HexHabitatSpawner : MonoBehaviour
 
     private IEnumerator SpawnHabitatRoutine(CardData cardData, Transform tileTransform, Vector3 centerWorldPos)
     {
+        if (tileTransform == null) yield break;
+
         // Tạo GameObject cha để gom nhóm toàn bộ props trên ô
         GameObject habitatContainer = new GameObject($"Habitat_{cardData.cardName}");
         habitatContainer.transform.SetParent(tileTransform, true);
@@ -280,6 +282,7 @@ public class HexHabitatSpawner : MonoBehaviour
                         if (waitStagger != null)
                         {
                             yield return waitStagger;
+                            if (tileTransform == null || habitatContainer == null) yield break;
                         }
                     }
                 }
@@ -393,6 +396,7 @@ public class HexHabitatSpawner : MonoBehaviour
                     if (waitStagger != null)
                     {
                         yield return waitStagger;
+                        if (tileTransform == null || habitatContainer == null) yield break;
                     }
                 }
             }
@@ -401,6 +405,7 @@ public class HexHabitatSpawner : MonoBehaviour
         // Tự động kích hoạt RiverPropHarmonizer sau khi sinh xong để đảm bảo 100% không có hoa cỏ nào đè lên sông
         if (tileHasRiver && riverSeg != null)
         {
+            if (tileTransform == null || habitatContainer == null) yield break;
             RiverPropHarmonizer.HarmonizePropsForRiver(
                 tileTransform.gameObject,
                 riverSeg.pieceType,
