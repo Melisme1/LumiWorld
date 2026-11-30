@@ -79,7 +79,24 @@ public static class HabitatCreaturePanelStyle
         { "craggle", ("Craggle", "Craggle", "mossycrab_anm") },
         { "lotelle", ("Lotelle", "Lotelle", "thiennga_anm") },
         { "lotusswan", ("Lotelle", "Lotelle", "thiennga_anm") },
-        { "thiennga", ("Lotelle", "Lotelle", "thiennga_anm") }
+        { "thiennga", ("Lotelle", "Lotelle", "thiennga_anm") },
+
+        // Hybrids (Good)
+        { "bloomhorn", ("Bloomhorn", "Bloomhorn", "Bloomhorn_anm") },
+        { "featherglide", ("Featherglide", "Featherglide", "Featherglide_anm") },
+        { "fernbara", ("Fernbara", "Fernbara", "Fernbara_anm") },
+        { "lotriv", ("Lotriv", "Lotriv", "Lotriv_anm") },
+        { "raincroak", ("Raincroak", "Raincroak", "Raincroak_anm") },
+        { "braluff", ("Braluff", "Braluff", "Braluff") },
+
+        // Hybrids (Epic)
+        { "quetzalcroak", ("Quetzalcroak", "Quetzalcroak", "Quetzalcroak_anm") },
+        { "mossgarg", ("Mossgarg", "Mossgarg", "Mossgarg_anm") },
+
+        // Hybrids (Legendary)
+        { "breezehorn", ("Breezehorn", "Breezehorn", "Breezehorn_anm") },
+        { "seraphin", ("Seraphin", "Seraphin", "Seraphin_anm") },
+        { "prismagale", ("Prismagale", "Prismagale", "Prismagale_anm") }
     };
 
     public static void ClearCache()
@@ -129,7 +146,7 @@ public static class HabitatCreaturePanelStyle
                     {
                         canonical = fromCardImg.canonicalName;
                     }
-                    else if (!string.IsNullOrEmpty(cImgName))
+                    else if (!string.IsNullOrEmpty(cImgName) && !cImgName.Contains("card"))
                     {
                         canonical = cImgName;
                     }
@@ -152,14 +169,19 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        // Official close-up Non-background portrait for P-05 Resident cards
-        Sprite officialPortrait = LumiWorldUITheme.CreaturePortrait(canonicalName);
-        if (officialPortrait != null)
+        // 1. Dedicated turnaround front-facing portraits in CreatureAvatars/ (Avatar_{Name}.png)
+        Sprite avt = Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
+                  ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
+                  ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                  ?? ResolveFromCreatureAvatarsFolder(canonicalName);
+
+        if (avt != null)
         {
-            creatureAvatarCache[cacheKey] = officialPortrait;
-            return officialPortrait;
+            creatureAvatarCache[cacheKey] = avt;
+            return avt;
         }
 
+        // 2. Fallback to cardSprite only if avatar portrait is not found anywhere
         if (resolved.cardSprite != null)
         {
             creatureAvatarCache[cacheKey] = resolved.cardSprite;
@@ -180,8 +202,12 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        // Full Non-background official creature artwork for P-06 Detail preview
-        Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName) ?? LumiWorldUITheme.CreaturePortrait(canonicalName);
+        Sprite detailArt = Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
+                        ?? LumiWorldUITheme.CreatureDetailArt(canonicalName)
+                        ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                        ?? ResolveFromCreatureAvatarsFolder(canonicalName);
+
         if (detailArt != null)
         {
             creatureAvatarCache[cacheKey] = detailArt;
@@ -197,16 +223,52 @@ public static class HabitatCreaturePanelStyle
         return null;
     }
 
+    private static Sprite ResolveFromCreatureAvatarsFolder(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        string clean = name.ToLowerInvariant();
+        var all = Resources.LoadAll<Sprite>("CreatureAvatars");
+        if (all != null)
+        {
+            foreach (var s in all)
+            {
+                if (s == null) continue;
+                string sName = s.name.ToLowerInvariant();
+                if (sName.EndsWith(clean) || sName.Contains(clean)) return s;
+            }
+        }
+        return null;
+    }
+
     public static string NormalizeSpeciesName(string name)
     {
         if (string.IsNullOrEmpty(name)) return string.Empty;
         string s = name.Trim();
+
+        if (s.StartsWith("creature_", StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring("creature_".Length);
+        }
+
         int under = s.IndexOf('_');
-        if (under >= 0 && under < s.Length - 1)
+        if (under > 0 && under < s.Length - 1 && char.IsDigit(s[0]))
         {
             s = s.Substring(under + 1);
         }
-        return s;
+
+        if (s.StartsWith("Avatar_", StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring("Avatar_".Length);
+        }
+
+        string lower = s.ToLowerInvariant();
+        if (lower.EndsWith("_good_card")) s = s.Substring(0, s.Length - "_good_card".Length);
+        else if (lower.EndsWith("_epic_card")) s = s.Substring(0, s.Length - "_epic_card".Length);
+        else if (lower.EndsWith("_legend_card")) s = s.Substring(0, s.Length - "_legend_card".Length);
+        else if (lower.EndsWith("_card")) s = s.Substring(0, s.Length - "_card".Length);
+        else if (lower.EndsWith("_anm")) s = s.Substring(0, s.Length - "_anm".Length);
+
+        return s.Trim();
     }
 
     /// <summary>

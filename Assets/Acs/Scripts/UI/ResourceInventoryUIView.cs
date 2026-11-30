@@ -1425,7 +1425,7 @@ namespace LumiWorld.Acs
 
                 if (selectorDetailSub != null)
                 {
-                    selectorDetailSub.text = selectedOpt.eligible ? "✓ Available" : "Locked";
+                    selectorDetailSub.text = selectedOpt.eligible ? "Available" : "Locked";
                     selectorDetailSub.color = selectedOpt.eligible ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning;
                 }
 
@@ -1433,7 +1433,7 @@ namespace LumiWorld.Acs
                 if (selectorDetailTime != null)
                 {
                     selectorDetailTime.text = selectedOpt.eligible
-                        ? "✓ Required resident: Present"
+                        ? "Required resident: Present"
                         : (!string.IsNullOrEmpty(selectedOpt.reason) ? selectedOpt.reason : "Locked · Missing required resident");
                     selectorDetailTime.color = selectedOpt.eligible ? LumiWorldUITheme.Success : LumiWorldUITheme.Error;
                 }
