@@ -2334,6 +2334,10 @@ public class CreationLabUI : MonoBehaviour
         if (!string.IsNullOrEmpty(resourceName))
         {
             CardData direct = Resources.Load<CardData>($"Cards/{resourceName}");
+            if (direct == null && resourceName.Equals("Petaluff", StringComparison.OrdinalIgnoreCase))
+            {
+                direct = Resources.Load<CardData>("Cards/Caterpillar");
+            }
             if (direct != null)
             {
                 BreedingManager.EnsureCardFullyConfigured(direct);
@@ -2420,7 +2424,7 @@ public class CreationLabUI : MonoBehaviour
         else if (IsPair(nameA, nameB, "Bramblet", "Petaluff"))
         {
             recName = "Recipe_Bramblet_Petaluff_Braluff";
-            goodRes = "Caterpillar";
+            goodRes = "Braluff";
             epicRes = "";
             legRes  = "";
             gRate = 0.98f; eRate = 0f; lRate = 0f;
@@ -3624,7 +3628,7 @@ public class CreationLabUI : MonoBehaviour
     {
         if (congratsPopup == null) return;
 
-        string creatureName = offspring != null ? (offspring.cardName ?? offspring.name) : "Braluff";
+        string creatureName = offspring != null ? GetCreatureDisplayName(offspring) : "Petaluff";
         CardRarity rarity = offspring != null ? offspring.rarity : CardRarity.Common;
 
         if (congratsTitle != null)

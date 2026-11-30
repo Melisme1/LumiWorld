@@ -47,6 +47,8 @@ public class CardCatalog : ScriptableObject
             CardData petaluff = Resources.Load<CardData>("Cards/Caterpillar");
             if (petaluff != null)
             {
+                petaluff.cardName = "Petaluff";
+                BreedingManager.EnsureCardFullyConfigured(petaluff);
                 byId[cardId] = petaluff;
                 return petaluff;
             }

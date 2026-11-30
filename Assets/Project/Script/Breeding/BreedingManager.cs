@@ -253,13 +253,15 @@ public class BreedingManager : MonoBehaviour
         if (id.Contains("braluff") || nm.Contains("braluff"))
         {
             EnsureBraluffCardConfigured(card);
-            CopyMissingVisualsFromResourceCard(card, "Caterpillar");
+            CopyMissingVisualsFromResourceCard(card, "Braluff");
             return;
         }
 
         if (id.Contains("petaluff") || nm.Contains("petaluff") || id.Contains("caterpillar") || nm.Contains("caterpillar"))
         {
             CopyMissingVisualsFromResourceCard(card, "Caterpillar");
+            card.cardID = "creature_caterpillar";
+            card.cardName = "Petaluff";
             if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("CreatureAvatars/04_Petaluff");
             card.cardType = CardType.Creature;
             card.occupiesTile = true;
@@ -614,13 +616,13 @@ public class BreedingManager : MonoBehaviour
         ensureRecipe("Recipe_Puddleaf_Heliko_Raincroak", puddleafCard, helikoCard,
             raincroakCard, quetzalcroakCard, seraphinCard, 0.98f, 0.015f, 0.005f, 7200f, 60, "02h 00m");
 
-        // Recipe 0: Starter (Bramblet + Petaluff -> 98% Petaluff)
+        // Recipe 0: Starter (Bramblet + Petaluff -> 98% Braluff)
         CardData deerCard = ResolveCardSafe("Bramblet", "creature_deer", "deer", "bramblet");
         CardData caterCard = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
-        CardData targetOffspring = caterCard != null ? caterCard : GetOrCreateBraluffCard();
+        CardData targetOffspring = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
         if (targetOffspring != null)
         {
-            targetOffspring.cardName = "Petaluff";
+            EnsureBraluffCardConfigured(targetOffspring);
         }
         if (deerCard != null && caterCard != null)
         {
@@ -904,8 +906,8 @@ public class BreedingManager : MonoBehaviour
         else if ((nameA == "Bramblet" && nameB == "Petaluff") || (nameA == "Petaluff" && nameB == "Bramblet"))
         {
             recName = "Recipe_Bramblet_Petaluff_Braluff";
-            goodOff = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
-            if (goodOff == null) goodOff = GetOrCreateBraluffCard();
+            goodOff = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
+            if (goodOff != null) EnsureBraluffCardConfigured(goodOff);
             gRate = 0.98f; eRate = 0f; lRate = 0f;
             sec = 3600f; fee = 40; dur = "01h 00m";
         }
