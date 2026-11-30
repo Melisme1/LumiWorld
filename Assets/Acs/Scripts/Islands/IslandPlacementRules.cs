@@ -11,6 +11,11 @@ namespace LumiWorld.Acs.Islands
         {
             if (card == null) return false;
             string target = string.IsNullOrEmpty(islandId) ? "starter" : islandId;
+            if (card.sharedAcrossUnlockedIslands)
+            {
+                var mgr = IslandRuntimeManager.Instance;
+                return target == "starter" || (mgr != null && mgr.IsUnlocked(target));
+            }
             if (card.IsSharedRainCard())
             {
                 var catalog = IslandRuntimeManager.Instance != null ? IslandRuntimeManager.Instance.Catalog : null;

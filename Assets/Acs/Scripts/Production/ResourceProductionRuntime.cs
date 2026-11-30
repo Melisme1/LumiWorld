@@ -158,7 +158,12 @@ namespace LumiWorld.Acs
             Status = reason;
             if (creatureCare == null || !creatureCare.TryGetRules(out var careRules, out _))
             { simulation.Stop(ProductionSeconds); Status = "Cấu hình thời gian đói không hợp lệ; sửa Creature Care trong Inspector."; return; }
-            if (!creatureCare.TryGetFoodRules(out var foodRules, out var foodReason))
+            var activeSpeciesIds = new List<string>();
+            if (habitatManager.Catalog?.speciesRegistry?.entries != null)
+                foreach (var sp in habitatManager.Catalog.speciesRegistry.entries)
+                    if (sp != null && sp.IsActive && !string.IsNullOrEmpty(sp.SpeciesId))
+                        activeSpeciesIds.Add(sp.SpeciesId);
+            if (!creatureCare.TryGetFoodRules(out var foodRules, out var foodReason, activeSpeciesIds))
             { simulation.Stop(ProductionSeconds); Status = "Cấu hình thức ăn: " + foodReason; return; }
             foreach (var diet in creatureCare.speciesDiets ?? new List<SpeciesDietSettings>())
                 if (!habitatManager.Catalog.speciesRegistry.TryGetActiveBySpeciesId(diet.speciesId, out _))
@@ -370,10 +375,10 @@ namespace LumiWorld.Acs
         }
 
         public ResourceCollectionReceipt CollectHabitat(string habitatId) => string.IsNullOrWhiteSpace(habitatId) ?
-            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Thiếu habitat ID.") : Collect(habitatId, null);
+            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Missing habitat ID.") : Collect(habitatId, null);
         public ResourceCollectionReceipt CollectResource(string habitatId, string resourceId) =>
             string.IsNullOrWhiteSpace(habitatId) || string.IsNullOrWhiteSpace(resourceId) ?
-            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Thiếu habitat hoặc resource ID.") : Collect(habitatId, resourceId);
+            ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Missing habitat or resource ID.") : Collect(habitatId, resourceId);
         public ResourceCollectionReceipt CollectAll() => Collect(null, null);
         public ResourceCollectionReceipt CollectRecovery() => Collect(null, null, true);
 
@@ -383,11 +388,11 @@ namespace LumiWorld.Acs
 
         private ResourceCollectionReceipt Collect(string habitatId, string resourceId, bool recoveryOnly = false)
         {
-            if (collecting || feeding) return ResourceCollectionService.Failure(ResourceCollectionStatus.Busy, "Đang xử lý thao tác trước.");
+            if (collecting || feeding) return ResourceCollectionService.Failure(ResourceCollectionStatus.Busy, "Another action is in progress.");
             if (!Application.isPlaying || ledger == null || !isActiveAndEnabled)
-                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Collect cần ResourceProductionRuntime đang bật trong Play Mode.");
+                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Resource collection is currently unavailable.");
             if (clock.IsPaused)
-                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Game đang pause. Resume trước khi thu.");
+                return ResourceCollectionService.Failure(ResourceCollectionStatus.Unavailable, "Game is paused. Resume before collecting.");
             collecting = true;
             try
             {
@@ -514,6 +519,91 @@ namespace LumiWorld.Acs
         public long GetCreatureFoodAmount(string individualId, string resourceId)
             => simulation?.Food.GetAmount(individualId, resourceId) ?? 0;
         public IReadOnlyList<CreatureFoodRule> FoodTypes => simulation?.FoodRules?.Foods ?? Array.Empty<CreatureFoodRule>();
+
+        public CreatureFoodPreference GetFoodPreference(string speciesId, string foodId)
+            => simulation?.FoodRules != null ? simulation.FoodRules.GetPreference(speciesId, foodId) : CreatureFoodPreference.Normal;
+
+        public CreatureFoodChoice EvaluateFoodForSpecies(string speciesId, string foodId)
+            => simulation?.FoodRules?.EvaluateFood(speciesId, foodId);
+
+        public bool TryManualFeed(string habitatId, string individualId, string foodId, out int unitsUsed, out CreatureFoodChoice choice, out string reason)
+        {
+            unitsUsed = 0;
+            choice = null;
+            if (WorldLaunch.IsVisit)
+            {
+                reason = "Cannot feed creatures on another island.";
+                return false;
+            }
+            if (!PrepareFoodCommand(out reason)) return false;
+            feeding = true;
+            try
+            {
+                SettleFoodCommand();
+                var habitat = habitatManager.FindHabitat(habitatId);
+                var resident = habitat?.residents?.Find(r => r.individualId == individualId);
+                if (!simulation.IsRunning || creatureCare == null || simulation.FoodRules == null || habitat == null || resident == null)
+                {
+                    reason = "Creature or food rules unavailable.";
+                    return false;
+                }
+
+                choice = simulation.FoodRules.EvaluateFood(resident.speciesId, foodId);
+                if (choice == null)
+                {
+                    reason = "This creature cannot eat that food.";
+                    return false;
+                }
+
+                var careState = simulation.Care.Read(individualId);
+                if (careState == null || careState.Satiety >= 99.99)
+                {
+                    reason = "Already full (100 / 100).";
+                    return false;
+                }
+
+                double deficit = Math.Max(0, 100.0 - careState.Satiety);
+                int requiredUnits = (int)Math.Max(1, Math.Ceiling(deficit / choice.SatietyPerUnit - 1e-9));
+                long existingPantry = simulation.Food.GetAmount(individualId, foodId);
+                int depositNeeded = (int)Math.Max(0, requiredUnits - existingPantry);
+                int inventoryStock = Inventory != null ? Inventory.GetAmount(foodId) : 0;
+                int depositAmount = Math.Min(depositNeeded, inventoryStock);
+
+                if (existingPantry <= 0 && depositAmount <= 0)
+                {
+                    reason = "Out of food in Inventory.";
+                    return false;
+                }
+
+                if (depositAmount > 0)
+                {
+                    if (!CreatureFoodTransferService.Deposit(Inventory, simulation.Food, simulation.FoodRules,
+                        habitatId, individualId, foodId, depositAmount, out reason))
+                    {
+                        return false;
+                    }
+                    unitsUsed = depositAmount;
+                }
+                else
+                {
+                    unitsUsed = (int)Math.Min(existingPantry, requiredUnits);
+                }
+
+                bool started = simulation.TryFeed(habitatId, individualId, out _, foodId, allowDisliked: true);
+                if (started)
+                {
+                    PublishState();
+                }
+
+                reason = choice.Preference == CreatureFoodPreference.Favorite
+                    ? $"Loves it! Fed {unitsUsed}"
+                    : choice.Preference == CreatureFoodPreference.Disliked
+                        ? $"Dislikes it (0.5x). Fed {unitsUsed}"
+                        : $"Fed {unitsUsed}";
+                return true;
+            }
+            finally { feeding = false; }
+        }
 
         // Deposit is all-or-nothing; withdrawal returns as much as Warehouse can accept.
         public bool DepositCreatureFood(string habitatId, string individualId, string resourceId, int amount, out string reason)

@@ -15,6 +15,7 @@ namespace LumiWorld.Acs
         private CreatureCareRules rules;
         private List<HabitatState> habitats = new List<HabitatState>();
         private Func<HabitatState, List<ProductionSlotRate>> buildRates;
+        private readonly Dictionary<string, string> manualFeedFoodByIndividual = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool producing;
         public bool IsRunning => producing;
         public CareProductionSimulation(ProductionLedger ledger, double gameSeconds)
@@ -42,18 +43,25 @@ namespace LumiWorld.Acs
         }
         public bool IsWorking(string id) => WorkingIndividuals(out _).Contains(id);
 
-        public CreatureFeedPreview PreviewFeed(string habitatId, string individualId)
+        public CreatureFeedPreview PreviewFeed(string habitatId, string individualId, string preferredFoodId = null, bool allowDisliked = false)
         {
             var resident = FindResident(habitatId, individualId);
-            var choice = resident == null ? null : ChooseFood(resident);
+            var choice = resident == null ? null : ChooseFood(resident, preferredFoodId, allowDisliked);
             return CreatureFeedingService.Preview(resident == null ? null : Care.Read(individualId), choice,
                 choice == null ? 0 : Food.GetAmount(individualId, choice.ResourceId), rules?.FoodUnitsPerSecond ?? 10);
         }
-        public bool TryFeed(string habitatId, string individualId, out string reason)
+        public bool TryFeed(string habitatId, string individualId, out string reason, string preferredFoodId = null, bool allowDisliked = false)
         {
-            var preview = PreviewFeed(habitatId, individualId); reason = preview.Reason;
+            var preview = PreviewFeed(habitatId, individualId, preferredFoodId, allowDisliked); reason = preview.Reason;
             if (!producing || !AutoFeedingEnabled)
             { reason = "Hệ thống cho ăn đang dừng."; return false; }
+            if (!string.IsNullOrEmpty(preferredFoodId))
+                manualFeedFoodByIndividual[individualId] = preferredFoodId;
+            var curState = Care.Read(individualId);
+            if (curState != null && curState.Status == CreatureHungerStatus.Eating && !string.IsNullOrEmpty(preferredFoodId) && preview.Available > 0)
+            {
+                RefreshActivity(); reason = "Đã bắt đầu ăn từ ngăn thức ăn riêng."; return true;
+            }
             if (!preview.CanFeed) return false;
             if (!Care.TryStartEating(individualId)) return false;
             RefreshActivity(); reason = "Đã bắt đầu ăn từ ngăn thức ăn riêng."; return true;
@@ -67,8 +75,8 @@ namespace LumiWorld.Acs
         }
         private HabitatResident FindResident(string habitatId, string id)
         { return habitats.Find(h => h.habitatId == habitatId)?.residents.Find(r => r.individualId == id); }
-        private CreatureFoodChoice ChooseFood(HabitatResident resident)
-            => FoodRules?.Choose(resident.speciesId, id => Food.GetAmount(resident.individualId, id));
+        private CreatureFoodChoice ChooseFood(HabitatResident resident, string preferredFoodId = null, bool allowDislikedFallback = false)
+            => FoodRules?.Choose(resident.speciesId, id => Food.GetAmount(resident.individualId, id), preferredFoodId, allowDislikedFallback);
 
         private void PrepareEating()
         {
@@ -78,10 +86,19 @@ namespace LumiWorld.Acs
                 foreach (var resident in habitat.residents)
                 {
                     var state = Care.Read(resident.individualId);
+                    if (state.Satiety >= 100 || state.Status != CreatureHungerStatus.Eating)
+                        manualFeedFoodByIndividual.Remove(resident.individualId);
                     if (state.IsTakingBite || state.Satiety >= 100) continue;
                     if (state.Status == CreatureHungerStatus.Healthy && state.Satiety > rules.AutoFeedAtSatiety + 1e-8) continue;
-                    var food = ChooseFood(resident);
-                    if (food == null) continue; // A healthy resident without food can work until empty.
+
+                    manualFeedFoodByIndividual.TryGetValue(resident.individualId, out string manualFoodId);
+                    bool hasManualPreference = state.Status == CreatureHungerStatus.Eating && !string.IsNullOrEmpty(manualFoodId);
+                    var food = ChooseFood(resident, hasManualPreference ? manualFoodId : null, allowDislikedFallback: hasManualPreference);
+                    if (food == null)
+                    {
+                        manualFeedFoodByIndividual.Remove(resident.individualId);
+                        continue; // A healthy resident without preferred/normal food can work until empty.
+                    }
                     if (state.Status != CreatureHungerStatus.Eating) Care.TryStartEating(resident.individualId);
                     if (!Food.TryTake(resident.individualId, food.ResourceId, 1)) continue;
                     try

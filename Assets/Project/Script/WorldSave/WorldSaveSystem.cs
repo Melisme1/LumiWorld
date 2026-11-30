@@ -132,7 +132,29 @@ public class WorldSaveSystem : MonoBehaviour
         RestorePlacements(data, generator);
         RestoreProgress(data, generator);
         RestoreWildIncidents(data);
+        RestoreBuildingConstruction(data);
         AccrueOfflineProduction(data);
+    }
+
+    private void RestoreBuildingConstruction(WorldSaveData data)
+    {
+        if (WorldLaunch.IsVisit || savesBlocked || data == null) return;
+        try
+        {
+            double offline = 0.0;
+            if (DateTime.TryParse(data.savedAtUtc, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime savedAtUtc))
+            {
+                offline = Math.Max(0.0, (DateTime.UtcNow - savedAtUtc).TotalSeconds);
+            }
+
+            BuildingConstructionRuntime.Instance?.RestoreFromSave(data.buildingConstruction, 30.0 * 86400.0);
+            FeatureUnlockRuntime.Instance?.RestoreFromSave(data.unlockedFeatures, notifyNewUnlocks: data.buildingConstruction != null && data.buildingConstruction.saved);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception, this);
+        }
     }
 
     // Đàn thú hoang đang chiếm cụm và đồng hồ chờ đàn kế tiếp. Chạy sau khi thẻ và habitat đã dựng (cụm theo habitatId),
@@ -422,8 +444,9 @@ public class WorldSaveSystem : MonoBehaviour
         }
         else if (card.IsSettlementCard())
         {
-            // Làng dựng lại qua SettlementClusterManager để có SettlementTile, gom cụm và lên cấp (Hamlet -> Town -> ...)
-            objectToPlace = SettlementClusterManager.Instance.PlaceSettlement(coords, tile, card, position).gameObject;
+            // Building dựng lại qua SettlementClusterManager để có SettlementTile, gom cụm (nếu ClusterExpansion) và cấp độ
+            int restoredLevel = record.buildingLevel >= 1 ? record.buildingLevel : 1;
+            objectToPlace = SettlementClusterManager.Instance.PlaceSettlement(coords, tile, card, position, restoredLevel, isRestoring: true).gameObject;
         }
         else if (card.IsTileTransformCard())
         {
@@ -627,6 +650,7 @@ public class WorldSaveSystem : MonoBehaviour
             var ai = card.GetComponentInChildren<FarmAnimalAI>(true);
             float cooldown = ai != null ? Mathf.Max(0f, ai.cooldownRemainingSeconds) : 0f;
             var river = card.GetComponent<RiverTileSegment>();
+            var settlement = card.GetComponentInParent<SettlementTile>();
             data.placements.Add(new PlacementRecord
             {
                 connectionCooldownSeconds = cooldown,
@@ -638,6 +662,7 @@ public class WorldSaveSystem : MonoBehaviour
                 r = card.placedHex.R,
                 clusterId = card.clusterId,
                 displayedScore = card.displayedScore,
+                buildingLevel = settlement != null ? Mathf.Max(1, settlement.BuildingLevel) : 1,
                 placementId = identity != null ? identity.PlacementId : null,
                 qualityRank = identity != null ? (int)identity.QualityRank : 0,
                 animalId = animal != null ? animal.UniqueID : null,
@@ -660,6 +685,8 @@ public class WorldSaveSystem : MonoBehaviour
         CaptureHabitatsAndCreatures(data);
         if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasters)) disasters.CaptureForSave(data.disasters);
         WildPackIncidentManager.Instance.CaptureForSave(data.wild);
+        if (BuildingConstructionRuntime.HasInstance) BuildingConstructionRuntime.Instance.CaptureForSave(data.buildingConstruction);
+        if (FeatureUnlockRuntime.HasInstance) FeatureUnlockRuntime.Instance.CaptureForSave(data.unlockedFeatures);
         return data;
     }
 

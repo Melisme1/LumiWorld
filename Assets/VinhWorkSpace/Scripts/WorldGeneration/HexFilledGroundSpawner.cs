@@ -414,6 +414,19 @@ public class HexFilledGroundSpawner : MonoBehaviour
         }
 
         inst.transform.localScale = prefab.transform.localScale * scale;
+        if (renderers != null && renderers.Length > 0)
+        {
+            Bounds combined = renderers[0].bounds;
+            for (int r = 1; r < renderers.Length; r++)
+            {
+                if (renderers[r] != null) combined.Encapsulate(renderers[r].bounds);
+            }
+            Vector2 meshOffsetXZ = new Vector2(combined.center.x - inst.transform.position.x, combined.center.z - inst.transform.position.z);
+            if (meshOffsetXZ.sqrMagnitude > 0.0025f)
+            {
+                inst.transform.position -= new Vector3(meshOffsetXZ.x, 0f, meshOffsetXZ.y);
+            }
+        }
         return inst;
     }
 

@@ -281,30 +281,76 @@ public class GameDialogUI : MonoBehaviour
 }
 
 /// <summary>
-/// Preserved lightweight pointer hover/press scale animation for dialog action buttons.
+/// Preserved lightweight pointer hover/press scale animation for dialog & HUD action buttons.
+/// Always scales visually around the RectTransform's geometric center regardless of pivot or layout.
 /// </summary>
 public class DialogButtonJuice : MonoBehaviour,
     IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
 {
+    private RectTransform _rt;
     private Vector3 _baseScale = Vector3.one;
+    private float _currentScale = 1f;
     private float _targetScale = 1f;
+    private Vector2 _appliedPosOffset = Vector2.zero;
 
     private void Awake()
     {
+        _rt = transform as RectTransform;
         _baseScale = transform.localScale;
+        if (_baseScale.sqrMagnitude < 0.0001f) _baseScale = Vector3.one;
     }
 
     private void OnEnable()
     {
+        if (_rt == null) _rt = transform as RectTransform;
         _targetScale = 1f;
+        _currentScale = 1f;
+        RestoreRestPosition();
+        transform.localScale = _baseScale;
+    }
+
+    private void OnDisable()
+    {
+        _targetScale = 1f;
+        _currentScale = 1f;
+        RestoreRestPosition();
         transform.localScale = _baseScale;
     }
 
     private void Update()
     {
-        Vector3 desired = _baseScale * _targetScale;
-        if ((transform.localScale - desired).sqrMagnitude > 0.00001f)
-            transform.localScale = Vector3.Lerp(transform.localScale, desired, Time.unscaledDeltaTime * 18f);
+        if (Mathf.Abs(_currentScale - _targetScale) > 0.0005f || _appliedPosOffset.sqrMagnitude > 0.0001f)
+        {
+            _currentScale = Mathf.Abs(_currentScale - _targetScale) <= 0.0005f
+                ? _targetScale
+                : Mathf.Lerp(_currentScale, _targetScale, Time.unscaledDeltaTime * 18f);
+
+            if (_rt != null)
+            {
+                Vector2 restPos = _rt.anchoredPosition - _appliedPosOffset;
+                transform.localScale = _baseScale * _currentScale;
+
+                Vector2 localCenter = _rt.rect.center;
+                Vector2 newOffset = new Vector2(
+                    (1f - _currentScale) * _baseScale.x * localCenter.x,
+                    (1f - _currentScale) * _baseScale.y * localCenter.y);
+                _rt.anchoredPosition = restPos + newOffset;
+                _appliedPosOffset = newOffset;
+            }
+            else
+            {
+                transform.localScale = _baseScale * _currentScale;
+            }
+        }
+    }
+
+    private void RestoreRestPosition()
+    {
+        if (_rt != null && _appliedPosOffset.sqrMagnitude > 0f)
+        {
+            _rt.anchoredPosition -= _appliedPosOffset;
+        }
+        _appliedPosOffset = Vector2.zero;
     }
 
     public void OnPointerEnter(PointerEventData eventData) => _targetScale = 1.03f;

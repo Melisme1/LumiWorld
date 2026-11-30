@@ -128,8 +128,6 @@ public class HexWorldGenerator : MonoBehaviour
 
         // 1. Phân loại theo tỷ lệ Perlin Noise: Tầng trung cao nhất (~52-55%), Tầng thấp vừa phải (~25-28%), Tầng cao tăng nhẹ (~20-22%)
         int[] tileLevels = new int[tileNoiseList.Count];
-        int mountainCount = 0;
-        int lowTierCount = 0;
 
         for (int i = 0; i < tileNoiseList.Count; i++)
         {
@@ -137,7 +135,6 @@ public class HexWorldGenerator : MonoBehaviour
             if (noise < lowTierThreshold)
             {
                 tileLevels[i] = 0; // Tầng thấp (Bloomfield - thung lũng hoa)
-                lowTierCount++;
             }
             else if (noise < midTierThreshold)
             {
@@ -146,23 +143,11 @@ public class HexWorldGenerator : MonoBehaviour
             else
             {
                 tileLevels[i] = 2; // Tầng cao (Windheath - cao nguyên gió, tăng nhẹ)
-                mountainCount++;
             }
         }
 
-        // 2. Bảo hiểm: Bắt buộc phải có tầng cao (tối thiểu ~18-20% diện tích, ví dụ đảo 19 ô có ít nhất 3-4 ô cao)
-        int minMountains = Mathf.Max(3, Mathf.RoundToInt(tileNoiseList.Count * 0.18f));
-        if (mountainCount < minMountains)
-        {
-            List<int> sortedIndices = new List<int>();
-            for (int i = 0; i < tileNoiseList.Count; i++) sortedIndices.Add(i);
-            sortedIndices.Sort((a, b) => tileNoiseList[b].noise.CompareTo(tileNoiseList[a].noise)); // Từ cao xuống thấp
-
-            for (int k = 0; k < minMountains; k++)
-            {
-                tileLevels[sortedIndices[k]] = 2; // Đảm bảo các ô đỉnh cao nhất luôn là Tầng cao
-            }
-        }
+        // 2. Bảo hiểm khởi đầu: Đảm bảo đủ 3 tầng (0, 1, 2), mỗi tầng tạo được cụm >= 3 và tầng trung (1 - Leafwood) có cụm >= 6 liền nhau
+        EnsureStarterClusterRequirements(tileNoiseList, tileLevels);
 
         // 3. Khởi tạo vật thể trên cùng mặt phẳng độ cao (Y = 0)
         for (int i = 0; i < tileNoiseList.Count; i++)
@@ -310,5 +295,217 @@ public class HexWorldGenerator : MonoBehaviour
             }
         }
         MapTiles.Clear();
+    }
+
+    private void EnsureStarterClusterRequirements(List<(HexCoordinates coords, float noise)> tileNoiseList, int[] tileLevels)
+    {
+        const int minLowCluster = 3;
+        const int minMidCluster = 6;
+        const int minHighCluster = 3;
+
+        int n = tileNoiseList.Count;
+        if (terrainPrefabs == null || terrainPrefabs.Length < 3 || n < minLowCluster + minMidCluster + minHighCluster)
+            return;
+
+        List<int>[] adjacency = BuildHexAdjacency(tileNoiseList);
+        if (HasStarterTierClusters(tileLevels, adjacency, minLowCluster, minMidCluster, minHighCluster))
+            return;
+
+        int[] rawLevels = (int[])tileLevels.Clone();
+        int[] assigned = new int[n];
+        for (int i = 0; i < n; i++) assigned[i] = -1;
+
+        // Pick a boundary seed for low tier (Bloomfield) preferring low Perlin noise among outer ring hexes.
+        List<int> boundary = new List<int>();
+        for (int i = 0; i < n; i++)
+        {
+            if (adjacency[i].Count < 6) boundary.Add(i);
+        }
+        if (boundary.Count == 0)
+        {
+            for (int i = 0; i < n; i++) boundary.Add(i);
+        }
+
+        boundary.Sort((a, b) => tileNoiseList[a].noise.CompareTo(tileNoiseList[b].noise));
+        int seedLow = boundary[Random.Range(0, Mathf.Min(3, boundary.Count))];
+        GrowNonDisconnectingCluster(tileNoiseList, adjacency, assigned, seedLow, targetTier: 0, targetSize: minLowCluster, preferHigherNoise: false);
+
+        // Pick an unassigned boundary seed on the opposite side of the island for high tier (Windheath).
+        int seedHigh = -1;
+        int bestScore = int.MinValue;
+        float bestNoise = float.MinValue;
+        for (int i = 0; i < boundary.Count; i++)
+        {
+            int idx = boundary[i];
+            if (assigned[idx] != -1) continue;
+            int dist = tileNoiseList[idx].coords.DistanceTo(tileNoiseList[seedLow].coords);
+            float noise = tileNoiseList[idx].noise;
+            if (dist > bestScore || (dist == bestScore && noise > bestNoise))
+            {
+                bestScore = dist;
+                bestNoise = noise;
+                seedHigh = idx;
+            }
+        }
+        if (seedHigh >= 0)
+        {
+            GrowNonDisconnectingCluster(tileNoiseList, adjacency, assigned, seedHigh, targetTier: 2, targetSize: minHighCluster, preferHigherNoise: true);
+        }
+
+        // Assign all remaining connected unassigned tiles to mid tier (Leafwood >= 6 contiguous).
+        for (int i = 0; i < n; i++)
+        {
+            tileLevels[i] = assigned[i] != -1 ? assigned[i] : 1;
+        }
+
+        // Restore extra natural Perlin low/high tiles around borders only if all cluster invariants stay satisfied.
+        List<int> extras = new List<int>();
+        for (int i = 0; i < n; i++)
+        {
+            if (tileLevels[i] == 1 && (rawLevels[i] == 0 || rawLevels[i] == 2))
+                extras.Add(i);
+        }
+        extras.Sort((a, b) => Mathf.Abs(tileNoiseList[b].noise - 0.5f).CompareTo(Mathf.Abs(tileNoiseList[a].noise - 0.5f)));
+        for (int i = 0; i < extras.Count; i++)
+        {
+            int idx = extras[i];
+            int prev = tileLevels[idx];
+            tileLevels[idx] = rawLevels[idx];
+            if (!HasStarterTierClusters(tileLevels, adjacency, minLowCluster, minMidCluster, minHighCluster))
+            {
+                tileLevels[idx] = prev;
+            }
+        }
+    }
+
+    private static List<int>[] BuildHexAdjacency(List<(HexCoordinates coords, float noise)> tiles)
+    {
+        int n = tiles.Count;
+        var map = new Dictionary<HexCoordinates, int>(n);
+        for (int i = 0; i < n; i++) map[tiles[i].coords] = i;
+
+        var adjacency = new List<int>[n];
+        for (int i = 0; i < n; i++)
+        {
+            var list = new List<int>(6);
+            HexCoordinates c = tiles[i].coords;
+            for (int d = 0; d < 6; d++)
+            {
+                if (map.TryGetValue(c.GetNeighbor(d), out int neighborIdx))
+                    list.Add(neighborIdx);
+            }
+            adjacency[i] = list;
+        }
+        return adjacency;
+    }
+
+    private static bool HasStarterTierClusters(int[] tileLevels, List<int>[] adjacency, int minLow, int minMid, int minHigh)
+    {
+        return LargestConnectedCluster(tileLevels, adjacency, 0) >= minLow
+            && LargestConnectedCluster(tileLevels, adjacency, 1) >= minMid
+            && LargestConnectedCluster(tileLevels, adjacency, 2) >= minHigh;
+    }
+
+    private static int LargestConnectedCluster(int[] tileLevels, List<int>[] adjacency, int targetTier)
+    {
+        int n = tileLevels.Length;
+        bool[] visited = new bool[n];
+        var queue = new Queue<int>();
+        int best = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            if (visited[i] || tileLevels[i] != targetTier) continue;
+            visited[i] = true;
+            queue.Enqueue(i);
+            int size = 0;
+            while (queue.Count > 0)
+            {
+                int cur = queue.Dequeue();
+                size++;
+                List<int> nbrs = adjacency[cur];
+                for (int j = 0; j < nbrs.Count; j++)
+                {
+                    int nb = nbrs[j];
+                    if (!visited[nb] && tileLevels[nb] == targetTier)
+                    {
+                        visited[nb] = true;
+                        queue.Enqueue(nb);
+                    }
+                }
+            }
+            if (size > best) best = size;
+        }
+        return best;
+    }
+
+    private static void GrowNonDisconnectingCluster(
+        List<(HexCoordinates coords, float noise)> tiles,
+        List<int>[] adjacency,
+        int[] assigned,
+        int seedIdx,
+        int targetTier,
+        int targetSize,
+        bool preferHigherNoise)
+    {
+        var cluster = new List<int> { seedIdx };
+        assigned[seedIdx] = targetTier;
+
+        var inFrontier = new HashSet<int>();
+        var frontier = new List<int>();
+        void AddNeighbors(int idx)
+        {
+            List<int> nbrs = adjacency[idx];
+            for (int i = 0; i < nbrs.Count; i++)
+            {
+                int nb = nbrs[i];
+                if (assigned[nb] == -1 && inFrontier.Add(nb))
+                    frontier.Add(nb);
+            }
+        }
+        AddNeighbors(seedIdx);
+
+        while (cluster.Count < targetSize && frontier.Count > 0)
+        {
+            int chosen = -1;
+            int chosenUnassignedLargest = -1;
+            bool chosenFullyConnected = false;
+            float chosenNoise = preferHigherNoise ? float.MinValue : float.MaxValue;
+
+            for (int i = 0; i < frontier.Count; i++)
+            {
+                int cand = frontier[i];
+                if (assigned[cand] != -1) continue;
+
+                assigned[cand] = targetTier;
+                int remainingTotal = 0;
+                for (int k = 0; k < assigned.Length; k++)
+                {
+                    if (assigned[k] == -1) remainingTotal++;
+                }
+                int largestUnassigned = LargestConnectedCluster(assigned, adjacency, -1);
+                assigned[cand] = -1;
+
+                bool keepsConnected = largestUnassigned == remainingTotal;
+                float noise = tiles[cand].noise;
+                bool betterNoise = preferHigherNoise ? noise > chosenNoise : noise < chosenNoise;
+
+                if (chosen < 0
+                    || (keepsConnected && !chosenFullyConnected)
+                    || (keepsConnected == chosenFullyConnected && (largestUnassigned > chosenUnassignedLargest || (largestUnassigned == chosenUnassignedLargest && betterNoise))))
+                {
+                    chosen = cand;
+                    chosenFullyConnected = keepsConnected;
+                    chosenUnassignedLargest = largestUnassigned;
+                    chosenNoise = noise;
+                }
+            }
+
+            if (chosen < 0) break;
+            assigned[chosen] = targetTier;
+            cluster.Add(chosen);
+            frontier.Remove(chosen);
+            AddNeighbors(chosen);
+        }
     }
 }
