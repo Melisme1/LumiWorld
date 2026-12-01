@@ -479,36 +479,9 @@ public class CreationLabUI : MonoBehaviour
         window.SetActive(false);
     }
 
-    // ─────────────────────── View 0: Shelf Overview ──────────────────────────
-    private void BuildShelfView(RectTransform parent)
+    // Vector-drawn title badge used only when the pre-rendered badge sprite is missing.
+    private void BuildFallbackLabBadge(RectTransform root)
     {
-        RectTransform root = EconomyHUD.CreateRect("View_Shelf", parent);
-        EconomyHUD.Stretch(root);
-        viewShelf = root.gameObject;
-
-        shelfBgImage = root.gameObject.AddComponent<Image>();
-        if (spShelfPanel != null)
-        {
-            shelfBgImage.sprite = spShelfPanel;
-            shelfBgImage.preserveAspect = true;
-        }
-
-        // Close button 'X' lifted to outer top-right corner (+436, +240) so top header stays balanced
-        RectTransform closeRect = EconomyHUD.CreateRect("Btn_Close", root);
-        closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(0.5f, 0.5f);
-        closeRect.anchoredPosition = new Vector2(436f, 240f);
-        closeRect.sizeDelta = new Vector2(40f, 40f);
-        btnCloseShelf = closeRect.gameObject.AddComponent<Button>();
-        Image closeImg = closeRect.gameObject.AddComponent<Image>();
-        if (spBtnCloseX != null)
-        {
-            closeImg.sprite = spBtnCloseX;
-            closeImg.preserveAspect = true;
-        }
-        AddButtonFeedback(btnCloseShelf);
-        btnCloseShelf.onClick.AddListener(Close);
-
-        // Title Badge "LAB CREATION" aligned symmetrically at top left (-316, +205)
         var labBadgeSurface = LumiWorldUITheme.CreateVectorSurface(
             root, "Badge_LabCreation",
             LumiWorldUITheme.Text, new Color(0.14f, 0.12f, 0.10f, 1f),
@@ -544,6 +517,59 @@ public class CreationLabUI : MonoBehaviour
         labLbl.rectTransform.sizeDelta = new Vector2(124f, 24f);
         labLbl.textWrappingMode = TextWrappingModes.NoWrap;
         labLbl.raycastTarget = false;
+    }
+
+    // ─────────────────────── View 0: Shelf Overview ──────────────────────────
+    private void BuildShelfView(RectTransform parent)
+    {
+        RectTransform root = EconomyHUD.CreateRect("View_Shelf", parent);
+        EconomyHUD.Stretch(root);
+        viewShelf = root.gameObject;
+
+        shelfBgImage = root.gameObject.AddComponent<Image>();
+        if (spShelfPanel != null)
+        {
+            shelfBgImage.sprite = spShelfPanel;
+            shelfBgImage.preserveAspect = true;
+        }
+
+        // Close button 'X' lifted to outer top-right corner (+436, +240) so top header stays balanced
+        RectTransform closeRect = EconomyHUD.CreateRect("Btn_Close", root);
+        closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(0.5f, 0.5f);
+        closeRect.anchoredPosition = new Vector2(436f, 240f);
+        closeRect.sizeDelta = new Vector2(40f, 40f);
+        btnCloseShelf = closeRect.gameObject.AddComponent<Button>();
+        Image closeImg = closeRect.gameObject.AddComponent<Image>();
+        if (spBtnCloseX != null)
+        {
+            closeImg.sprite = spBtnCloseX;
+            closeImg.preserveAspect = true;
+        }
+        AddButtonFeedback(btnCloseShelf);
+        btnCloseShelf.onClick.AddListener(Close);
+
+        // Title Badge "LAB CREATION" aligned symmetrically at top left (-316, +205)
+        Sprite labBadgeSprite = LoadSpriteSafe("UI_Breeding/lab_creation_badge");
+        if (labBadgeSprite != null)
+        {
+            // Pre-rendered badge art (tube icon + outlined title) keeps its own aspect ratio.
+            GameObject badgeObj = new GameObject("Badge_LabCreation", typeof(RectTransform), typeof(Image));
+            badgeObj.transform.SetParent(root, false);
+            RectTransform artRect = badgeObj.GetComponent<RectTransform>();
+            artRect.anchorMin = artRect.anchorMax = artRect.pivot = new Vector2(0.5f, 0.5f);
+            artRect.anchoredPosition = new Vector2(-316f, 205f);
+            float badgeHeight = 46f;
+            float aspect = labBadgeSprite.rect.height > 0f ? labBadgeSprite.rect.width / labBadgeSprite.rect.height : 4f;
+            artRect.sizeDelta = new Vector2(badgeHeight * aspect, badgeHeight);
+            Image artImg = badgeObj.GetComponent<Image>();
+            artImg.sprite = labBadgeSprite;
+            artImg.preserveAspect = true;
+            artImg.raycastTarget = false;
+        }
+        else
+        {
+            BuildFallbackLabBadge(root);
+        }
 
         // Breeding Tower Level + Upgrade Bar cleanly balanced across top center/right (+72, +205)
         BuildTowerHeaderBar(root);
