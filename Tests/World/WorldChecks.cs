@@ -642,6 +642,74 @@ public static class WorldChecks
             var mergeCands = LumiWorld.Acs.WetBiomeFormation.FindCandidates(both, twoFormed);
             AssertTrue(!mergeCands.Exists(c => c.MemberIds.Count == 10), "Two already-formed Wet biomes never merge into 10-hex biome");
         });
+
+        Record("WF-12", "TC_12_02/03/05/06", "TC-12-02/03/05/06", "E", "IslandPlacementRules: Starter blocks Wet card, dry Wet tile needs Rain, terraform bounds & coins", () =>
+        {
+            var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager();
+            islands.Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub();
+            var wetDef = new LumiWorld.Acs.Islands.IslandDefStub { id = "wet", allowsRain = true };
+            wetDef.dryTiles[0] = new UnityEngine.GameObject { name = "WetDry0" };
+            wetDef.dryTiles[1] = new UnityEngine.GameObject { name = "WetDry1" };
+            wetDef.dryTiles[2] = new UnityEngine.GameObject { name = "WetDry2" };
+            islands.Catalog.islands.Add(wetDef);
+            islands.Unlocked.Add("wet");
+            var starterHex = new HexCoordinates(0, 0);
+            var wetHex = new HexCoordinates(5, 0);
+            islands.RegionMap[starterHex] = "starter";
+            islands.RegionMap[wetHex] = "wet";
+            LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = islands;
+
+            var habMgr = new LumiWorld.Acs.HabitatRuntimeManager();
+            habMgr.Catalog.Map["lilywater_001"] = new LumiWorld.Acs.HabitatDefStub { affinity = LumiWorld.Acs.BiomeAffinity.Lilywater };
+            habMgr.Catalog.Map["streamstone_001"] = new LumiWorld.Acs.HabitatDefStub { affinity = LumiWorld.Acs.BiomeAffinity.Streamstone };
+            LumiWorld.Acs.HabitatRuntimeManager.Active = habMgr;
+
+            var lily = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            lily.cardID = "lilywater_001"; lily.cardType = CardType.Terrain; lily.islandId = "wet";
+            var stream = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            stream.cardID = "streamstone_001"; stream.cardType = CardType.Terrain; stream.islandId = "wet";
+
+            var tile = new UnityEngine.GameObject { name = "WetTile" };
+            var info = tile.AddComponent<HexTileInfo>();
+            info.elevationLevel = 0; info.hasLushEnvironment = false;
+
+            // TC-12-02: Wet card on Starter island rejected
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(lily, starterHex, tile, out string rStarter)
+                && rStarter == "Use this card on its own unlocked island.", "TC-12-02: Wet card rejected on Starter");
+
+            // TC-12-03: Dry Wet tile requires Rain first
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(lily, wetHex, tile, out string rDry)
+                && rDry == "Use Rain to prepare this tile first.", "TC-12-03: Dry Wet tile needs Rain");
+
+            // TC-12-04: Watered low tile allows Lilywater but rejects Streamstone
+            info.hasLushEnvironment = true;
+            AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(lily, wetHex, tile, out _), "Lilywater allowed on watered low tile");
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(stream, wetHex, tile, out string rElev)
+                && rElev == "This Nature needs a different elevation.", "Streamstone rejected on low tile");
+
+            // TC-12-05: Terraform bounds (Low cannot lower, High cannot raise, occupied tile blocked)
+            var raiseTool = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            raiseTool.cardID = "RaiseLand"; raiseTool.cardType = CardType.Special; raiseTool.elevationChange = 1; raiseTool.placementFee = 15; raiseTool.sharedAcrossUnlockedIslands = true;
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(raiseTool, wetHex, tile, -1, out string rLow)
+                && rLow == "Tile is already at Low — switch to Raise.", "TC-12-05: Low cannot lower");
+            info.elevationLevel = 2;
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(raiseTool, wetHex, tile, 1, out string rHigh)
+                && rHigh == "Tile is already at High — switch to Lower.", "TC-12-05: High cannot raise");
+
+            var placed = tile.AddComponent<PlacedCard>(); placed.CardType = CardType.Terrain; placed.cardData = lily;
+            info.elevationLevel = 1;
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(raiseTool, wetHex, tile, 1, out string rOcc)
+                && rOcc == "Raise or lower an empty tile first.", "TC-12-05: Occupied tile blocked from terraform");
+
+            // TC-12-06: Insufficient Coins refuses TryTerraform without spending
+            var emptyTile = new UnityEngine.GameObject { name = "WetEmpty" };
+            var emptyInfo = emptyTile.AddComponent<HexTileInfo>(); emptyInfo.elevationLevel = 1; emptyInfo.hasLushEnvironment = false;
+            var world = new HexWorldGenerator();
+            world.MapTiles[wetHex] = emptyTile;
+            CurrencyWallet.Instance = new CurrencyWallet { Balance = 10 }; // fee is 15
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.TryTerraform(raiseTool, wetHex, world), "TC-12-06: Insufficient Coins blocks TryTerraform");
+            AssertEqual(10, CurrencyWallet.Instance.Balance, "TC-12-06: Coins untouched on failed terraform");
+        });
     }
 
     // -------------------------------------------------------------------------

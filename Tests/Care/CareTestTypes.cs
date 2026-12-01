@@ -85,6 +85,8 @@ public static class BreedingManager
 {
     public static AnimalSpeciesData GetOrCreateBraluffSpecies() => new AnimalSpeciesData { speciesID = "braluff" };
     public static CardData GetOrCreateBraluffCard() => new CardData();
+    public static AnimalSpeciesData GetOrCreateHybridSpecies(string key, string name) => new AnimalSpeciesData { speciesID = key };
+    public static CardData ResolveCardSafe(string name, params string[] searchKeys) => new CardData();
 }
 namespace LumiWorld.Acs
 {

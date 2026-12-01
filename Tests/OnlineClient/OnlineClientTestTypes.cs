@@ -120,8 +120,10 @@ namespace UnityEngine
         public static int Abs(int value) => Math.Abs(value);
         public static float Abs(float value) => Math.Abs(value);
         public static int Max(int a, int b) => Math.Max(a, b);
+        public static int Min(int a, int b) => Math.Min(a, b);
         public static float Max(float a, float b) => Math.Max(a, b);
         public static int Clamp(int value, int min, int max) => value < min ? min : (value > max ? max : value);
+        public static float Clamp01(float value) => value < 0f ? 0f : (value > 1f ? 1f : value);
         public static int CeilToInt(float value) => (int)Math.Ceiling(value);
         public static int FloorToInt(float value) => (int)Math.Floor(value);
         public static int RoundToInt(float value) => (int)Math.Round(value, MidpointRounding.ToEven);
@@ -151,11 +153,27 @@ namespace UnityEngine
         public static void LogError(object value, Object context = null) { }
     }
 
+    public static class Time
+    {
+        public static float unscaledTime;
+    }
+
+    public static class PlayerPrefs
+    {
+        private static readonly Dictionary<string, int> Ints = new Dictionary<string, int>();
+        public static bool HasKey(string key) => Ints.ContainsKey(key);
+        public static void DeleteKey(string key) => Ints.Remove(key);
+        public static int GetInt(string key, int def = 0) => Ints.TryGetValue(key, out int v) ? v : def;
+        public static void SetInt(string key, int v) => Ints[key] = v;
+        public static void Save() { }
+    }
+
     public sealed class HeaderAttribute : Attribute { public HeaderAttribute(string value) { } }
     public sealed class TooltipAttribute : Attribute { public TooltipAttribute(string value) { } }
     public sealed class TextAreaAttribute : Attribute { public TextAreaAttribute(int min, int max) { } }
     public sealed class MinAttribute : Attribute { public MinAttribute(float value) { } }
     public sealed class SerializeField : Attribute { }
+    public sealed class HideInInspectorAttribute : Attribute { }
     public sealed class RangeAttribute : Attribute
     {
         public RangeAttribute(float min, float max) { }
@@ -176,6 +194,20 @@ namespace UnityEngine
 namespace LumiWorld.Acs
 {
     public class BiomeSurface { }
+    public class HabitatCatalogEntryStub { public HabitatIsland island; public CardData natureCard; }
+    public class ResourceCatalogEntryStub { public BiomeAffinity affinity; }
+    public class HabitatCatalogStub
+    {
+        public readonly List<HabitatCatalogEntryStub> habitats = new List<HabitatCatalogEntryStub>();
+        public ResourceCatalogEntryStub FindResource(string id) => null;
+    }
+    public class HabitatRuntimeManager
+    {
+        public static HabitatRuntimeManager Active;
+        public readonly List<HabitatState> Habitats = new List<HabitatState>();
+        public readonly HabitatCatalogStub Catalog = new HabitatCatalogStub();
+        public static bool TryGetActive(out HabitatRuntimeManager mgr) { mgr = Active; return mgr != null; }
+    }
 }
 
 namespace LumiWorld.Acs.Islands
@@ -301,7 +333,22 @@ public class CardDeskController : UnityEngine.MonoBehaviour
         Held[key] = GetHeldCount(key) + 1;
         HeldSlots[card] = HeldSlots.TryGetValue(card, out int n) ? n + 1 : 1;
     }
+    public void AddCardsWithoutSaving(CardData card, int count)
+    {
+        for (int i = 0; i < count; i++) AddRewardCard(card);
+    }
     public Dictionary<CardData, int> GetHeldCards() => HeldSlots;
+}
+
+public static class SaveSync { public static bool SavesSuspended; }
+public static class GemWallet { public static int SyncCalls; public static void SyncAchievementRewards() { SyncCalls++; } }
+public class PlacedCard { public CardData cardData; }
+public class EconomySaveSystem
+{
+    public static EconomySaveSystem Instance { get; set; }
+    public EconomySaveData Progress = new EconomySaveData();
+    public void MarkDirty() { }
+    public bool SaveNow() => true;
 }
 
 public class SettlementClusterManager : UnityEngine.MonoBehaviour
@@ -339,4 +386,12 @@ public class WorldSaveSystem
 {
     public static readonly WorldSaveSystem Instance = new WorldSaveSystem();
     public readonly CardCatalog Cards = new CardCatalog();
+    public bool IsWorldReady => true;
+}
+
+public class CreatureCareManager
+{
+    public static bool HasInstance => false;
+    public static CreatureCareManager Instance { get; set; }
+    public event Action<string, LumiWorld.Acs.CreatureQualityRank> OnRankUpgraded;
 }

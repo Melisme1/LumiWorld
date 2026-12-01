@@ -25,7 +25,8 @@ $sources = @(Get-ChildItem (Join-Path $projectRoot 'Assets/Acs/Scripts/Time/Core
     'Production/ProductionRateCalculator.cs', 'Production/ProductionRuntimeSettings.cs', 'Production/ProductionBalanceConfig.cs',
     'Production/ResourceProductionDefinition.cs', 'Production/ResourceCollectionReceipt.cs', 'Production/ResourceCollectionService.cs',
     'Habitat/HabitatState.cs', 'Habitat/HabitatDataTypes.cs',
-    'Habitat/HabitatEligibilityService.cs', 'Habitat/SpeciesMappingRegistry.cs'
+    'Habitat/HabitatEligibilityService.cs', 'Habitat/SpeciesMappingRegistry.cs',
+    'Habitat/HybridCreatureTraitService.cs'
 ) | ForEach-Object { $sources += Join-Path $projectRoot ('Assets/Acs/Scripts/' + $_) }
 $sources += Join-Path $projectRoot 'Assets/Project/Script/Economy/ResourceInventory.cs'
 $sources += Join-Path $projectRoot 'Assets/Project/Script/Animal/CreatureCareManager.cs'
@@ -36,7 +37,8 @@ $response += $references | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $response += $sources | ForEach-Object { '"' + $_ + '"' }
 $responsePath = Join-Path $outputPath 'care.rsp'
 [IO.File]::WriteAllLines($responsePath, $response)
-[IO.File]::WriteAllText((Join-Path $outputPath 'CareChecks.runtimeconfig.json'), '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
+$tfmMajor = ($referenceVersion.Name -split '\.')[0]
+[IO.File]::WriteAllText((Join-Path $outputPath 'CareChecks.runtimeconfig.json'), '{"runtimeOptions":{"tfm":"net' + $tfmMajor + '.0","framework":{"name":"Microsoft.NETCore.App","version":"' + $referenceVersion.Name + '"}}}')
 & $dotnetPath (Join-Path $sdkPath.FullName 'Roslyn/bincore/csc.dll') ('@' + $responsePath)
 if ($LASTEXITCODE -ne 0) { throw 'Care checks compilation failed.' }
 & $dotnetPath (Join-Path $outputPath 'CareChecks.dll')

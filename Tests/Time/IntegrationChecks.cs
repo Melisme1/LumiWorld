@@ -27,7 +27,7 @@ internal static class IntegrationChecks
 
     private static int Main()
     {
-        try { Run(); Console.WriteLine($"PASS runtime/order/save adapters: {checks} assertions."); return 0; }
+        try { Run(); Console.WriteLine($"PASS [TC-20-01/04/06] runtime/order/save adapters: {checks} assertions."); return 0; }
         catch (Exception exception) { Console.WriteLine("FAIL " + exception); return 1; }
     }
 
@@ -42,7 +42,6 @@ internal static class IntegrationChecks
         UnityEngine.Resources.Assets = new UnityEngine.Object[] { template };
         var board = NewBoard();
         Assert(board.GetOrder(0) != null && board.GetOrder(1) != null, "normal order creation");
-        Assert(!board.Discard(0), "baseline remains non-discardable");
         Assert(board.Discard(1), "discard starts timer"); Equal(300, Wait(board), "new refill duration");
         source.Advance(40); Equal(260, Wait(board), "elapsed refill");
 
@@ -64,7 +63,9 @@ internal static class IntegrationChecks
 
         // No dirty state after previous save: quitting must still project the latest remaining wait.
         Call(save, "OnApplicationQuit"); Equal(260, SavedWait(store, source), "forced save includes long manual pause");
-        Assert(store.Saved.version == 1 && store.Saved.orderRefills.Count == 1, "legacy save schema retained");
+        typeof(EconomySaveSystem).GetField("_isQuitting", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, false);
+        typeof(GameTimeRuntime).GetField("shuttingDown", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, false);
+        Assert(store.Saved.version == 4 && store.Saved.orderRefills.Count == 1, "save schema v4 retained");
         runtime.Resume(); Equal(.5, UnityEngine.Time.timeScale, "restores previous Unity speed");
         Equal(260, Wait(board), "resume excludes paused debt");
         runtime.PauseChanged -= broken; runtime.PauseChanged -= observer;

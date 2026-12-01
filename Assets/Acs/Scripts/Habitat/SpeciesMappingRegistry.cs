@@ -57,7 +57,7 @@ namespace LumiWorld.Acs
             string lk = key.ToLowerInvariant().Replace("creature_", "").Trim();
             foreach (var def in s_HybridDefs)
             {
-                if (lk.Contains(def.key) || def.key.Contains(lk))
+                if (lk.Contains(def.key))
                 {
                     foreach (var e in entries)
                     {

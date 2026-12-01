@@ -21,7 +21,7 @@ try {
             @(Get-ChildItem 'Assets/Acs/Scripts' -Filter '*.cs' -Recurse | Where-Object { $_.FullName -notmatch '[\\/]Editor[\\/]' }) + @(Get-Item 'Assets/VinhWorkSpace/Scripts/Placement/HexCreatureTileGuide.cs')
         } else { @(Get-ChildItem 'Assets/Acs/Scripts/Editor' -Filter '*.cs' -Recurse) }
         foreach ($file in $extraSources) {
-            $relative = [IO.Path]::GetRelativePath($projectRoot,$file.FullName).Replace('\','/')
+            $relative = $file.FullName.Substring($projectRoot.Length + 1).Replace('\','/')
             if (!$lines.Contains('"' + $relative + '"')) { $lines.Add('"' + $relative + '"') }
         }
         $responsePath = Join-Path $outputPath ($assembly + '.rsp')

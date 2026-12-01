@@ -42,7 +42,8 @@ $response += $references | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $response += $sourceFiles | ForEach-Object { '"' + $_ + '"' }
 $responsePath = Join-Path $outputPath 'crafting.rsp'
 [IO.File]::WriteAllLines($responsePath, $response)
-[IO.File]::WriteAllText((Join-Path $outputPath 'CraftingChecks.runtimeconfig.json'), '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
+$tfmMajor = ($referenceVersion.Name -split '\.')[0]
+[IO.File]::WriteAllText((Join-Path $outputPath 'CraftingChecks.runtimeconfig.json'), '{"runtimeOptions":{"tfm":"net' + $tfmMajor + '.0","framework":{"name":"Microsoft.NETCore.App","version":"' + $referenceVersion.Name + '"}}}')
 
 & $dotnetPath (Join-Path $sdkPath.FullName 'Roslyn/bincore/csc.dll') ('@' + $responsePath)
 if ($LASTEXITCODE -ne 0) { throw 'Crafting checks compilation failed.' }

@@ -30,6 +30,7 @@ public static class OnlineClientChecks
             RunInboxAndSyncOpChecks();
             RunBreedingRecipeChecks();
             RunCardShopAndMerchantChecks();
+            RunAchievementChecks();
         }
         finally
         {
@@ -446,6 +447,83 @@ public static class OnlineClientChecks
             AssertTrue(NpcMerchant.TrySell(res, 10), "Sell 10 succeeds");
             AssertEqual(2, inv.GetAmount(res.resourceID), "Remaining stock = 2");
             AssertEqual(130, wallet.Balance, "+30 Coins earned");
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // WF-21 AchievementManager & Milestones (TC-21-01..04, TC-21-08)
+    // -------------------------------------------------------------------------
+    private static void RunAchievementChecks()
+    {
+        AchievementManager ResetAchEnv(int coins)
+        {
+            WorldLaunch.IsVisit = false;
+            SaveSync.SavesSuspended = false;
+            GemWallet.SyncCalls = 0;
+            EconomySaveSystem.Instance = new EconomySaveSystem();
+            CurrencyWallet.Instance = new CurrencyWallet { Balance = coins };
+            CardDeskController.Instance = new CardDeskController();
+            LumiWorld.Acs.HabitatRuntimeManager.Active = new LumiWorld.Acs.HabitatRuntimeManager();
+
+            var prev = typeof(AchievementManager).GetField("instance", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)?.GetValue(null) as AchievementManager;
+            if (prev != null)
+                typeof(AchievementManager).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(prev, null);
+
+            var go = new GameObject("AchMgr");
+            var mgr = go.AddComponent<AchievementManager>();
+            typeof(AchievementManager).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(mgr, null);
+            return mgr;
+        }
+
+        Run("TC-21-01/03", "M,F", "TC_21_01_03_achievement_claim_once: Claim ACH_FIRST_NATURE pays +15c/+10h/+1Gem once; duplicate rejected", () =>
+        {
+            var mgr = ResetAchEnv(100);
+            int startHarmony = mgr.TotalHarmony;
+            mgr.ReportProgress("ACH_FIRST_NATURE", 1, "starter");
+
+            AssertTrue(mgr.ClaimAchievement("ACH_FIRST_NATURE", out string msg1), "Claim Pioneer succeeds");
+            AssertTrue(msg1.Contains("+15 Coins") && msg1.Contains("+10 Harmony"), "Reward text includes Coins & Harmony");
+            AssertEqual(115, CurrencyWallet.Instance.Balance, "+15 Coins added once");
+            AssertEqual(startHarmony + 10, mgr.TotalHarmony, "+10 Harmony added once");
+            AssertEqual(1, GemWallet.SyncCalls, "Gem sync triggered once");
+
+            // TC-21-03: Duplicate claim rejected without adding rewards again
+            AssertTrue(!mgr.ClaimAchievement("ACH_FIRST_NATURE", out string dupMsg), "Duplicate claim rejected");
+            AssertEqual("This achievement has already been claimed!", dupMsg, "Exact duplicate message");
+            AssertEqual(115, CurrencyWallet.Instance.Balance, "Coins unchanged on duplicate claim");
+        });
+
+        Run("TC-21-02", "M", "TC_21_02_milestone_m2: Completing & claiming M2 grants Coins, Harmony, Gem & Nature card", () =>
+        {
+            var mgr = ResetAchEnv(0);
+            var natureCard = ScriptableObject.CreateInstance<CardData>();
+            natureCard.cardID = "leafwood_001"; natureCard.cardType = CardType.Terrain;
+            LumiWorld.Acs.HabitatRuntimeManager.Active.Catalog.habitats.Add(new LumiWorld.Acs.HabitatCatalogEntryStub
+            {
+                island = LumiWorld.Acs.HabitatIsland.Starter,
+                natureCard = natureCard
+            });
+            var hab = new LumiWorld.Acs.HabitatState { island = LumiWorld.Acs.HabitatIsland.Starter };
+            hab.residents.Add(new LumiWorld.Acs.HabitatResident { individualId = "c1", speciesId = "deer" });
+            LumiWorld.Acs.HabitatRuntimeManager.Active.Habitats.Add(hab);
+
+            AssertTrue(mgr.ClaimMilestone(1, out string m2Msg), "Claim M2 succeeds when island has a creature");
+            AssertTrue(m2Msg.Contains("+40 Coins") && m2Msg.Contains("+20 Harmony"), "M2 reward text matches");
+            AssertEqual(40, CurrencyWallet.Instance.Balance, "+40 Coins from M2");
+            AssertEqual(1, CardDeskController.Instance.GetHeldCount("leafwood_001"), "M2 grants Nature card once");
+        });
+
+        Run("TC-21-04/08", "E,F", "TC_21_04_08_unmet_and_visit_guard: Unmet requirement & Visit mode refuse claim", () =>
+        {
+            var mgr = ResetAchEnv(50);
+            AssertTrue(!mgr.ClaimAchievement("ACH_HABITAT_3", out string unmetMsg), "Unmet achievement refused");
+            AssertEqual("Achievement requirements not met!", unmetMsg, "Exact unmet message");
+
+            mgr.ReportProgress("ACH_FIRST_NATURE", 1, "starter");
+            WorldLaunch.IsVisit = true;
+            AssertTrue(!mgr.ClaimAchievement("ACH_FIRST_NATURE", out _), "TC-21-08: Visit mode blocks claim");
+            WorldLaunch.IsVisit = false;
+            AssertEqual(50, CurrencyWallet.Instance.Balance, "Coins untouched during visit/unmet");
         });
     }
 

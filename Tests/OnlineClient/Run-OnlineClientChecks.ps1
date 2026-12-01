@@ -25,6 +25,10 @@ $references = Get-ChildItem (Join-Path $referenceVersion.FullName 'ref/net8.0') 
 $sourceFiles = @(
     (Join-Path $PSScriptRoot 'OnlineClientTestTypes.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Islands/IslandAccessService.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Production/ProductionState.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Production/ResourceCollectionReceipt.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatDataTypes.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatState.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Animal/AnimalSpeciesData.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexCoordinates.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexTileInfo.cs'),
@@ -35,6 +39,7 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/Project/Script/Breeding/BreedingRecipe.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/CardShop.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/NpcMerchant.cs'),
+    (Join-Path $projectRoot 'Assets/Project/Script/Progression/AchievementManager.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/PendingMarketOp.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/PendingTradeOp.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/EconomySaveData.cs'),

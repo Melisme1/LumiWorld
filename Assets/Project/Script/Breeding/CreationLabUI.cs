@@ -3045,24 +3045,25 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
+        CardData pA = selectedParentA;
+        CardData pB = selectedParentB;
+
+        // Starts breeding first (G-05-6: charge fee only after StartBreeding succeeds)
+        bool started = BreedingManager.Instance != null && BreedingManager.Instance.StartBreeding(activeChamberIndex, pA, pB, rec);
+        if (!started)
+        {
+            return;
+        }
+
         if (wallet != null)
         {
             wallet.TrySpend(fee, CoinReason.PlacementFee);
         }
 
-        CardData pA = selectedParentA;
-        CardData pB = selectedParentB;
-
-        // Reset selected parent variables immediately so they don't linger across views or chambers
+        // Reset selected parent variables only after breeding succeeds
         selectedParentA = null;
         selectedParentB = null;
-
-        // Starts breeding (BreedingManager consumes the 2 parent cards from player hand)
-        bool started = BreedingManager.Instance != null && BreedingManager.Instance.StartBreeding(activeChamberIndex, pA, pB, rec);
-        if (started)
-        {
-            ShowView(2); // Go to In-Progress view
-        }
+        ShowView(2); // Go to In-Progress view
     }
 
     private void ConsumeCardFromHand(CardData card)

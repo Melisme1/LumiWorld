@@ -50,6 +50,7 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatState.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatTopologyService.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/WetBiomeFormation.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Islands/IslandPlacementRules.cs'),
     (Join-Path $PSScriptRoot 'WorldChecks.cs')
 )
 
