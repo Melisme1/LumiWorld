@@ -122,7 +122,6 @@ namespace UnityEngine
         public static int Max(int a, int b) => Math.Max(a, b);
         public static float Max(float a, float b) => Math.Max(a, b);
         public static int Clamp(int value, int min, int max) => value < min ? min : (value > max ? max : value);
-        public static float Clamp01(float value) => value < 0f ? 0f : (value > 1f ? 1f : value);
         public static int CeilToInt(float value) => (int)Math.Ceiling(value);
         public static int FloorToInt(float value) => (int)Math.Floor(value);
         public static int RoundToInt(float value) => (int)Math.Round(value, MidpointRounding.ToEven);

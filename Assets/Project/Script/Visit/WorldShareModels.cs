@@ -12,7 +12,6 @@ public class WorldSnapshot
 {
     public int version = WorldSaveData.CurrentVersion;
     public int score;
-    public string highestIslandId = "starter";
     public List<TileRecord> tiles = new List<TileRecord>();
     public List<SnapshotPlacement> placements = new List<SnapshotPlacement>();
 
@@ -74,7 +73,6 @@ public class WorldShareResponse
     public int score;
     public int x;
     public int y;
-    public string highestIslandId;
 }
 
 [Serializable]
@@ -86,18 +84,14 @@ public class WorldGalleryItem
     public string updatedAt;
     public int x;
     public int y;
-    public string highestIslandId;
-
-    public string RegionId => string.IsNullOrEmpty(highestIslandId) ? "starter" : highestIslandId.Trim().ToLowerInvariant();
 }
 
-/// <summary>Kết quả của GET /api/v1/worlds (có phân trang &amp; lọc theo vùng).</summary>
+/// <summary>Kết quả của GET /api/v1/worlds (có phân trang).</summary>
 [Serializable]
 public class WorldGalleryResponse
 {
     public List<WorldGalleryItem> items = new List<WorldGalleryItem>();
     public int page;
-    public int totalCount;
     public bool hasMore;
 }
 
@@ -111,10 +105,7 @@ public class WorldVisitResponse
     public string updatedAt;
     public int x;
     public int y;
-    public string highestIslandId;
     public WorldSnapshot snapshot;
-
-    public string RegionId => string.IsNullOrEmpty(highestIslandId) ? "starter" : highestIslandId.Trim().ToLowerInvariant();
 }
 
 [Serializable]
@@ -141,25 +132,6 @@ public class WorldMapIsland
     public int score;
     public int x;
     public int y;
-    public string highestIslandId;
-
-    public string RegionId => string.IsNullOrEmpty(highestIslandId) ? "starter" : highestIslandId.Trim().ToLowerInvariant();
-}
-
-[Serializable]
-public class WorldRegionClusterDto
-{
-    public string regionId;
-    public int count;
-    public List<WorldMapIsland> topPlayers = new List<WorldMapIsland>();
-}
-
-/// <summary>Kết quả của GET /api/v1/worlds/regions: đếm số người chơi + top pin đại diện theo vùng.</summary>
-[Serializable]
-public class WorldRegionsSummaryResponse
-{
-    public int totalShared;
-    public List<WorldRegionClusterDto> regions = new List<WorldRegionClusterDto>();
 }
 
 /// <summary>Kết quả của GET /api/v1/worlds/map: các đảo trong vùng, kèm kích thước lưới hiện có.</summary>

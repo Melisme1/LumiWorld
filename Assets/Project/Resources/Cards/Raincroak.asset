@@ -17,7 +17,7 @@ MonoBehaviour:
   cardImage: {fileID: 21300000, guid: 1df402e0b6e15f44b907bceb4d89c96c, type: 3}
   cardType: 0
   rarity: 0
-  islandId: wet
+  islandId: starter
   baseScore: 6
   alwaysBaseScore: 0
   shopPrice: 70

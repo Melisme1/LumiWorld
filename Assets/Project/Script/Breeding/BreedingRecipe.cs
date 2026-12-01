@@ -70,22 +70,31 @@ public class BreedingRecipe : ScriptableObject
     /// <summary>Rolls an offspring based on the multi-tier probabilities.</summary>
     public CardData RollOffspring()
     {
-        float effectiveLegendRate = legendOffspring != null ? Mathf.Clamp01(legendRate) : 0f;
-        float effectiveEpicRate = epicOffspring != null ? Mathf.Clamp01(epicRate) : 0f;
         float roll = Random.value;
-        if (effectiveLegendRate > 0f && roll >= (1f - effectiveLegendRate))
+        if (legendOffspring != null && roll >= (1f - legendRate))
             return legendOffspring;
-        if (effectiveEpicRate > 0f && roll >= (1f - effectiveLegendRate - effectiveEpicRate))
+        if (epicOffspring != null && roll >= (1f - legendRate - epicRate))
             return epicOffspring;
         return offspring != null ? offspring : (epicOffspring ?? legendOffspring);
     }
 
-    /// <summary>Formats the success rate display string for Setup view (e.g. '99.5% Bloomhorn' or '100% Braluff').</summary>
+    /// <summary>Formats the success rate display string for Setup view (e.g. '98% Bloomhorn' or '98% Braluff').</summary>
     public string GetSuccessRateSummary()
     {
-        string goodName = offspring != null ? CreationLabUI.GetCreatureDisplayName(offspring) : "Good";
+        string goodName = offspring != null ? CreationLabUI.GetCreatureDisplayName(offspring) : "";
+        if (string.IsNullOrEmpty(goodName) || goodName == "Good")
+        {
+            string n = name ?? "";
+            if (n.Contains("Bloomhorn")) goodName = "Bloomhorn";
+            else if (n.Contains("Featherglide")) goodName = "Featherglide";
+            else if (n.Contains("Fernbara")) goodName = "Fernbara";
+            else if (n.Contains("Lotriv")) goodName = "Lotriv";
+            else if (n.Contains("Raincroak")) goodName = "Raincroak";
+            else if (n.Contains("Braluff")) goodName = "Braluff";
+            else if (n.Contains("Petaluff")) goodName = "Braluff";
+        }
         float pct = goodRate > 0f ? goodRate * 100f : successRate * 100f;
-        if (!string.IsNullOrEmpty(goodName) && goodName != "Good")
+        if (!string.IsNullOrEmpty(goodName))
             return $"<b>{pct:0.#}%</b> {goodName}";
         return $"<b>{pct:0.#}%</b>";
     }
@@ -96,17 +105,41 @@ public class BreedingRecipe : ScriptableObject
         if (a == null || b == null) return false;
         if ((parentA == a && parentB == b) || (parentA == b && parentB == a)) return true;
 
-        // Fallback match by cardID or cardName
-        string idA = a.cardID?.ToLowerInvariant() ?? a.cardName?.ToLowerInvariant() ?? "";
-        string idB = b.cardID?.ToLowerInvariant() ?? b.cardName?.ToLowerInvariant() ?? "";
-        string pA = parentA?.cardID?.ToLowerInvariant() ?? parentA?.cardName?.ToLowerInvariant() ?? "";
-        string pB = parentB?.cardID?.ToLowerInvariant() ?? parentB?.cardName?.ToLowerInvariant() ?? "";
+        // Direct canonical species matching without recursion
+        string pA_canon = CreationLabUI.GetCreatureDisplayName(parentA);
+        string pB_canon = CreationLabUI.GetCreatureDisplayName(parentB);
+        string a_canon = CreationLabUI.GetCreatureDisplayName(a);
+        string b_canon = CreationLabUI.GetCreatureDisplayName(b);
+        if (!string.IsNullOrEmpty(pA_canon) && !string.IsNullOrEmpty(a_canon))
+        {
+            if ((pA_canon == a_canon && pB_canon == b_canon) || (pA_canon == b_canon && pB_canon == a_canon))
+                return true;
+        }
 
-        if (string.IsNullOrEmpty(pA) || string.IsNullOrEmpty(pB)) return false;
+        // Fallback match by cardID, cardName, or asset name
+        string idA = a.cardID?.ToLowerInvariant() ?? "";
+        string nmA = a.cardName?.ToLowerInvariant() ?? "";
+        string fnA = a.name?.ToLowerInvariant() ?? "";
 
-        bool matchDirect = (IsCardMatch(idA, pA) && IsCardMatch(idB, pB)) ||
-                           (IsCardMatch(idA, pB) && IsCardMatch(idB, pA));
-        return matchDirect;
+        string idB = b.cardID?.ToLowerInvariant() ?? "";
+        string nmB = b.cardName?.ToLowerInvariant() ?? "";
+        string fnB = b.name?.ToLowerInvariant() ?? "";
+
+        string pA_id = parentA?.cardID?.ToLowerInvariant() ?? "";
+        string pA_nm = parentA?.cardName?.ToLowerInvariant() ?? "";
+        string pA_fn = parentA?.name?.ToLowerInvariant() ?? "";
+
+        string pB_id = parentB?.cardID?.ToLowerInvariant() ?? "";
+        string pB_nm = parentB?.cardName?.ToLowerInvariant() ?? "";
+        string pB_fn = parentB?.name?.ToLowerInvariant() ?? "";
+
+        bool matchAtoA = IsCardMatch(idA, pA_id) || IsCardMatch(nmA, pA_nm) || IsCardMatch(fnA, pA_fn) || IsCardMatch(idA, pA_nm) || IsCardMatch(nmA, pA_id);
+        bool matchBtoB = IsCardMatch(idB, pB_id) || IsCardMatch(nmB, pB_nm) || IsCardMatch(fnB, pB_fn) || IsCardMatch(idB, pB_nm) || IsCardMatch(nmB, pB_id);
+
+        bool matchAtoB = IsCardMatch(idA, pB_id) || IsCardMatch(nmA, pB_nm) || IsCardMatch(fnA, pB_fn) || IsCardMatch(idA, pB_nm) || IsCardMatch(nmA, pB_id);
+        bool matchBtoA = IsCardMatch(idB, pA_id) || IsCardMatch(nmB, pA_nm) || IsCardMatch(fnB, pA_fn) || IsCardMatch(idB, pA_nm) || IsCardMatch(nmB, pA_id);
+
+        return (matchAtoA && matchBtoB) || (matchAtoB && matchBtoA);
     }
 
     /// <summary>Returns true if a card is one of this recipe's parents.</summary>
@@ -115,11 +148,22 @@ public class BreedingRecipe : ScriptableObject
         if (card == null) return false;
         if (parentA == card || parentB == card) return true;
 
-        string id = card.cardID?.ToLowerInvariant() ?? card.cardName?.ToLowerInvariant() ?? "";
-        string pA = parentA?.cardID?.ToLowerInvariant() ?? parentA?.cardName?.ToLowerInvariant() ?? "";
-        string pB = parentB?.cardID?.ToLowerInvariant() ?? parentB?.cardName?.ToLowerInvariant() ?? "";
+        string id = card.cardID?.ToLowerInvariant() ?? "";
+        string nm = card.cardName?.ToLowerInvariant() ?? "";
+        string fn = card.name?.ToLowerInvariant() ?? "";
 
-        return IsCardMatch(id, pA) || IsCardMatch(id, pB);
+        string pA_id = parentA?.cardID?.ToLowerInvariant() ?? "";
+        string pA_nm = parentA?.cardName?.ToLowerInvariant() ?? "";
+        string pA_fn = parentA?.name?.ToLowerInvariant() ?? "";
+
+        string pB_id = parentB?.cardID?.ToLowerInvariant() ?? "";
+        string pB_nm = parentB?.cardName?.ToLowerInvariant() ?? "";
+        string pB_fn = parentB?.name?.ToLowerInvariant() ?? "";
+
+        bool matchA = IsCardMatch(id, pA_id) || IsCardMatch(nm, pA_nm) || IsCardMatch(fn, pA_fn) || IsCardMatch(id, pA_nm) || IsCardMatch(nm, pA_id);
+        bool matchB = IsCardMatch(id, pB_id) || IsCardMatch(nm, pB_nm) || IsCardMatch(fn, pB_fn) || IsCardMatch(id, pB_nm) || IsCardMatch(nm, pB_id);
+
+        return matchA || matchB;
     }
 
     private static bool IsCardMatch(string id, string pattern)
@@ -139,14 +183,13 @@ public class BreedingRecipe : ScriptableObject
         if (cleanId == "cow" && (cleanPattern.Contains("highlandcow") || cleanPattern.Contains("heathorn"))) return false;
         if (cleanPattern == "cow" && (cleanId.Contains("highlandcow") || cleanId.Contains("heathorn"))) return false;
 
-        // Common aliases (strictly separate Rivlet=otter, Reedle=mudskipper, Puddleaf=blossomfrog)
+        // Common aliases
         if ((id.Contains("capybara") || id.Contains("pebbara")) && (pattern.Contains("capybara") || pattern.Contains("pebbara"))) return true;
         if ((id.Contains("deer") || id.Contains("bramblet") || id.Contains("nai")) && (pattern.Contains("deer") || pattern.Contains("bramblet") || pattern.Contains("nai"))) return true;
-        if ((id.Contains("swan") || id.Contains("lotelle") || id.Contains("thien nga")) && (pattern.Contains("swan") || pattern.Contains("lotelle") || pattern.Contains("thien nga"))) return true;
-        if ((id.Contains("rivlet") || id.Contains("otter") || id.Contains("rai ca") || id.Contains("rái cá")) && (pattern.Contains("rivlet") || pattern.Contains("otter") || pattern.Contains("rai ca") || pattern.Contains("rái cá"))) return true;
-        if ((id.Contains("reedle") || id.Contains("mudskipper") || id.Contains("thoi loi") || id.Contains("thòi lòi")) && (pattern.Contains("reedle") || pattern.Contains("mudskipper") || pattern.Contains("thoi loi") || pattern.Contains("thòi lòi"))) return true;
-        if ((id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || id.Contains("ech") || id.Contains("ếch")) && (pattern.Contains("puddleaf") || pattern.Contains("blossomfrog") || pattern.Contains("frog") || pattern.Contains("ech") || pattern.Contains("ếch"))) return true;
-        if ((id.Contains("highlandcow") || id.Contains("heathorn") || id.Contains("bo long dai")) && (pattern.Contains("highlandcow") || pattern.Contains("heathorn") || pattern.Contains("bo long dai"))) return true;
+        if ((id.Contains("swan") || id.Contains("lotelle") || id.Contains("lotusswan") || id.Contains("thien nga")) && (pattern.Contains("swan") || pattern.Contains("lotelle") || pattern.Contains("lotusswan") || pattern.Contains("thien nga"))) return true;
+        if ((id.Contains("mudskipper") || id.Contains("rivlet") || id.Contains("otter") || id.Contains("thoi loi")) && (pattern.Contains("mudskipper") || pattern.Contains("rivlet") || pattern.Contains("otter") || pattern.Contains("thoi loi"))) return true;
+        if ((id.Contains("frog") || id.Contains("reedle") || id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("ech")) && (pattern.Contains("frog") || pattern.Contains("reedle") || pattern.Contains("puddleaf") || pattern.Contains("blossomfrog") || pattern.Contains("ech"))) return true;
+        if ((id.Contains("cow_1") || id.Contains("highlandcow") || id.Contains("heathorn") || id.Contains("bo long dai")) && (pattern.Contains("cow_1") || pattern.Contains("highlandcow") || pattern.Contains("heathorn") || pattern.Contains("bo long dai"))) return true;
         if ((id.Contains("caterpillar") || id.Contains("petaluff") || id.Contains("sau") || id.Contains("buom")) && (pattern.Contains("caterpillar") || pattern.Contains("petaluff") || pattern.Contains("sau") || pattern.Contains("buom"))) return true;
         if ((id.Contains("squirrel") || id.Contains("spriglide") || id.Contains("flyingsquirrel") || id.Contains("soc")) && (pattern.Contains("squirrel") || pattern.Contains("spriglide") || pattern.Contains("flyingsquirrel") || pattern.Contains("soc"))) return true;
         if ((id.Contains("peacock") || id.Contains("galume") || id.Contains("cong")) && (pattern.Contains("peacock") || pattern.Contains("galume") || pattern.Contains("cong"))) return true;

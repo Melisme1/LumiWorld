@@ -17,25 +17,21 @@ public static class VisitSession
     public static int OwnerScore { get; private set; }
     public static int OwnerX { get; private set; }
     public static int OwnerY { get; private set; }
-    public static string OwnerRegion { get; private set; } = "starter";
 
     public static bool Active => Snapshot != null;
 
-    /// <summary>Chuyến thăm bắt đầu từ bản đồ thế giới (overlay hoặc scene cũ): nút Back quay về bản đồ.</summary>
+    /// <summary>Chuyến thăm bắt đầu từ scene WorldMap: nút Back quay về đó, đúng đảo vừa thăm.</summary>
     public static bool FromWorldMap { get; private set; }
-    private static bool startedFromOverlay;
 
     public static void Begin(WorldVisitResponse visit)
     {
-        startedFromOverlay = WorldMapOverlayUI.ReopenOnGameplayLoad;
-        FromWorldMap = startedFromOverlay || SceneManager.GetActiveScene().name == WorldMapController.SceneName;
+        FromWorldMap = SceneManager.GetActiveScene().name == WorldMapController.SceneName;
         Snapshot = visit.snapshot;
         OwnerId = visit.playerId ?? "";
         OwnerName = visit.displayName ?? "";
         OwnerScore = visit.score;
         OwnerX = visit.x;
         OwnerY = visit.y;
-        OwnerRegion = visit.RegionId;
         WorldLaunch.OpenVisit(OwnerId);
     }
 
@@ -48,41 +44,28 @@ public static class VisitSession
         OwnerScore = 0;
         OwnerX = 0;
         OwnerY = 0;
-        OwnerRegion = "starter";
         FromWorldMap = false;
-        startedFromOverlay = false;
         WorldLaunch.OpenOwn(SaveSlot.PlayerId);
     }
 
     /// <summary>
-    /// Nút Back khi đang thăm: nếu đi từ Bi-Fold World Map Overlay thì quay về MapBuilding và tự mở lại bản đồ
-    /// đúng vùng/người chơi vừa thăm; nếu đi từ scene WorldMap cũ thì về WorldMap.
+    /// Nút Back khi đang thăm: về WorldMap đúng đảo vừa thăm (đảo đó được chọn sẵn), hoặc về đảo của mình
+    /// nếu chuyến thăm không bắt đầu từ WorldMap hay WorldMap chưa có trong Build Settings.
     /// </summary>
     public static void Leave()
     {
-        bool returnToOverlay = startedFromOverlay;
-        bool toOldScene = !returnToOverlay && FromWorldMap && UnityEngine.Application.CanStreamedLevelBeLoaded(WorldMapController.SceneName);
+        bool toMap = FromWorldMap && UnityEngine.Application.CanStreamedLevelBeLoaded(WorldMapController.SceneName);
         var focus = new UnityEngine.Vector2Int(OwnerX, OwnerY);
-        string focusRegion = OwnerRegion;
-        string focusPlayer = OwnerId;
 
         // Kết thúc chuyến thăm trước khi đổi scene để save của mình chạy lại bình thường
         End();
-        if (returnToOverlay)
-        {
-            WorldMapOverlayUI.ReopenOnGameplayLoad = true;
-            WorldMapOverlayUI.ReopenRegionId = focusRegion;
-            WorldMapOverlayUI.ReopenPlayerId = focusPlayer;
-            SceneManager.LoadScene(OwnScene);
-        }
-        else if (toOldScene)
+        if (toMap)
         {
             WorldMapController.FocusOnOpen = focus;
             SceneManager.LoadScene(WorldMapController.SceneName);
         }
         else
         {
-            WorldMapOverlayUI.ReopenOnGameplayLoad = false;
             SceneManager.LoadScene(OwnScene);
         }
     }
