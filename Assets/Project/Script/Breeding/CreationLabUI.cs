@@ -3032,32 +3032,60 @@ public class CreationLabUI : MonoBehaviour
         infoNoticeCoroutine = null;
     }
 
-    private void OnConfirmBreedClicked()
+    public static bool TryConfirmBreed(
+        BreedingManager manager,
+        CurrencyWallet wallet,
+        int chamberIndex,
+        CardData parentA,
+        CardData parentB,
+        BreedingRecipe recipe,
+        out string notice)
     {
-        if (selectedParentA == null || selectedParentB == null) return;
+        notice = null;
+        if (parentA == null || parentB == null) return false;
 
-        var rec = activeRecipe ?? GetRecipeDirect(selectedParentA, selectedParentB);
-        int fee = rec != null ? rec.feeCoins : 50;
-        var wallet = CurrencyWallet.Instance;
+        int fee = recipe != null ? recipe.feeCoins : 50;
         if (wallet != null && !wallet.CanAfford(fee))
         {
-            GameDialogUI.ShowNotice($"Not enough coins! You need {fee} Coins to start breeding.");
-            return;
+            notice = $"Not enough coins! You need {fee} Coins to start breeding.";
+            return false;
         }
 
-        CardData pA = selectedParentA;
-        CardData pB = selectedParentB;
-
-        // Starts breeding first (G-05-6: charge fee only after StartBreeding succeeds)
-        bool started = BreedingManager.Instance != null && BreedingManager.Instance.StartBreeding(activeChamberIndex, pA, pB, rec);
+        // Start breeding first (G-05-6: charge fee only after StartBreeding succeeds)
+        bool started = manager != null && manager.StartBreeding(chamberIndex, parentA, parentB, recipe);
         if (!started)
         {
-            return;
+            return false;
         }
 
         if (wallet != null)
         {
             wallet.TrySpend(fee, CoinReason.PlacementFee);
+        }
+        return true;
+    }
+
+    private void OnConfirmBreedClicked()
+    {
+        if (selectedParentA == null || selectedParentB == null) return;
+
+        var rec = activeRecipe ?? GetRecipeDirect(selectedParentA, selectedParentB);
+        bool started = TryConfirmBreed(
+            BreedingManager.Instance,
+            CurrencyWallet.Instance,
+            activeChamberIndex,
+            selectedParentA,
+            selectedParentB,
+            rec,
+            out string notice);
+
+        if (!string.IsNullOrEmpty(notice))
+        {
+            GameDialogUI.ShowNotice(notice);
+        }
+        if (!started)
+        {
+            return;
         }
 
         // Reset selected parent variables only after breeding succeeds

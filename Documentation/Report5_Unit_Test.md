@@ -25,11 +25,11 @@
 | 14 | `FN-14` | `DisasterBalance` / `DisasterCatalog` | 503 | Nguyễn Chí Tân | `WF-04`, `WF-15` | 6 | 0 | 0 | 3 | 2 | 1 | 6 | Pass (`DisasterChecks`; live `G-15-1` tracked) |
 | 15 | `FN-15` | `SnapshotPlacement` / `WorldMapLayout` | 155 | Nguyễn Chí Tân | `WF-22`, `WF-04` | 3 | 0 | 0 | 1 | 1 | 1 | 3 | Pass (`OnlineClientChecks`) |
 | 16 | `FN-16` | `IslandAccessService` | 79 | Đỗ Quang Vinh | `WF-11` | 5 | 0 | 0 | 1 | 3 | 1 | 5 | Pass (`IslandChecks`) |
-| 17 | `FN-17` | `BreedingRecipe` / `BreedingManager` | 302 | Nguyễn Phúc An Khang | `WF-05` | 4 | 0 | 3 | 4 | 2 | 1 | 7 | 4 Pass (`OnlineClientChecks`), 3 PlayMode Pending (`G-05-6` fixed in code) |
+| 17 | `FN-17` | `BreedingRecipe` / `BreedingManager` | 302 | Nguyễn Phúc An Khang | `WF-05` | 7 | 0 | 0 | 4 | 2 | 1 | 7 | Pass (`OnlineClientChecks` + `Unity Test Runner`) |
 | 18 | `FN-18` | `RhythmMinigameEngine` / `RunnerMinigameEngine` | 766 | Đỗ Quang Vinh | `WF-16` | 6 | 0 | 0 | 2 | 2 | 2 | 6 | Pass (`WorldChecks`) |
 | 19 | `FN-19` | `CardShop` / `NpcMerchant` | 320 | Nguyễn Bá Tuấn Anh | `WF-19`, `WF-20` | 6 | 0 | 0 | 2 | 3 | 1 | 6 | Pass (`OnlineClientChecks`) |
-| 20 | `FN-20` | `AchievementManager` | 792 | Nguyễn Bá Tuấn Anh | `WF-21` | 4 | 0 | 0 | 2 | 2 | 0 | 4 | Pass (`OnlineClientChecks`) |
-| | **Total** | | **6,067** | | | **93** | **0** | **7** | **42** | **37** | **21** | **100** | **Cov: 93% · SuccCov: 93%** |
+| 20 | `FN-20` | `AchievementManager` | 792 | Nguyễn Bá Tuấn Anh | `WF-21` | 4 | 0 | 0 | 2 | 2 | 0 | 4 | Pass (`OnlineClientChecks` + `Unity Test Runner`) |
+| | **Total** | | **6,067** | | | **96** | **0** | **4** | **42** | **37** | **21** | **100** | **Cov: 96% · SuccCov: 96%** |
 
-## Notes on Recent Client Fix
-- `G-05-6` (`FN-17` / `UTCID07` / `TC-05-15`): Fixed in [CreationLabUI.cs](file:///c:/Users/as/Documents/GitHub/LumiWorld/Assets/Project/Script/Breeding/CreationLabUI.cs#L3048-L3066) so `wallet.TrySpend(fee, CoinReason.PlacementFee)` runs only after `BreedingManager.StartBreeding` returns `true`; PlayMode verification added in [PlayModeWorkflowTests.cs](file:///c:/Users/as/Documents/GitHub/LumiWorld/Assets/Tests/Editor/PlayModeWorkflowTests.cs) (`TC_05_15_ConfirmBreedDoesNotChargeFeeWhenStartFails_PlayMode`), awaiting execution in Unity Test Runner.
+## Notes on Verified Client Fix
+- `G-05-6` (`FN-17` / `UTCID07` / `TC-05-15`): Fixed in [CreationLabUI.cs](file:///c:/Users/as/Documents/GitHub/LumiWorld/Assets/Project/Script/Breeding/CreationLabUI.cs#L3035-L3093) (`CreationLabUI.TryConfirmBreed`) and verified **PASS** (`12/12` in Unity Test Runner, `64.194s`) via [PlayModeWorkflowTests.cs](file:///c:/Users/as/Documents/GitHub/LumiWorld/Assets/Tests/Editor/PlayModeWorkflowTests.cs).

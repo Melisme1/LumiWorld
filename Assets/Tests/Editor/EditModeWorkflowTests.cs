@@ -11,7 +11,7 @@ namespace LumiWorld.Tests.EditMode
     public class EditModeWorkflowTests
     {
         [Test]
-        public void TC_01_01_TilePrefabs_HaveHexTileInfoAndCollider()
+        public void TC_01_01_TilePrefabs_HaveMeshForRuntimeCollider()
         {
             string[] guids = AssetDatabase.FindAssets("Tile_ t:Prefab");
             Assert.Greater(guids.Length, 0, "Expected at least one Tile_*.prefab asset in project.");
@@ -21,7 +21,10 @@ namespace LumiWorld.Tests.EditMode
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 Assert.IsNotNull(prefab, $"Failed to load prefab at {path}");
-                Assert.IsNotNull(prefab.GetComponentInChildren<Collider>(true), $"Tile prefab '{path}' should have a Collider for hex raycasting.");
+                var mf = prefab.GetComponentInChildren<MeshFilter>(true);
+                var col = prefab.GetComponentInChildren<Collider>(true);
+                Assert.IsTrue(col != null || (mf != null && mf.sharedMesh != null),
+                    $"Tile prefab '{path}' must have a Collider or MeshFilter.sharedMesh so HexWorldGenerator can attach a MeshCollider at runtime.");
             }
         }
 

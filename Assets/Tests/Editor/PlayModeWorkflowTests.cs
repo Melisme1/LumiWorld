@@ -20,6 +20,23 @@ namespace LumiWorld.Tests.Editor
             return go.AddComponent<T>();
         }
 
+        private sealed class MemoryEconomySaveStore : IEconomySaveStore
+        {
+            public EconomySaveData Saved = new EconomySaveData();
+            public EconomySaveData Load() => Saved;
+            public bool Save(EconomySaveData data) { Saved = data; return true; }
+        }
+
+        private static void IsolateEconomySave()
+        {
+            var econ = EconomySaveSystem.Instance;
+            var t = typeof(EconomySaveSystem);
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            t.GetField("store", flags)?.SetValue(econ, new MemoryEconomySaveStore());
+            t.GetField("data", flags)?.SetValue(econ, new EconomySaveData());
+            t.GetField("isDirty", flags)?.SetValue(econ, false);
+        }
+
         private static void SetWalletBalance(CurrencyWallet wallet, int target)
         {
             if (wallet.Balance > 0) wallet.TrySpend(wallet.Balance, CoinReason.PlacementFee);
@@ -31,6 +48,7 @@ namespace LumiWorld.Tests.Editor
         {
             yield return new EnterPlayMode();
             WorldLaunch.OpenOwn("playmode_tester");
+            IsolateEconomySave();
             Assert.IsFalse(SaveSync.SavesSuspended, "SavesSuspended should be false at test start.");
         }
 
@@ -42,6 +60,11 @@ namespace LumiWorld.Tests.Editor
                 if (spawned[i] != null) UnityEngine.Object.DestroyImmediate(spawned[i]);
             }
             spawned.Clear();
+            if (EconomySaveSystem.HasInstance)
+            {
+                IsolateEconomySave();
+                UnityEngine.Object.DestroyImmediate(EconomySaveSystem.Instance.gameObject);
+            }
             WorldLaunch.OpenOwn("playmode_tester");
             yield return new ExitPlayMode();
         }
@@ -192,7 +215,6 @@ namespace LumiWorld.Tests.Editor
             var wallet = Spawn<CurrencyWallet>("TestWallet");
             SetWalletBalance(wallet, 500);
             var mgr = Spawn<BreedingManager>("TestBreedingMgr");
-            var ui = Spawn<CreationLabUI>("TestCreationLabUI");
             yield return null;
 
             var pA = ScriptableObject.CreateInstance<CardData>();
@@ -214,14 +236,8 @@ namespace LumiWorld.Tests.Editor
             // Occupy chamber 0 so the next StartBreeding(0, ...) fails
             Assert.IsTrue(mgr.StartBreeding(0, pA, pB, recipe));
 
-            var uiType = typeof(CreationLabUI);
-            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-            uiType.GetField("activeChamberIndex", flags)?.SetValue(ui, 0);
-            uiType.GetField("selectedParentA", flags)?.SetValue(ui, pA);
-            uiType.GetField("selectedParentB", flags)?.SetValue(ui, pB);
-            uiType.GetField("activeRecipe", flags)?.SetValue(ui, recipe);
-            uiType.GetMethod("OnConfirmBreedClicked", flags)?.Invoke(ui, null);
-
+            bool confirmed = CreationLabUI.TryConfirmBreed(mgr, wallet, 0, pA, pB, recipe, out _);
+            Assert.IsFalse(confirmed, "TC-05-15: TryConfirmBreed must return false when chamber is busy.");
             Assert.AreEqual(500, wallet.Balance, "TC-05-15: Fee must not be lost when StartBreeding fails.");
         }
     }

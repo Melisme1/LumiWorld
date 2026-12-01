@@ -49,17 +49,17 @@ Effective Date,Version,Change Item,"*A,D,M",Change description,Reference,,,,,,,,
 ,Project Name,LumiWorld,,Creator,LumiWorld QA & Dev Team,,,,,,,,,,,,
 ,Project Code,LUMIWORLD,,Reviewer/Approver,Leader / Supervisor,,,,,,,,,,,,
 ,Document Code,LumiWorld_TestReport_v1.0,,Issue Date,,02/12/2026,,,,,,,,,,,
-,Notes,Round 1 executed Pure C# suites via Tests/Run-AllChecks.ps1 on 02/12/2026. Unity Runner & Lumi.Api.Tests pending environment.,,,,,,,,,,,,,,,
+,Notes,Round 1 executed Pure C# suites (Tests/Run-AllChecks.ps1) + Unity Test Runner (20/20 EditMode + PlayMode UI tests) on 02/12/2026. Lumi.Api.Tests & Staging pending DB.,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
 ,No,Module code,Passed,Failed,Pending,N/A,Number of test cases,,,,,,,,,,
 ,1,WF-01: Establish the first functional biome,5,0,5,0,10,,,,,,,,,,
 ,2,WF-02: Restore creature production with crafted food,10,0,0,0,10,,,,,,,,,,
 ,3,WF-03: Trade resources and Creature Cards on the market,4,0,10,0,14,,,,,,,,,,
 ,4,WF-04: Deliver an obstacle to another player's island,2,0,12,0,14,,,,,,,,,,
-,5,WF-05: Breed two creatures into a hybrid offspring,3,1,11,0,15,,,,,,,,,,
+,5,WF-05: Breed two creatures into a hybrid offspring,10,1,4,0,15,,,,,,,,,,
 ,6,WF-06: Top up Gems through VNPay,0,0,14,0,14,,,,,,,,,,
-,7,WF-07: Register an account and sign in,0,0,12,0,12,,,,,,,,,,
-,8,WF-08: Start a new game on the account,0,0,7,0,7,,,,,,,,,,
+,7,WF-07: Register an account and sign in,1,0,11,0,12,,,,,,,,,,
+,8,WF-08: Start a new game on the account,1,0,6,0,7,,,,,,,,,,
 ,9,WF-09: Resume the island on a second computer,5,0,2,0,7,,,,,,,,,,
 ,10,WF-10: Expand the island with new land,0,0,7,0,7,,,,,,,,,,
 ,11,WF-11: Open the Wet Island,6,0,1,0,7,,,,,,,,,,
@@ -69,9 +69,9 @@ Effective Date,Version,Change Item,"*A,D,M",Change description,Reference,,,,,,,,
 ,15,WF-15: Recover the island from a natural disaster,5,1,3,0,9,,,,,,,,,,
 ,16,WF-16: Tame a wild Alpha,6,0,0,0,6,,,,,,,,,,
 ,17,WF-17: Raise a creature's quality rank,8,0,0,0,8,,,,,,,,,,
-,18,WF-18: Set up automatic feeding for a biome,0,1,7,0,8,,,,,,,,,,
-,19,WF-19: Buy cards in the Card Shop,6,0,1,0,7,,,,,,,,,,
-,20,WF-20: Fulfil a customer order,5,0,3,0,8,,,,,,,,,,
+,18,WF-18: Set up automatic feeding for a biome,4,1,3,0,8,,,,,,,,,,
+,19,WF-19: Buy cards in the Card Shop,7,0,0,0,7,,,,,,,,,,
+,20,WF-20: Fulfil a customer order,7,0,1,0,8,,,,,,,,,,
 ,21,WF-21: Claim an achievement or milestone reward,5,0,4,0,9,,,,,,,,,,
 ,22,WF-22: Share an island and visit another player,3,0,7,0,10,,,,,,,,,,
 ,23,WF-23: Swap Creature Cards directly during a visit,4,0,6,0,10,,,,,,,,,,
@@ -79,10 +79,10 @@ Effective Date,Version,Change Item,"*A,D,M",Change description,Reference,,,,,,,,
 ,25,WF-25: Tune a game parameter,0,0,8,0,8,,,,,,,,,,
 ,26,WF-26: Change a player's role,0,0,6,0,6,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
-,,Sub total,93,3,141,0,237,,,,,,,,,,
-,,Test execution coverage,,40.51,%,(Executed / Total),,,,,,,,,,,
-,,Test successful coverage (of total),,39.24,%,(Passed / Total),,,,,,,,,,,
-,,Pass rate (of executed),,96.88,%,(Passed / Executed),,,,,,,,,,,
+,,Sub total,109,3,125,0,237,,,,,,,,,,
+,,Test execution coverage,,47.26,%,(Executed / Total),,,,,,,,,,,
+,,Test successful coverage (of total),,45.99,%,(Passed / Total),,,,,,,,,,,
+,,Pass rate (of executed),,97.32,%,(Passed / Executed),,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
 Feature,WF-01 · Establish the first functional biome (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
 Test requirement,"FR-01.01, FR-01.04, FR-02.01..05, FR-03.01..04 (BR-03, 04, 06, 16, 35, 42)",,,,,,,,,,,,,,,,
@@ -176,7 +176,7 @@ Feature,WF-05 · Breed two creatures into a hybrid offspring (Owner: Nguyen Phuc
 Test requirement,"FR-18.01..09 (BR-01, 13, 14, 23, 29, 30, 38)",,,,,,,,,,,,,,,,
 Number of TCs,15,,,,,,,,,,,,,,,,
 Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
-Round 1,3,1,11,0,,,,,,,,,,,,,
+Round 1,10,1,4,0,,,,,,,,,,,,,
 Round 2,0,0,15,0,,,,,,,,,,,,,
 Round 3,0,0,15,0,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
@@ -184,18 +184,18 @@ Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test D
 TC-05-01,WF-05,[M] Main path · BR-29,"Select both, Confirm, play 1h, tap egg, press Claim Card.","Bramblet+Petaluff, 40c",-40c once; parents consumed; +1 Braluff; chamber Empty.,"Bramblet + Petaluff, >=40c, chamber 1 Empty",Manual / PlayMode (EditMode partial),Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,G-05-7 fixed in CreationLabUI.cs:3693; full PlayMode UI pending
 TC-05-02,WF-05,[E] D2 · BR-29,Select only parent A in Creation Lab.,Parent A only,Confirm stays disabled; incompatible cards dimmed. Hand/Coins unchanged.,Bramblet in hand,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,BreedingRecipe.Matches symmetric check passed
 TC-05-03,WF-05,[E] D2 · BR-29,Select two creatures with no matching recipe.,Deer + Fox,Confirm stays disabled. Nothing charged.,Two incompatible creature cards,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,OnlineClientChecks TC-F17-03 passed
-TC-05-04,WF-05,[E] D3 · BR-29,Confirm Bramblet + Petaluff (fee 40).,30 Coins,"""Not enough coins! You need 40 Coins to start breeding."" Unchanged.",30 Coins (<40),Manual / PlayMode,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,CreationLabUI.cs:3044 check
-TC-05-05,WF-05,[E] D1 · BR-29,Open Incubating chamber.,Busy chamber,"Shows ""Remaining Time: ..."", no second job starts.",Chamber 1 is Incubating,Auto (Unity PlayMode),Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 pending Unity Runner
-TC-05-06,WF-05,[M] D5 · BR-30,Speed up with Coins.,300 Coins,"-300 Coins once; +30/50/70/100% progress, capped at 100%.","Incubating chamber, >=300 Coins",Auto (Unity PlayMode),Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests pending Unity Runner
-TC-05-07,WF-05,[E] D5 · BR-30,Press Speed Up with Coins.,Coins < 300,"""Not enough coins! Need 300 Coins to speed up."" Progress unchanged.",Fewer than 300 Coins,Manual / PlayMode,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,CreationLabUI check
+TC-05-04,WF-05,[E] D3 · BR-29,Confirm Bramblet + Petaluff (fee 40).,30 Coins,"""Not enough coins! You need 40 Coins to start breeding."" Unchanged.",30 Coins (<40),Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_05_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-05-05,WF-05,[E] D1 · BR-29,Open Incubating chamber.,Busy chamber,"Shows ""Remaining Time: ..."", no second job starts.",Chamber 1 is Incubating,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 passed in Unity Test Runner (02/12/2026)
+TC-05-06,WF-05,[M] D5 · BR-30,Speed up with Coins.,300 Coins,"-300 Coins once; +30/50/70/100% progress, capped at 100%.","Incubating chamber, >=300 Coins",Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 passed in Unity Test Runner (02/12/2026)
+TC-05-07,WF-05,[E] D5 · BR-30,Press Speed Up with Coins.,Coins < 300,"""Not enough coins! Need 300 Coins to speed up."" Progress unchanged.",Fewer than 300 Coins,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_05_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
 TC-05-08,WF-05,"[M] D5 · BR-30, BR-38",Speed up with 50 Gems.,50 Gems,Server takes 50 Gems once (lab_speedup); progress rises.,>=50 Gems on server,Manual / Staging + Backend,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,GemSpendEndpoints check
 TC-05-09,WF-05,[E] D5 · BR-38,Speed up with Gems.,<50 Gems,"""Not enough gems! Need 50 Gems to speed up."" or 409 GEMS_NOT_ENOUGH.",<50 Gems or stale local balance,Manual / Staging + Backend,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,GemSpendEndpoints check
 TC-05-10,WF-05,[M] D5 · BR-30,Watch 20s rewarded ad to completion.,20s video,"""Speed Up (Rewarded Ad)! +{n}% Incubation Progress!"" View counted.","Incubating, <2 ad views today",Manual / PlayMode,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,CreationLabUI ad check
-TC-05-11,WF-05,[E] D5 · BR-30,Close ad early; then attempt 3rd view same day.,Early close / 3rd view,"""Ad cancelled. Watch full 20s video to claim reward."" / ""Daily video limit reached (2/2 views per day)...""",Incubating,Manual / PlayMode,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,CreationLabUI PlayerPrefs check
-TC-05-12,WF-05,[F] D6 · BR-14,Tap egg while Incubating; hatch same chamber twice.,Chamber 0,Nothing hatches early; 1 job gives 1 offspring.,Incubating chamber; then Done chamber,Auto (Unity PlayMode),Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 pending Unity Runner
+TC-05-11,WF-05,[E] D5 · BR-30,Close ad early; then attempt 3rd view same day.,Early close / 3rd view,"""Ad cancelled. Watch full 20s video to claim reward."" / ""Daily video limit reached (2/2 views per day)...""",Incubating,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_05_11 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-05-12,WF-05,[F] D6 · BR-14,Tap egg while Incubating; hatch same chamber twice.,Chamber 0,Nothing hatches early; 1 job gives 1 offspring.,Incubating chamber; then Done chamber,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 passed in Unity Test Runner (02/12/2026)
 TC-05-13,WF-05,[E] G-05-2 · FR-18.05,Restart game during incubation.,Restart client,Expected: job persists & advances offline. Actual: chamber resets Empty & parents lost (G-05-2).,Incubating chamber active,Manual / PlayMode,Fail,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,DEF-05-02 (Critical/P1) verified in BreedingManager.cs
 TC-05-14,WF-05,[M] Roll · BR-29,"Call RollOffspring with fixed random values 0.995, 0.98, 0.9799, 0.0.",Fixed float rolls,">=0.995 Legend, >=0.98 Epic, <0.98 Common; missing rarer falls back Common.",BreedingRecipe with 98/1.5/0.5 rates,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,OnlineClientChecks TC_05_14 passed 02/12/2026
-TC-05-15,WF-05,[F] G-05-6 · BR-29,OnConfirmBreedClicked runs when StartBreeding returns false.,Start returns false,Fee is charged only after StartBreeding succeeds; 0 Coins lost.,Chamber 0 busy / start fails,Auto (Unity PlayMode),Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,"G-05-6 fixed at CreationLabUI.cs:3048-3066; PlayModeWorkflowTests.TC_05_15 compiled, awaiting Unity Test Runner"
+TC-05-15,WF-05,[F] G-05-6 · BR-29,CreationLabUI.TryConfirmBreed runs when StartBreeding returns false.,Start returns false,Fee is charged only after StartBreeding succeeds; 0 Coins lost.,Chamber 0 busy / start fails,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,G-05-6 fixed at CreationLabUI.cs:3035-3093; PlayModeWorkflowTests.TC_05_15 passed (02/12/2026)
 ,,,,,,,,,,,,,,,,,
 Feature,WF-06 · Top up Gems through VNPay (Owner: To Assign (Backend)),,,,,,,,,,,,,,,,
 Test requirement,"Proposed FR-19.01..07 (BR-10, 23, 31, 32, 33, 34)",,,,,,,,,,,,,,,,
@@ -225,14 +225,14 @@ Feature,WF-07 · Register an account and sign in (Owner: Nguyen Ba Tuan Anh),,,,
 Test requirement,"FR-01.01, 01.06, 15.01 (BR-36, 40)",,,,,,,,,,,,,,,,
 Number of TCs,12,,,,,,,,,,,,,,,,
 Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
-Round 1,0,0,12,0,,,,,,,,,,,,,
+Round 1,1,0,11,0,,,,,,,,,,,,,
 Round 2,0,0,12,0,,,,,,,,,,,,,
 Round 3,0,0,12,0,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
 Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
 TC-07-01,WF-07,[M] Main path · BR-40,Register tester_01 with matching >=8-char password.,tester_01,"Token stored (168h), ""Welcome, tester_01!"", ""Logged in as tester_01"", action_log row.",Fresh install,Auto (Backend) + Manual,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints + AuthScreen
 TC-07-02,WF-07,[M] Main path · BR-40,Log in with valid credentials.,Valid creds,Token stored; Continue loads island.,Existing account,Auto (Backend) + Manual,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints
-TC-07-03,WF-07,[E] D1 · BR-40,Press Log In with empty username or password.,Empty fields,"""Enter your username."" or ""Enter your password."" No request sent.",AuthScreen open,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthScreen client guard
+TC-07-03,WF-07,[E] D1 · BR-40,Press Log In with empty username or password.,Empty fields,"""Enter your username."" or ""Enter your password."" No request sent.",AuthScreen open,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_07_03 passed in Unity Test Runner (20/20, 02/12/2026)"
 TC-07-04,WF-07,[E] D2 · BR-40,"Register 'ab', then 'bad name!'.",Invalid usernames,400 USERNAME_INVALID both times with format message.,AuthScreen open,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints
 TC-07-05,WF-07,[E] D3 · BR-40,"Register with 7-char password, then mismatched confirm.",Short / mismatch pwd,"400 PASSWORD_TOO_SHORT, then 400 PASSWORD_MISMATCH.",AuthScreen open,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints
 TC-07-06,WF-07,[E] D4 · BR-40,Register Tester_01 (case variant).,Tester_01,"409 USERNAME_TAKEN ""That username is already taken.""",tester_01 exists,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Case-insensitive check
@@ -247,13 +247,13 @@ Feature,WF-08 · Start a new game on the account (Owner: Nguyen Ba Tuan Anh),,,,
 Test requirement,"FR-01.02, 01.03 (BR-35, 41)",,,,,,,,,,,,,,,,
 Number of TCs,7,,,,,,,,,,,,,,,,
 Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
-Round 1,0,0,7,0,,,,,,,,,,,,,
+Round 1,1,0,6,0,,,,,,,,,,,,,
 Round 2,0,0,7,0,,,,,,,,,,,,,
 Round 3,0,0,7,0,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
 Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
 TC-08-01,WF-08,[M] Main path · BR-41,Choose New Game -> NEW GAME.,20 Gems,Fresh island & economy; revision n+1; shared island removed; Gems still 20.,Shared island & 20 Gems,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,SaveSync.StartNewGame
-TC-08-02,WF-08,[E] D1 · BR-41,Choose KEEP WORLD.,KEEP WORLD,Dialog closes; nothing changes; no request sent.,Confirmation dialog open,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MainMenuController
+TC-08-02,WF-08,[E] D1 · BR-41,Choose KEEP WORLD.,KEEP WORLD,Dialog closes; nothing changes; no request sent.,Confirmation dialog open,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_08_02 passed in Unity Test Runner (20/20, 02/12/2026)"
 TC-08-03,WF-08,[E] D2 · BR-41,Trigger New Game while logged out.,No token,"""Cần đăng nhập trước khi tạo world mới."" Old world kept.",Logged out / expired,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,G-08-1 Vietnamese string
 TC-08-04,WF-08,[E] D3 · BR-41,Press NEW GAME twice rapidly.,Double-click,"""New Game đang được xử lý."" Only 1 upload.",New Game clicked,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Concurrency guard
 TC-08-05,WF-08,[E] D4 · BR-41,Trigger New Game with server unreachable.,Server down,"""Không kiểm tra được save trên server. World cũ vẫn được giữ nguyên.""",Server stopped,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,SaveSync
@@ -422,25 +422,25 @@ Feature,WF-18 · Set up automatic feeding for a biome (Owner: Vo Minh Toan),,,,,
 Test requirement,"FR-04.03, 04.06 (BR-02, BR-53)",,,,,,,,,,,,,,,,
 Number of TCs,8,,,,,,,,,,,,,,,,
 Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
-Round 1,0,1,7,0,,,,,,,,,,,,,
+Round 1,4,1,3,0,,,,,,,,,,,,,
 Round 2,0,0,8,0,,,,,,,,,,,,,
 Round 3,0,0,8,0,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
 Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
 TC-18-01,WF-18,[M] Main path · BR-53,"Assign food, save setup, wait >=3s.","Stock=30, cap=20","Budget=20; ""Fed {n} food unit(s) to Leafwood residents.""; Warehouse & budget drop by n.",Hungry Leafwood residents; 30 food in stock,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,AutoFeedUI PlayMode check
-TC-18-02,WF-18,[E] D1 · BR-53,Assign same food to slot 2.,Duplicate food,"""This food already has a slot. Select another food.""",Food already in slot 1,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,AutoFeedUI
-TC-18-03,WF-18,[E] D2 · BR-53,Assign out-of-stock food.,Stock=0,"""Out of stock in Inventory.""",Food stock = 0,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,AutoFeedUI
-TC-18-04,WF-18,[E] D3 · BR-53,Save setup for empty biome.,0 residents,"""Saved {biome} setup (no residents in {biome} yet).""",Biome has 0 residents,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,AutoFeedUI
+TC-18-02,WF-18,[E] D1 · BR-53,Assign same food to slot 2.,Duplicate food,"""This food already has a slot. Select another food.""",Food already in slot 1,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-18-03,WF-18,[E] D2 · BR-53,Assign out-of-stock food.,Stock=0,"""Out of stock in Inventory.""",Food stock = 0,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-18-04,WF-18,[E] D3 · BR-53,Save setup for empty Granary aura.,0 residents,"""Saved setup (no biome residents within {radius}-hex range yet).""",Biome has 0 residents,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
 TC-18-05,WF-18,"[E] D4, D5 · BR-53","Save setup with empty stock, then run feed cycle.",0 stock,"""Saved {biome} setup · Out of food in Inventory.""; ""No configured creature food in Inventory.""",Configured food runs out,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,AutoFeedUI
 TC-18-06,WF-18,[F] Forbidden · BR-53,Run auto-feed tick.,Wrong diet/empty,Slot budget does not decrease.,Hungry resident whose food cannot be fed,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,AutoFeedUI
-TC-18-07,WF-18,[F] Forbidden · BR-02,Visit another island.,IsVisit=true,No automatic feeding runs during visit.,Auto-feed setup active,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,AutoFeedUI
+TC-18-07,WF-18,[F] Forbidden · BR-02,Visit another island.,IsVisit=true,No automatic feeding runs during visit.,Auto-feed setup active,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
 TC-18-08,WF-18,[E] G-18-1 · BR-53,Log in on PC B.,PlayerPrefs,Expected: follows account. Actual: stored in local PlayerPrefs on PC A only (G-18-1).,Setup saved on PC A,Manual / Code Inspection,Fail,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,DEF-18-01 (Medium/P2): G-18-1
 ,,,,,,,,,,,,,,,,,
 Feature,WF-19 · Buy cards in the Card Shop (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
 Test requirement,"FR-02.05, 07.02 (BR-03, BR-54)",,,,,,,,,,,,,,,,
 Number of TCs,7,,,,,,,,,,,,,,,,
 Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
-Round 1,6,0,1,0,,,,,,,,,,,,,
+Round 1,7,0,0,0,,,,,,,,,,,,,
 Round 2,0,0,7,0,,,,,,,,,,,,,
 Round 3,0,0,7,0,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
@@ -451,20 +451,20 @@ TC-19-03,WF-19,[E] D2 · BR-54,Try to open/buy from Card Shop.,IsVisit=true,Shop
 TC-19-04,WF-19,[E] D3 · BR-54,Check CanBuy with insufficient Coins.,59 vs 60 Coins,59 refused; 60 succeeds (owner updated CardShop.CanBuy to price*qty only).,Coins = 59 vs 60 (3x20),Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Post-spec owner change verified at CardShop.cs:109
 TC-19-05,WF-19,[E] D4 · BR-54,Try buying qty=2 or 2nd copy of reusable card.,reusable=true,Refused; qty fixed at 1.,Holding 1 reusable card,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_19_05 passed
 TC-19-06,WF-19,[F] Forbidden · BR-03,"Buy card, verify fee not charged at shop.","price=20, fee=10",Placement fee not charged at purchase.,"200c; price 20, fee 10",Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_19_01_06 passed
-TC-19-07,WF-19,[M] Step 2 · BR-54,Set quantity to 0 and 120.,0 / 120,Quantity clamped between 1 and 99.,Shop UI open,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,CardShopUI stepper check
+TC-19-07,WF-19,[M] Step 2 · BR-54,Set quantity to 0 and 120.,0 / 120,Quantity clamped between 1 and 99.,Shop UI open,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_19_07 passed in Unity Test Runner (20/20, 02/12/2026)"
 ,,,,,,,,,,,,,,,,,
 Feature,WF-20 · Fulfil a customer order (Owner: Vo Minh Toan),,,,,,,,,,,,,,,,
 Test requirement,FR-07.02..04 (BR-55),,,,,,,,,,,,,,,,
 Number of TCs,8,,,,,,,,,,,,,,,,
 Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
-Round 1,5,0,3,0,,,,,,,,,,,,,
+Round 1,7,0,1,0,,,,,,,,,,,,,
 Round 2,0,0,8,0,,,,,,,,,,,,,
 Round 3,0,0,8,0,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,
 Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
 TC-20-01,WF-20,[M] Main path · BR-55,Press Deliver.,5 Wood -> 10c,-5 Wood and +10 Coins atomically; new order fills slot.,"Order 5 Wood (val 2, mult 1); 5 Wood in stock",Auto (Pure C# Time/Integration),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,IntegrationChecks passed 02/12/2026
-TC-20-02,WF-20,[E] D1 · BR-55,Open Order Board.,0 biomes,"""Place creatures on habitats to unlock customer orders""",No producing biome,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,OrderBoardUI check
-TC-20-03,WF-20,[E] D2 · BR-55,Inspect/click Deliver.,Missing item,"Button shows ""Not enough""; nothing taken or paid.",1 requested item short,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,OrderBoardUI check
+TC-20-02,WF-20,[E] D1 · BR-55,Open Order Board.,0 biomes,"""Place creatures on habitats to unlock customer orders""",No producing biome,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_20_02 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-20-03,WF-20,[E] D2 · BR-55,Inspect/click Deliver.,Missing item,"Button shows ""Not enough""; nothing taken or paid.",1 requested item short,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_20_03 passed in Unity Test Runner (20/20, 02/12/2026)"
 TC-20-04,WF-20,[M] Step 5 · BR-55,"Cancel Regular order, close for 6 minutes (360s), reopen.",300s refill,Slot refills with new order after 300s offline.,Regular order in slot 2,Auto (Pure C# Time/Integration),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,TimeChecks + IntegrationChecks passed
 TC-20-05,WF-20,[E] D3 · BR-55,Attempt to cancel slot 1.,Slot 1 Basic,Cancel not possible.,Basic order in slot 1,Manual / PlayMode,Pending,,Vo Minh Toan,Pending,,,Pending,,,OrderBoardUI check
 TC-20-06,WF-20,[F] D4 · BR-55,Attempt Deliver/Discard while paused or visiting.,IsPaused=true,Nothing taken or paid.,Paused or visiting,Auto (Pure C# IntegrationChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,IntegrationChecks paused order block passed

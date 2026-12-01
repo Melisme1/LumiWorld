@@ -15,10 +15,10 @@ Aligned with **LumiWorld Workflow Specification (26 Workflows, 237 Test Cases `T
 - **Group 2 — Backend xUnit Suite (`origin/backend` -> `api/tests/Lumi.Api.Tests`)** — **NOT RUNNABLE IN CURRENT WORKSPACE**:
   - Branch `origin/backend` (`fe9b20ef`, checked out at `..\LumiWorld_backend`) contains **9 test files (`42` `[Fact]` methods)**: `AdminDailyStatsTests.cs` (3), `AdminPageTests.cs` (2), `AdminPlayerTests.cs` (4), `AdminTests.cs` (9), `CardMarketTests.cs` (3), `MarketTests.cs` (11), `ObstacleTests.cs` (4), `RiverTests.cs` (3), `TradeTests.cs` (3) covering `WF-03`, `WF-04`, `WF-13`, `WF-14`, `WF-22`, `WF-23`, `WF-24`, `WF-25`, `WF-26`.
   - **Blockers on this machine / branch**: `origin/backend` does not include `.sln` / `.csproj` files, `LumiApiFactory` / `ApiHelpers` test fixtures, `Auth`/`Saves`/`Worlds`/`Payments` test classes, or `database/migrations/001..004`, and PostgreSQL 18 / `D:\LumiDB` (`lumi_test`) is not installed on this machine (`dotnet test` fails with `MSB1003` / missing project & DB).
-- **Group 3 — Unity EditMode & PlayMode (`Assets/Tests/Editor/` & `Tests/Run-UnityTests.ps1`)** — **COMPILED (0 ERRORS), RUNTIME PENDING IN UNITY TEST RUNNER**:
+- **Group 3 — Unity EditMode & PlayMode (`Assets/Tests/Editor/` & `Tests/Run-UnityTests.ps1`)** — **PASS (`12/12` TESTS PASSED IN UNITY TEST RUNNER, `64.194s`)**:
   - `Assets/Tests/Editor/EditModeWorkflowTests.cs` (`6` `[Test]` methods: `TC-01-01/02`, `TC-05-01`, `TC-11-01`, `TC-09-01`, `TC-03-13`)
   - `Assets/Tests/Editor/PlayModeWorkflowTests.cs` (`6` `[UnityTest]` methods using `EnterPlayMode` / `ExitPlayMode`: `TC-01-01`, `TC-05-05/06/12/15`, `TC-17-01/07`, `TC-20-04/06`, `TC-21-01/03/08`)
-  - Both `Assembly-CSharp` and `Assembly-CSharp-Editor` compile cleanly via `Tests/Time/Compile-UnitySources.ps1` (`0` errors). Batchmode execution via `Tests/Run-UnityTests.ps1` cannot run while Unity Editor holds the project lock; run inside Unity via `Window -> General -> Test Runner -> EditMode -> Run All`.
+  - Verified `0` compile errors via `Tests/Time/Compile-UnitySources.ps1` and `12/12` passing inside Unity Test Runner (`EditMode -> Run All`).
 - **Manual UI / Browser / Multi-PC Checks**: Drag-and-drop card UI, HUD/modal prompts, Camera transitions, 2-PC cloud sync, VNPay sandbox browser flow.
 
 ---
