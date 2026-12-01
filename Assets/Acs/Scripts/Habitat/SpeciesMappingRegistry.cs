@@ -37,16 +37,16 @@ namespace LumiWorld.Acs
         private static readonly (string key, string name, BiomeAffinity pri, BiomeAffinity sec, BiomeAffinity ter)[] s_HybridDefs = new[]
         {
             ("braluff",      "Braluff",      BiomeAffinity.Leafwood,    BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath),
-            ("bloomhorn",    "Bloomhorn",    BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath,   BiomeAffinity.Leafwood),
+            ("bloomhorn",    "Bloomhorn",    BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath,   BiomeAffinity.Reedmarsh),
             ("breezehorn",   "Breezehorn",   BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath,   BiomeAffinity.Leafwood),
             ("featherglide", "Featherglide", BiomeAffinity.Windheath,   BiomeAffinity.Leafwood,    BiomeAffinity.Bloomfield),
-            ("prismagale",   "Prismagale",   BiomeAffinity.Windheath,   BiomeAffinity.Leafwood,    BiomeAffinity.Bloomfield),
-            ("fernbara",     "Fernbara",     BiomeAffinity.Rainleaf,    BiomeAffinity.Streamstone, BiomeAffinity.Reedmarsh),
-            ("mossgarg",     "Mossgarg",     BiomeAffinity.Rainleaf,    BiomeAffinity.Streamstone, BiomeAffinity.Reedmarsh),
+            ("prismagale",   "Prismagale",   BiomeAffinity.Windheath,   BiomeAffinity.Lilywater,   BiomeAffinity.Bloomfield),
+            ("fernbara",     "Fernbara",     BiomeAffinity.Leafwood,    BiomeAffinity.Streamstone, BiomeAffinity.Rainleaf),
+            ("mossgarg",     "Mossgarg",     BiomeAffinity.Streamstone, BiomeAffinity.Leafwood,    BiomeAffinity.Rainleaf),
             ("lotriv",       "Lotriv",       BiomeAffinity.Lilywater,   BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone),
-            ("seraphin",     "Seraphin",     BiomeAffinity.Lilywater,   BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone),
-            ("raincroak",    "Raincroak",    BiomeAffinity.Rainleaf,    BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone),
-            ("quetzalcroak", "Quetzalcroak", BiomeAffinity.Rainleaf,    BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone)
+            ("seraphin",     "Seraphin",     BiomeAffinity.Lilywater,   BiomeAffinity.Windheath,   BiomeAffinity.Streamstone),
+            ("raincroak",    "Raincroak",    BiomeAffinity.Rainleaf,    BiomeAffinity.Reedmarsh,   BiomeAffinity.Bloomfield),
+            ("quetzalcroak", "Quetzalcroak", BiomeAffinity.Rainleaf,    BiomeAffinity.Reedmarsh,   BiomeAffinity.Bloomfield)
         };
 
         private SpeciesMappingEntry EnsureHybridEntry(string key)
