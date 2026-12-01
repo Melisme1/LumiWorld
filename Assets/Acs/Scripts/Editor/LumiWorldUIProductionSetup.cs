@@ -37,6 +37,9 @@ namespace LumiWorld.Acs.Editor
             // Ensure Display SDF fonts (Philosopher) and Harmony Live 3D asset manifest exist
             EnsureDisplayFontsAndHarmonyManifest();
 
+            // Ensure World Map PNGs are imported as uncompressed crisp FullRect Sprites without mipmap blur
+            EnsureWorldMapSpritesImported();
+
             // Ensure all glyph textures have smooth mipmaps and uncompressed RGBA
             var sampleGlyph = AssetImporter.GetAtPath(Root + "/Glyphs/G-01.png") as TextureImporter;
             if (sampleGlyph != null && (!sampleGlyph.mipmapEnabled || sampleGlyph.mipMapsPreserveCoverage))
@@ -226,6 +229,51 @@ namespace LumiWorld.Acs.Editor
                 EditorUtility.SetDirty(manifest);
                 AssetDatabase.SaveAssets();
             }
+        }
+
+        private static void EnsureWorldMapSpritesImported()
+        {
+            string wmDir = Root + "/WorldMap";
+            if (!Directory.Exists(wmDir)) return;
+
+            bool changed = false;
+            foreach (var file in Directory.GetFiles(wmDir, "*.png"))
+            {
+                string assetPath = file.Replace('\\', '/');
+                var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (importer == null) continue;
+
+                bool isOcean = Path.GetFileName(assetPath).StartsWith("WBG_", StringComparison.OrdinalIgnoreCase);
+                int desiredMax = isOcean ? 2048 : 1024;
+
+                bool needsReimport = importer.textureType != TextureImporterType.Sprite
+                    || importer.spriteImportMode != SpriteImportMode.Single
+                    || importer.mipmapEnabled
+                    || importer.textureCompression != TextureImporterCompression.Uncompressed
+                    || importer.maxTextureSize < desiredMax
+                    || !importer.alphaIsTransparency;
+
+                if (needsReimport)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.spritePixelsPerUnit = 100f;
+                    importer.alphaIsTransparency = true;
+                    importer.mipmapEnabled = false;
+                    importer.filterMode = FilterMode.Bilinear;
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                    importer.maxTextureSize = desiredMax;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    var texSettings = new TextureImporterSettings();
+                    importer.ReadTextureSettings(texSettings);
+                    texSettings.spriteMeshType = SpriteMeshType.FullRect;
+                    importer.SetTextureSettings(texSettings);
+                    importer.SaveAndReimport();
+                    changed = true;
+                }
+            }
+
+            if (changed) AssetDatabase.SaveAssets();
         }
 
         private static TMP_FontAsset Font(string name)
