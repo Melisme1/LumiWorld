@@ -320,14 +320,67 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             FindAnyObjectByType<GameSettingsUI>()?.ToggleWindow();
         });
 
-        // 2. World Map Globe (left of CoinHUD, x = -204f from right edge)
-        BuildTopRightIconButton("Btn_WorldMap", "G-10", "World Map", new Vector2(-204f, 0f), () =>
+        // 2. Enlarged Colorful RPG Circular World Map Medallion (left of CoinHUD) -> opens Bi-Fold Map Overlay
+        WorldMapOverlayUI.EnsureInstance();
+        BuildWorldMapMedallionButton(new Vector2(-212f, 2f), 64f, "World Map", () =>
         {
-            if (Application.CanStreamedLevelBeLoaded(WorldMapController.SceneName))
-                WorldMapController.Open();
-            else
-                GameDialogUI.ShowNotice("World Map scene is not in Build Settings.");
+            WorldMapOverlayUI.OpenOrToggle();
         });
+    }
+
+    private void BuildWorldMapMedallionButton(Vector2 topRightOffset, float size, string tooltipLabel, Action onClick)
+    {
+        Sprite mapSprite = WorldMapOverlayUI.LoadSprite(WorldMapRegionCatalog.MapHudIconResourcePath);
+        if (mapSprite == null)
+        {
+            // Defensive fallback to monochrome icon button if sprite is missing
+            BuildTopRightIconButton("Btn_WorldMap", "G-10", tooltipLabel, new Vector2(-204f, 0f), onClick);
+            return;
+        }
+
+        GameObject btnObj = new GameObject("Btn_WorldMap", typeof(RectTransform), typeof(Image), typeof(Button));
+        btnObj.transform.SetParent(topRightContainer, false);
+        RectTransform btnRect = btnObj.GetComponent<RectTransform>();
+        btnRect.anchorMin = btnRect.anchorMax = new Vector2(1f, 1f);
+        btnRect.pivot = new Vector2(0.5f, 0.5f);
+        btnRect.anchoredPosition = topRightOffset + new Vector2(-size * 0.5f, -26f);
+        btnRect.sizeDelta = new Vector2(size, size);
+
+        Image btnImg = btnObj.GetComponent<Image>();
+        btnImg.sprite = mapSprite;
+        btnImg.type = Image.Type.Simple;
+        btnImg.preserveAspect = true;
+        btnImg.color = Color.white;
+        btnImg.raycastTarget = true;
+        LumiWorldUITheme.AddSoftElevation(btnObj, 4f, 0.24f);
+
+        Button btn = btnObj.GetComponent<Button>();
+        btn.targetGraphic = btnImg;
+        btn.navigation = new Navigation { mode = Navigation.Mode.None };
+        ColorBlock cb = btn.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1.04f, 1.03f, 1.01f, 1f);
+        cb.pressedColor = new Color(0.90f, 0.88f, 0.84f, 1f);
+        cb.selectedColor = Color.white;
+        cb.fadeDuration = 0.08f;
+        btn.colors = cb;
+        btn.onClick.AddListener(() =>
+        {
+            GameAudioManager.Instance?.PlayClick();
+            onClick?.Invoke();
+        });
+
+        // Smooth RPG medallion hover pop
+        EventTrigger trigger = btnObj.AddComponent<EventTrigger>();
+        var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ => btnRect.localScale = new Vector3(1.07f, 1.07f, 1f));
+        trigger.triggers.Add(enter);
+
+        var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ => btnRect.localScale = Vector3.one);
+        trigger.triggers.Add(exit);
+
+        AttachTooltipTrigger(btnRect, tooltipLabel);
     }
 
     private void BuildTopRightIconButton(string objName, string glyphId, string tooltipLabel, Vector2 topRightOffset, Action onClick)

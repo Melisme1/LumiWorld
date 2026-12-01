@@ -1911,19 +1911,19 @@ public class CreationLabUI : MonoBehaviour
         if (id.Contains("petaluff") || nm.Contains("sâu") || nm.Contains("sau") || an.Contains("caterpillar") || id.Contains("caterpillar")) return "Petaluff";
         if (id.Contains("braluff") || nm.Contains("braluff") || an.Contains("braluff")) return "Braluff";
         if (id.Contains("lotelle") || nm.Contains("thiên nga") || nm.Contains("thien nga") || an.Contains("swan") || id.Contains("swan")) return "Lotelle";
-        if (id.Contains("rivlet") || nm.Contains("thòi lòi") || nm.Contains("thoi loi") || an.Contains("mudskipper") || id.Contains("mudskipper")) return "Rivlet";
-        if (id.Contains("reedle") || nm.Contains("ếch") || nm.Contains("ech") || an.Contains("frog") || id.Contains("frog")) return "Reedle";
+        if (id.Contains("rivlet") || id.Contains("otter") || nm.Contains("rái cá") || nm.Contains("rai ca") || an.Contains("otter")) return "Rivlet";
+        if (id.Contains("reedle") || id.Contains("mudskipper") || nm.Contains("thòi lòi") || nm.Contains("thoi loi") || an.Contains("mudskipper")) return "Reedle";
+        if (id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || nm.Contains("ếch") || nm.Contains("ech") || an.Contains("frog")) return "Puddleaf";
         if (id.Contains("heathorn") || nm.Contains("bò lông") || nm.Contains("bo long") || an.Contains("highland") || id.Contains("highland") || (id.Contains("cow") && !id.Contains("croak"))) return "Heathorn";
         if (id.Contains("spriglide") || nm.Contains("sóc") || nm.Contains("soc") || an.Contains("squirrel") || id.Contains("squirrel")) return "Spriglide";
         if (id.Contains("galume") || nm.Contains("công") || nm.Contains("cong") || an.Contains("peacock") || id.Contains("peacock")) return "Galume";
         if (id.Contains("dandrift") || id.Contains("flowerdog") || nm.Contains("chó hoa") || nm.Contains("cho hoa") || an.Contains("flowerdog")) return "Dandrift";
         if (id.Contains("pebbara") || id.Contains("capybara") || nm.Contains("capybara") || an.Contains("capybara")) return "Pebbara";
-        if (id.Contains("craggle") || nm.Contains("nóc") || nm.Contains("noc") || an.Contains("craggle") || id.Contains("puffer")) return "Craggle";
+        if (id.Contains("craggle") || id.Contains("crab") || an.Contains("crab") || an.Contains("craggle")) return "Craggle";
         if (id.Contains("iriwing") || nm.Contains("chuồn") || nm.Contains("chuon") || an.Contains("dragonfly") || id.Contains("dragonfly")) return "Iriwing";
-        if (id.Contains("frondle") || nm.Contains("châu chấu") || nm.Contains("chau chau") || an.Contains("frondle")) return "Frondle";
-        if (id.Contains("fernkin") || nm.Contains("fernkin") || an.Contains("fernkin")) return "Fernkin";
-        if (id.Contains("puddleaf") || nm.Contains("puddleaf") || an.Contains("puddleaf")) return "Puddleaf";
-        if (id.Contains("heliko") || nm.Contains("heliko") || an.Contains("heliko")) return "Heliko";
+        if (id.Contains("frondle") || id.Contains("grasshopper") || nm.Contains("châu chấu") || nm.Contains("chau chau") || an.Contains("frondle")) return "Frondle";
+        if (id.Contains("fernkin") || id.Contains("grassfox") || nm.Contains("fernkin") || an.Contains("fernkin") || an.Contains("grassfox")) return "Fernkin";
+        if (id.Contains("heliko") || id.Contains("parrot") || nm.Contains("vẹt") || nm.Contains("heliko") || an.Contains("heliko") || an.Contains("parrot")) return "Heliko";
 
         return card.cardName ?? card.name;
     }
@@ -2016,22 +2016,19 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        if (wallet != null)
-        {
-            wallet.TrySpend(fee, CoinReason.PlacementFee);
-        }
-
         CardData pA = selectedParentA;
         CardData pB = selectedParentB;
 
-        // Reset selected parent variables immediately so they don't linger across views or chambers
-        selectedParentA = null;
-        selectedParentB = null;
-
-        // Starts breeding (BreedingManager consumes the 2 parent cards from player hand)
+        // Starts breeding first (only spend fee & clear slots if breeding actually starts)
         bool started = BreedingManager.Instance != null && BreedingManager.Instance.StartBreeding(activeChamberIndex, pA, pB);
         if (started)
         {
+            if (wallet != null && fee > 0)
+            {
+                wallet.TrySpend(fee, CoinReason.PlacementFee);
+            }
+            selectedParentA = null;
+            selectedParentB = null;
             ShowView(2); // Go to In-Progress view
         }
     }
@@ -2544,10 +2541,16 @@ public class CreationLabUI : MonoBehaviour
             return LoadSpriteSafe("CreatureAvatars/13_Pebbara") ?? LoadSpriteSafe("CreatureAvatars/06_Capybara") ?? LumiWorldUITheme.CreatureDetailArt("Pebbara");
         if (id.Contains("lotelle") || id.Contains("swan") || name.Contains("thiên nga") || assetName.Contains("lotelle"))
             return LoadSpriteSafe("CreatureAvatars/10_Lotelle") ?? LumiWorldUITheme.CreatureDetailArt("Lotelle");
-        if (id.Contains("rivlet") || id.Contains("mudskipper") || name.Contains("cá thòi lòi") || assetName.Contains("rivlet"))
-            return LoadSpriteSafe("CreatureAvatars/12_Rivlet") ?? LoadSpriteSafe("CreatureAvatars/07_Mudskipper") ?? LumiWorldUITheme.CreatureDetailArt("Rivlet");
-        if (id.Contains("reedle") || id.Contains("frog") || name.Contains("ếch") || assetName.Contains("reedle"))
-            return LoadSpriteSafe("CreatureAvatars/08_Reedle") ?? LumiWorldUITheme.CreatureDetailArt("Reedle");
+        if (id.Contains("rivlet") || id.Contains("otter") || name.Contains("rái cá") || assetName.Contains("rivlet") || assetName.Contains("otter"))
+            return LoadSpriteSafe("CreatureAvatars/12_Rivlet") ?? LumiWorldUITheme.CreatureDetailArt("Rivlet");
+        if (id.Contains("reedle") || id.Contains("mudskipper") || name.Contains("cá thòi lòi") || name.Contains("thòi lòi") || assetName.Contains("reedle") || assetName.Contains("mudskipper"))
+            return LoadSpriteSafe("CreatureAvatars/08_Reedle") ?? LoadSpriteSafe("CreatureAvatars/07_Mudskipper") ?? LumiWorldUITheme.CreatureDetailArt("Reedle");
+        if (id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || name.Contains("ếch") || assetName.Contains("puddleaf"))
+            return LoadSpriteSafe("CreatureAvatars/15_Puddleaf") ?? LumiWorldUITheme.CreatureDetailArt("Puddleaf");
+        if (id.Contains("fernkin") || id.Contains("grassfox") || assetName.Contains("fernkin") || assetName.Contains("grassfox"))
+            return LoadSpriteSafe("CreatureAvatars/14_Fernkin") ?? LumiWorldUITheme.CreatureDetailArt("Fernkin");
+        if (id.Contains("heliko") || id.Contains("parrot") || name.Contains("vẹt") || assetName.Contains("heliko") || assetName.Contains("parrot"))
+            return LoadSpriteSafe("CreatureAvatars/16_Heliko") ?? LumiWorldUITheme.CreatureDetailArt("Heliko");
         if (id.Contains("heathorn") || id.Contains("highland") || id.Contains("cow") || name.Contains("bò lông") || assetName.Contains("heathorn"))
             return LoadSpriteSafe("CreatureAvatars/07_Heathorn") ?? LoadSpriteSafe("CreatureAvatars/12_HighlandCow") ?? LumiWorldUITheme.CreatureDetailArt("Heathorn");
         if (id.Contains("spriglide") || id.Contains("squirrel") || name.Contains("sóc bay") || assetName.Contains("spriglide"))
@@ -2633,16 +2636,25 @@ public class CreationLabUI : MonoBehaviour
         if (n.Equals("Chuồn Chuồn", StringComparison.OrdinalIgnoreCase) || i.Contains("dragonfly") || i.Contains("iriwing"))
             return "Iriwing";
 
-        if (n.Equals("Ếch Hoa", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Hoa", StringComparison.OrdinalIgnoreCase) || i.Contains("blossomfrog") || i.Contains("reedle") || i.Contains("frog"))
-            return "Reedle";
+        if (n.Equals("Ếch Hoa", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Hoa", StringComparison.OrdinalIgnoreCase) || i.Contains("blossomfrog") || i.Contains("puddleaf") || i.Contains("frog"))
+            return "Puddleaf";
 
         if (n.Equals("Thiên Nga", StringComparison.OrdinalIgnoreCase) || n.Equals("Thien Nga", StringComparison.OrdinalIgnoreCase) || i.Contains("swan") || i.Contains("lotelle"))
             return "Lotelle";
 
-        if (n.Equals("Cá Thòi Lòi", StringComparison.OrdinalIgnoreCase) || n.Equals("Ca Thoi Loi", StringComparison.OrdinalIgnoreCase) || i.Contains("mudskipper") || i.Contains("rivlet"))
+        if (n.Equals("Rái Cá", StringComparison.OrdinalIgnoreCase) || n.Equals("Rai Ca", StringComparison.OrdinalIgnoreCase) || i.Contains("otter") || i.Contains("rivlet"))
             return "Rivlet";
 
-        if (n.Equals("Cá Nóc", StringComparison.OrdinalIgnoreCase) || n.Equals("Ca Noc", StringComparison.OrdinalIgnoreCase) || i.Contains("canoc") || i.Contains("puffer") || i.Contains("craggle"))
+        if (n.Equals("Cá Thòi Lòi", StringComparison.OrdinalIgnoreCase) || n.Equals("Ca Thoi Loi", StringComparison.OrdinalIgnoreCase) || i.Contains("mudskipper") || i.Contains("reedle"))
+            return "Reedle";
+
+        if (i.Contains("grassfox") || i.Contains("fernkin"))
+            return "Fernkin";
+
+        if (i.Contains("parrot") || i.Contains("heliko"))
+            return "Heliko";
+
+        if (i.Contains("crab") || i.Contains("craggle"))
             return "Craggle";
 
         if (n.Equals("Châu Chấu", StringComparison.OrdinalIgnoreCase) || n.Equals("Chau Chau", StringComparison.OrdinalIgnoreCase) || i.Contains("grasshopper") || i.Contains("frondle"))

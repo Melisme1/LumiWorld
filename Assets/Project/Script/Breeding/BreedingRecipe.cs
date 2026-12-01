@@ -70,19 +70,20 @@ public class BreedingRecipe : ScriptableObject
     /// <summary>Rolls an offspring based on the multi-tier probabilities.</summary>
     public CardData RollOffspring()
     {
+        float effectiveLegendRate = legendOffspring != null ? Mathf.Clamp01(legendRate) : 0f;
+        float effectiveEpicRate = epicOffspring != null ? Mathf.Clamp01(epicRate) : 0f;
         float roll = Random.value;
-        if (legendOffspring != null && roll >= (1f - legendRate))
+        if (effectiveLegendRate > 0f && roll >= (1f - effectiveLegendRate))
             return legendOffspring;
-        if (epicOffspring != null && roll >= (1f - legendRate - epicRate))
+        if (effectiveEpicRate > 0f && roll >= (1f - effectiveLegendRate - effectiveEpicRate))
             return epicOffspring;
         return offspring != null ? offspring : (epicOffspring ?? legendOffspring);
     }
 
-    /// <summary>Formats the success rate display string for Setup view (e.g. '98% Bloomhorn' or '98% Petaluff').</summary>
+    /// <summary>Formats the success rate display string for Setup view (e.g. '99.5% Bloomhorn' or '100% Braluff').</summary>
     public string GetSuccessRateSummary()
     {
         string goodName = offspring != null ? CreationLabUI.GetCreatureDisplayName(offspring) : "Good";
-        if (goodName == "Braluff") goodName = "Petaluff";
         float pct = goodRate > 0f ? goodRate * 100f : successRate * 100f;
         if (!string.IsNullOrEmpty(goodName) && goodName != "Good")
             return $"<b>{pct:0.#}%</b> {goodName}";
@@ -138,12 +139,13 @@ public class BreedingRecipe : ScriptableObject
         if (cleanId == "cow" && (cleanPattern.Contains("highlandcow") || cleanPattern.Contains("heathorn"))) return false;
         if (cleanPattern == "cow" && (cleanId.Contains("highlandcow") || cleanId.Contains("heathorn"))) return false;
 
-        // Common aliases
+        // Common aliases (strictly separate Rivlet=otter, Reedle=mudskipper, Puddleaf=blossomfrog)
         if ((id.Contains("capybara") || id.Contains("pebbara")) && (pattern.Contains("capybara") || pattern.Contains("pebbara"))) return true;
         if ((id.Contains("deer") || id.Contains("bramblet") || id.Contains("nai")) && (pattern.Contains("deer") || pattern.Contains("bramblet") || pattern.Contains("nai"))) return true;
         if ((id.Contains("swan") || id.Contains("lotelle") || id.Contains("thien nga")) && (pattern.Contains("swan") || pattern.Contains("lotelle") || pattern.Contains("thien nga"))) return true;
-        if ((id.Contains("mudskipper") || id.Contains("rivlet") || id.Contains("otter") || id.Contains("thoi loi")) && (pattern.Contains("mudskipper") || pattern.Contains("rivlet") || pattern.Contains("otter") || pattern.Contains("thoi loi"))) return true;
-        if ((id.Contains("frog") || id.Contains("reedle") || id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("ech")) && (pattern.Contains("frog") || pattern.Contains("reedle") || pattern.Contains("puddleaf") || pattern.Contains("blossomfrog") || pattern.Contains("ech"))) return true;
+        if ((id.Contains("rivlet") || id.Contains("otter") || id.Contains("rai ca") || id.Contains("rái cá")) && (pattern.Contains("rivlet") || pattern.Contains("otter") || pattern.Contains("rai ca") || pattern.Contains("rái cá"))) return true;
+        if ((id.Contains("reedle") || id.Contains("mudskipper") || id.Contains("thoi loi") || id.Contains("thòi lòi")) && (pattern.Contains("reedle") || pattern.Contains("mudskipper") || pattern.Contains("thoi loi") || pattern.Contains("thòi lòi"))) return true;
+        if ((id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || id.Contains("ech") || id.Contains("ếch")) && (pattern.Contains("puddleaf") || pattern.Contains("blossomfrog") || pattern.Contains("frog") || pattern.Contains("ech") || pattern.Contains("ếch"))) return true;
         if ((id.Contains("highlandcow") || id.Contains("heathorn") || id.Contains("bo long dai")) && (pattern.Contains("highlandcow") || pattern.Contains("heathorn") || pattern.Contains("bo long dai"))) return true;
         if ((id.Contains("caterpillar") || id.Contains("petaluff") || id.Contains("sau") || id.Contains("buom")) && (pattern.Contains("caterpillar") || pattern.Contains("petaluff") || pattern.Contains("sau") || pattern.Contains("buom"))) return true;
         if ((id.Contains("squirrel") || id.Contains("spriglide") || id.Contains("flyingsquirrel") || id.Contains("soc")) && (pattern.Contains("squirrel") || pattern.Contains("spriglide") || pattern.Contains("flyingsquirrel") || pattern.Contains("soc"))) return true;

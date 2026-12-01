@@ -315,7 +315,7 @@ public class BreedingManager : MonoBehaviour
             card.cardName = "Mossgarg";
             card.rarity = CardRarity.Epic;
             card.islandId = "wet";
-            card.baseScore = 8;
+            if (card.baseScore < 14) card.baseScore = 14;
             if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("mossgarg", "Mossgarg");
             if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/mossgarg_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Mossgarg");
             if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Mossgarg_anm.glb");
@@ -326,7 +326,7 @@ public class BreedingManager : MonoBehaviour
             card.cardName = "Seraphin";
             card.rarity = CardRarity.Legend;
             card.islandId = "wet";
-            card.baseScore = 10;
+            if (card.baseScore < 22) card.baseScore = 22;
             if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("seraphin", "Seraphin", AnimalLocomotionType.Flying);
             if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/seraphin_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Seraphin");
             if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Seraphin_anm.glb");
@@ -337,7 +337,7 @@ public class BreedingManager : MonoBehaviour
             card.cardName = "Breezehorn";
             card.rarity = CardRarity.Legend;
             card.islandId = "starter";
-            card.baseScore = 10;
+            if (card.baseScore < 22) card.baseScore = 22;
             if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("breezehorn", "Breezehorn");
             if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/breezehorn_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Breezehorn");
             if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Breezehorn_anm.glb");
@@ -348,7 +348,7 @@ public class BreedingManager : MonoBehaviour
             card.cardName = "Prismagale";
             card.rarity = CardRarity.Legend;
             card.islandId = "starter";
-            card.baseScore = 10;
+            if (card.baseScore < 22) card.baseScore = 22;
             if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("prismagale", "Prismagale", AnimalLocomotionType.Flying);
             if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/prismagale_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Prismagale");
             if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Prismagale_anm.glb");
@@ -359,7 +359,7 @@ public class BreedingManager : MonoBehaviour
             card.cardName = "Quetzalcroak";
             card.rarity = CardRarity.Epic;
             card.islandId = "wet";
-            card.baseScore = 8;
+            if (card.baseScore < 14) card.baseScore = 14;
             if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("quetzalcroak", "Quetzalcroak", AnimalLocomotionType.Amphibian);
             if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/quetzalcroak_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Quetzalcroak");
             if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Quetzalcroak_anm.glb");
@@ -471,8 +471,8 @@ public class BreedingManager : MonoBehaviour
         CardData spriglideCard  = ResolveCardSafe("Spriglide", "creature_flyingsquirrel", "flyingsquirrel", "spriglide");
         CardData fernkinCard    = ResolveCardSafe("Fernkin", "creature_grassfox", "grassfox", "fernkin");
         CardData pebbaraCard    = ResolveCardSafe("Pebbara", "creature_capybara", "capybara", "pebbara");
-        CardData lotelleCard    = ResolveCardSafe("Lotelle", "creature_swan", "lotelle", "swan");
-        CardData rivletCard     = ResolveCardSafe("Rivlet", "creature_mudskipper", "rivlet", "mudskipper", "otter");
+        CardData lotelleCard    = ResolveCardSafe("Lotelle", "creature_lotusswan", "creature_swan", "lotelle", "swan");
+        CardData rivletCard     = ResolveCardSafe("Rivlet", "creature_otter", "otter", "rivlet");
         CardData puddleafCard   = ResolveCardSafe("Puddleaf", "creature_blossomfrog", "puddleaf", "blossomfrog");
         CardData helikoCard     = ResolveCardSafe("Heliko", "creature_parrot", "heliko", "parrot");
 
@@ -513,38 +513,34 @@ public class BreedingManager : MonoBehaviour
             existing.durationDisplay = dur;
         };
 
-        // Pair 1: Dandrift + Heathorn -> Bloomhorn (~95%/98%), Breezehorn (~0.5%/1.5% Legendary)
+        // Pair 1 (Starter): Dandrift + Heathorn -> Bloomhorn (Common 99.5%) / Breezehorn (Legendary 0.5%)
         ensureRecipe("Recipe_Dandrift_Heathorn_Bloomhorn", dandriftCard, heathornCard,
-            bloomhornCard, mossgargCard, breezehornCard, 0.98f, 0.015f, 0.005f, 6300f, 55, "01h 45m");
+            bloomhornCard, null, breezehornCard, 0.995f, 0f, 0.005f, 6300f, 55, "01h 45m");
 
-        // Pair 2: Galume + Spriglide -> Featherglide (~95%/98%), Prismagale (~0.5%/1.5% Legendary)
+        // Pair 2 (Starter): Galume + Spriglide -> Featherglide (Common 99.5%) / Prismagale (Legendary 0.5%)
         ensureRecipe("Recipe_Galume_Spriglide_Featherglide", galumeCard, spriglideCard,
-            featherglideCard, breezehornCard, prismagaleCard, 0.98f, 0.015f, 0.005f, 4800f, 50, "01h 20m");
+            featherglideCard, null, prismagaleCard, 0.995f, 0f, 0.005f, 4800f, 50, "01h 20m");
 
-        // Pair 3: Fernkin + Pebbara -> Fernbara (~95%/98%), Mossgarg (~0.5%/1.5% Epic)
+        // Pair 3 (Wet): Fernkin + Pebbara -> Fernbara (Common 98.5%) / Mossgarg (Epic 1.5%)
         ensureRecipe("Recipe_Fernkin_Pebbara_Fernbara", fernkinCard, pebbaraCard,
-            fernbaraCard, mossgargCard, prismagaleCard, 0.98f, 0.015f, 0.005f, 8100f, 65, "02h 15m");
+            fernbaraCard, mossgargCard, null, 0.985f, 0.015f, 0f, 8100f, 65, "02h 15m");
 
-        // Pair 4: Lotelle + Rivlet -> Lotriv (~95%/98%), Seraphin (~0.5%/1.5% Legendary)
+        // Pair 4 (Wet): Lotelle + Rivlet -> Lotriv (Common 99.5%) / Seraphin (Legendary 0.5%)
         ensureRecipe("Recipe_Lotelle_Rivlet_Lotriv", lotelleCard, rivletCard,
-            lotrivCard, mossgargCard, seraphinCard, 0.98f, 0.015f, 0.005f, 9900f, 75, "02h 45m");
+            lotrivCard, null, seraphinCard, 0.995f, 0f, 0.005f, 9900f, 75, "02h 45m");
 
-        // Pair 5: Puddleaf + Heliko -> Raincroak (~95%/98%), Quetzalcroak (~0.5%/1.5% Epic)
+        // Pair 5 (Wet): Puddleaf + Heliko -> Raincroak (Common 98.5%) / Quetzalcroak (Epic 1.5%)
         ensureRecipe("Recipe_Puddleaf_Heliko_Raincroak", puddleafCard, helikoCard,
-            raincroakCard, quetzalcroakCard, seraphinCard, 0.98f, 0.015f, 0.005f, 7200f, 60, "02h 00m");
+            raincroakCard, quetzalcroakCard, null, 0.985f, 0.015f, 0f, 7200f, 60, "02h 00m");
 
-        // Recipe 0: Starter (Bramblet + Petaluff -> 98% Petaluff)
+        // Recipe 0 (Starter Classic): Bramblet + Petaluff -> Braluff (Common 100%)
         CardData deerCard = ResolveCardSafe("Bramblet", "creature_deer", "deer", "bramblet");
         CardData caterCard = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
-        CardData targetOffspring = caterCard != null ? caterCard : GetOrCreateBraluffCard();
-        if (targetOffspring != null)
-        {
-            targetOffspring.cardName = "Petaluff";
-        }
-        if (deerCard != null && caterCard != null)
+        CardData braluffCard = ResolveCardSafe("Braluff", "creature_braluff", "braluff") ?? GetOrCreateBraluffCard();
+        if (deerCard != null && caterCard != null && braluffCard != null)
         {
             ensureRecipe("Recipe_Bramblet_Petaluff_Braluff", deerCard, caterCard,
-                targetOffspring, null, null, 0.98f, 0f, 0f, 3600f, 40, "01h 00m");
+                braluffCard, null, null, 1f, 0f, 0f, 3600f, 40, "01h 00m");
         }
 
         // Ensure all hybrid cards and Braluff are fully configured
@@ -796,7 +792,7 @@ public class BreedingManager : MonoBehaviour
     private void NotifyComplete(int chamberIndex)
     {
         var ch = chambers[chamberIndex];
-        OnBreedingComplete?.Invoke(chamberIndex, ch.recipe?.offspring);
+        OnBreedingComplete?.Invoke(chamberIndex, ch.rolledOffspring ?? ch.recipe?.offspring);
     }
 
     public List<BreedingRecipe> GetAllRecipes() => recipes;

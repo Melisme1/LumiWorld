@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using LumiWorld.Acs.Islands;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
@@ -106,6 +107,162 @@ public static class WorldShareService
         else fail?.Invoke(MarketSync.Describe(failure));
     }
 
+    /// <summary>Tải một trang danh sách đảo chia sẻ (có lọc theo vùng đảo; server cũ bỏ qua param region sẽ lọc client-side dự phòng).</summary>
+    public static IEnumerator LoadGalleryPage(
+        string regionId,
+        int pageNumber,
+        int pageSize,
+        Action<WorldGalleryResponse> ok,
+        Action<string> fail)
+    {
+        int safePage = Mathf.Max(1, pageNumber);
+        int safeSize = Mathf.Clamp(pageSize, 1, 50);
+        string region = string.IsNullOrEmpty(regionId) ? "" : regionId.Trim().ToLowerInvariant();
+        string path = $"/api/v1/worlds?sort=score&page={safePage}&pageSize={safeSize}";
+        if (!string.IsNullOrEmpty(region) && region != "all")
+        {
+            path += "&region=" + UnityWebRequest.EscapeURL(region);
+        }
+
+        WorldGalleryResponse response = null;
+        ApiError failure = null;
+        yield return ApiClient.Get<WorldGalleryResponse>(path, true, r => response = r, err => failure = err);
+
+        if (response != null)
+        {
+            if (response.items == null) response.items = new List<WorldGalleryItem>();
+            // Backward compatibility if pointing at an older server that ignores ?region= and returns totalCount=0
+            if (response.totalCount <= 0)
+            {
+                if (!string.IsNullOrEmpty(region) && region != "all")
+                {
+                    response.items.RemoveAll(it => it == null || !string.Equals(it.RegionId, region, StringComparison.OrdinalIgnoreCase));
+                }
+                response.totalCount = response.items.Count;
+            }
+            ok?.Invoke(response);
+        }
+        else
+        {
+            fail?.Invoke(MarketSync.Describe(failure));
+        }
+    }
+
+    /// <summary>Tải tổng hợp số người chơi + top pin đại diện theo từng vùng đảo. Tự động fallback sang Gallery nếu server chưa cập nhật endpoint /regions.</summary>
+    public static IEnumerator LoadRegionsSummary(
+        int perRegion,
+        Action<WorldRegionsSummaryResponse> ok,
+        Action<string> fail)
+    {
+        int cap = Mathf.Clamp(perRegion, 1, 8);
+        WorldRegionsSummaryResponse summary = null;
+        ApiError failure = null;
+        yield return ApiClient.Get<WorldRegionsSummaryResponse>(
+            $"/api/v1/worlds/regions?perRegion={cap}",
+            true,
+            r => summary = r,
+            err => failure = err);
+
+        if (summary != null)
+        {
+            if (summary.regions == null) summary.regions = new List<WorldRegionClusterDto>();
+            ok?.Invoke(summary);
+            yield break;
+        }
+
+        // Graceful fallback if connected to an older server lacking /api/v1/worlds/regions
+        if (failure != null && failure.StatusCode == 404)
+        {
+            WorldGalleryResponse fallbackPage = null;
+            ApiError fbErr = null;
+            yield return ApiClient.Get<WorldGalleryResponse>(
+                "/api/v1/worlds?sort=score&page=1&pageSize=50",
+                true,
+                r => fallbackPage = r,
+                err => fbErr = err);
+
+            if (fallbackPage != null)
+            {
+                ok?.Invoke(BuildLocalRegionSummary(fallbackPage.items, cap));
+                yield break;
+            }
+            failure = fbErr ?? failure;
+        }
+
+        fail?.Invoke(MarketSync.Describe(failure));
+    }
+
+    private static WorldRegionsSummaryResponse BuildLocalRegionSummary(List<WorldGalleryItem> items, int cap)
+    {
+        var summary = new WorldRegionsSummaryResponse();
+        if (items == null) return summary;
+
+        var byRegion = new Dictionary<string, WorldRegionClusterDto>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < items.Count; i++)
+        {
+            WorldGalleryItem item = items[i];
+            if (item == null) continue;
+            string regId = item.RegionId;
+            if (!byRegion.TryGetValue(regId, out WorldRegionClusterDto cluster))
+            {
+                cluster = new WorldRegionClusterDto { regionId = regId, count = 0, topPlayers = new List<WorldMapIsland>() };
+                byRegion[regId] = cluster;
+                summary.regions.Add(cluster);
+            }
+            cluster.count++;
+            summary.totalShared++;
+            if (cluster.topPlayers.Count < cap)
+            {
+                cluster.topPlayers.Add(new WorldMapIsland
+                {
+                    playerId = item.playerId,
+                    displayName = item.displayName,
+                    score = item.score,
+                    x = item.x,
+                    y = item.y,
+                    highestIslandId = regId
+                });
+            }
+        }
+        return summary;
+    }
+
+    /// <summary>Xác định vùng đảo cao nhất mà người chơi hiện tại đã mở khóa (mặc định "starter").</summary>
+    public static string ResolveLocalHighestIslandId()
+    {
+        string highest = "starter";
+
+        IslandRuntimeManager islandMgr = IslandRuntimeManager.Instance;
+        if (islandMgr != null && islandMgr.Catalog != null && islandMgr.Catalog.islands != null)
+        {
+            for (int i = 0; i < islandMgr.Catalog.islands.Count; i++)
+            {
+                IslandDefinition def = islandMgr.Catalog.islands[i];
+                if (def == null || string.IsNullOrEmpty(def.id)) continue;
+                if (islandMgr.IsUnlocked(def.id))
+                {
+                    highest = def.id.Trim().ToLowerInvariant();
+                }
+            }
+            return highest;
+        }
+
+        EconomySaveData progress = EconomySaveSystem.Instance != null ? EconomySaveSystem.Instance.Progress : null;
+        if (progress != null && progress.islandAccess != null)
+        {
+            for (int i = 0; i < progress.islandAccess.Count; i++)
+            {
+                IslandAccessRecord rec = progress.islandAccess[i];
+                if (rec != null && rec.stage == IslandAccessStage.Unlocked && !string.IsNullOrEmpty(rec.islandId))
+                {
+                    highest = rec.islandId.Trim().ToLowerInvariant();
+                }
+            }
+        }
+
+        return highest;
+    }
+
     /// <summary>Tải snapshot của đảo người khác rồi chuyển sang scene VisitWorld.</summary>
     public static IEnumerator Visit(string playerId, Action<string> fail)
     {
@@ -206,6 +363,7 @@ public static class WorldShareService
         var snapshot = new WorldSnapshot
         {
             score = score,
+            highestIslandId = ResolveLocalHighestIslandId(),
             tiles = world.tiles ?? new List<TileRecord>(),
         };
 
