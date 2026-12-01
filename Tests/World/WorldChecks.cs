@@ -26,6 +26,7 @@ public static class WorldChecks
         RunRiverAutoTileChecks();
         RunRhythmMinigameChecks();
         RunRunnerMinigameChecks();
+        RunHabitatAndWetBiomeChecks();
         RunIntegrationChecks();
         RunStateTransitionChecks();
 
@@ -97,7 +98,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunHexCoordinateChecks()
     {
-        Record("FN-01", "UTCID01", "TC-F02-01", "N", "Axial S identity, neighbors & World round-trip", () =>
+        Record("WF-01/HEX", "TC_01_01", "TC-01-01", "M", "Axial S identity, neighbors & World round-trip", () =>
         {
             var a = new HexCoordinates(2, -1);
             AssertEqual(-1, a.S, "S must equal -Q-R");
@@ -107,7 +108,7 @@ public static class WorldChecks
             AssertEqual(a, HexMetrics.WorldToHex(world), "HexToWorld -> WorldToHex roundtrip");
         });
 
-        Record("FN-01", "UTCID02", "TC-F02-02", "B", "Direction wrap, 60-deg full loop & normal threshold", () =>
+        Record("WF-01/HEX", "TC_01_02", "TC-01-02", "E", "Direction wrap, 60-deg full loop & normal threshold", () =>
         {
             var p = new HexCoordinates(1, 2);
             AssertEqual(p.GetNeighbor(5), p.GetNeighbor(-1), "Negative direction wraps to 5");
@@ -121,7 +122,7 @@ public static class WorldChecks
             AssertTrue(!HexMetrics.IsTopSurfaceHit(in hitLow), "0.54 normal rejects steep side hit");
         });
 
-        Record("FN-01", "UTCID03", "TC-F02-03", "A", "Invalid Cube warning & negative rotation safety", () =>
+        Record("WF-01/HEX", "TC_01_02b", "TC-01-02", "E", "Invalid Cube warning & negative rotation safety", () =>
         {
             UnityEngine.Debug.Warnings.Clear();
             var bad = new HexCoordinates(1, 1, 1);
@@ -138,7 +139,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunSettlementChecks()
     {
-        Record("FN-02", "UTCID01", "TC-F02-01", "N", "Compact 7-hex cluster -> Lv.5 Granary & dry CoreTile", () =>
+        Record("WF-14", "TC_14_01", "TC-14-01", "M", "Compact 7-hex cluster -> Lv.5 Granary & dry CoreTile", () =>
         {
             var center = new HexCoordinates(0, 0);
             var hexes = new HashSet<HexCoordinates> { center };
@@ -157,7 +158,7 @@ public static class WorldChecks
             AssertTrue(core != tri[0], "FindCoreTile avoids river hex when tied");
         });
 
-        Record("FN-02", "UTCID02", "TC-F02-01", "N", "Linear 5-hex strip -> BuildClusterKey + 22 perimeter edges", () =>
+        Record("WF-14", "TC_14_04", "TC-14-04", "M", "Linear 5-hex Trading Avenue -> BuildClusterKey + 22 perimeter edges", () =>
         {
             var chain = new List<HexCoordinates>
             {
@@ -177,7 +178,7 @@ public static class WorldChecks
             AssertEqual(1, gateCount, "Exactly 1 gate assigned on outer perimeter");
         });
 
-        Record("FN-02", "UTCID03", "TC-F02-02", "B", "Building level curves: Granary slots (1/2/3) & Breeding chambers/speed", () =>
+        Record("WF-14", "TC_14_01b", "TC-14-01", "M", "Building level curves: Granary slots (1/2/3) & Breeding chambers/speed", () =>
         {
             AssertEqual(1, BuildingRules.GetLevelForClusterSize(1, 5), "1 tile -> Lv.1");
             AssertEqual(2, BuildingRules.GetLevelForClusterSize(2, 5), "2 tiles -> Lv.2");
@@ -194,7 +195,7 @@ public static class WorldChecks
             AssertEqual(30, BuildingRules.GetBreedingSpeedBonusPercent(5), "Tower Lv.5 -> +30% speed");
         });
 
-        Record("FN-02", "UTCID04", "TC-F02-03", "A", "Null/empty cluster & null predicate safe handling", () =>
+        Record("WF-14", "TC_14_07", "TC-14-07", "F", "Null/empty cluster & null predicate safe handling", () =>
         {
             var empty1 = SettlementClusterCalculator.FindConnectedCluster(new HexCoordinates(0, 0), null);
             var empty2 = SettlementClusterCalculator.FindConnectedCluster(new HexCoordinates(9, 9), h => h.Q == 0);
@@ -211,7 +212,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunBiomeBuffChecks()
     {
-        Record("FN-03", "UTCID01", "TC-F03-01", "N", "Town (3-hex Granary) & Peninsula river buffs propagate to whole biome", () =>
+        Record("WF-14", "TC_14_01c", "TC-14-01", "M", "Town (3-hex Granary) & River buffs propagate to whole biome", () =>
         {
             // Biome cluster of 3 hexes: (0,0), (1,0), (0,1); (0,1) touches building aura & (0,0) touches 2 river hexes
             var b1 = new HexCoordinates(0, 0);
@@ -237,7 +238,7 @@ public static class WorldChecks
             AssertEqual(RiverBuffTier.Peninsula, infos[0].BuffState.RiverTier, "2 adjacent rivers grant Peninsula buff");
         });
 
-        Record("FN-03", "UTCID02", "TC-F03-01", "N", "Separate positive clusterIds stay split & aura excludes self", () =>
+        Record("WF-14", "TC_14_05", "TC-14-05", "M", "Separate positive clusterIds stay split & aura excludes self", () =>
         {
             var hA = new HexCoordinates(0, 0);
             var hB = new HexCoordinates(1, 0);
@@ -257,7 +258,7 @@ public static class WorldChecks
             AssertEqual(7, BiomeBuffCalculator.CollectRiverAuraHexes(new HexCoordinates(0, 0)).Count, "River aura = center + 6 neighbors");
         });
 
-        Record("FN-03", "UTCID03", "TC-F03-02", "B", "Granary aura radius boundaries: 0->0, 1..2->1, 3..4->2, 5+->3", () =>
+        Record("WF-14", "TC_14_01d", "TC-14-01", "M", "Granary aura radius boundaries: 0->0, 1..2->1, 3..4->2, 5+->3", () =>
         {
             AssertEqual(0, BiomeBuffCalculator.GetBuildingAuraRadius(0), "Size 0 -> radius 0");
             AssertEqual(1, BiomeBuffCalculator.GetBuildingAuraRadius(1), "Size 1 -> radius 1");
@@ -271,7 +272,7 @@ public static class WorldChecks
             AssertEqual(BuildingBuffTier.Grand, BiomeBuffCalculator.GetBuildingBuffTier(5), "Size 5 -> Grand");
         });
 
-        Record("FN-03", "UTCID04", "TC-F03-03", "A", "Null inputs safe & out-of-range / non-aura buildings never leak buff", () =>
+        Record("WF-14", "TC_14_05b", "TC-14-05", "M", "Null inputs safe & out-of-range / non-aura buildings never leak buff", () =>
         {
             AssertEqual(0, BiomeBuffCalculator.EvaluateAllBiomeBuffs(null, _ => "x", null, null, null).Count, "Null allHexes safe");
             AssertEqual(0, BiomeBuffCalculator.EvaluateAllBiomeBuffs(new[] { new HexCoordinates(0, 0) }, null, null, null, null).Count, "Null terrain func safe");
@@ -292,7 +293,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunRiverAutoTileChecks()
     {
-        Record("FN-14", "UTCID01", "TC-F16-01", "N", "SpringHead, Straight (180), Curve120 (120) & Curve60 (60)", () =>
+        Record("WF-13", "TC_13_01", "TC-13-01", "M", "SpringHead, Straight (180), Curve120 (120) & Curve60 (60)", () =>
         {
             var spring = RiverAutoTileSolver.Solve(new List<int> { 0 }, isOrigin: true);
             AssertEqual(RiverPieceType.SpringHead, spring.pieceType, "Origin with 1 outlet is SpringHead");
@@ -309,7 +310,7 @@ public static class WorldChecks
             AssertEqual(RiverPieceType.Curve60, c60.pieceType, "Diff 1 -> Curve60");
         });
 
-        Record("FN-14", "UTCID02", "TC-F16-01", "N", "Preserve existing main trunk when 3rd tributary merges", () =>
+        Record("WF-13", "TC_13_01b", "TC-13-01", "M", "Preserve existing main trunk when 3rd tributary merges", () =>
         {
             var branched = RiverAutoTileSolver.Solve(
                 new List<int> { 0, 2, 3 },
@@ -322,7 +323,7 @@ public static class WorldChecks
             AssertTrue(branched.HasPort(2), "ConnectedPortsMask retains tributary port 2");
         });
 
-        Record("FN-14", "UTCID03", "TC-F16-02", "B", "PondBasin terminal at 0/1 conn & 3-way low-tier basin", () =>
+        Record("WF-13", "TC_13_06", "TC-13-06", "E", "PondBasin terminal at 0/1 conn & 3-way low-tier basin", () =>
         {
             var p0 = RiverAutoTileSolver.Solve(new List<int>(), isOrigin: false, downhillDir: 2);
             var p1 = RiverAutoTileSolver.Solve(new List<int> { 4 }, isOrigin: false);
@@ -333,7 +334,7 @@ public static class WorldChecks
             AssertEqual(1, p3Terminal.connectionCount, "Low-tier convergence caps to primary inlet");
         });
 
-        Record("FN-14", "UTCID04", "TC-F16-03", "A", "Null connectedDirections & SpringHead invariance", () =>
+        Record("WF-13", "TC_13_01c", "TC-13-01", "M", "Null connectedDirections & SpringHead invariance", () =>
         {
             var nullOrigin = RiverAutoTileSolver.Solve(null, isOrigin: true, downhillDir: 1);
             var nullBasin = RiverAutoTileSolver.Solve(null, isOrigin: false, downhillDir: 1);
@@ -349,7 +350,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunRhythmMinigameChecks()
     {
-        Record("FN-13A", "UTCID01", "TC-F15-01", "N", "Complete sequence + Perfect beats reach Victory (100% Harmony)", () =>
+        Record("WF-16", "TC_16_01", "TC-16-01", "M", "Rhythm minigame: complete sequence + Perfect beats reach Victory (100%)", () =>
         {
             var eng = new RhythmMinigameEngine();
             bool? finishedSuccess = null;
@@ -379,7 +380,7 @@ public static class WorldChecks
             AssertEqual(true, finishedSuccess, "OnSessionFinished reports victory");
         });
 
-        Record("FN-13A", "UTCID02", "TC-F15-02", "B", "Timing window boundaries & premature SPACE guard", () =>
+        Record("WF-16", "TC_16_01b", "TC-16-01", "M", "Rhythm timing window boundaries & premature SPACE guard", () =>
         {
             var eng = new RhythmMinigameEngine();
             eng.Initialize(AnimalRank.Rare, 25f);
@@ -405,7 +406,7 @@ public static class WorldChecks
             AssertNear(RhythmMinigameEngine.GreatGain, eng.HarmonyProgress, 0.001f, "Timeout Miss adds 0 harmony");
         });
 
-        Record("FN-13A", "UTCID03", "TC-F15-03", "A", "Wrong arrow reset, double-tap debounce & session timeout", () =>
+        Record("WF-16", "TC_16_03", "TC-16-03", "E", "Wrong arrow reset, double-tap debounce & session timeout", () =>
         {
             var eng = new RhythmMinigameEngine();
             bool? finishedSuccess = null;
@@ -437,7 +438,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunRunnerMinigameChecks()
     {
-        Record("FN-13B", "UTCID01", "TC-F15-01", "N", "Ground jump/land physics & full duration Victory", () =>
+        Record("WF-16", "TC_16_02", "TC-16-02", "M", "Runner minigame: ground jump/land physics & full duration Victory", () =>
         {
             var eng = new RunnerMinigameEngine();
             bool? finished = null;
@@ -461,7 +462,7 @@ public static class WorldChecks
             _ = finished;
         });
 
-        Record("FN-13B", "UTCID02", "TC-F15-02", "B", "Sky bounds clamping, speed scaling & 1-life defeat boundary", () =>
+        Record("WF-16", "TC_16_02b", "TC-16-02", "M", "Sky bounds clamping, speed scaling & invalid defaults boundary", () =>
         {
             var eng = new RunnerMinigameEngine();
             eng.Initialize(RunnerEnvironmentMode.Sky, 10f, 3);
@@ -477,7 +478,7 @@ public static class WorldChecks
             AssertEqual(3, badInit.MaxLives, "MaxLives <= 0 falls back to 3");
         });
 
-        Record("FN-13B", "UTCID03", "TC-F15-03", "A", "Delta-time cap anti-tunnel & 3-hit defeat loses pack intact", () =>
+        Record("WF-16", "TC_16_03b", "TC-16-03", "E", "Runner delta-time cap anti-tunnel & 3-hit defeat loses pack intact", () =>
         {
             var eng = new RunnerMinigameEngine();
             bool? won = null;
@@ -522,11 +523,133 @@ public static class WorldChecks
     }
 
     // -------------------------------------------------------------------------
-    // Integration Checks (INT-01 .. INT-08 -> TC-F02/03/15/16-04..05)
+    // WF-01 & WF-12: HabitatTopologyService & WetBiomeFormation
+    // -------------------------------------------------------------------------
+    private static void RunHabitatAndWetBiomeChecks()
+    {
+        LumiWorld.Acs.HabitatHexMember StarterHex(int q, int r, int id, LumiWorld.Acs.BiomeAffinity aff = LumiWorld.Acs.BiomeAffinity.Leafwood)
+            => new LumiWorld.Acs.HabitatHexMember
+            {
+                placementId = "st_" + id,
+                hex = new HexCoordinates(q, r),
+                islandId = "starter",
+                natureCardId = "leafwood_001",
+                affinity = aff,
+                island = LumiWorld.Acs.HabitatIsland.Starter,
+                elevationLevel = 1
+            };
+
+        LumiWorld.Acs.HabitatHexMember WetHex(int q, int r, int id, LumiWorld.Acs.BiomeAffinity aff = LumiWorld.Acs.BiomeAffinity.Lilywater, int elev = 0)
+            => new LumiWorld.Acs.HabitatHexMember
+            {
+                placementId = "wet_" + id,
+                hex = new HexCoordinates(q, r),
+                islandId = "wet",
+                natureCardId = aff == LumiWorld.Acs.BiomeAffinity.Streamstone ? "streamstone_001" : "lilywater_001",
+                affinity = aff,
+                island = LumiWorld.Acs.HabitatIsland.Wet,
+                elevationLevel = elev
+            };
+
+        Record("WF-01", "TC_01_01", "TC-01-01", "M", "Starter 3 connected matching tiles form biome with capacity 2", () =>
+        {
+            var members = new[] { StarterHex(0, 0, 1), StarterHex(1, 0, 2), StarterHex(0, 1, 3) };
+            var habitats = LumiWorld.Acs.HabitatTopologyService.Rebuild(members, Array.Empty<LumiWorld.Acs.HabitatState>());
+            AssertEqual(1, habitats.Count, "Merged into 1 Starter cluster");
+            AssertTrue(habitats[0].IsFormedBiome, "3 connected tiles form Starter biome");
+            AssertEqual(2, habitats[0].CreatureCapacity, "3-hex biome capacity = 2 creatures");
+        });
+
+        Record("WF-01", "TC_01_04", "TC-01-04", "E,F", "Fewer than 3 matching tiles stay unformed (capacity 0)", () =>
+        {
+            var members = new[] { StarterHex(0, 0, 1), StarterHex(1, 0, 2) };
+            var habitats = LumiWorld.Acs.HabitatTopologyService.Rebuild(members, Array.Empty<LumiWorld.Acs.HabitatState>());
+            AssertEqual(1, habitats.Count, "2 connected tiles grouped");
+            AssertTrue(!habitats[0].IsFormedBiome, "2 tiles cannot form biome");
+            AssertEqual(0, habitats[0].CreatureCapacity, "2 tiles hold 0 creatures");
+        });
+
+        Record("WF-01", "TC_01_06", "TC-01-06/10", "E", "Biome capacity scales cleanly: 3->2, 6->4, 10->6 max", () =>
+        {
+            AssertEqual(0, LumiWorld.Acs.HabitatState.CalculateCreatureCapacity(2), "2 hex -> 0");
+            AssertEqual(2, LumiWorld.Acs.HabitatState.CalculateCreatureCapacity(3), "3 hex -> 2");
+            AssertEqual(2, LumiWorld.Acs.HabitatState.CalculateCreatureCapacity(5), "5 hex -> 2");
+            AssertEqual(4, LumiWorld.Acs.HabitatState.CalculateCreatureCapacity(6), "6 hex -> 4");
+            AssertEqual(4, LumiWorld.Acs.HabitatState.CalculateCreatureCapacity(9), "9 hex -> 4");
+            AssertEqual(6, LumiWorld.Acs.HabitatState.CalculateCreatureCapacity(10), "10 hex -> 6");
+        });
+
+        Record("WF-12", "TC_12_04", "TC-12-04", "E", "Wet Nature elevation rules: Lily/Reed low, Rainleaf mid/high, Streamstone high", () =>
+        {
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.AllowsElevation(LumiWorld.Acs.BiomeAffinity.Lilywater, 0), "Lilywater allows low (0)");
+            AssertTrue(!LumiWorld.Acs.WetBiomeFormation.AllowsElevation(LumiWorld.Acs.BiomeAffinity.Lilywater, 1), "Lilywater rejects mid (1)");
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.AllowsElevation(LumiWorld.Acs.BiomeAffinity.Reedmarsh, 0), "Reedmarsh allows low (0)");
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.AllowsElevation(LumiWorld.Acs.BiomeAffinity.Rainleaf, 1), "Rainleaf allows mid (1)");
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.AllowsElevation(LumiWorld.Acs.BiomeAffinity.Rainleaf, 2), "Rainleaf allows high (2)");
+            AssertTrue(!LumiWorld.Acs.WetBiomeFormation.AllowsElevation(LumiWorld.Acs.BiomeAffinity.Streamstone, 0), "Streamstone rejects low (0)");
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.AllowsElevation(LumiWorld.Acs.BiomeAffinity.Streamstone, 2), "Streamstone allows high (2)");
+        });
+
+        Record("WF-12", "TC_12_01", "TC-12-01/08/09", "M,E", "Wet 3-hex unformed stays closed until TryConfirm; grows 3->6->10", () =>
+        {
+            // Triangle rows=2: (0,0), (1,0), (0,1)
+            var tri3 = new List<LumiWorld.Acs.HabitatHexMember> { WetHex(0, 0, 1), WetHex(1, 0, 2), WetHex(0, 1, 3) };
+            var unformed = LumiWorld.Acs.HabitatTopologyService.Rebuild(tri3, Array.Empty<LumiWorld.Acs.HabitatState>());
+            AssertEqual(3, unformed.Count, "Unconfirmed Wet tiles stay 3 unformed clusters");
+            AssertTrue(!unformed[0].IsFormedBiome && unformed[0].CreatureCapacity == 0, "TC-12-08: Unformed Wet biome rejects creatures");
+
+            var candidates = LumiWorld.Acs.WetBiomeFormation.FindCandidates(tri3, unformed);
+            AssertTrue(candidates.Count > 0, "Detects 3-hex equilateral Wet triangle");
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.TryConfirm(candidates[0].Key, unformed, out var formed3), "Confirm 3-hex Wet biome");
+            AssertEqual(1, formed3.Count, "3 tiles merge into 1 formed biome");
+            AssertTrue(formed3[0].IsFormedBiome, "Confirmed Wet biome formed");
+            AssertEqual(2, formed3[0].CreatureCapacity, "3-hex Wet biome capacity = 2");
+
+            // Expand to 6-hex triangle rows=3: add (2,0), (1,1), (0,2)
+            var with6 = new List<LumiWorld.Acs.HabitatHexMember>(tri3) { WetHex(2, 0, 4), WetHex(1, 1, 5), WetHex(0, 2, 6) };
+            var rebuilt6 = LumiWorld.Acs.HabitatTopologyService.Rebuild(with6, formed3);
+            var upCandidates = LumiWorld.Acs.WetBiomeFormation.FindCandidates(with6, rebuilt6);
+            AssertTrue(upCandidates.Exists(c => c.MemberIds.Count == 6 && c.ExistingHabitatId == formed3[0].habitatId), "Finds 6-hex upgrade candidate");
+            var c6 = upCandidates.Find(c => c.MemberIds.Count == 6 && c.ExistingHabitatId == formed3[0].habitatId);
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.TryConfirm(c6.Key, rebuilt6, out var formed6), "Upgrades formed 3->6 hex");
+            AssertEqual(4, formed6[0].CreatureCapacity, "6-hex Wet biome capacity rises to 4");
+        });
+
+        Record("WF-12", "TC_12_07", "TC-12-07", "E,F", "Two formed Wet biomes never merge & changed tiles fail TryConfirm", () =>
+        {
+            var triA = new[] { WetHex(0, 0, 1), WetHex(1, 0, 2), WetHex(0, 1, 3) };
+            var unA = LumiWorld.Acs.HabitatTopologyService.Rebuild(triA, Array.Empty<LumiWorld.Acs.HabitatState>());
+            var candA = LumiWorld.Acs.WetBiomeFormation.FindCandidates(triA, unA)[0];
+            AssertTrue(LumiWorld.Acs.WetBiomeFormation.TryConfirm(candA.Key, unA, out var stateAfterFirst), "Form first 3-hex biome");
+
+            // Try confirming candA when tile wet_3 was removed (tiles changed before confirm)
+            var changed = new[] { WetHex(0, 0, 1), WetHex(1, 0, 2) };
+            var rebuiltChanged = LumiWorld.Acs.HabitatTopologyService.Rebuild(changed, Array.Empty<LumiWorld.Acs.HabitatState>());
+            AssertTrue(!LumiWorld.Acs.WetBiomeFormation.TryConfirm(candA.Key, rebuiltChanged, out _), "Changed tiles reject stale candidate");
+
+            // Form second valid 3-hex triangle adjacent to triA, then fill remaining hexes of a 10-hex triangle:
+            // two already-formed Wet biomes must never merge into a 10-hex biome.
+            var triB = new[] { WetHex(2, 0, 4), WetHex(2, 1, 5), WetHex(1, 1, 6) };
+            var extraFor10 = new[] { WetHex(3, 0, 7), WetHex(1, 2, 8), WetHex(0, 2, 9), WetHex(0, 3, 10) };
+            var both = new List<LumiWorld.Acs.HabitatHexMember>();
+            both.AddRange(triA);
+            both.AddRange(triB);
+            both.AddRange(extraFor10);
+            var h2Init = LumiWorld.Acs.HabitatTopologyService.Rebuild(both, stateAfterFirst);
+            var candB = LumiWorld.Acs.WetBiomeFormation.FindCandidates(both, h2Init).Find(c => c.MemberIds.Count == 3 && c.ExistingHabitatId == null);
+            List<LumiWorld.Acs.HabitatState> twoFormed = null;
+            AssertTrue(candB != null && LumiWorld.Acs.WetBiomeFormation.TryConfirm(candB.Key, h2Init, out twoFormed), "Form second 3-hex biome");
+            var mergeCands = LumiWorld.Acs.WetBiomeFormation.FindCandidates(both, twoFormed);
+            AssertTrue(!mergeCands.Exists(c => c.MemberIds.Count == 10), "Two already-formed Wet biomes never merge into 10-hex biome");
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // Integration Checks (INT-01 .. INT-08 -> TC-01/13/14/16)
     // -------------------------------------------------------------------------
     private static void RunIntegrationChecks()
     {
-        Record("INT-01", "UTCID01", "TC-F02-04", "N", "Placement + Granary Lv.3->Lv.5 expansion + Biome aura reach (radius 3)", () =>
+        Record("WF-01/14", "TC_01_01", "TC-01-01/14-01", "M", "Placement + Granary Lv.3->Lv.5 expansion + Biome aura reach (radius 3)", () =>
         {
             var v1 = new HexCoordinates(0, 0);
             var v2 = new HexCoordinates(1, 0);
@@ -554,7 +677,7 @@ public static class WorldChecks
             AssertEqual(BuildingBuffTier.Grand, buffInfos[0].BuffState.BuildingTier, "Lv.5 Granary radius=3 reaches biome at distance 3");
         });
 
-        Record("INT-02", "UTCID02", "TC-F02-05", "A", "CardData settlement/rain rules & HexTileInfo elevation preservation", () =>
+        Record("WF-01/15", "TC_15_02", "TC-15-02/14-01", "E", "CardData settlement/rain rules & HexTileInfo elevation preservation", () =>
         {
             var aridPrefab = new UnityEngine.GameObject { name = "Tile_Bloomfield_Arid" };
             var lushPrefab = new UnityEngine.GameObject { name = "Tile_Bloomfield_Lush" };
@@ -586,7 +709,7 @@ public static class WorldChecks
             AssertTrue(!village.IsRiverCard(), "Village is not River card");
         });
 
-        Record("INT-03", "UTCID03", "TC-F03-04", "N", "Multi-layer GrandCity + Winding River grants dual Biome buffs", () =>
+        Record("WF-13/14", "TC_14_01", "TC-14-01/13-01", "M", "Multi-layer GrandCity + Winding River grants dual Biome buffs", () =>
         {
             var biome = new List<HexCoordinates>
             {
@@ -616,7 +739,7 @@ public static class WorldChecks
             AssertEqual(RiverBuffTier.Peninsula, res[0].BuffState.RiverTier, "Peninsula tier from 2 touching rivers");
         });
 
-        Record("INT-04", "UTCID04", "TC-F03-05", "A", "Building exclusion & out-of-range settlement never leaks buff across split clusters", () =>
+        Record("WF-14", "TC_14_05", "TC-14-05", "E", "Building exclusion & out-of-range settlement never leaks buff across split clusters", () =>
         {
             var h0 = new HexCoordinates(0, 0);
             var h1 = new HexCoordinates(1, 0);
@@ -637,7 +760,7 @@ public static class WorldChecks
             AssertEqual(BuildingBuffTier.None, infos[1].BuffState.BuildingTier, "Second split cluster grants zero buff");
         });
 
-        Record("INT-05", "UTCID05", "TC-F15-04", "N", "WildIncidentEvaluator + WildPackIncident halt clusters until Rhythm victory", () =>
+        Record("WF-16", "TC_16_01/05/06", "TC-16-01/05/06", "M", "WildIncidentEvaluator + WildPackIncident halt clusters until Rhythm victory", () =>
         {
             var host = new IncidentClusterTarget
             {
@@ -682,7 +805,7 @@ public static class WorldChecks
             AssertTrue(!incident.IsActive && !picked.IsDisrupted && !satellite.IsDisrupted, "Resolve restores both clusters");
         });
 
-        Record("INT-06", "UTCID06", "TC-F15-05", "A", "Runner 3-life defeat retains active WildPack disruption for retry", () =>
+        Record("WF-16", "TC_16_03/04", "TC-16-03/04", "E", "Runner 3-life defeat retains active WildPack disruption for retry", () =>
         {
             var host = new IncidentClusterTarget { ClusterId = "hab_1", HexCount = 3, IsProducing = true };
             var incident = new WildPackIncident("INC-2", host, null, AnimalRank.Common, null, null, null);
@@ -702,7 +825,7 @@ public static class WorldChecks
             AssertTrue(incident.IsActive && host.IsDisrupted, "WildPack stays active & host stays halted on defeat");
         });
 
-        Record("INT-07", "UTCID07", "TC-F16-04", "N", "RiverAutoTileSolver chain + RiverConfig scales, offsets & waterfall check", () =>
+        Record("WF-13", "TC_13_01d", "TC-13-01", "M", "RiverAutoTileSolver chain + RiverConfig scales, offsets & waterfall check", () =>
         {
             var cfg = UnityEngine.ScriptableObject.CreateInstance<RiverConfig>();
             var s0 = RiverAutoTileSolver.Solve(new List<int> { 0 }, isOrigin: true);
@@ -721,7 +844,7 @@ public static class WorldChecks
             AssertTrue(cfg.IsDoubleTierWaterfall(1.25f) && !cfg.IsDoubleTierWaterfall(1.0f), "Double-tier waterfall threshold");
         });
 
-        Record("INT-08", "UTCID08", "TC-F16-05", "N", "River card identity, trunk preservation & order-independent port mask", () =>
+        Record("WF-13", "TC_13_08", "TC-13-08", "M", "River card identity, trunk preservation & order-independent port mask", () =>
         {
             var riverCard = UnityEngine.ScriptableObject.CreateInstance<CardData>();
             riverCard.cardID = "River";
@@ -741,7 +864,7 @@ public static class WorldChecks
     // -------------------------------------------------------------------------
     private static void RunStateTransitionChecks()
     {
-        Record("STR-03", "UTCID01", "TC-TR-07", "N", "STATE-03: Preview -> Established (Granary Lv.1->Lv.3 & closed borders)", () =>
+        Record("WF-14", "TC_14_01e", "TC-14-01", "M", "STATE-03: Preview -> Established (Granary Lv.1->Lv.3 & closed borders)", () =>
         {
             var hexes = new HashSet<HexCoordinates> { new HexCoordinates(0, 0) };
             var lv1 = SettlementClusterCalculator.FindConnectedCluster(new HexCoordinates(0, 0), h => hexes.Contains(h));
@@ -757,7 +880,7 @@ public static class WorldChecks
             AssertEqual(12, SettlementClusterCalculator.CalculatePerimeterEdges(lv3).Count, "Expansion removes internal seams (18-6=12)");
         });
 
-        Record("STR-03", "UTCID02", "TC-TR-08", "A", "STATE-03: Preview -> Preview [Forbidden empty/arid tile keeps Lv.1 / Breeding check]", () =>
+        Record("WF-15", "TC_15_06", "TC-15-06", "E", "STATE-03: Preview -> Preview [Forbidden empty/arid tile keeps Lv.1 / Breeding check]", () =>
         {
             var townTile = new UnityEngine.GameObject { name = "Hex_0_0_[Tile_Leafwood_Arid]" };
             var biomeAllowedCheck = new CardData { allowedTilePrefabs = new List<UnityEngine.GameObject> { new UnityEngine.GameObject { name = "Tile_Leafwood_Lush" } } };
@@ -774,7 +897,7 @@ public static class WorldChecks
             AssertEqual(BuildingUpgradeMethod.DirectUpgrade, towerCard.GetBuildingUpgradeMethod(), "DirectUpgrade method preserved");
         });
 
-        Record("STR-03", "UTCID03", "TC-TR-09", "N", "STATE-03: Damaged/Arid -> Established via Rain transform + Height retained", () =>
+        Record("WF-15", "TC_15_02", "TC-15-02", "M", "STATE-03: Damaged/Arid -> Established via Rain transform + Height retained", () =>
         {
             var arid = new UnityEngine.GameObject { name = "Tile_Windheath_Arid" };
             var lush = new UnityEngine.GameObject { name = "Tile_Windheath_Lush" };
@@ -796,7 +919,7 @@ public static class WorldChecks
             AssertEqual(2, info.ElevationLevel, "Tier-2 height preserved after Rain recovery");
         });
 
-        Record("STR-09", "UTCID01", "TC-TR-25", "N", "STATE-09: ActivePack -> Inspecting -> AttemptRunning (Owner)", () =>
+        Record("WF-16", "TC_16_01d", "TC-16-01", "M", "STATE-09: ActivePack -> Inspecting -> AttemptRunning (Owner)", () =>
         {
             var host = new IncidentClusterTarget { ClusterId = "hab_s", HexCount = 3, IsProducing = true };
             var inc = new WildPackIncident("INC-S1", host, null, AnimalRank.Common, null, null, null);
@@ -810,7 +933,7 @@ public static class WorldChecks
             AssertTrue(inc.IsActive, "Incident stays active during attempt");
         });
 
-        Record("STR-09", "UTCID02", "TC-TR-26", "N", "STATE-09: AttemptRunning -> Resolved idempotently grants completion once", () =>
+        Record("WF-16", "TC_16_01e", "TC-16-01", "M,F", "STATE-09: AttemptRunning -> Resolved idempotently grants completion once", () =>
         {
             int stateChanges = 0;
             var host = new IncidentClusterTarget
@@ -827,7 +950,7 @@ public static class WorldChecks
             AssertEqual(2, stateChanges, "Duplicate Resolve() is idempotent (exactly 1 restore transition)");
         });
 
-        Record("STR-09", "UTCID03", "TC-TR-27", "A", "STATE-09: Forbidden Visitor/Incomplete attempt keeps pack ActivePack", () =>
+        Record("WF-16", "TC_16_03/04b", "TC-16-03/04", "E,F", "STATE-09: Forbidden Visitor/Incomplete attempt keeps pack ActivePack", () =>
         {
             bool isVisitMode = true; // Guard matching WildAlphaInteractable.HandleMouseClickDetection (WorldLaunch.IsVisit)
             var host = new IncidentClusterTarget { ClusterId = "hab_v", HexCount = 3, IsProducing = true };

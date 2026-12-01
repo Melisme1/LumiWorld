@@ -129,7 +129,19 @@ namespace UnityEngine
 
     public static class Random
     {
-        public static float value => 0.5f;
+        public static float NextValue = 0.5f;
+        public static float value => NextValue;
+    }
+
+    public static class Resources
+    {
+        public static Object[] Assets = Array.Empty<Object>();
+        public static T[] LoadAll<T>(string path) where T : class
+        {
+            var list = new List<T>();
+            foreach (var a in Assets) if (a is T t) list.Add(t);
+            return list.ToArray();
+        }
     }
 
     public static class Debug
@@ -168,8 +180,15 @@ namespace LumiWorld.Acs
 
 namespace LumiWorld.Acs.Islands
 {
+    public class IslandDefStub
+    {
+        public string id;
+        public bool allowsRain;
+    }
+
     public class IslandCatalogStub
     {
+        public List<IslandDefStub> islands = new List<IslandDefStub>();
         public UnityEngine.GameObject TryResolveRainLushTile(UnityEngine.GameObject tile) => null;
         public bool IsRainTransformableDryTile(UnityEngine.GameObject tile) => false;
     }
@@ -178,6 +197,8 @@ namespace LumiWorld.Acs.Islands
     {
         public static IslandRuntimeManager Instance { get; set; }
         public IslandCatalogStub Catalog { get; set; }
+        public readonly HashSet<string> UnlockedIslands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public bool IsUnlocked(string islandId) => islandId == "starter" || UnlockedIslands.Contains(islandId);
     }
 }
 
@@ -190,6 +211,7 @@ public class ResourceData : UnityEngine.ScriptableObject
 {
     public string resourceID;
     public string resourceName;
+    public int baseValue = 5;
 }
 
 public enum CoinReason
@@ -230,10 +252,62 @@ public static class ResourceCatalog
 
 public class ResourceInventory : UnityEngine.MonoBehaviour
 {
-    public static ResourceInventory Instance { get; set; }
-    public int GetAmount(string id) => 0;
-    public bool HasAll(IEnumerable<ResourceStack> stacks) => true;
-    public bool TryRemoveFromAccount(IEnumerable<ResourceStack> stacks) => true;
+    private static ResourceInventory _instance;
+    public static ResourceInventory Instance
+    {
+        get => _instance ??= new ResourceInventory();
+        set => _instance = value;
+    }
+    public readonly Dictionary<string, int> Amounts = new Dictionary<string, int>(StringComparer.Ordinal);
+    public void Add(string id, int amount) => Amounts[id] = GetAmount(id) + amount;
+    public int GetAmount(string id) => Amounts.TryGetValue(id, out int v) ? v : 0;
+    public bool HasAll(IEnumerable<ResourceStack> stacks)
+    {
+        foreach (var s in stacks) if (GetAmount(s.resourceId) < s.amount) return false;
+        return true;
+    }
+    public bool TryRemoveAll(IEnumerable<ResourceStack> stacks)
+    {
+        if (!HasAll(stacks)) return false;
+        foreach (var s in stacks) Amounts[s.resourceId] = GetAmount(s.resourceId) - s.amount;
+        return true;
+    }
+    public bool TryRemoveFromAccount(IEnumerable<ResourceStack> stacks) => TryRemoveAll(stacks);
+}
+
+public static class WorldLaunch
+{
+    public static bool IsVisit;
+}
+
+public class ShopCatalog : UnityEngine.ScriptableObject
+{
+    public bool useTestCardList;
+    public int unpricedTestCardPrice = 10;
+    public List<CardData> cards = new List<CardData>();
+    public List<CardData> testCards = new List<CardData>();
+}
+
+public class CardDeskController : UnityEngine.MonoBehaviour
+{
+    public static CardDeskController Instance { get; set; }
+    public readonly Dictionary<string, int> Held = new Dictionary<string, int>(StringComparer.Ordinal);
+    public readonly Dictionary<CardData, int> HeldSlots = new Dictionary<CardData, int>();
+    public int GetHeldCount(string cardId) => cardId != null && Held.TryGetValue(cardId, out int c) ? c : 0;
+    public void AddRewardCard(CardData card)
+    {
+        if (card == null) return;
+        string key = !string.IsNullOrEmpty(card.cardID) ? card.cardID : card.cardName ?? string.Empty;
+        Held[key] = GetHeldCount(key) + 1;
+        HeldSlots[card] = HeldSlots.TryGetValue(card, out int n) ? n + 1 : 1;
+    }
+    public Dictionary<CardData, int> GetHeldCards() => HeldSlots;
+}
+
+public class SettlementClusterManager : UnityEngine.MonoBehaviour
+{
+    public static SettlementClusterManager Instance { get; set; }
+    public int CountBuildingClustersOfType(string buildingTypeId) => 0;
 }
 
 public class HexWorldGenerator : UnityEngine.MonoBehaviour

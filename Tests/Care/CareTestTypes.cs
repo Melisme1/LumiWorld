@@ -24,7 +24,7 @@ namespace UnityEngine
     public enum RuntimeInitializeLoadType { SubsystemRegistration }
     public sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute
     { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType type) { } }
-    public static class Mathf { public static int Max(int a, int b) => Math.Max(a,b); public static int Min(int a, int b) => Math.Min(a,b); }
+    public static class Mathf { public static int Max(int a, int b) => Math.Max(a,b); public static int Min(int a, int b) => Math.Min(a,b); public static int Clamp(int v, int lo, int hi) => v < lo ? lo : (v > hi ? hi : v); }
     public static class Debug
     {
         public static int Exceptions;
@@ -44,10 +44,37 @@ public readonly struct HexCoordinates : IEquatable<HexCoordinates>
     public static bool operator ==(HexCoordinates a, HexCoordinates b) => a.Equals(b);
     public static bool operator !=(HexCoordinates a, HexCoordinates b) => !a.Equals(b);
 }
-public class ResourceData : UnityEngine.Object { public string resourceID; public int maxStackSize = 10000; }
+public class ResourceData : UnityEngine.Object { public string resourceID; public string resourceName = "Wood"; public int maxStackSize = 10000; }
 public class AnimalSpeciesData { public string speciesID; }
 public class CardData { }
 public class ResourceStack { public string resourceId; public int amount; }
+public enum CoinReason { CardPurchase, StarterKit }
+public class CurrencyWallet
+{
+    public static CurrencyWallet Instance { get; set; } = new CurrencyWallet();
+    public int Balance { get; set; } = 1000;
+    public bool CanAfford(int amount) => Balance >= amount;
+    public bool TrySpend(int amount, CoinReason reason)
+    {
+        if (Balance < amount) return false;
+        Balance -= amount;
+        return true;
+    }
+}
+public class AnimalIndividual
+{
+    public string UniqueID = string.Empty;
+    public LumiWorld.Acs.HabitatPlacementIdentity Identity;
+    public T GetComponentInParent<T>() where T : class => Identity as T;
+}
+public static class WorldSaveSystem
+{
+    public static void MarkDirty() { }
+}
+public static class HabitatRuntimeManager
+{
+    public static void NotifyWorldChanged() { }
+}
 public class EconomySaveSystem
 {
     public static readonly EconomySaveSystem Instance = new EconomySaveSystem();
@@ -61,6 +88,12 @@ public static class BreedingManager
 }
 namespace LumiWorld.Acs
 {
+    public class HabitatPlacementIdentity
+    {
+        public string PlacementId;
+        public CreatureQualityRank QualityRank = CreatureQualityRank.RankI;
+        public bool TrySetQualityRank(CreatureQualityRank next) { QualityRank = next; return true; }
+    }
     public class ResourceProductionCatalog
     { public SpeciesMappingRegistry speciesRegistry = new SpeciesMappingRegistry(); public List<ResourceProductionDefinition> resources = new List<ResourceProductionDefinition>(); }
     public static class HabitatTopologyService { public const int MaximumHexCount = 6; }

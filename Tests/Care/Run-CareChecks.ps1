@@ -23,10 +23,12 @@ $sources = @(Get-ChildItem (Join-Path $projectRoot 'Assets/Acs/Scripts/Time/Core
     'Care/CreatureFoodRules.cs', 'Care/CreatureFoodStore.cs', 'Care/CreatureFoodTransferService.cs',
     'Production/CareProductionSimulation.cs', 'Production/ProductionState.cs', 'Production/ProductionLedger.cs',
     'Production/ProductionRateCalculator.cs', 'Production/ProductionRuntimeSettings.cs', 'Production/ProductionBalanceConfig.cs',
-    'Production/ResourceProductionDefinition.cs', 'Habitat/HabitatState.cs', 'Habitat/HabitatDataTypes.cs',
+    'Production/ResourceProductionDefinition.cs', 'Production/ResourceCollectionReceipt.cs', 'Production/ResourceCollectionService.cs',
+    'Habitat/HabitatState.cs', 'Habitat/HabitatDataTypes.cs',
     'Habitat/HabitatEligibilityService.cs', 'Habitat/SpeciesMappingRegistry.cs'
 ) | ForEach-Object { $sources += Join-Path $projectRoot ('Assets/Acs/Scripts/' + $_) }
 $sources += Join-Path $projectRoot 'Assets/Project/Script/Economy/ResourceInventory.cs'
+$sources += Join-Path $projectRoot 'Assets/Project/Script/Animal/CreatureCareManager.cs'
 $sources += Join-Path $PSScriptRoot 'CareTestTypes.cs'
 $sources += Join-Path $PSScriptRoot 'CareChecks.cs'
 $response = @('/nologo','/target:exe','/langversion:latest',('/out:"' + (Join-Path $outputPath 'CareChecks.dll') + '"'))

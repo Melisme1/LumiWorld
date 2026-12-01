@@ -18,7 +18,7 @@ public static class IslandChecks
 
     public static int Main(string[] args)
     {
-        Run("TC-F08-01", "N", "Discover Wet Island and unlock atomically for 200 Coins", () =>
+        Run("TC-11-01", "M", "[TC-F08-01] Discover Wet Island and unlock atomically for 200 Coins", () =>
         {
             WorldLaunch.IsVisit = false;
             var save = new EconomySaveSystem();
@@ -41,7 +41,7 @@ public static class IslandChecks
             AssertEqual(2, events.Count, "Emits 2 stage change notifications");
         });
 
-        Run("TC-F08-02", "B", "Unlock boundary: 199 Coins fails cleanly, 200 Coins exact succeeds", () =>
+        Run("TC-11-04", "E", "[TC-F08-02] Unlock boundary: 199 Coins fails cleanly, 200 Coins exact succeeds", () =>
         {
             WorldLaunch.IsVisit = false;
             var save = new EconomySaveSystem();
@@ -58,7 +58,7 @@ public static class IslandChecks
             AssertEqual(0, wallet.Coins, "Wallet drains to 0 cleanly");
         });
 
-        Run("TC-F08-03", "A", "Reject unlock when Hidden, AlreadyUnlocked, negative cost, or blank ID", () =>
+        Run("TC-11-02/03", "E", "[TC-F08-03] Reject unlock when Hidden (NotDiscovered), AlreadyUnlocked, negative cost, or blank ID", () =>
         {
             WorldLaunch.IsVisit = false;
             var save = new EconomySaveSystem();
@@ -77,7 +77,7 @@ public static class IslandChecks
             Throws<ArgumentException>(() => svc.GetStage("  "), "Blank islandId rejected");
         });
 
-        Run("TC-F08-04", "N", "Save failure atomically rolls back stage & refunds Coins", () =>
+        Run("TC-11-05", "E", "[TC-F08-04] Save failure atomically rolls back stage & refunds Coins", () =>
         {
             WorldLaunch.IsVisit = false;
             var save = new EconomySaveSystem();
@@ -92,7 +92,7 @@ public static class IslandChecks
             AssertEqual(300, wallet.Coins, "200 Coins refunded cleanly");
         });
 
-        Run("TC-F08-05", "A", "Read-only Visit mode blocks island Discover & Unlock mutations", () =>
+        Run("TC-11-07", "F", "[TC-F08-05] Read-only Visit mode blocks island Discover & Unlock mutations", () =>
         {
             WorldLaunch.IsVisit = false;
             var save = new EconomySaveSystem();

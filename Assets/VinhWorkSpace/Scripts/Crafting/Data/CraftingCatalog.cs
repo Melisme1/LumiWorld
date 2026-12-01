@@ -58,7 +58,7 @@ namespace LumiWorld.Economy.Crafting
             { "resource.windheath.rosemary", "Assets/Acs/Icons/Windheath/lumi_t2_windheath_rosemary.png" },
             { "resource.windheath.juniper_berries", "Assets/Acs/Icons/Windheath/lumi_t2_windheath_juniper_berries.png" },
             { "resource.windheath.foxtail_plumes", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_foxtail_plumes.png" },
-            { "resource.bloomfield.wheat", "Assets/Acs/Icons/Bloomfield/lumi_t2_bloomfield_wheat.png" },
+            { "resource.bloomfield.wheat", "Assets/Acs/Icons/Bloomfield/lumi_t2_bloomfield_wheet.png" },
             { "resource.windheath.flax_stalks", "Assets/Acs/Icons/Windheath/lumi_t2_windheath_flax_stalks.png" },
             { "resource.windheath.lichen", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_lichen.png" }
         };

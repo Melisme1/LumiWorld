@@ -53,12 +53,14 @@ static class CareChecks
 
     static void Main()
     {
-        DecayAndEligibility();
-        EatingBoundaries();
-        PreferencesAndScarcity();
-        TransfersAndTopology();
-        IdentityPauseAndConfig();
-        Console.WriteLine($"PASS: {checks} care / satiety / feeding / pantry assertions. Managed stand-ins, not Unity Play Mode.");
+        DecayAndEligibility();         // TC-02-10, TC-17-01 (Rank I/II/III production share & decay)
+        EatingBoundaries();            // TC-02-01, TC-02-09 (Auto-feed at <=50, full to 100, diet boundaries)
+        PreferencesAndScarcity();      // TC-02-09, BR-18 (Favorites, disliked skip, isolated stock)
+        TransfersAndTopology();        // TC-02-01, BR-18 (Atomic Warehouse <-> individual compartment)
+        IdentityPauseAndConfig();      // TC-02-01, BR-18 (Pause/resume, rebind, Inspector defaults)
+        HarvestAndCollection();        // TC-02-02, TC-02-03, BR-17 (Full/partial warehouse harvest transfer)
+        CareAndRankUp();               // TC-17-01..08, BR-52 (Care cost, Rank II/III upgrade & save restore)
+        Console.WriteLine($"PASS: [TC-02-01..03, TC-02-09..10, TC-17-01..08] {checks} care / satiety / feeding / harvest / rank assertions. Managed stand-ins, not Unity Play Mode.");
     }
 
     static void DecayAndEligibility()
@@ -242,9 +244,89 @@ static class CareChecks
         var config = new CreatureCareSettings();
         Check(config.TryGetRules(out var rules,out _) && rules.AutoFeedAtSatiety == 50 && rules.FoodUnitsPerSecond == 10,"Inspector defaults");
         Check(config.TryGetFoodRules(out var foods,out _),"Seed food config");
-        Near(2,foods.Choose("any",_ => 50).SatietyPerUnit,"Seed has 2 satiety per unit, no favorites assigned");
+        Near(50,foods.EvaluateFood("any",Food).SatietyPerUnit,"Seed food gives 100/2 = 50 satiety per unit");
+        Near(100,foods.Choose("any",_ => 50).SatietyPerUnit,"Catalog default chooses highest-sorted normal food (100 satiety)");
         config.rankIHungerSeconds = 0; Check(!config.TryGetRules(out _,out _),"Reject invalid rank timing");
         Throws(() => new CreatureCareRules(autoFeedAtSatiety:100),"Threshold must not create infinite feeding");
         Throws(() => new CreatureFoodRule(Food,double.NaN),"Reject invalid nutrition");
+    }
+
+    static void HarvestAndCollection()
+    {
+        var svc = new ResourceCollectionService();
+        var wood = new ResourceData { resourceID = "wood", resourceName = "Oak Wood", maxStackSize = 10 };
+        var inv = new UnityEngine.GameObject("InvCare").AddComponent<ResourceInventory>();
+        var state = new HabitatProductionState
+        {
+            habitatId = "h1",
+            buffers = { new ResourceProductionBuffer { resourceId = "wood", tier = ResourceTier.Tier1, amount = 6 } }
+        };
+
+        // TC-02-02: Warehouse already full (10/10) -> buffer unchanged (6)
+        inv.RestoreAmounts(new List<ResourceStack> { new ResourceStack { resourceId = "wood", amount = 10 } });
+        var fullReceipt = svc.Collect(new[] { state }, inv, id => id == "wood" ? wood : null);
+        Check(fullReceipt.Status == ResourceCollectionStatus.InventoryFull, "TC-02-02: Full warehouse status");
+        Check(state.buffers[0].amount == 6, "TC-02-02: Buffer kept unchanged at 6");
+        Check(inv.GetAmount("wood") == 10, "TC-02-02: Inventory kept at 10");
+
+        // TC-02-03: Room for 4 only (6/10) -> moves 4 and leaves 2 in buffer
+        inv.RestoreAmounts(new List<ResourceStack> { new ResourceStack { resourceId = "wood", amount = 6 } });
+        var partReceipt = svc.Collect(new[] { state }, inv, id => id == "wood" ? wood : null);
+        Check(partReceipt.Status == ResourceCollectionStatus.Partial, "TC-02-03: Partial collection status");
+        Check(partReceipt.TotalTransferred == 4 && partReceipt.TotalRemaining == 2, "TC-02-03: Transfers 4, keeps 2");
+        Check(state.buffers[0].amount == 2, "TC-02-03: Remainder stays in buffer");
+        Check(inv.GetAmount("wood") == 10, "TC-02-03: Warehouse reaches exact cap");
+    }
+
+    static void CareAndRankUp()
+    {
+        WorldLaunch.IsVisit = false;
+        var mgr = new UnityEngine.GameObject("CareMgr").AddComponent<CreatureCareManager>();
+        var idObj = new HabitatPlacementIdentity { PlacementId = "pet_01", QualityRank = CreatureQualityRank.RankI };
+        var animal = new AnimalIndividual { UniqueID = "pet_01", Identity = idObj };
+
+        // TC-17-02: Insufficient coins (<2)
+        CurrencyWallet.Instance = new CurrencyWallet { Balance = 1 };
+        Check(!mgr.CareCreature("pet_01", out string msgLow) && msgLow == "Not enough Coins to care! Need 2 Coins.", "TC-17-02: Care coin guard");
+
+        // TC-17-01 & TC-17-04: Care x4 (-8 Coins -> Care 100), check Rank Up blocked at 75 first
+        CurrencyWallet.Instance = new CurrencyWallet { Balance = 30 };
+        for (int i = 0; i < 3; i++) Check(mgr.CareCreature("pet_01", out _), $"Care step {i + 1}");
+        Check(mgr.GetCareProgress("pet_01") == 75, "TC-17-04: Care reaches 75");
+        Check(!mgr.TryRankUp(animal, idObj, out string msg75) && msg75 == "Not enough Care points! Current: 75/100.", "TC-17-04: Rank Up below 100 blocked");
+        Check(mgr.CareCreature("pet_01", out _), "Care step 4 reaches 100");
+        Check(CurrencyWallet.Instance.Balance == 22, "TC-17-01: 4x2 = 8 Coins spent for care");
+
+        // TC-17-03: Care at 100 refuses and spends 0
+        Check(!mgr.CareCreature("pet_01", out string msgFull) && msgFull == "Care bar is full 100%! Click Rank Up.", "TC-17-03: Full care bar message");
+        Check(CurrencyWallet.Instance.Balance == 22, "TC-17-03: No Coins charged at 100 Care");
+
+        // TC-17-01: Rank Up Rank I -> Rank II costs 15 Coins, resets Care to 0
+        Check(mgr.TryRankUp(animal, idObj, out _), "TC-17-01: Rank Up to Rank II succeeds");
+        Check(idObj.QualityRank == CreatureQualityRank.RankII && mgr.GetCareProgress("pet_01") == 0, "TC-17-01: Rank II & Care=0");
+        Check(CurrencyWallet.Instance.Balance == 7, "TC-17-01: -15 Coins charged cleanly");
+
+        // TC-17-06: Rank II -> Rank III costs 30 Coins; 20 Coins fails cleanly
+        CurrencyWallet.Instance = new CurrencyWallet { Balance = 100 };
+        for (int i = 0; i < 4; i++) Check(mgr.CareCreature("pet_01", out _), "Fill Care for Rank III");
+        CurrencyWallet.Instance.Balance = 20;
+        Check(!mgr.TryRankUp(animal, idObj, out string msgR3Low) && msgR3Low == "Not enough Coins to rank up! Need 30 Coins.", "TC-17-06: Need 30 Coins for Rank III");
+
+        // Upgrade to Rank III cleanly, then TC-17-05: Rank III rejects further upgrade
+        CurrencyWallet.Instance.Balance = 50;
+        Check(mgr.TryRankUp(animal, idObj, out _), "Rank III upgrade succeeds");
+        CurrencyWallet.Instance.Balance = 100;
+        for (int i = 0; i < 4; i++) Check(mgr.CareCreature("pet_01", out _), "Fill Care at Rank III");
+        Check(!mgr.TryRankUp(animal, idObj, out string msgMax) && msgMax == "Creature has reached maximum Rank (Rank III)!", "TC-17-05: Rank III cap");
+
+        // TC-17-07: Visit mode refuses Care & Rank Up
+        WorldLaunch.IsVisit = true;
+        Check(!mgr.CareCreature("other_pet", out _), "TC-17-07: Visit refuses Care");
+        Check(!mgr.TryRankUp(animal, idObj, out _), "TC-17-07: Visit refuses Rank Up");
+        WorldLaunch.IsVisit = false;
+
+        // TC-17-08: RestoreCreature persists Rank, Care bar and custom name across save reload
+        mgr.RestoreCreature("pet_saved", 75, "Mossy");
+        Check(mgr.GetCareProgress("pet_saved") == 75 && mgr.GetCustomName("pet_saved") == "Mossy", "TC-17-08: Restore preserves care & name");
     }
 }

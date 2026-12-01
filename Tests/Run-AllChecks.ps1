@@ -7,7 +7,9 @@ $suites = @(
     @{ Name = 'World';        Script = 'Tests\World\Run-WorldChecks.ps1' },
     @{ Name = 'Islands';      Script = 'Tests\Islands\Run-IslandChecks.ps1' },
     @{ Name = 'Disasters';    Script = 'Tests\Disasters\Run-DisasterChecks.ps1' },
-    @{ Name = 'OnlineClient'; Script = 'Tests\OnlineClient\Run-OnlineClientChecks.ps1' }
+    @{ Name = 'OnlineClient'; Script = 'Tests\OnlineClient\Run-OnlineClientChecks.ps1' },
+    @{ Name = 'Care';         Script = 'Tests\Care\Run-CareChecks.ps1' },
+    @{ Name = 'Crafting';     Script = 'Tests\Crafting\Run-CraftingChecks.ps1' }
 )
 
 $failures = 0

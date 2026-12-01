@@ -33,6 +33,8 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/Project/Script/Card/CardTradeIds.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Card/CardLockManager.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Breeding/BreedingRecipe.cs'),
+    (Join-Path $projectRoot 'Assets/Project/Script/Economy/CardShop.cs'),
+    (Join-Path $projectRoot 'Assets/Project/Script/Economy/NpcMerchant.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/PendingMarketOp.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/PendingTradeOp.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/EconomySaveData.cs'),
