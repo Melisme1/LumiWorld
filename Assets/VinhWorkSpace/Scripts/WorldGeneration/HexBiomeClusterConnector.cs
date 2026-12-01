@@ -1151,17 +1151,9 @@ public class HexBiomeClusterConnector : MonoBehaviour
         if (!worldGen.MapTiles.TryGetValue(hex, out GameObject tileObj) || tileObj == null) return;
 
         int oldBiomeClusterId = 0;
-        PlacedCard[] cards = tileObj.GetComponentsInChildren<PlacedCard>(true);
-        foreach (var c in cards)
-        {
-            if (c != null && c.CardType == CardType.Terrain)
-            {
-                if (c.clusterId > 0) oldBiomeClusterId = c.clusterId;
-                c.clusterId = 0;
-            }
-        }
-
-        if (oldBiomeClusterId <= 0) return;
+        PlacedCard targetCard = GetHabitatCardOnTile(tileObj);
+        if (targetCard != null && targetCard.CardType == CardType.Terrain)
+            oldBiomeClusterId = targetCard.clusterId;
 
         List<PlacedCard> affectedCards = new List<PlacedCard>();
         foreach (var pair in worldGen.MapTiles)
@@ -1170,7 +1162,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
             if (pair.Value.GetComponent<SettlementTile>() != null) continue;
 
             PlacedCard pc = GetHabitatCardOnTile(pair.Value);
-            if (pc != null && pc.CardType == CardType.Terrain && pc.clusterId == oldBiomeClusterId)
+            if (pc != null && pc.CardType == CardType.Terrain &&
+                (oldBiomeClusterId > 0 ? pc.clusterId == oldBiomeClusterId : pc.placedHex.DistanceTo(hex) == 1))
             {
                 pc.clusterId = 0;
                 affectedCards.Add(pc);

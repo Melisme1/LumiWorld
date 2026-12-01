@@ -469,6 +469,13 @@ public class HexSinglePlacementController : MonoBehaviour
             return ConfirmTriangleRainPlacement(cardData, placementFee);
         }
 
+        // Thẻ khôi phục: trả ô về địa hình gốc và đưa các card đang chiếm ô về tay.
+        // Phải chạy trước các nhánh River / Transform / Habitat bên dưới.
+        if (cardData != null && cardData.IsRestoreCard())
+        {
+            return ConfirmRestorePlacement(cardData, targetTileObj, placementFee);
+        }
+
         if (cardData != null && cardData.elevationChange != 0)
         {
             bool changed = LumiWorld.Acs.Islands.IslandPlacementRules.TryTerraform(cardData, currentHoverHex, worldGenerator);
@@ -647,7 +654,28 @@ public class HexSinglePlacementController : MonoBehaviour
                         {
                             anim.cullingType = AnimationCullingType.AlwaysAnimate;
                             anim.wrapMode = WrapMode.Loop;
+                            if (anim.clip == null)
+                            {
+                                foreach (AnimationState state in anim)
+                                {
+                                    if (state != null && state.clip != null)
+                                    {
+                                        anim.clip = state.clip;
+                                        break;
+                                    }
+                                }
+                            }
                             if (anim.clip != null) anim.Play(anim.clip.name);
+                            else anim.Play();
+                        }
+                        else
+                        {
+                            var animator = placedObject.GetComponentInChildren<Animator>(true);
+                            if (animator != null)
+                            {
+                                animator.enabled = true;
+                                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                            }
                         }
                     }
                 }
@@ -740,6 +768,131 @@ public class HexSinglePlacementController : MonoBehaviour
         WorldSaveSystem.RegisterPlacement(placedCardInstance);
         CancelPreview();
         return true;
+    }
+
+    private bool ConfirmRestorePlacement(CardData restoreCard, GameObject oldTile, int placementFee)
+    {
+        HexTileInfo oldInfo = oldTile != null ? oldTile.GetComponent<HexTileInfo>() : null;
+        if (restoreCard == null || oldTile == null || oldInfo == null || worldGenerator == null)
+        {
+            CancelPreview();
+            return false;
+        }
+
+        // Older saves may have the transformed prefab saved but no original tile snapshot.
+        // Recover it from the Rain card's transform rule before deciding that restoration is invalid.
+        if (!oldInfo.hasOriginalTileState || oldInfo.originalSourcePrefab == null)
+        {
+            foreach (PlacedCard placed in oldTile.GetComponentsInChildren<PlacedCard>(true))
+            {
+                if (placed == null || placed.cardData == null ||
+                    !placed.cardData.TryGetOriginalTilePrefab(oldTile, out GameObject inferredPrefab)) continue;
+                oldInfo.CaptureOriginalState(inferredPrefab, oldInfo.ElevationLevel,
+                    oldInfo.ElevationLevel, false);
+                break;
+            }
+        }
+        if (!oldInfo.hasOriginalTileState || oldInfo.originalSourcePrefab == null)
+        {
+            CancelPreview();
+            return false;
+        }
+
+        var occupying = new List<PlacedCard>();
+        var removedRecords = new List<PlacedCard>();
+        foreach (PlacedCard placed in oldTile.GetComponentsInChildren<PlacedCard>(true))
+        {
+            if (placed == null) continue;
+            if (placed.cardData == null || placed.cardData.occupiesTile) occupying.Add(placed);
+            else removedRecords.Add(placed);
+        }
+
+        // Refund every card owned by this tile before replacing it. Nature cards in the
+        // current deck have occupiesTile=false, so this must not be limited to occupants.
+        bool allCardsReturned = true;
+        foreach (PlacedCard placed in occupying)
+        {
+            if (placed != null && placed.cardData != null && ShouldReturnCardFromRestoredTile(placed.cardData))
+                allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
+        }
+        foreach (PlacedCard placed in removedRecords)
+        {
+            if (placed == null || placed.cardData == null) continue;
+            if (placed.cardData.IsRainCard() || ShouldReturnCardFromRestoredTile(placed.cardData))
+                allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
+        }
+        if (!allCardsReturned)
+        {
+            Debug.LogError("Restore card could not return every occupying card to the hand. Restoration was cancelled.", oldTile);
+            CancelPreview();
+            return false;
+        }
+
+        GameObject originalPrefab = oldInfo.originalSourcePrefab;
+        int originalTerrain = oldInfo.originalTerrainTypeIndex;
+        int originalElevation = oldInfo.originalElevationLevel >= 0 ? oldInfo.originalElevationLevel : oldInfo.ElevationLevel;
+        bool originalLush = oldInfo.originalHasLushEnvironment;
+        Quaternion rotation = oldTile.transform.rotation;
+        HexCoordinates coords = currentHoverHex;
+
+        LumiWorld.Acs.HabitatRuntimeManager.PrepareForWorldChange();
+        HexBiomeClusterConnector connector = HexBiomeClusterConnector.Instance;
+        if (connector != null) connector.DetachTerrainClusterFromHex(coords);
+        worldGenerator.MapTiles.Remove(coords);
+
+        GameObject restoredTile = worldGenerator.CreateTile(coords, originalPrefab, originalElevation, originalLush, rotation);
+        if (restoredTile == null)
+        {
+            worldGenerator.MapTiles[coords] = oldTile;
+            if (connector != null) connector.RestoreMissingBridges();
+            CancelPreview();
+            return false;
+        }
+
+        HexTileInfo restoredInfo = restoredTile.GetComponent<HexTileInfo>();
+        if (restoredInfo != null)
+        {
+            restoredInfo.sourcePrefab = originalPrefab;
+            restoredInfo.terrainTypeIndex = originalTerrain;
+            restoredInfo.elevationLevel = originalElevation;
+            restoredInfo.hasLushEnvironment = originalLush;
+            restoredInfo.CaptureOriginalState(originalPrefab, originalTerrain, originalElevation, originalLush);
+            restoredInfo.isOccupied = false;
+        }
+
+        var removedPlacements = new List<PlacedCard>(occupying.Count + removedRecords.Count);
+        removedPlacements.AddRange(occupying);
+        removedPlacements.AddRange(removedRecords);
+        WorldSaveSystem.ForgetPlacements(removedPlacements);
+
+        Destroy(oldTile);
+        if (RiverNetworkManager.Instance != null) RiverNetworkManager.Instance.RefreshAllRivers();
+
+        foreach (PlacedCard placed in occupying)
+        {
+            if (placed == null) continue;
+            Destroy(placed.gameObject);
+        }
+        foreach (PlacedCard placed in removedRecords)
+            if (placed != null) Destroy(placed.gameObject);
+
+        if (placementFee > 0) CurrencyWallet.Instance.TrySpend(placementFee, CoinReason.PlacementFee);
+        float surfaceY = raycaster != null ? raycaster.GetTileSurfaceY(restoredTile) : HexMetrics.TileHeight;
+        PlayCardUseEffect(restoreCard, HexMetrics.HexToWorldPosition(coords, surfaceY) + restoreCard.placementOffset);
+        if (connector != null) connector.RestoreMissingBridges();
+        if (ScoreCalculator.Instance != null) ScoreCalculator.Instance.RecalculateScore();
+        LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
+        if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager)) habitatManager.RefreshNow();
+        WorldSaveSystem.MarkDirty();
+        CancelPreview();
+        return true;
+    }
+
+    private static bool ShouldReturnCardFromRestoredTile(CardData card)
+    {
+        if (card == null || card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard()) return false;
+        return card.occupiesTile || card.cardType == CardType.Terrain || card.cardType == CardType.Creature ||
+               card.cardType == CardType.Building || card.IsSettlementCard();
     }
 
     private bool ConfirmTriangleRainPlacement(CardData cardData, int placementFee)
@@ -874,7 +1027,11 @@ public class HexSinglePlacementController : MonoBehaviour
         Vector3 tilePos = oldTileObj.transform.position;
         Quaternion tileRot = oldTileObj.transform.rotation;
         Transform parentTransform = oldTileObj.transform.parent;
-        int previousElevation = oldTileObj.GetComponent<HexTileInfo>()?.ElevationLevel ?? -1;
+        HexTileInfo oldTileInfo = oldTileObj.GetComponent<HexTileInfo>();
+        int previousElevation = oldTileInfo != null ? oldTileInfo.ElevationLevel : -1;
+        if (oldTileInfo != null && !oldTileInfo.hasOriginalTileState)
+            oldTileInfo.CaptureOriginalState(oldTileInfo.sourcePrefab, oldTileInfo.terrainTypeIndex,
+                oldTileInfo.ElevationLevel, oldTileInfo.hasLushEnvironment);
         BiomeAffinity previousAffinity = LumiWorld.Acs.DisasterRuntimeManager.ResolveAffinity(oldTileObj);
 
         // 2. Xóa ô cũ khỏi Scene
@@ -911,6 +1068,10 @@ public class HexSinglePlacementController : MonoBehaviour
             newTileInfo = newTileObj.AddComponent<HexTileInfo>();
         }
         newTileInfo.sourcePrefab = transformedPrefab;
+        if (oldTileInfo != null)
+            newTileInfo.CaptureOriginalState(oldTileInfo.originalSourcePrefab,
+                oldTileInfo.originalTerrainTypeIndex, oldTileInfo.originalElevationLevel,
+                oldTileInfo.originalHasLushEnvironment);
         newTileInfo.elevationLevel = previousElevation;
         newTileInfo.terrainTypeIndex = -1;
         newTileInfo.hasLushEnvironment = true;

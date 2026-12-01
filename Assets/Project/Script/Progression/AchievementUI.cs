@@ -38,6 +38,7 @@ public class AchievementUI : MonoBehaviour
         public float ProgressFraction;
         public int RewardCoins;
         public int RewardHarmony;
+        public int RewardGems;
         public string RewardBonus;
         public bool IsCompleted;
         public bool IsClaimed;
@@ -540,7 +541,10 @@ public class AchievementUI : MonoBehaviour
                     ProgressFraction = frac,
                     RewardCoins = m.rewardCoins,
                     RewardHarmony = m.rewardHarmony,
-                    RewardBonus = m.rewardBonusInfo,
+                    RewardGems = m.rewardGems,
+                    RewardBonus = m.rewardGems > 0
+                        ? (string.IsNullOrEmpty(m.rewardBonusInfo) ? $"+{m.rewardGems} Gem" : $"+{m.rewardGems} Gem  |  {m.rewardBonusInfo}")
+                        : m.rewardBonusInfo,
                     IsCompleted = m.isCompleted,
                     IsClaimed = m.isClaimed
                 });
@@ -572,7 +576,8 @@ public class AchievementUI : MonoBehaviour
                     ProgressFraction = Mathf.Clamp01(cur / (float)target),
                     RewardCoins = g.rewardCoins,
                     RewardHarmony = g.harmonyPoints,
-                    RewardBonus = string.Empty,
+                    RewardGems = g.rewardGems,
+                    RewardBonus = g.rewardGems > 0 ? $"+{g.rewardGems} Gem" : string.Empty,
                     IsCompleted = g.IsCompleted,
                     IsClaimed = g.isClaimed
                 });
@@ -686,7 +691,8 @@ public class AchievementUI : MonoBehaviour
             LumiWorldUITheme.PlaceTopLeft(titleTxt.rectTransform, 80f, 11f, 340f, 26f);
 
             string typeLabel = entry.IsMilestone ? "Milestone" : entry.CategoryLabel;
-            string rewardSum = $"{entry.RewardCoins}c  +{entry.RewardHarmony} Harmony";
+            string rewardSum = $"{entry.RewardCoins}c  +{entry.RewardHarmony} Harmony" +
+                               (entry.RewardGems > 0 ? $"  +{entry.RewardGems} Gem" : string.Empty);
             TextMeshProUGUI metaTxt = LumiWorldUITheme.CreateLabel(
                 rowImg.transform, "Meta", $"{typeLabel}  |  {rewardSum}", 12f, LumiWorldUITheme.Muted, headingFont: false);
             LumiWorldUITheme.PlaceTopLeft(metaTxt.rectTransform, 80f, 37f, 340f, 18f);

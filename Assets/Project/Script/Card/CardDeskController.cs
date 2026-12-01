@@ -152,7 +152,7 @@ public class CardDeskController : MonoBehaviour
     public static TrayCategory ClassifyCard(CardData data)
     {
         if (data == null) return TrayCategory.Nature;
-        if (data.IsRiverCard() || data.IsTileTransformCard() || data.cardType == CardType.Special ||
+        if (data.IsRestoreCard() || data.IsRiverCard() || data.IsTileTransformCard() || data.cardType == CardType.Special ||
             string.Equals(data.cardID, "Rain", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(data.cardID, "River", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(data.cardName, "Rain", StringComparison.OrdinalIgnoreCase) ||
@@ -1075,9 +1075,11 @@ public class CardDeskController : MonoBehaviour
         return true;
     }
 
-    public void AddCardsWithoutSaving(CardData cardData, int count)
+    public bool AddCardsWithoutSaving(CardData cardData, int count)
     {
-        if (!HandReady || cardData == null || count <= 0) return;
+        if (!HandReady || cardData == null || count <= 0) return false;
+        string key = GetCardKey(cardData);
+        int heldBefore = GetHeldCount(key);
 
         bool wasSuppressed = suppressRewardFeedback;
         suppressRewardFeedback = true;
@@ -1091,6 +1093,7 @@ public class CardDeskController : MonoBehaviour
             deferHandFileWrite = false;
             suppressRewardFeedback = wasSuppressed;
         }
+        return GetHeldCount(key) - heldBefore == count || (cardData.reusable && heldBefore > 0);
     }
 
     private void GrantEarlyRewards()

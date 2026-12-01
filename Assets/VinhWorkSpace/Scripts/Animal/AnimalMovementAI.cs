@@ -383,13 +383,17 @@ public class AnimalMovementAI : MonoBehaviour
         anim = GetComponent<Animation>();
         if (anim == null || anim.GetClipCount() == 0)
         {
-            var childAnim = GetComponentInChildren<Animation>();
-            if (childAnim != null && childAnim.GetClipCount() > 0)
+            var childAnim = GetComponentInChildren<Animation>(true);
+            if (childAnim != null)
             {
                 anim = childAnim;
             }
         }
-        if (anim == null)
+        if (anim != null)
+        {
+            anim.cullingType = AnimationCullingType.AlwaysAnimate;
+        }
+        else
         {
             Debug.LogWarning($"[AnimalMovementAI] Không tìm thấy component Animation trên {gameObject.name}");
         }
@@ -419,6 +423,26 @@ public class AnimalMovementAI : MonoBehaviour
             anim, moveClips, idleClips,
             ref locomotionType, ref isAirborne, ref targetAltitudeOffset, ref currentAltitudeOffset,
             yOffset, flightAltitude, autoDetectFlying);
+
+        // Fallback: Nếu model có animation nhưng tên không khớp quy chuẩn regex, vẫn nạp vào idleClips để luôn luôn chạy animation
+        if (anim != null && idleClips.Count == 0 && moveClips.Count == 0)
+        {
+            if (anim.clip != null)
+            {
+                idleClips.Add(anim.clip.name);
+            }
+            else
+            {
+                foreach (AnimationState state in anim)
+                {
+                    if (state != null && state.clip != null)
+                    {
+                        idleClips.Add(state.clip.name);
+                        break;
+                    }
+                }
+            }
+        }
 
         if (locomotionType == AnimalLocomotionType.Flying && !HasFlapAnimation())
         {

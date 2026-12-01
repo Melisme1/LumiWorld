@@ -46,6 +46,8 @@ public class CardData : ScriptableObject
     [Range(-1, 1)] public int elevationChange;
     public bool isTriangleRain = false;
     public bool isTerraformTool = false;
+    [Tooltip("Using this card restores the target hex to its original terrain and returns cards that occupy the hex.")]
+    public bool isRestoreCard;
 
     [Header("Score")]
     public int baseScore = 1;
@@ -160,6 +162,23 @@ public class CardData : ScriptableObject
     public bool IsRiverCard()
     {
         return isRiverCard || cardID == "River" || string.Equals(cardName, "River", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    public bool IsRestoreCard() => isRestoreCard;
+
+    public bool TryGetOriginalTilePrefab(GameObject currentTile, out GameObject originalPrefab)
+    {
+        originalPrefab = null;
+        HexTileInfo info = currentTile != null ? currentTile.GetComponent<HexTileInfo>() : null;
+        if (info == null || transformRules == null || transformRules.Count == 0) return false;
+        foreach (var rule in transformRules)
+        {
+            if (rule == null || rule.aridTilePrefab == null || rule.lushTilePrefab == null) continue;
+            if (info.sourcePrefab != rule.lushTilePrefab) continue;
+            originalPrefab = rule.aridTilePrefab;
+            return true;
+        }
+        return false;
     }
 
     public bool IsTerraformTool()

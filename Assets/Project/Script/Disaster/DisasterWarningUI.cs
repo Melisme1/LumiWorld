@@ -24,6 +24,8 @@ namespace LumiWorld.Acs
     [DefaultExecutionOrder(-70)]
     public sealed class DisasterWarningUI : MonoBehaviour
     {
+        private const int WarningCanvasSortingOrder = -1000;
+
         [Header("Tham chiếu")]
         [SerializeField] private DisasterRuntimeManager manager;
         [SerializeField] private HexWorldGenerator worldGenerator;
@@ -156,6 +158,10 @@ namespace LumiWorld.Acs
                 return;
             }
 
+            // Keep disaster banners and edge trackers below the game's HUD canvases.
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = WarningCanvasSortingOrder;
+
             BuildWorldTag();
 
             if (disasterManager != null)
@@ -242,6 +248,13 @@ namespace LumiWorld.Acs
             Vector3 viewport = targetCamera.WorldToViewportPoint(worldCenter);
             bool onScreen = viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f &&
                             viewport.y >= 0f && viewport.y <= 1f;
+            if (onScreen)
+            {
+                obstacleHudPinned = false;
+                worldTagRoot.gameObject.SetActive(false);
+                return false;
+            }
+
             RectTransform canvasRect = (RectTransform)canvas.transform;
             Color accent = DisasterCatalog.AlertColor(top.kind);
             worldTagBackground.color = new Color(0.07f, 0.08f, 0.11f, 0.92f);
@@ -368,7 +381,8 @@ namespace LumiWorld.Acs
             SceneManager.MoveGameObjectToScene(go, targetScene);
             var own = go.AddComponent<Canvas>();
             own.renderMode = RenderMode.ScreenSpaceOverlay;
-            own.sortingOrder = 0;
+            own.overrideSorting = true;
+            own.sortingOrder = WarningCanvasSortingOrder;
             go.AddComponent<CanvasScaler>();
             go.AddComponent<GraphicRaycaster>();
             return own;

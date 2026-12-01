@@ -305,6 +305,7 @@ public class HexHabitatSpawner : MonoBehaviour
                         if (waitStagger != null)
                         {
                             yield return waitStagger;
+                            if (tileTransform == null || habitatContainer == null) yield break;
                         }
                     }
                 }
@@ -418,6 +419,7 @@ public class HexHabitatSpawner : MonoBehaviour
                     if (waitStagger != null)
                     {
                         yield return waitStagger;
+                        if (tileTransform == null || habitatContainer == null) yield break;
                     }
                 }
             }
@@ -426,6 +428,7 @@ public class HexHabitatSpawner : MonoBehaviour
         // Tự động kích hoạt RiverPropHarmonizer sau khi sinh xong để đảm bảo 100% không có hoa cỏ nào đè lên sông
         if (tileHasRiver && riverSeg != null)
         {
+            if (tileTransform == null || habitatContainer == null) yield break;
             RiverPropHarmonizer.HarmonizePropsForRiver(
                 tileTransform.gameObject,
                 riverSeg.pieceType,

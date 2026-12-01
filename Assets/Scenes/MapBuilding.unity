@@ -310,6 +310,7 @@ MonoBehaviour:
     fallbackFoodResourceId: resource.leafwood.raspberries
     seedFoodUnitsToFull: 2
     additionalFoods: []
+    useDefaultSpeciesDiets: 1
     speciesDiets: []
   displayRefreshSeconds: 0.5
   inventory: {fileID: 0}
@@ -2524,6 +2525,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000012, type: 2}
   - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000004, type: 2}
   - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000007, type: 2}
+  - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
+  - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
+  - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
+  - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
   maxSpacing: 220
   minSpacing: 60
   handWidth: 800

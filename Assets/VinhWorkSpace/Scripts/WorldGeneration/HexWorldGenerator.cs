@@ -56,6 +56,7 @@ public class HexWorldGenerator : MonoBehaviour
         info.terrainTypeIndex = elevation;
         info.elevationLevel = elevation;
         info.hasLushEnvironment = lush;
+        info.CaptureOriginalState(prefab, elevation, elevation, lush);
         if (tile.GetComponentInChildren<Collider>() == null)
         {
             var mesh = tile.GetComponentInChildren<MeshFilter>();
@@ -187,6 +188,8 @@ public class HexWorldGenerator : MonoBehaviour
             tileInfo.terrainTypeIndex = levelIndex;
             tileInfo.hasLushEnvironment = prefabToSpawn.name.IndexOf("_Lush", System.StringComparison.OrdinalIgnoreCase) >= 0;
             tileInfo.coordinates = coords;
+            tileInfo.CaptureOriginalState(prefabToSpawn, levelIndex, levelIndex,
+                prefabToSpawn.name.IndexOf("_Lush", System.StringComparison.OrdinalIgnoreCase) >= 0);
 
             MapTiles.Add(coords, tileInstance);
         }
@@ -255,6 +258,13 @@ public class HexWorldGenerator : MonoBehaviour
                    record.objectName.IndexOf("_Lush", System.StringComparison.OrdinalIgnoreCase) >= 0);
             tileInfo.coordinates = coords;
             tileInfo.isOccupied = record.isOccupied;
+            tileInfo.CaptureOriginalState(
+                record.hasOriginalTileState && !string.IsNullOrEmpty(record.originalModel)
+                    ? catalog.Find(record.originalModel)
+                    : prefab,
+                record.hasOriginalTileState ? record.originalTerrainTypeIndex : record.terrainTypeIndex,
+                record.hasOriginalTileState ? record.originalElevationLevel : tileInfo.ElevationLevel,
+                record.hasOriginalTileState ? record.originalHasLushEnvironment : tileInfo.hasLushEnvironment);
 
             // Ô đã tưới Rain (terrainTypeIndex -1) cần TileDisasterState như lúc biến đổi
             if (record.terrainTypeIndex == -1) LumiWorld.Acs.TileDisasterState.Ensure(tileInstance);

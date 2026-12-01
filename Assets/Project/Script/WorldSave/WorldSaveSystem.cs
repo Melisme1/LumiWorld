@@ -62,6 +62,13 @@ public class WorldSaveSystem : MonoBehaviour
         Instance.dirty = true;
     }
 
+    public static void ForgetPlacements(IEnumerable<PlacedCard> cards)
+    {
+        if (Instance == null || cards == null || WorldLaunch.IsVisit) return;
+        foreach (PlacedCard card in cards) Instance.placedCards.Remove(card);
+        Instance.dirty = true;
+    }
+
     private void Awake()
     {
         Instance = this;
@@ -82,8 +89,8 @@ public class WorldSaveSystem : MonoBehaviour
         // Dựng lại thất bại: đảo đang thấy chỉ là đảo tạm và không được lưu. Báo cho người chơi biết,
         // để không chơi tiếp trên đảo tạm rồi tưởng đảo bị reset khi vào lại (chi tiết lỗi nằm trong Console).
         if (savesBlocked)
-            GameDialogUI.ShowNotice("Không mở được đảo đã lưu, đảo đang thấy là đảo tạm và sẽ KHÔNG được lưu. "
-                + "Đảo cũ vẫn còn nguyên trong bản lưu. Hãy báo nhóm phát triển và đừng xây tiếp trên đảo này.");
+            GameDialogUI.ShowNotice("Failed to load your saved island. The island currently shown is temporary and will NOT be saved. "
+                + "Your original island is still safe in the save file. Please report this to the development team and avoid building on this island.");
     }
 
     private void RestoreWorld()
@@ -452,6 +459,14 @@ public class WorldSaveSystem : MonoBehaviour
         else if (card.IsTileTransformCard())
         {
             // TileRecord already stores the transformed tile. Replaying Rain would replace it twice.
+            HexTileInfo tileInfo = tile.GetComponent<HexTileInfo>();
+            if (tileInfo != null && !tileInfo.hasOriginalTileState &&
+                card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab))
+            {
+                tileInfo.CaptureOriginalState(originalPrefab, tileInfo.ElevationLevel,
+                    tileInfo.ElevationLevel,
+                    originalPrefab.name.IndexOf("_Lush", StringComparison.OrdinalIgnoreCase) >= 0);
+            }
             objectToPlace = new GameObject($"PlacedCard_{card.cardName}");
             objectToPlace.transform.SetParent(tile.transform, false);
         }
@@ -710,6 +725,8 @@ public class WorldSaveSystem : MonoBehaviour
     private TileRecord CaptureTile(HexCoordinates coords, GameObject tileObject)
     {
         HexTileInfo info = tileObject.GetComponent<HexTileInfo>();
+        if (info != null && !info.hasOriginalTileState && info.sourcePrefab != null)
+            info.CaptureOriginalState(info.sourcePrefab, info.terrainTypeIndex, info.ElevationLevel, info.hasLushEnvironment);
         string model = info != null && info.sourcePrefab != null && tileCatalog != null ? tileCatalog.KeyOf(info.sourcePrefab) : "";
         if (string.IsNullOrEmpty(model))
         {
@@ -730,6 +747,11 @@ public class WorldSaveSystem : MonoBehaviour
             hasLushEnvironment = info.hasLushEnvironment,
             rotationStep = RotationStep(tileObject.transform.rotation),
             isOccupied = info.isOccupied,
+            originalModel = info.originalSourcePrefab != null && tileCatalog != null ? tileCatalog.KeyOf(info.originalSourcePrefab) : model,
+            originalTerrainTypeIndex = info.originalTerrainTypeIndex,
+            originalElevationLevel = info.originalElevationLevel,
+            originalHasLushEnvironment = info.originalHasLushEnvironment,
+            hasOriginalTileState = info.hasOriginalTileState,
         };
     }
 

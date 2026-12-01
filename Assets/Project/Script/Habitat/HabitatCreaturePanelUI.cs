@@ -1673,7 +1673,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
 
         var resData = HabitatCreaturePanelStyle.ResolveCreatureData(resident.speciesId);
-        string defaultName = !string.IsNullOrEmpty(resData.canonicalAvt) ? resData.canonicalAvt : resData.displayName;
+        string defaultName = !string.IsNullOrEmpty(resData.displayName) ? resData.displayName : resData.canonicalAvt;
         string cName = GetCreatureName(resident, defaultName);
 
         TextMeshProUGUI nameLbl = CreateLabel(rt, "Name", cName, 13f, LumiWorldUITheme.Text, true, TextAlignmentOptions.Center);
@@ -1926,7 +1926,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         if (currentSelectedResident == null || currentHabitat == null) return;
 
         var resData = HabitatCreaturePanelStyle.ResolveCreatureData(currentSelectedResident.speciesId);
-        string defaultName = !string.IsNullOrEmpty(resData.canonicalAvt) ? resData.canonicalAvt : resData.displayName;
+        string defaultName = !string.IsNullOrEmpty(resData.displayName) ? resData.displayName : resData.canonicalAvt;
         if (creatureNameText != null)
         {
             creatureNameText.text = GetCreatureName(currentSelectedResident, defaultName);
@@ -2992,7 +2992,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     {
         if (currentSelectedResident == null) return;
         var resData = HabitatCreaturePanelStyle.ResolveCreatureData(currentSelectedResident.speciesId);
-        string defaultName = !string.IsNullOrEmpty(resData.canonicalAvt) ? resData.canonicalAvt : resData.displayName;
+        string defaultName = !string.IsNullOrEmpty(resData.displayName) ? resData.displayName : resData.canonicalAvt;
         string curName = GetCreatureName(currentSelectedResident, defaultName);
 
         if (renameInputField != null)
