@@ -350,8 +350,8 @@ public class OrderBoardUI : MonoBehaviour
 
             if (row.skipButton != null)
             {
-                row.skipButton.gameObject.SetActive(true);
-                if (row.skipButtonLabel != null)
+                row.skipButton.gameObject.SetActive(!baseline);
+                if (!baseline && row.skipButtonLabel != null)
                 {
                     row.skipButtonLabel.text = "Cancel";
                 }
@@ -388,7 +388,7 @@ public class OrderBoardUI : MonoBehaviour
         detailPortrait.transform.parent.gameObject.SetActive(hasOrder);
         detailHeroArt.transform.parent.gameObject.SetActive(hasOrder);
         deliverButton.gameObject.SetActive(hasOrder);
-        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder);
+        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder && selectedOrderSlot != OrderBoardSystem.BaselineSlot);
 
         if (!hasOrder) return;
 

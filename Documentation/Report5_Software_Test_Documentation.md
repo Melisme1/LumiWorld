@@ -246,7 +246,7 @@ Every new build on `MapBuilding` or `backend` runs a **~15-minute smoke test** b
 | **Care Pure C#** | `Tests\Care\Run-CareChecks.ps1` | **PASS (175 assertions)** | `WF-02`, `WF-17` |
 | **Crafting Pure C#** | `Tests\Crafting\Run-CraftingChecks.ps1` | **PASS (14 groups / 241 assertions)** | `WF-02` |
 | **Time Pure C#** | `Tests\Time\Run-TimeChecks.ps1` | **PASS (Time: 9 groups / 85 assertions; Integration: 34 assertions)** | `WF-02`, `WF-20` |
-| **Unity EditMode & PlayMode** | `Assets/Tests/Editor/EditModeWorkflowTests.cs` (6 `[Test]`), `PlayModeWorkflowTests.cs` (6 `[UnityTest]`), `PlayModeUIWorkflowTests.cs` (8 `[UnityTest]`) | **PASS (`20/20` tests passed in Unity Test Runner, `159.101s`)** | `WF-01`, `WF-03`, `WF-05`, `WF-07`, `WF-08`, `WF-09`, `WF-11`, `WF-17`, `WF-18`, `WF-19`, `WF-20`, `WF-21` |
+| **Unity EditMode & PlayMode** | `Assets/Tests/Editor/EditModeWorkflowTests.cs` (6 `[Test]`), `PlayModeWorkflowTests.cs` (6 `[UnityTest]`), `PlayModeUIWorkflowTests.cs` (15 `[UnityTest]`), `PlayModePlacementWorkflowTests.cs` (9 `[UnityTest]`) | **PASS (`36/36` tests passed in Unity Test Runner, `433.734s`)** | `WF-01`, `WF-03`, `WF-04`, `WF-05`, `WF-07`, `WF-08`, `WF-09`, `WF-10`, `WF-11`, `WF-13`, `WF-14`, `WF-15`, `WF-17`, `WF-18`, `WF-19`, `WF-20`, `WF-21`, `WF-23` |
 | **Backend xUnit (`Lumi.Api.Tests`)** | `origin/backend` (`api/tests/Lumi.Api.Tests`, 9 files, 42 `[Fact]` methods) | **Blocked / Pending** (requires `backend` branch + `LumiApiFactory` & local PostgreSQL 18) | `WF-03`, `WF-04`, `WF-13`, `WF-14`, `WF-22`, `WF-23`, `WF-24`, `WF-25`, `WF-26` |
 
 #### 5.2 Open Defects & Verified Source Gaps (Action Items Before Viva)
@@ -255,24 +255,24 @@ Every new build on `MapBuilding` or `backend` runs a **~15-minute smoke test** b
 |---|---|---|---|---|
 | *(Closed)* | `G-05-6` | Verified Pass (`PlayMode`) | `CreationLabUI.TryConfirmBreed` (`CreationLabUI.cs:3035-3093`) charges fee only after `StartBreeding` succeeds (`TC_05_15` passed in Unity Test Runner). | `TC-05-15` |
 | `DEF-05-02` | `G-05-2` | **Critical / P1** | `BreedingManager.cs` stores `chambers` in memory only; not serialized in `WorldSaveData` or `EconomySaveData` and timer uses `Time.deltaTime` (play time only). | `TC-05-13` |
-| *(Fixed)* | `G-05-7` | Closed (Verify in PlayMode) | `CreationLabUI.cs:3691-3695` (`OnClaimCongratsClicked`) was fixed so only `BreedingManager.ClaimOffspring` grants 1 card. | `TC-05-01` |
+| *(Closed)* | `G-05-7` | Verified Pass (`PlayMode`) | `CreationLabUI.cs:3691-3695` (`OnClaimCongratsClicked`) was fixed so only `BreedingManager.ClaimOffspring` grants 1 card (`TC_05_01` passed in Unity Test Runner). | `TC-05-01` |
 | `DEF-15-01` | `G-15-1` | **Medium / P2** | Live disaster timers run while closed (`DisasterRuntimeManager`) vs SRS `FR-09.01/09.04`; `DisasterBalance.cs:105` has `cycloneRainThreshold = 4` vs spec `6`. | `TC-15-09`, `TC-15-07` |
 | `DEF-18-01` | `G-18-1` | **Medium / P2** | `AutoFeedUI` stores setup in `PlayerPrefs` (per device) instead of account cloud save. | `TC-18-08` |
-| `DEF-08-01` | `G-08-1` | **Minor / P3** | New Game failure notices in `SaveSync` are in Vietnamese instead of English. | `TC-08-03`..`06` |
+| `DEF-08-01` | `G-08-1` | **Minor / P3** | New Game failure notices in `SaveSync` are in Vietnamese instead of English (`TC-08-03` verified exact Vietnamese guard string). | `TC-08-03`..`06` |
 
 #### 5.3 Metrics Summary & Viva Readiness Check
 
 - **Total Planned Functional Test Cases:** `237` (core `77` + other `160`)
-- **Automated Client TCs Executed & Passed (Round 1, 02/12/2026):** `109` distinct `TC-ww-nn` cases passed cleanly across `Tests/Run-AllChecks.ps1` (`7/7` Pure C# suites) + Unity Test Runner (`20/20` tests across `EditModeWorkflowTests`, `PlayModeWorkflowTests`, and `PlayModeUIWorkflowTests`, `159.101s`). (`42` backend xUnit facts authored on `origin/backend`.)
-- **Known Failing TCs (Verified Source Gaps):** `3` (`TC-05-13` [G-05-2], `TC-15-09` [G-15-1 live timer behavior vs SRS contract], `TC-18-08` [G-18-1]).
-- **Pending Execution (Environment / Manual):** `125` (`84` requiring `Lumi.Api.Tests` / Staging DB / VNPay + `41` remaining PlayMode UI / 3D placement / manual checks).
-- **Round 1 Summary Metrics:** Executed = `112 / 237` (`47.26%`); Passed = `109 / 112` (`97.32%` of executed, `45.99%` of total).
-- **Viva Gate Status (Current):** **Not yet eligible for Viva** until (1) `DEF-05-02` (`G-05-2`) is resolved or formally re-scoped, (2) Unity Test Runner & Backend `Lumi.Api.Tests` are executed in CI (`>= 50%` automated, `>= 90%` total pass rate), and (3) Staging demo dry-runs pass.
+- **Automated Client TCs Executed & Passed (Round 1, 02/12/2026):** `138` distinct `TC-ww-nn` cases passed cleanly across `Tests/Run-AllChecks.ps1` (`7/7` Pure C# suites) + Unity Test Runner (`36/36` tests across `EditModeWorkflowTests`, `PlayModeWorkflowTests`, `PlayModeUIWorkflowTests`, and `PlayModePlacementWorkflowTests`, `433.734s`). (`42` backend xUnit facts authored on `origin/backend`.)
+- **Known Failing TCs (Verified Source Gaps):** `3` (`TC-05-13` [G-05-2], `TC-15-09` [G-15-1 live timer behavior vs SRS contract], `TC-18-08` [G-18-1]). (`TC-05-01` / `G-05-7` and `TC-20-05` slot-0 baseline cancel guard are fixed and verified Pass.)
+- **Pending Execution (Environment / Manual):** `96` (`84` requiring `Lumi.Api.Tests` / Staging DB / VNPay + `12` remaining manual/heavy-reload/20s-ad client cases).
+- **Round 1 Summary Metrics:** Executed = `141 / 237` (`59.49%`); Passed = `138 / 141` (`97.87%` of executed, `58.23%` of total).
+- **Viva Gate Status (Current):** Client automation exceeds `50%` coverage (`59.49%`) with `97.87%` pass rate of executed cases; **not yet eligible for Viva** until (1) `DEF-05-02` (`G-05-2`) is resolved or formally re-scoped, (2) Backend `Lumi.Api.Tests` are executed (`>= 90%` total pass rate), and (3) Staging demo dry-runs pass.
 
 #### 5.4 AI Usage Declaration & Verification (SWP490 §10)
 - **Tools Used:** AI coding/documentation assistant used to synthesize test cases from *LumiWorld Workflow Specification*, verify source LOC/logic, and format Report 5 artifacts.
 - **Data Protection:** No production partner secrets, personal user data, or live VNPay/JWT keys were shared; all test data uses synthetic IDs (`tester_01`, `demo_*`, sandbox keys).
-- **Verification & Honesty:** All Pure C# suite results (`42/42` World, `5/5` Islands, `8/8` Disasters, `28/28` OnlineClient, `175` Care assertions, `241` Crafting assertions, `85 + 34` Time assertions) were directly executed via `Tests/Run-AllChecks.ps1` and all `20/20` Unity EditMode/PlayMode/UI tests were verified in Unity Test Runner on `02/12/2026` without modifying outputs. Unrun suites (`Lumi.Api.Tests`, Staging, and remaining manual UI/3D cases) are explicitly reported as `Pending` / `Blocked` rather than `Pass`.
+- **Verification & Honesty:** All Pure C# suite results (`42/42` World, `5/5` Islands, `8/8` Disasters, `28/28` OnlineClient, `175` Care assertions, `241` Crafting assertions, `85 + 34` Time assertions) were directly executed via `Tests/Run-AllChecks.ps1` and all `36/36` Unity EditMode/PlayMode/UI/Placement tests were verified in Unity Test Runner on `02/12/2026` without modifying outputs. Unrun suites (`Lumi.Api.Tests`, Staging, and remaining `12` manual client cases) are explicitly reported as `Pending` / `Blocked` rather than `Pass`.
 
 #### 5.5 Sign-off
 

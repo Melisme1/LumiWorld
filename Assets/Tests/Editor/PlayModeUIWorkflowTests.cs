@@ -89,6 +89,19 @@ namespace LumiWorld.Tests.Editor
                 ?.SetValue(target, value);
         }
 
+        private static object InvokePrivate(object target, string methodName, params object[] args)
+        {
+            var m = target.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(m, $"Method '{methodName}' must exist on {target.GetType().Name}.");
+            return m.Invoke(target, args);
+        }
+
+        private static void CleanupOptionalSingleton<T>() where T : MonoBehaviour
+        {
+            var found = UnityEngine.Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
+            if (found != null) UnityEngine.Object.DestroyImmediate(found.gameObject);
+        }
+
         private static GameDialogUI FindDialogUI()
         {
             return UnityEngine.Object.FindAnyObjectByType<GameDialogUI>(FindObjectsInactive.Include);
@@ -181,6 +194,14 @@ namespace LumiWorld.Tests.Editor
             {
                 UnityEngine.Object.DestroyImmediate(OrderBoardSystem.Instance.gameObject);
             }
+
+            CleanupOptionalSingleton<CardDeskController>();
+            CleanupOptionalSingleton<MarketSync>();
+            CleanupOptionalSingleton<SaveSync>();
+            CleanupOptionalSingleton<HexPlacementPreviewHUD>();
+            CleanupOptionalSingleton<HexCreatureTileGuide>();
+            CleanupOptionalSingleton<SettlementClusterManager>();
+            CleanupOptionalSingleton<HexBiomeClusterConnector>();
 
             if (EconomySaveSystem.HasInstance)
             {
@@ -287,6 +308,28 @@ namespace LumiWorld.Tests.Editor
                 "TC-20-02: OrderBoardUI with 0 producing biomes must show unlock hint.");
         }
 
+        private static void PickValidOrderTemplate(out OrderTemplate picked, out ResourceData reqResource)
+        {
+            OrderTemplate[] templates = Resources.LoadAll<OrderTemplate>(string.Empty);
+            Assert.IsNotNull(templates, "Orders Resources must load.");
+            Assert.Greater(templates.Length, 0, "At least one OrderTemplate must exist in Resources.");
+
+            picked = null;
+            reqResource = null;
+            foreach (OrderTemplate t in templates)
+            {
+                if (t != null && t.requirements != null && t.requirements.Count > 0 && t.requirements[0]?.resource != null)
+                {
+                    picked = t;
+                    reqResource = t.requirements[0].resource;
+                    break;
+                }
+            }
+            Assert.IsNotNull(picked, "At least one OrderTemplate must have a valid resource requirement.");
+            Assert.IsNotNull(reqResource, "Selected OrderTemplate must define a valid resource.");
+            Assert.IsFalse(string.IsNullOrEmpty(reqResource.resourceID), "Selected OrderTemplate must define a valid resourceID.");
+        }
+
         [UnityTest]
         public IEnumerator TC_20_03_OrderBoardUI_ShortItemShowsNotEnough_PlayMode()
         {
@@ -294,29 +337,12 @@ namespace LumiWorld.Tests.Editor
             var inventory = Spawn<ResourceInventory>("TestInventory");
             var wallet = Spawn<CurrencyWallet>("TestWallet");
             SetWalletBalance(wallet, 50);
-            var board = Spawn<OrderBoardSystem>("TestOrderBoard");
+            Spawn<OrderBoardSystem>("TestOrderBoard");
             var ui = SpawnOnCanvas<OrderBoardUI>("TestOrderBoardUI");
             yield return null;
 
-            OrderTemplate[] templates = Resources.LoadAll<OrderTemplate>(string.Empty);
-            Assert.IsNotNull(templates, "Orders Resources must load.");
-            Assert.Greater(templates.Length, 0, "At least one OrderTemplate must exist in Resources.");
-
-            OrderTemplate picked = templates[0];
-            ResourceData reqResource = null;
-            string reqResourceId = null;
-            foreach (OrderTemplate t in templates)
-            {
-                if (t != null && t.requirements != null && t.requirements.Count > 0 && t.requirements[0]?.resource != null)
-                {
-                    picked = t;
-                    reqResource = t.requirements[0].resource;
-                    reqResourceId = reqResource.resourceID;
-                    break;
-                }
-            }
-            Assert.IsNotNull(reqResource, "Selected OrderTemplate must define a valid resource.");
-            Assert.IsFalse(string.IsNullOrEmpty(reqResourceId), "Selected OrderTemplate must define a valid resourceID.");
+            PickValidOrderTemplate(out OrderTemplate picked, out ResourceData reqResource);
+            string reqResourceId = reqResource.resourceID;
 
             int requiredAmount = 5;
             inventory.Add(reqResource, 4); // Short by 1 unit
@@ -349,6 +375,73 @@ namespace LumiWorld.Tests.Editor
             deliverBtn.onClick.Invoke();
             Assert.AreEqual(4, inventory.GetAmount(reqResourceId), "Inventory must remain unchanged.");
             Assert.AreEqual(50, wallet.Balance, "Coins must remain unchanged.");
+        }
+
+        [UnityTest]
+        public IEnumerator TC_20_05_OrderBoardUI_BaselineSlotCannotBeCancelled_PlayMode()
+        {
+            Spawn<GameTimeRuntime>("TestGameTime");
+            Spawn<ResourceInventory>("TestInventory");
+            var wallet = Spawn<CurrencyWallet>("TestWallet");
+            SetWalletBalance(wallet, 50);
+            var board = Spawn<OrderBoardSystem>("TestOrderBoard");
+            var ui = SpawnOnCanvas<OrderBoardUI>("TestOrderBoardUI");
+            yield return null;
+
+            PickValidOrderTemplate(out OrderTemplate picked, out ResourceData reqResource);
+
+            EconomySaveSystem.Instance.OpenOrders.Clear();
+            EconomySaveSystem.Instance.OpenOrders.Add(new ActiveOrder
+            {
+                orderId = "ui_test_baseline_0",
+                templateId = picked.templateId,
+                slot = OrderBoardSystem.BaselineSlot,
+                rewardCoins = 10,
+                createdAtUtc = DateTime.UtcNow.ToString("O"),
+                requirements = new List<ResourceStack>
+                {
+                    new ResourceStack { resourceId = reqResource.resourceID, amount = 2 }
+                }
+            });
+            EconomySaveSystem.Instance.OpenOrders.Add(new ActiveOrder
+            {
+                orderId = "ui_test_regular_1",
+                templateId = picked.templateId,
+                slot = 1,
+                rewardCoins = 20,
+                createdAtUtc = DateTime.UtcNow.ToString("O"),
+                requirements = new List<ResourceStack>
+                {
+                    new ResourceStack { resourceId = reqResource.resourceID, amount = 3 }
+                }
+            });
+
+            // Logic guard: slot 0 Baseline cannot be discarded
+            Assert.IsFalse(board.Discard(OrderBoardSystem.BaselineSlot), "TC-20-05: OrderBoardSystem.Discard(0) must return false.");
+            Assert.IsNotNull(board.GetOrder(OrderBoardSystem.BaselineSlot), "TC-20-05: Baseline slot 0 order must remain intact.");
+
+            ui.Open();
+            yield return null;
+
+            // Locate row cancel buttons (named "Cancel") and detail "DiscardBtn"
+            var cancelButtons = new List<Button>();
+            foreach (Button b in ui.GetComponentsInChildren<Button>(true))
+            {
+                if (b != null && b.gameObject.name == "Cancel")
+                    cancelButtons.Add(b);
+            }
+            Assert.GreaterOrEqual(cancelButtons.Count, 2, "OrderBoardUI should build row Cancel buttons for each order slot.");
+            Assert.IsFalse(cancelButtons[0].gameObject.activeSelf, "TC-20-05: Row 0 (Basic order) Cancel button must be hidden.");
+            Assert.IsTrue(cancelButtons[1].gameObject.activeSelf, "Row 1 (Regular order) Cancel button must be visible.");
+
+            var discardBtn = FindChildComponent<Button>(ui.transform, "DiscardBtn");
+            Assert.IsNotNull(discardBtn, "DiscardBtn must exist.");
+            Assert.IsFalse(discardBtn.gameObject.activeSelf, "TC-20-05: Detail DiscardBtn must be hidden when Baseline slot 0 is selected.");
+
+            // Cancelling regular slot 1 still works cleanly
+            cancelButtons[1].onClick.Invoke();
+            Assert.IsNull(board.GetOrder(1), "Regular order in slot 1 should discard cleanly.");
+            Assert.IsNotNull(board.GetOrder(OrderBoardSystem.BaselineSlot), "Baseline order in slot 0 must stay untouched.");
         }
 
         // =========================================================
@@ -731,6 +824,438 @@ namespace LumiWorld.Tests.Editor
                     autoFeedUI.ClearClusterSlot("test_granary_cluster", s);
                 }
             }
+        }
+
+        // =========================================================
+        // WF-03 (TC-03-08): MarketSync.Buy rejects Coins < price locally
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_03_08_MarketSync_InsufficientCoinsRefusedLocally_PlayMode()
+        {
+            var wallet = Spawn<CurrencyWallet>("TestWallet");
+            SetWalletBalance(wallet, 20);
+            var inventory = Spawn<ResourceInventory>("TestInventory");
+            yield return null;
+
+            ResourceData[] allResources = Resources.LoadAll<ResourceData>(string.Empty);
+            ResourceData res = null;
+            foreach (var r in allResources)
+            {
+                if (r != null && !string.IsNullOrEmpty(r.resourceID)) { res = r; break; }
+            }
+            Assert.IsNotNull(res, "At least one ResourceData must load from Resources.");
+
+            var lot = new MarketListingDto
+            {
+                id = "lot_insufficient_01",
+                resourceId = res.resourceID,
+                amount = 5,
+                priceCoins = 100
+            };
+
+            bool callbackFired = false;
+            bool okResult = true;
+            string msgResult = null;
+            MarketSync.Buy(lot, (ok, msg) =>
+            {
+                callbackFired = true;
+                okResult = ok;
+                msgResult = msg;
+            });
+
+            Assert.IsTrue(callbackFired, "TC-03-08: Insufficient-coin guard must respond immediately offline.");
+            Assert.IsFalse(okResult, "TC-03-08: MarketSync.Buy must fail when Coins < price.");
+            Assert.AreEqual("Not enough Coins.", msgResult, "TC-03-08: Exact insufficient-Coins message expected.");
+            Assert.AreEqual(20, wallet.Balance, "Coins must remain unchanged.");
+            Assert.AreEqual(0, inventory.GetAmount(res.resourceID), "Inventory must remain unchanged.");
+        }
+
+        // =========================================================
+        // WF-04 (TC-04-08): VisitObstacleHandController blocks < 20 Coins locally
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_04_08_VisitObstacleHandController_InsufficientCoinsBlocked_PlayMode()
+        {
+            var wallet = Spawn<CurrencyWallet>("TestWallet");
+            SetWalletBalance(wallet, 10);
+            var handCtrl = SpawnOnCanvas<VisitObstacleHandController>("TestVisitObstacleHand");
+
+            var statusGo = new GameObject("ObstacleStatus", typeof(RectTransform), typeof(TextMeshProUGUI));
+            statusGo.transform.SetParent(handCtrl.transform, false);
+            var statusLbl = statusGo.GetComponent<TextMeshProUGUI>();
+            SetPrivateField(handCtrl, "statusText", statusLbl);
+            yield return null;
+
+            InvokePrivate(handCtrl, "SendObstacleToTarget", "ForestFire", new HexCoordinates(0, 0));
+            Assert.AreEqual(
+                "Not enough Coins. Sending Forest Fire costs 20 Coins.",
+                statusLbl.text,
+                "TC-04-08: VisitObstacleHandController must report insufficient Coins without spending.");
+            Assert.AreEqual(10, wallet.Balance, "Coins must remain unchanged.");
+            Assert.IsNull(GetPrivateField<object>(handCtrl, "pendingRequest"), "No obstacle request may be queued.");
+        }
+
+        // =========================================================
+        // WF-05 (TC-05-01): CreationLabUI Full Breed -> Incubate -> Hatch -> Claim Once
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_05_01_CreationLabUI_FullHatchAndClaimOnce_PlayMode()
+        {
+            var (wallet, mgr, ui, pA, pB, recipe) = CreateLabHarness(startCoins: 100);
+            yield return null;
+
+            SetPrivateField(ui, "activeChamberIndex", 0);
+            SetPrivateField(ui, "selectedParentA", pA);
+            SetPrivateField(ui, "selectedParentB", pB);
+            SetPrivateField(ui, "activeRecipe", recipe);
+
+            var btnConfirm = GetPrivateField<Button>(ui, "btnConfirmBreed");
+            Assert.IsNotNull(btnConfirm, "btnConfirmBreed must exist.");
+            btnConfirm.onClick.Invoke();
+            yield return null;
+
+            Assert.AreEqual(60, wallet.Balance, "TC-05-01: Breeding fee 40 must be charged once.");
+            var ch = mgr.GetChamber(0);
+            Assert.IsTrue(ch.IsBusy && !ch.IsReady, "Chamber 0 must be Incubating after confirm.");
+
+            // Complete full 1h incubation
+            ch.Tick(3600f);
+            Assert.IsTrue(ch.IsReady, "TC-05-01: Chamber 0 must become Done after 1h incubation.");
+
+            // Trigger egg hatch sequence -> ClaimOffspring runs -> Congrats popup opens -> Claim button returns to Shelf
+            ui.TriggerHatchSequence(0, false);
+            float waited = 0f;
+            var congratsPopup = GetPrivateField<GameObject>(ui, "congratsPopup");
+            while (waited < 4.0f && (congratsPopup == null || !congratsPopup.activeSelf))
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsNotNull(congratsPopup, "congratsPopup must exist.");
+            Assert.IsTrue(congratsPopup.activeSelf, "TC-05-01: Congrats popup must open on hatch.");
+            Assert.IsTrue(ch.IsEmpty, "TC-05-01: Chamber 0 must reset Empty after hatch claim.");
+
+            var btnClaimCongrats = GetPrivateField<Button>(ui, "btnClaimCongrats");
+            Assert.IsNotNull(btnClaimCongrats, "btnClaimCongrats must exist.");
+            btnClaimCongrats.onClick.Invoke();
+            yield return null;
+
+            Assert.IsFalse(congratsPopup.activeSelf, "TC-05-01: Claim Card closes Congrats popup.");
+            Assert.AreEqual(60, wallet.Balance, "TC-05-01: Total deducted fee must remain exactly 40 Coins.");
+        }
+
+        // =========================================================
+        // WF-07 (TC-07-12) & WF-08 (TC-08-03): Account Logout & Logged-Out New Game Guard
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_07_12_08_03_AuthSessionLogoutAndLoggedOutNewGameGuard_PlayMode()
+        {
+            var backup = BackupPrefs(
+                "LumiWorld.Auth.Token",
+                "LumiWorld.Auth.PlayerId",
+                "LumiWorld.Auth.Username",
+                "LumiWorld.Auth.DisplayName",
+                "LumiWorld.Auth.ExpiresAt");
+
+            try
+            {
+                AuthSession.Save(new AuthResponse
+                {
+                    accessToken = "logout_test_token",
+                    playerId = "pm_ui_logout",
+                    username = "pm_logout_user",
+                    displayName = "PM Logout User",
+                    expiresAt = DateTimeOffset.UtcNow.AddHours(1).ToString("O")
+                });
+                Assert.IsTrue(AuthSession.IsLoggedIn, "Session must be active before logout.");
+
+                var menu = SpawnOnCanvas<MainMenuController>("TestMainMenu");
+                var saveSync = Spawn<SaveSync>("TestSaveSync");
+                yield return null;
+
+                // TC-07-12: Clicking AccountButton logs out and updates UI text cleanly
+                InvokePrivate(menu, "OnAccountButton");
+                Assert.IsFalse(AuthSession.IsLoggedIn, "TC-07-12: AccountButton while logged in must log out.");
+                var acctText = GetPrivateField<TextMeshProUGUI>(menu, "accountText");
+                Assert.IsNotNull(acctText, "MainMenu accountText must exist.");
+                Assert.AreEqual("Not logged in", acctText.text, "TC-07-12: MainMenu must reflect logged-out state.");
+
+                // TC-08-03: SaveSync.StartNewGame while logged out refuses locally
+                bool callbackFired = false;
+                bool ok = true;
+                string message = null;
+                yield return SaveSync.StartNewGame((success, msg) =>
+                {
+                    callbackFired = true;
+                    ok = success;
+                    message = msg;
+                });
+                Assert.IsTrue(callbackFired, "TC-08-03: Logged-out StartNewGame must invoke failure callback immediately.");
+                Assert.IsFalse(ok, "TC-08-03: StartNewGame must fail when logged out.");
+                Assert.AreEqual("Cần đăng nhập trước khi tạo world mới.", message, "TC-08-03: Exact guard message expected.");
+            }
+            finally
+            {
+                RestorePrefs(backup, Array.Empty<string>());
+            }
+        }
+
+        // =========================================================
+        // WF-18 (TC-18-01, TC-18-05, TC-18-06): AutoFeedUI Feeding Cycle, Empty Stock & Wrong Diet
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_18_01_05_06_AutoFeedUI_FeedingCycleAndGuards_PlayMode()
+        {
+            const string mainFoodId = "resource.leafwood.raspberries";
+
+            Spawn<GameTimeRuntime>("TestGameTime");
+            var inventory = Spawn<ResourceInventory>("TestInventory");
+            Spawn<CurrencyWallet>("TestWallet");
+
+            string[] catalogGuids = AssetDatabase.FindAssets("t:ResourceProductionCatalog");
+            Assert.Greater(catalogGuids.Length, 0, "ResourceProductionCatalog asset must exist.");
+            var catalog = AssetDatabase.LoadAssetAtPath<ResourceProductionCatalog>(AssetDatabase.GUIDToAssetPath(catalogGuids[0]));
+            Assert.IsNotNull(catalog);
+
+            // Pick a valid Starter (Dry) habitat + primary species pair from the real catalog so 3 hexes auto-form a biome
+            NatureHabitatDefinition pickedHab = null;
+            SpeciesMappingEntry pickedSpecies = null;
+            foreach (var h in catalog.habitats)
+            {
+                if (h == null || h.natureCard == null || h.affinity == BiomeAffinity.None || h.island == HabitatIsland.Wet) continue;
+                foreach (var s in catalog.speciesRegistry.entries)
+                {
+                    if (s != null && s.IsActive && s.creatureCard != null && s.creatureCard.animalSpeciesData != null &&
+                        s.GetRole(h.affinity) != AffinityRole.None)
+                    {
+                        pickedHab = h;
+                        pickedSpecies = s;
+                        break;
+                    }
+                }
+                if (pickedHab != null) break;
+            }
+            Assert.IsNotNull(pickedHab, "Catalog must contain a valid Starter habitat.");
+            Assert.IsNotNull(pickedSpecies, "Catalog must contain a compatible active species.");
+
+            // Pick a secondary real ResourceData from Resources for wrong-diet test (TC-18-06)
+            ResourceData mainFoodRes = ResourceCatalog.Find(mainFoodId);
+            Assert.IsNotNull(mainFoodRes, "Raspberries ResourceData must resolve.");
+            ResourceData dislikedRes = null;
+            foreach (var r in Resources.LoadAll<ResourceData>(string.Empty))
+            {
+                if (r != null && !string.IsNullOrEmpty(r.resourceID) && !string.Equals(r.resourceID, mainFoodId, StringComparison.OrdinalIgnoreCase))
+                {
+                    dislikedRes = r;
+                    break;
+                }
+            }
+            Assert.IsNotNull(dislikedRes, "A secondary ResourceData must exist for disliked diet test.");
+
+            // Create minimal 3-hex formed biome + 1 resident inside Granary aura at (0,0)
+            var worldGo = new GameObject("TestWorldGen");
+            spawned.Add(worldGo);
+            var worldGen = worldGo.AddComponent<HexWorldGenerator>();
+            var dummyPrefab = new GameObject("TilePrefab");
+            dummyPrefab.SetActive(false);
+            spawned.Add(dummyPrefab);
+            SetPrivateField(worldGen, "terrainPrefabs", new[] { dummyPrefab, dummyPrefab, dummyPrefab });
+
+            var prodHost = new GameObject("TestProdHost");
+            spawned.Add(prodHost);
+            prodHost.SetActive(false);
+            var habMgr = prodHost.AddComponent<HabitatRuntimeManager>();
+            SetPrivateField(habMgr, "catalog", catalog);
+            var prodRuntime = prodHost.AddComponent<ResourceProductionRuntime>();
+            SetPrivateField(prodRuntime, "habitatManager", habMgr);
+            SetPrivateField(prodRuntime, "inventory", inventory);
+
+            // Configure disliked food rule explicitly on pickedSpecies so TC-18-06 tests wrong-diet skip
+            prodRuntime.CareSettings.seedFoodUnitsToFull = 50;
+            prodRuntime.CareSettings.additionalFoods.Add(new CreatureFoodSettings
+            {
+                resource = dislikedRes,
+                resourceId = dislikedRes.resourceID,
+                satietyPerUnit = 2f
+            });
+            prodRuntime.CareSettings.speciesDiets.Add(new SpeciesDietSettings
+            {
+                speciesId = pickedSpecies.SpeciesId,
+                allowedFoodIds = new List<string> { mainFoodId, dislikedRes.resourceID },
+                favoriteFoodIds = new List<string>(),
+                dislikedFoodIds = new List<string> { dislikedRes.resourceID }
+            });
+            Assert.IsTrue(
+                prodRuntime.CareSettings.TryGetFoodRules(out _, out string foodErr),
+                "CreatureCareSettings food rules must be valid: " + foodErr);
+            prodHost.SetActive(true);
+
+            yield return null;
+
+            HexCoordinates[] hexes = { new HexCoordinates(0, 0), new HexCoordinates(1, 0), new HexCoordinates(0, 1) };
+            for (int i = 0; i < hexes.Length; i++)
+            {
+                if (!worldGen.MapTiles.TryGetValue(hexes[i], out GameObject tObj) || tObj == null)
+                {
+                    tObj = new GameObject($"BiomeHex_{i}");
+                    tObj.transform.SetParent(worldGen.transform, false);
+                    var info = tObj.AddComponent<HexTileInfo>();
+                    info.coordinates = hexes[i];
+                    info.hasLushEnvironment = true;
+                    worldGen.MapTiles[hexes[i]] = tObj;
+                }
+                var natGo = new GameObject("NatureCard_" + i);
+                natGo.transform.SetParent(tObj.transform, false);
+                var pc = natGo.AddComponent<PlacedCard>();
+                pc.cardData = pickedHab.natureCard;
+                pc.placedHex = hexes[i];
+                pc.clusterId = 1;
+            }
+
+            var creGo = new GameObject("CreatureCard_0");
+            creGo.transform.SetParent(worldGen.MapTiles[hexes[0]].transform, false);
+            var crePc = creGo.AddComponent<PlacedCard>();
+            crePc.cardData = pickedSpecies.creatureCard;
+            crePc.placedHex = hexes[0];
+
+            habMgr.RefreshNow();
+            prodRuntime.ApplySettingsChange();
+            yield return null;
+
+            Assert.Greater(habMgr.Habitats.Count, 0, "Habitat must form.");
+            Assert.IsTrue(habMgr.Habitats[0].IsFormedBiome, "3-hex habitat must be formed.");
+            Assert.Greater(habMgr.Habitats[0].residents.Count, 0, "Placed creature must become resident.");
+            string residentId = habMgr.Habitats[0].residents[0].individualId;
+
+            // Make resident hungry (satiety = 80 / 100 -> needs 10 units at 2 satiety/unit, leaving 10/20 budget active)
+            SetResidentHungerForTest(prodRuntime, residentId, 80.0, CreatureHungerStatus.Hungry);
+
+            var clusterMgr = Spawn<SettlementClusterManager>("TestClusterMgr");
+            RegisterTestBuildingCluster(
+                clusterMgr,
+                new HexCoordinates(1, 1),
+                clusterId: 1,
+                BuildingRules.GranaryPostTypeId,
+                BuildingRules.GranaryPostDisplayName,
+                BuildingFunctionKind.AutoFeeding,
+                level: 2,
+                BuildingRules.GranaryPostMaxLevel,
+                "test_granary_feed_cycle");
+
+            inventory.Add(mainFoodRes, 30);
+            inventory.Add(dislikedRes, 20);
+
+            var autoFeedUI = SpawnOnCanvas<AutoFeedUI>("TestAutoFeedUI");
+            yield return null;
+
+            try
+            {
+                for (int s = 0; s < 3; s++) autoFeedUI.ClearClusterSlot("test_granary_feed_cycle", s);
+
+                autoFeedUI.OpenForCluster("test_granary_feed_cycle");
+                yield return null;
+
+                // TC-18-01: Assign raspberries (budget capped at 20), Apply Setup -> feeds hungry resident, drops stock & budget by n
+                var foodRow = FindChildComponent<Button>(autoFeedUI.transform, "FoodRow_" + mainFoodId);
+                Assert.IsNotNull(foodRow, "Raspberries FoodRow must appear.");
+                foodRow.onClick.Invoke();
+
+                var slot0Root = FindChildComponent<RectTransform>(autoFeedUI.transform, "AssignedSlot_0");
+                var slot0AssignBtn = FindChildComponent<Button>(slot0Root, "AddFoodBtn");
+                var applyBtn = FindChildComponent<Button>(autoFeedUI.transform, "ApplySetupBtn");
+                var feedbackTxt = FindChildComponent<TextMeshProUGUI>(autoFeedUI.transform, "FeedbackNotify");
+                Assert.IsNotNull(slot0AssignBtn);
+                Assert.IsNotNull(applyBtn);
+                Assert.IsNotNull(feedbackTxt);
+
+                slot0AssignBtn.onClick.Invoke();
+                applyBtn.onClick.Invoke();
+
+                Assert.IsTrue(
+                    feedbackTxt.text.StartsWith("Fed ", StringComparison.Ordinal),
+                    $"TC-18-01: Expected 'Fed ...' feedback, got '{feedbackTxt.text}'.");
+                int remainingStock = inventory.GetAmount(mainFoodId);
+                int fedAmount = 30 - remainingStock;
+                Assert.Greater(fedAmount, 0, "TC-18-01: Warehouse stock must drop after feeding.");
+                autoFeedUI.TryGetClusterSlot("test_granary_feed_cycle", 0, out _, out int remainingBudget);
+                Assert.AreEqual(20 - fedAmount, remainingBudget, "TC-18-01: Slot budget must decrease by exact fed units.");
+
+                // TC-18-06: Put Disliked food in slot 1 (budget 10) for still-hungry resident -> TriggerClusterFeedingNow skips & keeps budget 10
+                SetResidentHungerForTest(prodRuntime, residentId, 20.0, CreatureHungerStatus.Hungry);
+                autoFeedUI.ClearClusterSlot("test_granary_feed_cycle", 0);
+                Assert.IsTrue(autoFeedUI.SetClusterSlot("test_granary_feed_cycle", 1, dislikedRes.resourceID, 10, out _));
+                int depositedDisliked = autoFeedUI.TriggerClusterFeedingNow("test_granary_feed_cycle", out int matched, out _);
+                Assert.Greater(matched, 0);
+                Assert.AreEqual(0, depositedDisliked, "TC-18-06: Disliked food must not feed resident.");
+                Assert.IsTrue(autoFeedUI.TryGetClusterSlot("test_granary_feed_cycle", 1, out _, out int dislikedBudgetAfter));
+                Assert.AreEqual(10, dislikedBudgetAfter, "TC-18-06: Slot budget must not decrease when food cannot be fed.");
+
+                // TC-18-05: Configured food runs out in Inventory -> reports "Out of food in Inventory."
+                int heldDisliked = inventory.GetAmount(dislikedRes.resourceID);
+                if (heldDisliked > 0)
+                {
+                    Assert.IsTrue(inventory.TryRemoveAll(new[] { new ResourceStack { resourceId = dislikedRes.resourceID, amount = heldDisliked } }));
+                }
+                int depositedEmpty = autoFeedUI.TriggerClusterFeedingNow("test_granary_feed_cycle", out _, out string emptyReason);
+                Assert.AreEqual(0, depositedEmpty, "TC-18-05: Cannot feed when stock is 0.");
+                Assert.AreEqual("Out of food in Inventory.", emptyReason, "TC-18-05: Exact empty-stock reason expected.");
+            }
+            finally
+            {
+                WorldLaunch.OpenOwn("playmode_ui_tester");
+                for (int s = 0; s < 3; s++) autoFeedUI.ClearClusterSlot("test_granary_feed_cycle", s);
+            }
+        }
+
+        // =========================================================
+        // WF-23 (TC-23-02): TradeOfferWindow with Empty Creature Hand
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_23_02_TradeOfferWindow_NoCreaturesMessage_PlayMode()
+        {
+            var canvasGo = new GameObject("TestCanvas_TradeOffer", typeof(RectTransform), typeof(Canvas));
+            spawned.Add(canvasGo);
+            yield return null;
+
+            var window = TradeOfferWindow.Open(null, canvasGo.transform, "owner_01", "Bob");
+            spawned.Add(window.gameObject);
+            yield return null;
+
+            Assert.IsTrue(window.IsOpen, "TradeOfferWindow must open cleanly.");
+            var giveLabel = GetPrivateField<TMP_Text>(window, "giveLabel");
+            var sendBtn = GetPrivateField<Button>(window, "sendButton");
+            Assert.IsNotNull(giveLabel, "giveLabel must exist.");
+            Assert.IsNotNull(sendBtn, "sendButton must exist.");
+
+            Assert.AreEqual("You have no creature cards in your hand.", giveLabel.text, "TC-23-02: Empty-hand prompt must match.");
+            Assert.IsFalse(sendBtn.interactable, "TC-23-02: Send button must be disabled when holding no creatures.");
+        }
+
+        private static void SetResidentHungerForTest(
+            ResourceProductionRuntime runtime,
+            string residentId,
+            double satiety,
+            CreatureHungerStatus status)
+        {
+            var sim = GetPrivateField<CareProductionSimulation>(runtime, "simulation");
+            Assert.IsNotNull(sim, "CareProductionSimulation must exist.");
+            var care = sim.Care;
+            var individuals = GetPrivateField<System.Collections.IDictionary>(care, "individuals");
+            Assert.IsNotNull(individuals, "CreatureCareService.individuals must exist.");
+            Assert.IsTrue(individuals.Contains(residentId), $"Resident '{residentId}' must already be registered in CreatureCareService.");
+            object state = individuals[residentId];
+            var stateType = state.GetType();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var satietyField = stateType.GetField("satiety", flags);
+            var statusField = stateType.GetField("status", flags);
+            Assert.IsNotNull(satietyField, "Individual.satiety field must exist.");
+            Assert.IsNotNull(statusField, "Individual.status field must exist.");
+            satietyField.SetValue(state, satiety);
+            statusField.SetValue(state, status);
+            InvokePrivate(care, "ResetWork", state);
+            var view = runtime.GetCareState(residentId);
+            Assert.IsNotNull(view);
+            Assert.AreEqual(satiety, view.Satiety, 0.01, "Test helper must update resident satiety.");
         }
     }
 }
