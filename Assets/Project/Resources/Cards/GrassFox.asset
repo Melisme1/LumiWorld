@@ -16,6 +16,7 @@ MonoBehaviour:
   cardName: "C\xE1o C\u1ECF"
   cardImage: {fileID: 21300000, guid: 02ce0b07badc4994c8c3682cdc333f18, type: 3}
   cardType: 0
+  islandId: wet
   baseScore: 3
   alwaysBaseScore: 0
   shopPrice: 0

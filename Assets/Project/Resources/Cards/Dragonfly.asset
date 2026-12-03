@@ -16,6 +16,7 @@ MonoBehaviour:
   cardName: "Chu\u1ED3n Chu\u1ED3n"
   cardImage: {fileID: 21300000, guid: d20f824a5c97db2449d5739d2562533a, type: 3}
   cardType: 0
+  islandId: wet
   baseScore: 1
   alwaysBaseScore: 0
   shopPrice: 0
