@@ -35,6 +35,12 @@ public class CardCatalog : ScriptableObject
             {
                 BreedingManager.EnsureBraluffCardConfigured(card);
             }
+            else if (card.prefabToPlace == null && BreedingManager.IsKnownHybridCard(card))
+            {
+                // Thẻ thú lai trong danh mục mất model (vd. tham chiếu .glb hỏng): nạp lại trước khi
+                // WorldSaveSystem kiểm tra, nếu không cả bản lưu bị chặn ghi vì thiếu prefab.
+                BreedingManager.EnsureCardFullyConfigured(card);
+            }
             return card;
         }
 
