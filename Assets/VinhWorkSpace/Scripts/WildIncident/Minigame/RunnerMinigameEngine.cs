@@ -41,19 +41,19 @@ public class RunnerMinigameEngine
     public const float PlayerX = 114f;
     public const float PlayerSize = 68f;
 
-    // Vật lý Trên Cạn (Ground) — nhảy dứt khoát để theo kịp tốc độ cao về cuối
-    private const float GroundJumpVelocity = 760f;
-    private const float GroundGravity = -2250f;
+    // Vật lý Trên Cạn (Ground) — nhảy dứt khoát, ít lơ lửng để thử thách phản xạ
+    private const float GroundJumpVelocity = 740f;
+    private const float GroundGravity = -2650f;
 
-    // Vật lý Trên Trời (Sky)
-    private const float SkyThrustAccel = 1850f;
-    private const float SkyGravity = -1040f;
-    private const float SkyMaxUpVelocity = 440f;
-    private const float SkyMaxDownVelocity = -460f;
+    // Vật lý Trên Trời (Sky) — phản hồi nhanh hơn để lượn qua khe hẹp
+    private const float SkyThrustAccel = 2250f;
+    private const float SkyGravity = -1320f;
+    private const float SkyMaxUpVelocity = 490f;
+    private const float SkyMaxDownVelocity = -510f;
 
-    // Tốc độ cuộn và đường cong tăng tốc theo thời gian (1.0x -> 2.45x)
-    private const float BaseScrollSpeed = 400f;
-    private const float MaxSpeedBonus = 1.45f;
+    // Tốc độ cuộn và đường cong tăng tốc theo thời gian (1.0x -> 2.75x)
+    private const float BaseScrollSpeed = 500f;
+    private const float MaxSpeedBonus = 1.75f;
 
     private readonly Random random = new Random();
     private readonly List<RunnerObstacleState> obstacles = new List<RunnerObstacleState>();
@@ -67,7 +67,7 @@ public class RunnerMinigameEngine
         get
         {
             float p = Progress;
-            float curve = 0.70f * p + 0.30f * p * p;
+            float curve = 0.80f * p + 0.20f * p * p;
             return 1f + MaxSpeedBonus * curve;
         }
     }
@@ -88,8 +88,10 @@ public class RunnerMinigameEngine
     public IReadOnlyList<RunnerObstacleState> Obstacles => obstacles;
 
     private int nextObstacleId = 1;
-    private float distanceUntilNextSpawn = 360f;
+    private float distanceUntilNextSpawn = 300f;
     private float jumpBufferTimer = 0f;
+    private bool lastGroundWasOverhead = false;
+    private int lastSkyGapCenterY = 145;
 
     public event Action OnPlayerJumped;
     public event Action OnPlayerLanded;
@@ -125,7 +127,9 @@ public class RunnerMinigameEngine
 
         IsHoldingThrust = false;
         jumpBufferTimer = 0f;
-        distanceUntilNextSpawn = 340f;
+        lastGroundWasOverhead = false;
+        lastSkyGapCenterY = (int)(TrackHeight * 0.5f);
+        distanceUntilNextSpawn = 280f;
 
         OnLivesChanged?.Invoke(Lives);
         OnProgressChanged?.Invoke(0f, 1f);
@@ -269,7 +273,7 @@ public class RunnerMinigameEngine
             if (!IsInvulnerable && CheckCollision(obs))
             {
                 Lives = Math.Max(0, Lives - 1);
-                InvulnerableTimer = 1.0f;
+                InvulnerableTimer = 0.60f;
                 OnLivesChanged?.Invoke(Lives);
 
                 if (Lives <= 0)
@@ -287,112 +291,248 @@ public class RunnerMinigameEngine
             }
         }
 
-        // 2. Sinh chướng ngại vật mới theo quãng đường nhảy thực tế và siết dần khoảng trống theo thời gian
+        // 2. Sinh chướng ngại vật mới theo quãng đường nhảy thực tế và siết mạnh khoảng trống theo tiến trình
         distanceUntilNextSpawn -= moveDist;
-        if (distanceUntilNextSpawn <= 0f && Elapsed < Duration - 1.25f)
+        if (distanceUntilNextSpawn <= 0f && Elapsed < Duration - 1.0f)
         {
             SpawnObstacle();
             float p = Progress;
             float minGap;
             if (Mode == RunnerEnvironmentMode.Ground)
             {
-                float jumpAirTime = (2f * GroundJumpVelocity) / (-GroundGravity); // ~0.675s
-                float reactionSlack = 0.36f + (0.15f - 0.36f) * p;
+                float jumpAirTime = (2f * GroundJumpVelocity) / (-GroundGravity); // ~0.558s
+                bool comboDouble = !lastGroundWasOverhead && p >= 0.28f && random.NextDouble() < (0.28f + 0.14f * p);
+                float reactionSlack = comboDouble
+                    ? (0.10f + (0.04f - 0.10f) * p)
+                    : (0.20f + (0.05f - 0.20f) * p);
                 minGap = CurrentScrollSpeed * (jumpAirTime + reactionSlack);
+                float gapSpread = comboDouble ? 36f : (110f + (38f - 110f) * p);
+                distanceUntilNextSpawn = minGap + (float)random.NextDouble() * gapSpread;
             }
             else
             {
-                float airGapSec = 0.95f + (0.62f - 0.95f) * p;
+                float airGapSec = 0.72f + (0.44f - 0.72f) * p;
                 minGap = CurrentScrollSpeed * airGapSec;
+                float gapSpread = 95f + (35f - 95f) * p;
+                distanceUntilNextSpawn = minGap + (float)random.NextDouble() * gapSpread;
             }
-            float gapSpread = 205f + (95f - 205f) * p;
-            distanceUntilNextSpawn = minGap + (float)random.NextDouble() * gapSpread;
         }
     }
 
     private void SpawnObstacle()
     {
-        RunnerObstacleState obs = new RunnerObstacleState
-        {
-            Id = nextObstacleId++,
-            X = TrackWidth + 30f
-        };
+        float p = Progress;
 
         if (Mode == RunnerEnvironmentMode.Ground)
         {
-            float p = Progress;
-            bool allowWideCluster = p >= 0.38f && random.NextDouble() < (0.24f + 0.22f * p);
-            int variant = random.Next(0, 3);
-            if (allowWideCluster)
+            RunnerObstacleState obs = new RunnerObstacleState
             {
-                // Cụm bụi gai kép rộng hơn khi tốc độ cao để tăng thử thách căn nhảy
-                obs.Kind = RunnerObstacleKind.ThornBush;
-                obs.Width = 86f;
+                Id = nextObstacleId++,
+                X = TrackWidth + 30f
+            };
+
+            bool allowOverhead = !lastGroundWasOverhead && p >= 0.22f && random.NextDouble() < (0.24f + 0.10f * p);
+            bool allowWideCluster = !allowOverhead && p >= 0.18f && random.NextDouble() < (0.28f + 0.22f * p);
+
+            if (allowOverhead)
+            {
+                // Chướng ngại vật lơ lửng tầm nhảy: chạy sát đất lọt dưới an toàn, nhảy bừa sẽ đụng!
+                bool useCloud = random.Next(0, 2) == 0;
+                obs.Kind = useCloud ? RunnerObstacleKind.StormCloud : RunnerObstacleKind.HighBranch;
+                obs.Width = 82f;
                 obs.Height = 64f;
-                obs.Y = 0f;
-            }
-            else if (variant == 0)
-            {
-                obs.Kind = RunnerObstacleKind.Rock;
-                obs.Width = 50f;
-                obs.Height = 56f;
-                obs.Y = 0f;
-            }
-            else if (variant == 1)
-            {
-                obs.Kind = RunnerObstacleKind.ThornBush;
-                obs.Width = 56f;
-                obs.Height = 68f;
-                obs.Y = 0f;
+                // StormCloud vẽ phần mây từ 0.20h trở lên; đặt Y thấp hơn nhẹ để mép dưới nhìn & va chạm khớp nhau
+                obs.Y = useCloud ? 64f : 74f;
+                lastGroundWasOverhead = true;
             }
             else
             {
-                obs.Kind = RunnerObstacleKind.FallenLog;
-                obs.Width = 76f;
-                obs.Height = 46f;
-                obs.Y = 0f;
+                lastGroundWasOverhead = false;
+                if (allowWideCluster)
+                {
+                    obs.Kind = RunnerObstacleKind.ThornBush;
+                    obs.Width = 114f;
+                    obs.Height = 82f;
+                    obs.Y = 0f;
+                }
+                else
+                {
+                    int variant = random.Next(0, 3);
+                    if (variant == 0)
+                    {
+                        obs.Kind = RunnerObstacleKind.Rock;
+                        obs.Width = 58f;
+                        obs.Height = 72f;
+                        obs.Y = 0f;
+                    }
+                    else if (variant == 1)
+                    {
+                        obs.Kind = RunnerObstacleKind.ThornBush;
+                        obs.Width = 66f;
+                        obs.Height = 86f;
+                        obs.Y = 0f;
+                    }
+                    else
+                    {
+                        obs.Kind = RunnerObstacleKind.FallenLog;
+                        obs.Width = 98f;
+                        obs.Height = 60f;
+                        obs.Y = 0f;
+                    }
+                }
             }
+
+            obstacles.Add(obs);
+            OnObstacleSpawned?.Invoke(obs);
         }
         else
         {
-            bool topBand = random.Next(0, 2) == 0;
-            obs.Kind = topBand ? RunnerObstacleKind.HighBranch : RunnerObstacleKind.StormCloud;
-            obs.Width = topBand ? 66f : 78f;
-            obs.Height = topBand ? 86f : 64f;
-
-            if (topBand)
+            // Sky Mode: Tạo cổng khe hẹp (trên + dưới) hoặc mây chắn giữa làn buộc lượn cao/thấp liên tục
+            bool spawnPairedGate = p >= 0.10f && random.NextDouble() < (0.65f + 0.18f * p);
+            if (spawnPairedGate)
             {
-                // Treo ở nửa trên để người chơi lượn xuống dưới
-                obs.Y = TrackHeight - obs.Height - random.Next(12, 48);
+                float gapHeight = 102f + (84f - 102f) * p;
+                int minCenter = (int)(38f + gapHeight * 0.5f);
+                int maxCenter = (int)(TrackHeight - 38f - gapHeight * 0.5f);
+
+                // Ép đổi độ cao rõ rệt so với cổng trước để tránh giữ yên 1 độ cao qua nhiều cổng
+                int gapCenterY = random.Next(minCenter, maxCenter + 1);
+                if (Math.Abs(gapCenterY - lastSkyGapCenterY) < 42 && maxCenter - minCenter > 70)
+                {
+                    gapCenterY = lastSkyGapCenterY > (minCenter + maxCenter) / 2 ? minCenter + 12 : maxCenter - 12;
+                }
+                lastSkyGapCenterY = gapCenterY;
+
+                float bottomHeight = Math.Max(34f, gapCenterY - gapHeight * 0.5f);
+                float topY = gapCenterY + gapHeight * 0.5f;
+                float topHeight = Math.Max(34f, TrackHeight - topY);
+
+                RunnerObstacleState bottomObs = new RunnerObstacleState
+                {
+                    Id = nextObstacleId++,
+                    Kind = RunnerObstacleKind.StormCloud,
+                    X = TrackWidth + 30f,
+                    Y = 0f,
+                    Width = 76f,
+                    Height = bottomHeight
+                };
+                RunnerObstacleState topObs = new RunnerObstacleState
+                {
+                    Id = nextObstacleId++,
+                    Kind = RunnerObstacleKind.HighBranch,
+                    X = TrackWidth + 30f,
+                    Y = topY,
+                    Width = 70f,
+                    Height = topHeight
+                };
+
+                obstacles.Add(bottomObs);
+                OnObstacleSpawned?.Invoke(bottomObs);
+                obstacles.Add(topObs);
+                OnObstacleSpawned?.Invoke(topObs);
             }
             else
             {
-                // Lơ lửng ở nửa dưới để người chơi bay lên trên
-                obs.Y = random.Next(16, 84);
+                bool midLane = p >= 0.15f && random.NextDouble() < 0.45f;
+                RunnerObstacleState obs = new RunnerObstacleState
+                {
+                    Id = nextObstacleId++,
+                    X = TrackWidth + 30f
+                };
+
+                if (midLane)
+                {
+                    obs.Kind = RunnerObstacleKind.StormCloud;
+                    obs.Width = 94f;
+                    obs.Height = 82f;
+                    obs.Y = random.Next(94, 122);
+                }
+                else
+                {
+                    bool topBand = random.Next(0, 2) == 0;
+                    obs.Kind = topBand ? RunnerObstacleKind.HighBranch : RunnerObstacleKind.StormCloud;
+                    obs.Width = topBand ? 72f : 86f;
+                    obs.Height = topBand ? 108f : 94f;
+                    obs.Y = topBand ? TrackHeight - obs.Height - random.Next(4, 24) : random.Next(6, 36);
+                }
+
+                obstacles.Add(obs);
+                OnObstacleSpawned?.Invoke(obs);
             }
         }
-
-        obstacles.Add(obs);
-        OnObstacleSpawned?.Invoke(obs);
     }
 
     private bool CheckCollision(RunnerObstacleState obs)
     {
-        // Hitbox gọn hơn hình ảnh (token tròn & viền obstacle có phần bo góc) để né cận cảnh công bằng
-        float pPad = PlayerSize * 0.24f;
-        float pLeft = PlayerX + pPad;
-        float pRight = PlayerX + PlayerSize - pPad;
-        float pBottom = PlayerY + pPad * 0.7f;
-        float pTop = PlayerY + PlayerSize - pPad;
+        // Token người chơi là hình tròn (PearlOrb) nên kiểm tra va chạm dạng Hình Tròn vs Khung Hình Thực Tế từng loại chướng ngại vật,
+        // loại bỏ phần viền alpha rỗng của sprite (ví dụ đỉnh đá 26% trống, đáy mây 20% trống, phần rỗng 2 bên thân cành cây).
+        float cx = PlayerX + PlayerSize * 0.5f;
+        float cy = PlayerY + PlayerSize * 0.5f;
+        float radius = PlayerSize * 0.37f;
 
-        float oPadX = obs.Width * 0.24f;
-        float oPadTop = obs.Height * 0.22f;
-        float oLeft = obs.X + oPadX;
-        float oRight = obs.X + obs.Width - oPadX;
-        float oBottom = obs.Y + obs.Height * 0.06f;
-        float oTop = obs.Y + obs.Height - oPadTop;
+        switch (obs.Kind)
+        {
+            case RunnerObstacleKind.Rock:
+                // CreateMossyRockSprite: ny <= 0.74h, nx <= 0.45w (chừa bo tròn trên đỉnh)
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.14f,
+                    obs.X + obs.Width * 0.86f,
+                    obs.Y + obs.Height * 0.02f,
+                    obs.Y + obs.Height * 0.68f);
 
-        return pLeft < oRight && pRight > oLeft && pBottom < oTop && pTop > oBottom;
+            case RunnerObstacleKind.ThornBush:
+                // CreateFlowerBushSprite: cụm tán cao tới 0.78h ở giữa, hai bên thấp hơn
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.16f,
+                    obs.X + obs.Width * 0.84f,
+                    obs.Y + obs.Height * 0.04f,
+                    obs.Y + obs.Height * 0.70f);
+
+            case RunnerObstacleKind.FallenLog:
+                // CreateMossyLogSprite: thân gỗ y <= 0.78h
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.08f,
+                    obs.X + obs.Width * 0.92f,
+                    obs.Y + obs.Height * 0.04f,
+                    obs.Y + obs.Height * 0.74f);
+
+            case RunnerObstacleKind.StormCloud:
+                // CreateStormCloudSprite: đáy y < 0.20h hoàn toàn trong suốt, đỉnh tới ~0.92h
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.14f,
+                    obs.X + obs.Width * 0.86f,
+                    obs.Y + obs.Height * 0.22f,
+                    obs.Y + obs.Height * 0.86f);
+
+            case RunnerObstacleKind.HighBranch:
+                // CreateBranchSprite: phần lá tròn bên dưới (0.18..0.82w, 0.05..0.55h) + thân cây hẹp bên trên (0.38..0.62w, 0.25..1.00h)
+                return CircleIntersectsBox(cx, cy, radius,
+                           obs.X + obs.Width * 0.20f,
+                           obs.X + obs.Width * 0.80f,
+                           obs.Y + obs.Height * 0.06f,
+                           obs.Y + obs.Height * 0.54f)
+                    || CircleIntersectsBox(cx, cy, radius,
+                           obs.X + obs.Width * 0.39f,
+                           obs.X + obs.Width * 0.61f,
+                           obs.Y + obs.Height * 0.25f,
+                           obs.Y + obs.Height * 0.98f);
+
+            default:
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.16f,
+                    obs.X + obs.Width * 0.84f,
+                    obs.Y + obs.Height * 0.06f,
+                    obs.Y + obs.Height * 0.76f);
+        }
+    }
+
+    private static bool CircleIntersectsBox(float cx, float cy, float radius, float left, float right, float bottom, float top)
+    {
+        float closestX = Math.Max(left, Math.Min(cx, right));
+        float closestY = Math.Max(bottom, Math.Min(cy, top));
+        float dx = cx - closestX;
+        float dy = cy - closestY;
+        return (dx * dx + dy * dy) < (radius * radius);
     }
 
     private void Finish(bool isSuccess, string message)

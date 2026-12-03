@@ -857,8 +857,8 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         keyTxt.raycastTarget = false;
 
         string hint = mode == RunnerEnvironmentMode.Sky
-            ? "Hold to fly up — release to glide gently"
-            : "Press to jump cleanly over obstacles";
+            ? "Hold to fly up — thread between sky hazards!"
+            : "Jump over ground hazards — stay low under overhead clouds!";
         actionHintText = LumiWorldUITheme.CreateLabel(
             parent, "HintText", hint, 16.5f, new Color(0.34f, 0.22f, 0.12f, 1f), headingFont: true, align: TextAlignmentOptions.MidlineLeft);
         if (fontAsset != null) actionHintText.font = fontAsset;
