@@ -10,7 +10,7 @@ using LumiWorld.Acs.TimeSystem;
 /// - Đơn chỉ yêu cầu loại tài nguyên người chơi làm ra được (có cụm biome đang có thú),
 ///   hoặc loại kho đã có đủ cho số lượng cao nhất của đơn. Nhờ vậy đơn cơ bản không bao giờ kẹt ở mức không giao được.
 /// - Giao đơn: trừ kho và cộng Coins cùng lúc (đủ hết mới trừ), rồi ô đó có ngay đơn mới.
-/// - Bỏ đơn: miễn phí, ô trống có đơn mới sau refillSeconds (mặc định 5 phút, tính cả lúc tắt game).
+/// - Bỏ đơn: miễn phí, ô trống có đơn mới sau refillSeconds (mặc định 3 phút, tính cả lúc tắt game).
 /// - Pause thủ công giữ thời gian chờ; mất focus không dừng timer. Save vẫn dùng deadline ISO cũ.
 /// Đơn đang mở và giờ có đơn mới được lưu cùng ví và kho trong EconomySaveData.
 /// Mẫu đơn là các asset OrderTemplate trong thư mục Resources (Assets/Data/Resources/Orders).
@@ -56,7 +56,7 @@ public class OrderBoardSystem : MonoBehaviour
 
     [Tooltip("Ô vừa bị bỏ đơn có đơn mới sau bao nhiêu giây (game_config orderRefillSeconds)")]
     [Min(0f)]
-    [SerializeField] private float refillSeconds = 300f;
+    [SerializeField] private float refillSeconds = 180f;
 
     private readonly List<OrderTemplate> templates = new List<OrderTemplate>();
     private readonly Dictionary<string, OrderTemplate> templatesById = new Dictionary<string, OrderTemplate>();

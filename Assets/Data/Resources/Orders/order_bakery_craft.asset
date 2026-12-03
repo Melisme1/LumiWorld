@@ -23,6 +23,6 @@ MonoBehaviour:
   - resource: {fileID: 11400000, guid: f0010001000100010001000100010005, type: 2}
     minAmount: 2
     maxAmount: 3
-  rewardMultiplier: 1.9
+  rewardMultiplier: 1.65
   isBaseline: 0
   minScoreRequired: 82
