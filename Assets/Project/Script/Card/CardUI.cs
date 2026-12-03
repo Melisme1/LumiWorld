@@ -109,6 +109,34 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         Refresh();
     }
 
+    /// <summary>
+    /// Builds a static, non-interactive rounded card visual matching the Card Desk chrome
+    /// (white rounded frame, inner artwork stencil mask, corner collar, rarity border, and shadows).
+    /// </summary>
+    public static RectTransform CreateVisualCopy(Transform parent, CardData data)
+    {
+        GameObject go = new GameObject(
+            data != null ? $"CardVisual_{data.cardID}" : "CardVisual",
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(CardUI));
+        go.transform.SetParent(parent, false);
+
+        RectTransform rt = (RectTransform)go.transform;
+        rt.sizeDelta = new Vector2(150f, 210f);
+
+        Image rootImg = go.GetComponent<Image>();
+        rootImg.raycastTarget = false;
+
+        CardUI ui = go.GetComponent<CardUI>();
+        ui.autoCreateCountBadge = false;
+        ui.cardImage = rootImg;
+        ui.Setup(data);
+        DestroyImmediate(ui);
+
+        return rt;
+    }
+
     public void SetCount(int count)
     {
         int clampedCount = Mathf.Max(1, count);

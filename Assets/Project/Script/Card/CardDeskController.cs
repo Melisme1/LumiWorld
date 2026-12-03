@@ -1030,6 +1030,46 @@ public class CardDeskController : MonoBehaviour
 
     public bool HandReady => handLoaded && !WorldLaunch.IsVisit;
 
+    public RectTransform GetDeckLandingRect(CardData cardData)
+    {
+        if (cardData != null && isTrayExpanded)
+        {
+            string key = GetCardKey(cardData);
+            if (slotByCardID.TryGetValue(key, out GameObject slot) && slot != null && slot.activeInHierarchy)
+            {
+                return slot.GetComponent<RectTransform>();
+            }
+
+            TrayCategory targetCat = ClassifyCard(cardData);
+            foreach (CategoryTabView tab in categoryTabs)
+            {
+                if (tab != null && tab.category == targetCat && tab.bg != null && tab.bg.gameObject.activeInHierarchy)
+                {
+                    return tab.bg.rectTransform;
+                }
+            }
+        }
+
+        if (trayMonolithRect != null && trayMonolithRect.gameObject.activeInHierarchy)
+            return trayMonolithRect;
+
+        return deskRectTransform;
+    }
+
+    public void NotifyFlyCardLanded(CardData cardData)
+    {
+        if (cardData != null && isTrayExpanded)
+        {
+            string key = GetCardKey(cardData);
+            if (slotByCardID.TryGetValue(key, out GameObject slot) && slot != null && slot.activeInHierarchy)
+            {
+                slot.GetComponent<CardAppear>()?.PlayRewardPunch();
+            }
+        }
+
+        GameAudioManager.Instance?.PlayCard();
+    }
+
     public int GetHeldCount(string cardId) => handCounts.TryGetValue(cardId, out int held) ? held : 0;
 
     public List<KeyValuePair<CardData, int>> GetHeldCards()

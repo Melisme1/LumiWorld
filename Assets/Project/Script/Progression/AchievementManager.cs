@@ -109,6 +109,7 @@ public class AchievementManager : MonoBehaviour
     public event Action<int, int> OnHarmonyChanged;
     public event Action OnAchievementsUpdated;
     public event Action OnMilestonesChanged;
+    public event Action<CardData> OnNatureCardRewarded;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -655,6 +656,7 @@ public class AchievementManager : MonoBehaviour
             if (habitat != null && habitat.island == island && habitat.natureCard != null)
             {
                 CardDeskController.Instance.AddCardsWithoutSaving(habitat.natureCard, 1);
+                OnNatureCardRewarded?.Invoke(habitat.natureCard);
                 return;
             }
     }

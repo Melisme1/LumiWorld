@@ -18,6 +18,7 @@ public class ScoreManager : MonoBehaviour
 
     public event Action<int> OnScoreChanged;
     public event Action<ScoreRewardMilestone> OnMilestoneReached;
+    public event Action<int, List<CardData>> OnEndlessRewardGranted;
 
     [Header("Current Score")]
     [SerializeField] private int currentScore = 0;
@@ -293,11 +294,15 @@ public class ScoreManager : MonoBehaviour
 
         while (currentScore >= nextEndlessThreshold)
         {
+            var granted = new List<CardData>();
+
             // 1. Thưởng 2 thẻ Rain để luôn có nước mở rộng đất
             if (endlessRainCard != null)
             {
                 GiveCardReward(endlessRainCard, nextEndlessThreshold);
                 GiveCardReward(endlessRainCard, nextEndlessThreshold);
+                granted.Add(endlessRainCard);
+                granted.Add(endlessRainCard);
             }
 
             // 2. Thưởng 2 thẻ ngẫu nhiên từ bể Endless (loại bỏ toàn bộ thẻ thú)
@@ -312,6 +317,7 @@ public class ScoreManager : MonoBehaviour
                         if (randomCard != null)
                         {
                             GiveCardReward(randomCard, nextEndlessThreshold);
+                            granted.Add(randomCard);
                         }
                     }
                 }
@@ -323,6 +329,7 @@ public class ScoreManager : MonoBehaviour
                 HexPlacementController.Instance.AddExpansionCharge(1);
             }
 
+            OnEndlessRewardGranted?.Invoke(nextEndlessThreshold, granted);
             nextEndlessThreshold += endlessInterval;
         }
     }

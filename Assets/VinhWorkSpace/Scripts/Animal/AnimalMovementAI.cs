@@ -391,11 +391,17 @@ public class AnimalMovementAI : MonoBehaviour
         }
         if (anim != null)
         {
-            anim.cullingType = AnimationCullingType.AlwaysAnimate;
+            anim.cullingType = AnimationCullingType.BasedOnRenderers;
         }
         else
         {
             Debug.LogWarning($"[AnimalMovementAI] Không tìm thấy component Animation trên {gameObject.name}");
+        }
+
+        var animator = GetComponentInChildren<Animator>(true);
+        if (animator != null)
+        {
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
         }
 
         farmAI = GetComponent<FarmAnimalAI>();
