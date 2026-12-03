@@ -35,15 +35,20 @@ internal static class CraftingChecks
 
     public static int Main()
     {
-        Run("All 15 standard recipes registered in CraftingCatalog", TestCatalogRegistration);
-        Run("Category grouping matches expected counts", TestCategoryCounts);
-        Run("Tier 1 direct raw material decomposition", TestTier1Decomposition);
-        Run("Tier 2 intermediate multi-ingredient decomposition", TestTier2Decomposition);
-        Run("Tier 3 WildBerryNutCake 5-raw-material tree decomposition", TestMasterCakeDecomposition);
-        Run("Herbal and Paper multi-tier decomposition", TestHerbalAndPaperDecomposition);
-        Run("Raw breakdown string formatting", TestFormatRawBreakdown);
-        Run("Recipe and Resource icon resolution from Assets/Acs/Icons", TestRecipeAndResourceIcons);
-        Run("Warehouse extra items provide 17 entries with custom biomes", TestWarehouseExtraItems);
+        Run("[TC-02-01] All 15 standard recipes registered in CraftingCatalog", TestCatalogRegistration);
+        Run("[TC-02-01] Category grouping matches expected counts", TestCategoryCounts);
+        Run("[TC-02-01] Tier 1 direct raw material decomposition", TestTier1Decomposition);
+        Run("[TC-02-01] Tier 2 intermediate multi-ingredient decomposition", TestTier2Decomposition);
+        Run("[TC-02-01] Tier 3 WildBerryNutCake 5-raw-material tree decomposition", TestMasterCakeDecomposition);
+        Run("[TC-02-01] Herbal and Paper multi-tier decomposition", TestHerbalAndPaperDecomposition);
+        Run("[TC-02-01] Raw breakdown string formatting", TestFormatRawBreakdown);
+        Run("[TC-02-01] Recipe and Resource icon resolution from Assets/Acs/Icons", TestRecipeAndResourceIcons);
+        Run("[TC-02-01] Warehouse extra items provide 17 entries with custom biomes", TestWarehouseExtraItems);
+        Run("[TC-02-04] Queue full blocks start without deducting inputs", TC_02_04_queue_full_no_deduct);
+        Run("[TC-02-05] Missing input blocks start without deducting anything", TC_02_05_missing_input_no_deduct);
+        Run("[TC-02-06] Craft job completes cleanly when elapsed duration passes", TC_02_06_job_completes_after_duration);
+        Run("[TC-02-07] Claim fails with full warehouse then succeeds once space opens", TC_02_07_claim_full_warehouse_then_retry);
+        Run("[TC-02-08] Duplicate claim on same completed job adds output once", TC_02_08_duplicate_claim_rejected);
 
         Console.WriteLine($"\n[Crafting Checks] {checks} assertions; {failed} failed groups.");
         return failed == 0 ? 0 : 1;
@@ -121,8 +126,8 @@ internal static class CraftingChecks
         var flour = CraftingCatalog.Find("recipe.refined.wheat_flour");
         var flourRaw = CraftingCalculator.CalculateRawBreakdown(flour);
         Equal(1, flourRaw.Count, "Flour uses single raw ingredient");
-        Assert(flourRaw.ContainsKey("resource.plain.wheat"), "Flour uses wheat");
-        Equal(3, flourRaw["resource.plain.wheat"], "Needs 3 wheat");
+        Assert(flourRaw.ContainsKey("resource.bloomfield.wheat"), "Flour uses wheat");
+        Equal(3, flourRaw["resource.bloomfield.wheat"], "Needs 3 wheat");
     }
 
     private static void TestTier2Decomposition()
@@ -164,7 +169,7 @@ internal static class CraftingChecks
         Equal(2, cakeRaw["resource.bloomfield.nectar"], "2 nectar");
         Equal(2, cakeRaw["resource.leafwood.raspberries"], "2 raspberries");
         Equal(2, cakeRaw["resource.windheath.mountain_blueberries"], "2 blueberries");
-        Equal(6, cakeRaw["resource.plain.wheat"], "6 wheat");
+        Equal(6, cakeRaw["resource.bloomfield.wheat"], "6 wheat");
     }
 
     private static void TestHerbalAndPaperDecomposition()
@@ -197,15 +202,15 @@ internal static class CraftingChecks
         Assert(formatted.Contains("6"), "Contains 6 wheat");
         Assert(formatted.Contains("2"), "Contains 2 acorns/nectar/berries");
 
-        // Verify resource names fallback to Vietnamese
-        Equal("Quả sồi ngào mật", CraftingCatalog.GetResourceName("resource.leafwood.honey_glazed_acorns"), "Honey glazed acorns name");
-        Equal("Hỗn hợp trái cây rừng sấy khô", CraftingCatalog.GetResourceName("resource.food.dried_wild_berries_mix"), "Fruit mix name");
-        Equal("Bột mì", CraftingCatalog.GetResourceName("resource.plain.wheat_flour"), "Wheat flour name");
-        Equal("Lúa mì", CraftingCatalog.GetResourceName("resource.plain.wheat"), "Wheat raw name");
-        Equal("Vỏ cây rụng", CraftingCatalog.GetResourceName("resource.leafwood.fallen_bark"), "Fallen bark name");
+        // Verify resource names resolve to English names
+        Equal("Honey-Glazed Acorns", CraftingCatalog.GetResourceName("resource.leafwood.honey_glazed_acorns"), "Honey glazed acorns name");
+        Equal("Dried Forest Fruit Mix", CraftingCatalog.GetResourceName("resource.food.dried_wild_berries_mix"), "Fruit mix name");
+        Equal("Wheat Flour", CraftingCatalog.GetResourceName("resource.plain.wheat_flour"), "Wheat flour name");
+        Equal("Wheat", CraftingCatalog.GetResourceName("resource.bloomfield.wheat"), "Wheat raw name");
+        Equal("Fallen Bark", CraftingCatalog.GetResourceName("resource.leafwood.fallen_bark"), "Fallen bark name");
 
-        // Raw breakdown contains Vietnamese 'Lúa mì' rather than technical id
-        Assert(formatted.Contains("Lúa mì"), $"Formatted breakdown must contain 'Lúa mì', was: {formatted}");
+        // Raw breakdown contains 'Wheat' rather than technical id
+        Assert(formatted.Contains("Wheat"), $"Formatted breakdown must contain 'Wheat', was: {formatted}");
     }
 
     private static void TestWarehouseExtraItems()
@@ -214,29 +219,155 @@ internal static class CraftingChecks
         var items = CraftingCatalog.GetWarehouseExtraItems();
         Equal(17, items.Count, "GetWarehouseExtraItems must have 17 items (2 raw + 15 products)");
 
-        var wheat = items.Find(i => i.id == "resource.plain.wheat");
+        var wheat = items.Find(i => i.id == "resource.bloomfield.wheat");
         Assert(wheat.id != null, "Contains wheat");
-        Equal("Lúa mì", wheat.name, "Wheat name");
-        Equal("Đồng cỏ", wheat.biome, "Wheat biome");
-        Equal("Thô", wheat.tier, "Wheat tier");
+        Equal("Wheat", wheat.name, "Wheat name");
+        Equal("Bloomfield", wheat.biome, "Wheat biome");
+        Equal("Raw", wheat.tier, "Wheat tier");
 
         var bark = items.Find(i => i.id == "resource.leafwood.fallen_bark");
         Assert(bark.id != null, "Contains fallen bark");
-        Equal("Vỏ cây rụng", bark.name, "Bark name");
+        Equal("Fallen Bark", bark.name, "Bark name");
         Equal("Leafwood", bark.biome, "Bark biome");
-        Equal("Thô", bark.tier, "Bark tier");
+        Equal("Raw", bark.tier, "Bark tier");
 
         int productCount = 0;
         foreach (var item in items)
         {
-            if (item.id != "resource.plain.wheat" && item.id != "resource.leafwood.fallen_bark")
+            if (item.id != "resource.bloomfield.wheat" && item.id != "resource.leafwood.fallen_bark")
             {
-                Equal("Chế biến", item.biome, $"Product {item.id} biome must be 'Chế biến'");
+                Equal("Workshop", item.biome, $"Product {item.id} biome must be 'Workshop'");
                 Assert(!string.IsNullOrEmpty(item.name), $"Product {item.id} name not empty");
                 Assert(!string.IsNullOrEmpty(item.tier), $"Product {item.id} tier not empty");
                 productCount++;
             }
         }
-        Equal(15, productCount, "15 crafted products have biome 'Chế biến'");
+        Equal(15, productCount, "15 crafted products have biome 'Workshop'");
+    }
+
+    private sealed class FakeTimeSource : LumiWorld.Acs.TimeSystem.ITimeSource
+    {
+        public double UtcSeconds { get; set; } = 1_800_000_000;
+        public double MonotonicSeconds { get; set; }
+    }
+
+    private static (CraftingQueueSystem queue, FakeTimeSource src, CraftingRecipeData recipe, ResourceData input) CreateQueueEnv()
+    {
+        var prev = typeof(CraftingQueueSystem).GetField("_instance", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)?.GetValue(null) as CraftingQueueSystem;
+        if (prev != null)
+            typeof(CraftingQueueSystem).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(prev, null);
+        EconomySaveSystem.Instance = new EconomySaveSystem();
+        WorldLaunch.IsVisit = false;
+        SaveSync.SavesSuspended = false;
+        ResourceInventory.Instance.Clear();
+
+        var input = UnityEngine.ScriptableObject.CreateInstance<ResourceData>();
+        input.resourceID = "resource.leafwood.tender_leaves";
+        input.resourceName = "Tender Leaves";
+        input.maxStackSize = 999;
+
+        var output = UnityEngine.ScriptableObject.CreateInstance<ResourceData>();
+        output.resourceID = "resource.leafwood.tender_leaves_crispy";
+        output.resourceName = "Crispy Roasted Leaves";
+        output.maxStackSize = 10;
+
+        var recipe = UnityEngine.ScriptableObject.CreateInstance<CraftingRecipeData>();
+        recipe.recipeID = "recipe.test.crispy_leaves";
+        recipe.recipeName = "Crispy Leaves";
+        recipe.category = CraftingCategory.Food;
+        recipe.isEdible = true;
+        recipe.outputResource = output;
+        recipe.outputAmount = 1;
+        recipe.craftDurationSeconds = 5f;
+        recipe.inputs = new List<ResourceStack> { new ResourceStack { resourceId = input.resourceID, amount = 3 } };
+
+        CraftingCatalog.ResetCache();
+        _ = CraftingCatalog.All;
+        CraftingCatalog.RegisterRecipe(recipe);
+
+        var src = new FakeTimeSource();
+        var clock = new LumiWorld.Acs.TimeSystem.GameClock(src);
+        var runtime = LumiWorld.Acs.TimeSystem.GameTimeRuntime.Instance;
+        typeof(LumiWorld.Acs.TimeSystem.GameTimeRuntime).GetField("clock", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runtime, clock);
+        typeof(LumiWorld.Acs.TimeSystem.GameTimeRuntime).GetField("timers", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(runtime, new LumiWorld.Acs.TimeSystem.TimerService(clock));
+
+        var queue = CraftingQueueSystem.Instance;
+        typeof(CraftingQueueSystem).GetField("timerService", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(queue, new LumiWorld.Acs.TimeSystem.TimerService(clock));
+        return (queue, src, recipe, input);
+    }
+
+    private static void TC_02_04_queue_full_no_deduct()
+    {
+        var (queue, _, recipe, input) = CreateQueueEnv();
+        ResourceInventory.Instance.Add(input, 30);
+        for (int i = 0; i < queue.MaxConcurrentJobs; i++)
+            Assert(queue.TryStartCrafting(recipe, 1, out _), $"Start slot {i + 1}");
+        int stockBefore = ResourceInventory.Instance.GetAmount(input.resourceID);
+        bool seventh = queue.TryStartCrafting(recipe, 1, out string reason);
+        Assert(!seventh, "7th job rejected");
+        Equal("Crafting queue is full (6/6). Please claim completed items!", reason, "Exact queue-full message");
+        Equal(stockBefore, ResourceInventory.Instance.GetAmount(input.resourceID), "Nothing deducted when queue full");
+    }
+
+    private static void TC_02_05_missing_input_no_deduct()
+    {
+        var (queue, _, recipe, input) = CreateQueueEnv();
+        ResourceInventory.Instance.Add(input, 2); // needs 3
+        bool started = queue.TryStartCrafting(recipe, 1, out string reason);
+        Assert(!started, "Missing input rejects craft start");
+        Equal("Not enough materials in warehouse.", reason, "Missing input reason");
+        Equal(2, ResourceInventory.Instance.GetAmount(input.resourceID), "No input deducted on rejection");
+        Equal(0, queue.ActiveJobs.Count, "No job queued");
+    }
+
+    private static void TC_02_06_job_completes_after_duration()
+    {
+        var (queue, src, recipe, input) = CreateQueueEnv();
+        ResourceInventory.Instance.Add(input, 6);
+        Assert(queue.TryStartCrafting(recipe, 1, out _), "Start craft job");
+        Assert(!queue.ActiveJobs[0].isCompleted, "Initially running");
+        src.MonotonicSeconds += 5.1;
+        src.UtcSeconds += 5.1;
+        typeof(CraftingQueueSystem).GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(queue, null);
+        Assert(queue.ActiveJobs[0].isCompleted, "Completes after 5s duration");
+    }
+
+    private static void TC_02_07_claim_full_warehouse_then_retry()
+    {
+        var (queue, src, recipe, input) = CreateQueueEnv();
+        ResourceInventory.Instance.Add(input, 6);
+        Assert(queue.TryStartCrafting(recipe, 1, out _), "Start craft job");
+        src.MonotonicSeconds += 6;
+        src.UtcSeconds += 6;
+        typeof(CraftingQueueSystem).GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(queue, null);
+        var job = queue.ActiveJobs[0];
+
+        // Fill output stack completely (maxStackSize = 10)
+        ResourceInventory.Instance.Add(recipe.outputResource, 10);
+        bool claimedFull = queue.TryClaimJob(job, out string fullReason);
+        Assert(!claimedFull, "Claim refused when warehouse full");
+        Equal("Warehouse full! Clear space to claim finished goods.", fullReason, "Warehouse full feedback");
+        Assert(job.isCompleted && !job.isClaimed, "Job stays Completed");
+
+        // Free 1 slot -> claim succeeds once
+        ResourceInventory.Instance.TryRemoveFromAccount(new List<ResourceStack> { new ResourceStack { resourceId = recipe.outputResource.resourceID, amount = 1 } });
+        Assert(queue.TryClaimJob(job, out _), "Later claim succeeds when room exists");
+        Equal(10, ResourceInventory.Instance.GetAmount(recipe.outputResource.resourceID), "Output added once");
+    }
+
+    private static void TC_02_08_duplicate_claim_rejected()
+    {
+        var (queue, src, recipe, input) = CreateQueueEnv();
+        ResourceInventory.Instance.Add(input, 3);
+        Assert(queue.TryStartCrafting(recipe, 1, out _), "Start craft job");
+        src.MonotonicSeconds += 6;
+        src.UtcSeconds += 6;
+        typeof(CraftingQueueSystem).GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(queue, null);
+        var job = queue.ActiveJobs[0];
+        Assert(queue.TryClaimJob(job, out _), "First claim succeeds");
+        bool second = queue.TryClaimJob(job, out string reason);
+        Assert(!second, "Second claim rejected");
+        Equal("Items already claimed.", reason, "Duplicate claim message");
+        Equal(1, ResourceInventory.Instance.GetAmount(recipe.outputResource.resourceID), "Output added once only");
     }
 }

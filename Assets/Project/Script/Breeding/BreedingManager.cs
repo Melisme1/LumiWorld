@@ -1078,6 +1078,7 @@ public class BreedingManager : MonoBehaviour
         {
             EnsureCardFullyConfigured(offspring);
             CardDeskController.Instance?.AddRewardCard(offspring);
+            CardRewardFlyFx.Play(offspring, 1, "NEW HYBRID HATCHED!");
         }
 
         return offspring;

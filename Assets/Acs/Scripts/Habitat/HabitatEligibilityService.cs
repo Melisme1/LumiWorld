@@ -99,9 +99,7 @@ namespace LumiWorld.Acs
             if (definition == null || definition.tier != tier) return Reject("Resource not in catalog or wrong tier.");
             if (habitat.slots != null &&
                 habitat.slots.Exists(s => s != null && s.tier == tier && s.index != index && s.selectedResourceId == resourceId))
-                return Reject(tier == ResourceTier.Tier1
-                    ? "Both T1 slots cannot select the same resource."
-                    : "Both T2 slots cannot select the same resource.");
+                return Reject("Already producing in another slot. Choose a different resource.");
             return EvaluateResource(habitat, definition, catalog != null ? catalog.speciesRegistry : null, canProduce);
         }
 

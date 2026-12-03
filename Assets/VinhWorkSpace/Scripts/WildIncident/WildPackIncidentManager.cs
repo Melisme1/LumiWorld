@@ -696,6 +696,7 @@ public class WildPackIncidentManager : MonoBehaviour
         if (incident.AlphaCreatureCard != null && CardDeskController.Instance != null)
         {
             CardDeskController.Instance.AddRewardCard(incident.AlphaCreatureCard);
+            CardRewardFlyFx.Play(incident.AlphaCreatureCard, 1, "WILD ALPHA TAMED!");
             Debug.Log($"<color=#50C878><b>[Thu phục thành công!]</b></color> Nhận Thẻ Linh Thú: <b>{incident.AlphaCreatureCard.cardName}</b> [{incident.AlphaRank}] bay vào tay!");
         }
 

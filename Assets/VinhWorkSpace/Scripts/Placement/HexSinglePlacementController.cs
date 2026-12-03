@@ -652,7 +652,7 @@ public class HexSinglePlacementController : MonoBehaviour
                         var anim = placedObject.GetComponentInChildren<Animation>(true);
                         if (anim != null)
                         {
-                            anim.cullingType = AnimationCullingType.AlwaysAnimate;
+                            anim.cullingType = AnimationCullingType.BasedOnRenderers;
                             anim.wrapMode = WrapMode.Loop;
                             if (anim.clip == null)
                             {
@@ -674,7 +674,7 @@ public class HexSinglePlacementController : MonoBehaviour
                             if (animator != null)
                             {
                                 animator.enabled = true;
-                                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
                             }
                         }
                     }
