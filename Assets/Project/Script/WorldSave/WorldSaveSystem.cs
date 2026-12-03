@@ -479,6 +479,7 @@ public class WorldSaveSystem : MonoBehaviour
         else if (card.prefabToPlace != null)
         {
             objectToPlace = Instantiate(card.prefabToPlace, position, Quaternion.identity, tile.transform);
+            AnimalMovementAI.EnsureValidCreatureMaterials(objectToPlace);
         }
         else
         {
