@@ -183,6 +183,8 @@ public class BreedingManager : MonoBehaviour
         if (card.prefabToPlace == null)
         {
             GameObject prefab = Resources.Load<GameObject>("CreatureModels/Braluff");
+            if (prefab == null)
+                prefab = Resources.Load<CardData>("Cards/Braluff")?.prefabToPlace;
 #if UNITY_EDITOR
             if (prefab == null)
                 prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/conlai_laithu/Braluff.glb");
@@ -203,10 +205,18 @@ public class BreedingManager : MonoBehaviour
 
     public static GameObject LoadPrefabSafe(string path)
     {
+        if (string.IsNullOrEmpty(path)) return null;
         var go = Resources.Load<GameObject>(path);
 #if UNITY_EDITOR
         if (go == null) go = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
 #endif
+        if (go == null && path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase))
+        {
+            string fileName = System.IO.Path.GetFileNameWithoutExtension(path).Replace("_anm", "");
+            var resourceCard = Resources.Load<CardData>($"Cards/{fileName}");
+            if (resourceCard != null && resourceCard.prefabToPlace != null)
+                go = resourceCard.prefabToPlace;
+        }
         return go;
     }
 

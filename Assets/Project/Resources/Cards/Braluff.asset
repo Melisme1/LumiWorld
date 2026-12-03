@@ -20,7 +20,7 @@ MonoBehaviour:
   alwaysBaseScore: 0
   shopPrice: 60
   placementFee: 0
-  prefabToPlace: {fileID: 0}
+  prefabToPlace: {fileID: 919132149155446097, guid: 2ac8f13157c93b94a90cc78964795ea7, type: 3}
   placementOffset: {x: 0, y: 0, z: 0}
   replacesTile: 0
   clearPropsOnTransform: 0

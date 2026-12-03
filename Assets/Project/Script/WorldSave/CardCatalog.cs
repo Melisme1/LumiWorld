@@ -31,10 +31,7 @@ public class CardCatalog : ScriptableObject
         CardData card = FindIndexed(cardId);
         if (card != null)
         {
-            if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                BreedingManager.EnsureBraluffCardConfigured(card);
-            }
+            BreedingManager.EnsureCardFullyConfigured(card);
             return card;
         }
 
