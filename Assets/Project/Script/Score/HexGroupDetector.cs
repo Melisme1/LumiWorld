@@ -26,10 +26,17 @@ public class HexGroupDetector : MonoBehaviour
         if (startCard == null || startCard.cardData == null)
             return group;
 
+        // Các card đánh dấu alwaysBaseScore (Rain) hoặc River luôn đứng RIÊNG, không gom nhóm theo CardType
+        if (startCard.cardData.alwaysBaseScore || startCard.cardData.IsRiverCard())
+        {
+            group.Add(startCard);
+            return group;
+        }
+
         // Lấy tất cả card đã được đặt trong Scene
         PlacedCard[] allCards =
             FindObjectsByType<PlacedCard>(
-                FindObjectsSortMode.None
+                FindObjectsInactive.Exclude
             );
 
         // Hex -> PlacedCard
@@ -39,6 +46,14 @@ public class HexGroupDetector : MonoBehaviour
         foreach (PlacedCard card in allCards)
         {
             if (card == null || card.cardData == null)
+                continue;
+
+            // Card alwaysBaseScore (Rain) hoặc River không tham gia gom nhóm theo CardType
+            if (card.cardData.alwaysBaseScore || card.cardData.IsRiverCard())
+                continue;
+
+            // Chỉ gom nhóm các thẻ cùng loại (Creature với Creature, Terrain với Terrain)
+            if (card.CardType != startCard.CardType)
                 continue;
 
             if (!cardsByHex.ContainsKey(card.placedHex))
@@ -113,6 +128,10 @@ public class HexGroupDetector : MonoBehaviour
             return false;
 
         if (a.cardData == null || b.cardData == null)
+            return false;
+
+        // Nếu cả hai ô đã được phân Cụm Biome độc lập thì phải cùng Cụm
+        if (a.clusterId > 0 && b.clusterId > 0 && a.clusterId != b.clusterId)
             return false;
 
         // Cùng CardID = cùng loại cụ thể

@@ -15,6 +15,17 @@ public static class ApiClient
     private const int TimeoutSeconds = 15;
 
     /// <summary>
+    /// Header chống làm lại thao tác khi gửi lại vì mất mạng. Server đọc đúng tên này.
+    /// </summary>
+    public const string IdempotencyHeader = "Idempotency-Key";
+
+    /// <summary>
+    /// Báo khi server từ chối token đang gửi (401). Màn menu nghe sự kiện này để mời đăng nhập lại.
+    /// Chỉ bắn khi request đã gửi kèm token, nên khách chưa đăng nhập không kích hoạt.
+    /// </summary>
+    public static event Action SessionExpired;
+
+    /// <summary>
     /// Server address, remembered between launches. Change it on the login screen
     /// when testing against a Cloudflare tunnel URL.
     /// </summary>
@@ -37,17 +48,52 @@ public static class ApiClient
         TRequest body,
         bool withToken,
         Action<TResponse> onSuccess,
+        Action<ApiError> onError,
+        string idempotencyKey = null,
+        int timeoutSeconds = 0)
+    {
+        return SendJson(UnityWebRequest.kHttpVerbPOST, path, body, withToken, onSuccess, onError, idempotencyKey, timeoutSeconds);
+    }
+
+    public static IEnumerator Put<TRequest, TResponse>(
+        string path,
+        TRequest body,
+        bool withToken,
+        Action<TResponse> onSuccess,
+        Action<ApiError> onError,
+        string idempotencyKey = null)
+    {
+        return SendJson(UnityWebRequest.kHttpVerbPUT, path, body, withToken, onSuccess, onError, idempotencyKey);
+    }
+
+    /// <summary>PUT với body là chuỗi JSON có sẵn (lưu save gửi nguyên văn file, không qua JsonUtility).</summary>
+    public static IEnumerator PutRaw(
+        string path,
+        string jsonBody,
+        bool withToken,
+        Action<string> onSuccess,
         Action<ApiError> onError)
     {
-        byte[] payload = Encoding.UTF8.GetBytes(JsonUtility.ToJson(body));
-
-        using (var request = new UnityWebRequest(BaseUrl + path, UnityWebRequest.kHttpVerbPOST))
+        byte[] payload = Encoding.UTF8.GetBytes(jsonBody);
+        using (var request = new UnityWebRequest(BaseUrl + path, UnityWebRequest.kHttpVerbPUT))
         {
             request.uploadHandler = new UploadHandlerRaw(payload);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
+            yield return SendText(request, withToken, onSuccess, onError, null);
+        }
+    }
 
-            yield return Send(request, withToken, onSuccess, onError);
+    /// <summary>GET trả về nguyên văn body (JSON), để tự tách các phần object lớn.</summary>
+    public static IEnumerator GetText(
+        string path,
+        bool withToken,
+        Action<string> onSuccess,
+        Action<ApiError> onError)
+    {
+        using (var request = UnityWebRequest.Get(BaseUrl + path))
+        {
+            yield return SendText(request, withToken, onSuccess, onError, null);
         }
     }
 
@@ -59,7 +105,48 @@ public static class ApiClient
     {
         using (var request = UnityWebRequest.Get(BaseUrl + path))
         {
-            yield return Send(request, withToken, onSuccess, onError);
+            yield return Send(request, withToken, onSuccess, onError, null);
+        }
+    }
+
+    /// <summary>
+    /// DELETE không có body. Server trả 204 nên onSuccess nhận null.
+    /// </summary>
+    public static IEnumerator Delete<TResponse>(
+        string path,
+        bool withToken,
+        Action<TResponse> onSuccess,
+        Action<ApiError> onError,
+        string idempotencyKey = null)
+    {
+        using (var request = new UnityWebRequest(BaseUrl + path, UnityWebRequest.kHttpVerbDELETE))
+        {
+            request.downloadHandler = new DownloadHandlerBuffer();
+            yield return Send(request, withToken, onSuccess, onError, idempotencyKey);
+        }
+    }
+
+    private static IEnumerator SendJson<TRequest, TResponse>(
+        string method,
+        string path,
+        TRequest body,
+        bool withToken,
+        Action<TResponse> onSuccess,
+        Action<ApiError> onError,
+        string idempotencyKey,
+        int timeoutSeconds = 0)
+    {
+        byte[] payload = Encoding.UTF8.GetBytes(JsonUtility.ToJson(body));
+
+        using (var request = new UnityWebRequest(BaseUrl + path, method))
+        {
+            request.uploadHandler = new UploadHandlerRaw(payload);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            // 0 = dùng thời gian chờ mặc định; màn đăng nhập truyền 20 giây
+            if (timeoutSeconds > 0) request.timeout = timeoutSeconds;
+
+            yield return Send(request, withToken, onSuccess, onError, idempotencyKey);
         }
     }
 
@@ -67,13 +154,53 @@ public static class ApiClient
         UnityWebRequest request,
         bool withToken,
         Action<TResponse> onSuccess,
-        Action<ApiError> onError)
+        Action<ApiError> onError,
+        string idempotencyKey)
     {
-        request.timeout = TimeoutSeconds;
+        // Thành công thì phân tích JSON rồi mới gọi onSuccess; lỗi phân tích báo như lỗi server
+        return SendText(request, withToken, text =>
+        {
+            TResponse response = default;
+            string parseFailure = null;
+
+            // 204 No Content (DELETE, và ack trả về rỗng) không có body để đọc
+            if (!string.IsNullOrEmpty(text))
+            {
+                try
+                {
+                    response = JsonUtility.FromJson<TResponse>(text);
+                }
+                catch (Exception ex)
+                {
+                    parseFailure = ex.Message;
+                }
+            }
+
+            // Callbacks run outside the try so an exception in caller code is not
+            // misreported as a bad server response.
+            if (parseFailure != null)
+                onError?.Invoke(ApiError.Transport("Unreadable response: " + parseFailure));
+            else
+                onSuccess?.Invoke(response);
+        }, onError, idempotencyKey);
+    }
+
+    private static IEnumerator SendText(
+        UnityWebRequest request,
+        bool withToken,
+        Action<string> onText,
+        Action<ApiError> onError,
+        string idempotencyKey)
+    {
+        if (request.timeout <= 0) request.timeout = TimeoutSeconds;
         request.SetRequestHeader("Accept", "application/json");
 
-        if (withToken && AuthSession.IsLoggedIn)
+        bool sendingToken = withToken && AuthSession.IsLoggedIn;
+        if (sendingToken)
             request.SetRequestHeader("Authorization", "Bearer " + AuthSession.AccessToken);
+
+        if (!string.IsNullOrEmpty(idempotencyKey))
+            request.SetRequestHeader(IdempotencyHeader, idempotencyKey);
 
         // SendWebRequest throws synchronously for a malformed URL, or for plain
         // http:// when Player Settings block insecure connections. C# forbids
@@ -102,7 +229,14 @@ public static class ApiClient
 
         if (request.result == UnityWebRequest.Result.ProtocolError)
         {
-            onError?.Invoke(ApiError.FromResponse(request.responseCode, text));
+            ApiError error = ApiError.FromResponse(request.responseCode, text);
+
+            // Hết phiên, hoặc admin vừa khóa tài khoản (403 ACCOUNT_SUSPENDED): mở lại màn đăng nhập.
+            // Đăng nhập lại sẽ hiện thông báo tài khoản bị khóa.
+            if (sendingToken && (request.responseCode == 401 || error.Code == "ACCOUNT_SUSPENDED"))
+                SessionExpired?.Invoke();
+
+            onError?.Invoke(error);
             yield break;
         }
 
@@ -112,24 +246,8 @@ public static class ApiClient
             yield break;
         }
 
-        TResponse response = default;
-        string parseFailure = null;
-
-        try
-        {
-            response = JsonUtility.FromJson<TResponse>(text);
-        }
-        catch (Exception ex)
-        {
-            parseFailure = ex.Message;
-        }
-
-        // Callbacks run outside the try so an exception in caller code is not
-        // misreported as a bad server response.
-        if (parseFailure != null)
-            onError?.Invoke(ApiError.Transport("Unreadable response: " + parseFailure));
-        else
-            onSuccess?.Invoke(response);
+        // 204 No Content không có body; onText nhận chuỗi rỗng
+        onText?.Invoke(text);
     }
 }
 

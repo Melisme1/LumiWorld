@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b12995f0b94ac36498b536349c9d9af6, type: 3}
+  m_Name: Rain
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  cardID: Rain
+  cardName: Rain
+  cardImage: {fileID: 21300000, guid: 7a2301fd1d54416db1820d3010861795, type: 3}
+  cardType: 3
+  rarity: 0
+  islandId: starter
+  sharedAcrossRainIslands: 1
+  reusable: 0
+  elevationChange: 0
+  isTriangleRain: 0
+  isTerraformTool: 0
+  baseScore: 1
+  alwaysBaseScore: 1
+  shopPrice: 25
+  placementFee: 5
+  prefabToPlace: {fileID: 919132149155446097, guid: 0f6475f7f2a817f429a31a04d5bc5d3a, type: 3}
+  useEffectPrefab: {fileID: 5179857454117101156, guid: 666d43f9f3a0fde4ead3cc5e227ee31d, type: 3}
+  useEffectOffset: {x: 0, y: 2, z: 0}
+  useEffectScale: 0.2
+  placementOffset: {x: 0, y: 0, z: 0}
+  replacesTile: 1
+  clearPropsOnTransform: 1
+  occupiesTile: 0
+  isRiverCard: 0
+  isSettlementCard: 0
+  animalSpeciesData: {fileID: 0}
+  producedResource: {fileID: 0}
+  landResourceBonus: 0
+  biomeCycleDuration: 30
+  maxBiomeTilesOverride: 0
+  transformRules:
+  - aridTilePrefab: {fileID: 6631663884789134560, guid: c10000018a144b6289b7996f34397101, type: 3}
+    lushTilePrefab: {fileID: 8492549821474773207, guid: c10000028a144b6289b7996f34397102, type: 3}
+  - aridTilePrefab: {fileID: 3253958818025765182, guid: c10000038a144b6289b7996f34397103, type: 3}
+    lushTilePrefab: {fileID: 846643552139226012, guid: c10000048a144b6289b7996f34397104, type: 3}
+  - aridTilePrefab: {fileID: 5258101239339502816, guid: c10000058a144b6289b7996f34397105, type: 3}
+    lushTilePrefab: {fileID: 1548687027083203766, guid: c10000068a144b6289b7996f34397106, type: 3}
+  - aridTilePrefab: {fileID: 7183748375909557867, guid: 4498ae68cf0bd214d9525b8be59e5228, type: 3}
+    lushTilePrefab: {fileID: 2860111143883177298, guid: 0c645b36627eebf40a1e29e8b9fd8c2a, type: 3}
+  - aridTilePrefab: {fileID: 2021555092579219777, guid: 80a964f62ce5647418bc6d53ec6e9f11, type: 3}
+    lushTilePrefab: {fileID: 1177094368271423758, guid: 583306ba6f722da4bbf9fddf263c4563, type: 3}
+  - aridTilePrefab: {fileID: 1109778477419674152, guid: a98b4ec07255c1d4e953fc9e73f2d2ed, type: 3}
+    lushTilePrefab: {fileID: 2134725155444299587, guid: dadf788d8480a074a9ac76ad3d9aa7e6, type: 3}
+  habitatSpawnMargin: 0.8
+  habitatProps: []
+  groundCoverPrefabs: []
+  groundCoverCountRange: {x: 80, y: 120}
+  groundCoverScaleRange: {x: 0.9, y: 1.3}
+  allowedTilePrefabs:
+  - {fileID: 6631663884789134560, guid: c10000018a144b6289b7996f34397101, type: 3}
+  - {fileID: 3253958818025765182, guid: c10000038a144b6289b7996f34397103, type: 3}
+  - {fileID: 5258101239339502816, guid: c10000058a144b6289b7996f34397105, type: 3}
+  - {fileID: 7183748375909557867, guid: 4498ae68cf0bd214d9525b8be59e5228, type: 3}
+  - {fileID: 2021555092579219777, guid: 80a964f62ce5647418bc6d53ec6e9f11, type: 3}
+  - {fileID: 1109778477419674152, guid: a98b4ec07255c1d4e953fc9e73f2d2ed, type: 3}

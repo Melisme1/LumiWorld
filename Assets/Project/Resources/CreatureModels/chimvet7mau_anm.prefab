@@ -1,0 +1,196 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1744211014233974440
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2272193907538426981, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_WrapMode
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1327032918948517649, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6401112304c573f4c87a18eaab9fe06a, type: 2}
+    - target: {fileID: 8771091787928289351, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      propertyPath: m_Name
+      value: chimvet7mau_anm
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8771091787928289351, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2112138816965340021}
+    - targetCorrespondingSourceObject: {fileID: 8771091787928289351, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7778654355265199756}
+    - targetCorrespondingSourceObject: {fileID: 8771091787928289351, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3392357635678869023}
+  m_SourcePrefab: {fileID: -4161369568681901532, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+--- !u!1 &7029418833889896175 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8771091787928289351, guid: 37006fd5fb569014ebaf5a3751b1699a, type: 3}
+  m_PrefabInstance: {fileID: 1744211014233974440}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2112138816965340021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7029418833889896175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b802f65120a3b438c9d81ff7bb2d3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FarmAnimalAI
+  animalID: chimvet7mau_anm
+  biome: 0
+  isAquatic: 0
+  isFlying: 1
+  flightAltitude: 1.4
+  flightBobbingAmplitude: 0.05
+  flightBobbingFrequency: 2.2
+  moveAnimName: Glide
+  idleAnimName: Flap
+  mountainTileTag: MountainTile
+  forestTileTag: ForestTile
+  flowerTileTag: FlowerTile
+  waterTileTag: WaterTile
+  moveSpeed: 0.75
+  innerHexRadius: 0.48
+  stayInCurrentHexChance: 0.7
+  circleRadius: 0.45
+  connectionDuration: 20
+  yOffset: 0
+  currentState: 0
+  groupPartners: []
+  fastCooldownForTesting: 0
+  isConnectionOnCooldown: 0
+  cooldownRemainingSeconds: 0
+  formattedCooldownRemaining: Ready
+--- !u!114 &7778654355265199756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7029418833889896175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7e075c4bf0a40e49a87faf5df5942d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalMovementAI
+  walkSpeed: 0.5
+  runSpeed: 1
+  swimSpeed: 0.6
+  flySpeed: 0.85
+  locomotionType: 1
+  autoDetectFlying: 0
+  flightAltitude: 1.4
+  flightBobbingFrequency: 2.2
+  flightBobbingAmplitude: 0.05
+  maxBankAngle: 24
+  bankSpeed: 4.5
+  landChance: 0
+  altitudeSmoothSpeed: 2.8
+  rotationSpeed: 160
+  turnBeforeWalking: 1
+  turnThresholdAngle: 60
+  yOffset: 0
+  autoDetectYOffset: 0
+  stayInCurrentHexChance: 0.25
+  maxWanderRadius: 0.6
+  safeHexRadius: 0.78
+  minIdleTime: 1.4
+  maxIdleTime: 3
+  idleTurnChance: 0.3
+  preferCameraFacingGlade: 1
+  personalRadius: 0.22
+  avoidanceWeight: 1.4
+  separationSpeed: 2.2
+--- !u!114 &3392357635678869023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7029418833889896175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e64c5713fc39394abcbc517af91b1f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalVisualEnhancer
+  enableCanopyFade: 1
+  fadedCanopyAlpha: 0.35
+  fadeSpeed: 5
+  canopyCheckRadius: 1.8
+  enableOverheadCrest: 0
+  crestHeightOffset: 0.35
+  crestScale: 0.1
+  crestColor: {r: 2.5, g: 2.1, b: 1, a: 1}
+  crestBobSpeed: 2.8
+  crestBobAmplitude: 0.04
+  enableRimGlow: 0
+  rimColor: {r: 1.8, g: 1.4, b: 0.7, a: 1}
+  rimPower: 2.2
+  rimIntensity: 2.5

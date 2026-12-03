@@ -9,6 +9,9 @@ public class ScoreCalculator : MonoBehaviour
     [SerializeField] private int groupRequired = 3;
     [SerializeField] private int groupMultiplier = 2;
 
+    public int GroupRequired => groupRequired;
+    public int GroupMultiplier => groupMultiplier;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -30,7 +33,7 @@ public class ScoreCalculator : MonoBehaviour
 
         PlacedCard[] allCards =
             FindObjectsByType<PlacedCard>(
-                FindObjectsSortMode.None
+                FindObjectsInactive.Exclude
             );
 
         HashSet<PlacedCard> processed =
@@ -39,6 +42,10 @@ public class ScoreCalculator : MonoBehaviour
         foreach (PlacedCard card in allCards)
         {
             if (card == null || card.cardData == null)
+                continue;
+
+            // Bỏ qua thẻ Sông Suối ở vòng lặp gom nhóm thường (được tính riêng ở mục RiverNetworkManager bên dưới)
+            if (card.cardData.IsRiverCard())
                 continue;
 
             if (processed.Contains(card))
@@ -65,9 +72,18 @@ public class ScoreCalculator : MonoBehaviour
             {
                 foreach (PlacedCard groupCard in group)
                 {
-                    totalScore +=
-                        groupCard.cardData.baseScore
-                        * groupMultiplier;
+                    // Card đánh dấu alwaysBaseScore (Rain) luôn chỉ cộng baseScore, không nhân hệ số nhóm
+                    if (groupCard.cardData.alwaysBaseScore)
+                    {
+                        totalScore +=
+                            groupCard.cardData.baseScore;
+                    }
+                    else
+                    {
+                        totalScore +=
+                            groupCard.cardData.baseScore
+                            * groupMultiplier;
+                    }
                 }
             }
             else
@@ -84,6 +100,14 @@ public class ScoreCalculator : MonoBehaviour
             }
         }
 
+        // =========================================================
+        // TÍNH ĐIỂM HỆ THỐNG SÔNG SUỐI (RIVER NETWORK & WATERING HOLE)
+        // =========================================================
+        if (RiverNetworkManager.Instance != null)
+        {
+            totalScore += RiverNetworkManager.Instance.CalculateTotalRiverScore();
+        }
+
         return totalScore;
     }
 
@@ -97,7 +121,8 @@ public class ScoreCalculator : MonoBehaviour
 
         if (ScoreManager.Instance != null)
         {
-            ScoreManager.Instance.SetScore(totalScore);
+            // Điểm thẻ cộng với điểm combo đã có, để tính lại không xóa điểm combo
+            ScoreManager.Instance.SetCardScore(totalScore);
         }
     }
 }

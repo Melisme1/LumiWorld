@@ -1,0 +1,679 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using LumiWorld.Acs.TimeSystem;
+
+/// <summary>
+/// Bảng Đơn Hàng: các ô đơn của khách NPC. Người chơi giao tài nguyên trong kho để nhận Coins.
+/// - Ô đầu tiên luôn là đơn cơ bản (mẫu có isBaseline) và không bỏ được, nên lúc nào cũng có đơn để làm.
+/// - Đơn chỉ yêu cầu loại tài nguyên người chơi làm ra được (có cụm biome đang có thú),
+///   hoặc loại kho đã có đủ cho số lượng cao nhất của đơn. Nhờ vậy đơn cơ bản không bao giờ kẹt ở mức không giao được.
+/// - Giao đơn: trừ kho và cộng Coins cùng lúc (đủ hết mới trừ), rồi ô đó có ngay đơn mới.
+/// - Bỏ đơn: miễn phí, ô trống có đơn mới sau refillSeconds (mặc định 3 phút, tính cả lúc tắt game).
+/// - Pause thủ công giữ thời gian chờ; mất focus không dừng timer. Save vẫn dùng deadline ISO cũ.
+/// Đơn đang mở và giờ có đơn mới được lưu cùng ví và kho trong EconomySaveData.
+/// Mẫu đơn là các asset OrderTemplate trong thư mục Resources (Assets/Data/Resources/Orders).
+/// </summary>
+public class OrderBoardSystem : MonoBehaviour
+{
+    private static OrderBoardSystem _instance;
+    private static bool _isQuitting = false;
+
+    public static bool HasInstance => _instance != null && !_isQuitting;
+
+    public static OrderBoardSystem Instance
+    {
+        get
+        {
+            if (_isQuitting) return null;
+
+            if (_instance == null)
+            {
+                _instance = FindAnyObjectByType<OrderBoardSystem>();
+                if (_instance == null)
+                {
+                    if (!Application.isPlaying || _isQuitting)
+                        return null;
+
+                    GameObject go = new GameObject("OrderBoardSystem");
+                    _instance = go.AddComponent<OrderBoardSystem>();
+                    DontDestroyOnLoad(go);
+                }
+            }
+            return _instance;
+        }
+    }
+
+    /// <summary>
+    /// Ô của đơn cơ bản: luôn lấy mẫu có isBaseline và không bỏ được.
+    /// </summary>
+    public const int BaselineSlot = 0;
+
+    [Tooltip("Số ô đơn trên bảng (game_config orderSlots)")]
+    [Min(1)]
+    [SerializeField] private int slotCount = 3;
+
+    [Tooltip("Ô vừa bị bỏ đơn có đơn mới sau bao nhiêu giây (game_config orderRefillSeconds)")]
+    [Min(0f)]
+    [SerializeField] private float refillSeconds = 180f;
+
+    private readonly List<OrderTemplate> templates = new List<OrderTemplate>();
+    private readonly Dictionary<string, OrderTemplate> templatesById = new Dictionary<string, OrderTemplate>();
+    private readonly HashSet<int> slotsWaitingForResources = new HashSet<int>();
+    private List<ActiveOrder> orders;
+    private List<OrderSlotRefill> refills;
+    private GameTimeRuntime timeRuntime;
+    private TimerService refillTimers;
+    private TimerService pollTimer;
+    private EconomySaveSystem saveSystem;
+
+    public int SlotCount => slotCount;
+
+    /// <summary>
+    /// Bắn ra mỗi khi bảng đổi: có đơn mới, vừa giao đơn hoặc vừa bỏ đơn.
+    /// </summary>
+    public event Action OnBoardChanged;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        _instance = null;
+        _isQuitting = false;
+    }
+
+    private void Awake()
+    {
+        if (_instance != null && _instance != this)
+        {
+            Destroy(this);
+            return;
+        }
+
+        _instance = this;
+        _isQuitting = false;
+        DontDestroyOnLoad(gameObject);
+        timeRuntime = GameTimeRuntime.Instance;
+        refillTimers = new TimerService(timeRuntime.Clock);
+        pollTimer = new TimerService(timeRuntime.Clock);
+        pollTimer.StartInterval("poll", 1);
+        LoadTemplates();
+
+        // Sửa thẳng danh sách trong bản lưu, giống cách ví và kho cập nhật EconomySaveData
+        saveSystem = EconomySaveSystem.Instance;
+        orders = saveSystem.OpenOrders;
+        refills = saveSystem.OrderRefills;
+        DropInvalidSavedOrders();
+        RestoreRefillTimers();
+        saveSystem.PreparingSave += CaptureRefillDeadlines;
+        timeRuntime.PauseChanged += HandleGameplayPause;
+    }
+
+    private void Start()
+    {
+        FillEmptySlots();
+    }
+
+    private void Update()
+    {
+        // Mỗi giây xem lại các ô trống: hết giờ chờ, hoặc người chơi vừa làm ra loại tài nguyên mới
+        if (timeRuntime.IsPaused) return;
+        if (pollTimer.TryConsumeSignals("poll", out _)) FillEmptySlots();
+    }
+
+    private void OnApplicationQuit()
+    {
+        _isQuitting = true;
+    }
+
+    private void OnDestroy()
+    {
+        // Preserve remaining wait when the scene is unloaded during a manual pause.
+        if (saveSystem != null)
+        {
+            CaptureRefillDeadlines();
+            saveSystem.MarkDirty();
+            saveSystem.PreparingSave -= CaptureRefillDeadlines;
+        }
+        if (timeRuntime != null) timeRuntime.PauseChanged -= HandleGameplayPause;
+        if (_instance == this) _instance = null;
+    }
+
+    // =========================================================
+    // ĐỌC TRẠNG THÁI BẢNG
+    // =========================================================
+
+    /// <summary>
+    /// Đơn đang nằm ở ô slot, hoặc null khi ô trống.
+    /// </summary>
+    public ActiveOrder GetOrder(int slot)
+    {
+        foreach (ActiveOrder order in orders)
+        {
+            if (order.slot == slot) return order;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Mẫu đơn theo templateId (để lấy tên và ảnh khách), hoặc null nếu mẫu đã bị xóa.
+    /// </summary>
+    public OrderTemplate FindTemplate(string templateId)
+    {
+        if (string.IsNullOrEmpty(templateId)) return null;
+        return templatesById.TryGetValue(templateId, out OrderTemplate template) ? template : null;
+    }
+
+    /// <summary>
+    /// Kho có đủ hàng cho đơn ở ô slot chưa.
+    /// </summary>
+    public bool CanFulfill(int slot)
+    {
+        ActiveOrder order = GetOrder(slot);
+        return order != null && ResourceInventory.Instance.HasAll(order.requirements);
+    }
+
+    /// <summary>
+    /// Số đơn đang đủ hàng để giao ngay.
+    /// </summary>
+    public int CountFulfillable()
+    {
+        int count = 0;
+        foreach (ActiveOrder order in orders)
+        {
+            if (ResourceInventory.Instance.HasAll(order.requirements)) count++;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Thời gian còn lại tới khi ô trống (vừa bị bỏ đơn) có đơn mới, TimeSpan.Zero nếu không phải chờ.
+    /// </summary>
+    public TimeSpan GetTimeUntilRefill(int slot)
+    {
+        string id = RefillId(slot);
+        return refillTimers != null && refillTimers.Contains(id)
+            ? TimeSpan.FromSeconds(refillTimers.Read(id).remainingSeconds) : TimeSpan.Zero;
+    }
+
+    /// <summary>
+    /// Ô trống đã hết giờ chờ nhưng chưa có mẫu đơn nào hợp với loại tài nguyên người chơi đang làm ra.
+    /// </summary>
+    public bool IsWaitingForResources(int slot)
+    {
+        return slotsWaitingForResources.Contains(slot);
+    }
+
+    // =========================================================
+    // GIAO ĐƠN VÀ BỎ ĐƠN
+    // =========================================================
+
+    /// <summary>
+    /// Giao đơn ở ô slot: trừ đủ hàng trong kho và cộng thưởng Coins cùng lúc, rồi ô đó có ngay đơn mới.
+    /// Thiếu dù chỉ một loại thì không trừ gì và trả về false.
+    /// </summary>
+    public bool TryFulfill(int slot)
+    {
+        if (timeRuntime.IsPaused) return false;
+        ActiveOrder order = GetOrder(slot);
+        if (order == null) return false;
+
+        // Trừ kho và cộng Coins trong cùng một frame, nên chúng luôn được lưu cùng nhau
+        if (!ResourceInventory.Instance.TryRemoveAll(order.requirements)) return false;
+
+        // Mục 5: Thưởng thêm Coins từ Bảng Đơn Hàng nếu đảo có nuôi thú lai (Good +5%, Epic +15%, Legendary +30%)
+        List<LumiWorld.Acs.HabitatResident> allResidents = null;
+        if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager) && habitatManager.Habitats != null)
+        {
+            allResidents = new List<LumiWorld.Acs.HabitatResident>();
+            foreach (var h in habitatManager.Habitats)
+            {
+                if (h?.residents != null) allResidents.AddRange(h.residents);
+            }
+        }
+        double bonusMult = LumiWorld.Acs.HybridCreatureTraitService.CalculateOrderCoinBonusMultiplier(allResidents);
+        int baseReward = order.rewardCoins;
+        int totalReward = Mathf.RoundToInt((float)(baseReward * bonusMult));
+        int bonusCoins = totalReward - baseReward;
+
+        CurrencyWallet.Instance.Add(totalReward, CoinReason.OrderReward);
+
+        orders.Remove(order);
+        if (bonusCoins > 0)
+        {
+            Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {totalReward} Coins (gồm +{bonusCoins} Coins Hybrid Order Bonus).</color>");
+        }
+        else
+        {
+            Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {order.rewardCoins} Coins.</color>");
+        }
+
+        TryCreateOrder(slot, GetProducingResourceIds());
+        NotifyChanged();
+        return true;
+    }
+
+    /// <summary>
+    /// Bỏ đơn ở ô slot (miễn phí). Ô trống có đơn mới sau refillSeconds.
+    /// </summary>
+    public bool Discard(int slot)
+    {
+        if (timeRuntime.IsPaused || slot == BaselineSlot) return false;
+
+        ActiveOrder order = GetOrder(slot);
+        if (order == null) return false;
+
+        orders.Remove(order);
+        SetRefillWait(slot);
+        Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã bỏ đơn {Describe(order)} của {CustomerName(order)}. Ô {slot + 1} có đơn mới sau {refillSeconds:0} giây.</color>");
+
+        NotifyChanged();
+        return true;
+    }
+
+    // =========================================================
+    // SINH ĐƠN MỚI
+    // =========================================================
+
+    private void FillEmptySlots()
+    {
+        // Đảo đang xem của người khác: không sinh đơn hàng theo sản lượng của đảo đó
+        if (orders == null || timeRuntime.IsPaused || WorldLaunch.IsVisit) return;
+
+        HashSet<string> producing = null;
+        bool changed = false;
+        for (int slot = 0; slot < slotCount; slot++)
+        {
+            if (GetOrder(slot) != null || GetTimeUntilRefill(slot) > TimeSpan.Zero) continue;
+
+            if (producing == null) producing = GetProducingResourceIds();
+            if (TryCreateOrder(slot, producing)) changed = true;
+        }
+
+        if (changed) NotifyChanged();
+    }
+
+    private bool TryCreateOrder(int slot, HashSet<string> producing)
+    {
+        OrderTemplate template = PickTemplate(slot, producing);
+        if (template == null)
+        {
+            slotsWaitingForResources.Add(slot);
+            return false;
+        }
+
+        ActiveOrder order = new ActiveOrder
+        {
+            orderId = Guid.NewGuid().ToString("N"),
+            templateId = template.templateId,
+            slot = slot,
+            createdAtUtc = UtcDeadline.Format(timeRuntime.Clock.Read().UtcSeconds)
+        };
+
+        // Chốt số lượng trong khoảng của mẫu; thưởng = tổng (số lượng × baseValue) × hệ số
+        int baseValueTotal = 0;
+        foreach (OrderRequirement requirement in template.requirements)
+        {
+            if (requirement == null || requirement.resource == null) continue;
+
+            int min = Mathf.Max(1, requirement.minAmount);
+            int amount = UnityEngine.Random.Range(min, Mathf.Max(min, requirement.maxAmount) + 1);
+            AddRequirement(order.requirements, requirement.resource.resourceID, amount);
+            baseValueTotal += amount * Mathf.Max(0, requirement.resource.baseValue);
+        }
+
+        // Làm tròn .5 lên (Mathf.RoundToInt làm tròn 82,5 thành 82)
+        order.rewardCoins = Mathf.Max(1, Mathf.FloorToInt(baseValueTotal * template.rewardMultiplier + 0.5f));
+        orders.Add(order);
+        refills.RemoveAll(refill => refill.slot == slot);
+        refillTimers.Cancel(RefillId(slot));
+        slotsWaitingForResources.Remove(slot);
+
+        Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Ô {slot + 1}: {CustomerName(order)} cần {Describe(order)}, thưởng {order.rewardCoins} Coins.</color>");
+        return true;
+    }
+
+    private OrderTemplate PickTemplate(int slot, HashSet<string> producing)
+    {
+        List<OrderTemplate> candidates = new List<OrderTemplate>();
+        List<OrderTemplate> notOnBoard = new List<OrderTemplate>();
+        List<OrderTemplate> diverseBiome = new List<OrderTemplate>();
+        HashSet<string> usedBiomes = GetActivePrimaryBiomes(slot);
+
+        foreach (OrderTemplate template in templates)
+        {
+            if (slot == BaselineSlot && !template.isBaseline) continue;
+            if (!CanMake(template, producing)) continue;
+
+            candidates.Add(template);
+            if (!IsOnBoard(template.templateId))
+            {
+                notOnBoard.Add(template);
+                string biome = GetPrimaryBiome(template);
+                if (string.IsNullOrEmpty(biome) || !usedBiomes.Contains(biome))
+                {
+                    diverseBiome.Add(template);
+                }
+            }
+        }
+
+        // Ưu tiên mẫu thuộc biome chưa xuất hiện trên bảng, sau đó tới mẫu khác nhau, cuối cùng mới lặp lại
+        List<OrderTemplate> pool = diverseBiome.Count > 0
+            ? diverseBiome
+            : (notOnBoard.Count > 0 ? notOnBoard : candidates);
+        return pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null;
+    }
+
+    private HashSet<string> GetActivePrimaryBiomes(int excludeSlot)
+    {
+        var biomes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ActiveOrder order in orders)
+        {
+            if (order == null || order.slot == excludeSlot) continue;
+            string biome = GetPrimaryBiome(FindTemplate(order.templateId));
+            if (string.IsNullOrEmpty(biome) && order.requirements != null && order.requirements.Count > 0)
+            {
+                biome = ExtractResourceBiome(order.requirements[0].resourceId);
+            }
+            if (!string.IsNullOrEmpty(biome)) biomes.Add(biome);
+        }
+        return biomes;
+    }
+
+    private static string GetPrimaryBiome(OrderTemplate template)
+    {
+        if (template?.requirements == null) return string.Empty;
+        foreach (OrderRequirement req in template.requirements)
+        {
+            if (req?.resource == null) continue;
+            string biome = ExtractResourceBiome(req.resource.resourceID);
+            if (!string.IsNullOrEmpty(biome)) return biome;
+        }
+        return string.Empty;
+    }
+
+    private static string ExtractResourceBiome(string resourceId)
+    {
+        if (string.IsNullOrEmpty(resourceId)) return string.Empty;
+        const string prefix = "resource.";
+        if (!resourceId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return string.Empty;
+        int dot = resourceId.IndexOf('.', prefix.Length);
+        return dot > prefix.Length ? resourceId.Substring(prefix.Length, dot - prefix.Length) : string.Empty;
+    }
+
+    private bool IsOnBoard(string templateId)
+    {
+        foreach (ActiveOrder order in orders)
+        {
+            if (order.templateId == templateId) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Người chơi giao được mẫu đơn này: mọi loại trong đơn đều đang làm ra được,
+    /// hoặc kho đã đủ cho số lượng cao nhất mẫu có thể đòi.
+    /// </summary>
+    private static bool CanMake(OrderTemplate template, HashSet<string> producing)
+    {
+        if (template.minScoreRequired > 0 && ScoreManager.Instance != null &&
+            ScoreManager.Instance.CurrentScore < template.minScoreRequired)
+        {
+            return false;
+        }
+
+        ResourceInventory inventory = ResourceInventory.Instance;
+        foreach (OrderRequirement requirement in template.requirements)
+        {
+            if (requirement == null || requirement.resource == null) continue;
+
+            string resourceId = requirement.resource.resourceID;
+            if (producing.Contains(resourceId)) continue;
+            if (inventory.GetAmount(resourceId) < GetMaxAmount(template, resourceId)) return false;
+        }
+        return true;
+    }
+
+    private static int GetMaxAmount(OrderTemplate template, string resourceId)
+    {
+        // Cộng mọi dòng cùng loại, vì lúc tạo đơn chúng được gộp thành một dòng
+        int total = 0;
+        foreach (OrderRequirement requirement in template.requirements)
+        {
+            if (requirement == null || requirement.resource == null || requirement.resource.resourceID != resourceId) continue;
+            total += Mathf.Max(Mathf.Max(1, requirement.minAmount), requirement.maxAmount);
+        }
+        return total;
+    }
+
+    /// <summary>
+    /// Loại tài nguyên người chơi đang làm ra: có cụm biome/habitat đang có thú sản xuất.
+    /// </summary>
+    private static HashSet<string> GetProducingResourceIds()
+    {
+        HashSet<string> ids = new HashSet<string>();
+
+        // 1. Hệ thống sản xuất chuẩn GDD (ResourceProductionRuntime)
+        var production = UnityEngine.Object.FindAnyObjectByType<LumiWorld.Acs.ResourceProductionRuntime>();
+        if (production != null && production.States != null)
+        {
+            foreach (var state in production.States)
+            {
+                if (state?.rates == null) continue;
+                foreach (var rate in state.rates)
+                {
+                    if (rate != null && !string.IsNullOrEmpty(rate.resourceId) && rate.unitsPerMinute > 0)
+                    {
+                        ids.Add(rate.resourceId);
+                    }
+                }
+            }
+        }
+
+        // 2. Dự phòng: Kiểm tra HabitatRuntimeManager trực tiếp nếu chưa settle rates
+        if (ids.Count == 0 && LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager) && habitatManager.Habitats != null)
+        {
+            foreach (var habitat in habitatManager.Habitats)
+            {
+                if (habitat == null || habitat.residents == null || habitat.residents.Count == 0) continue;
+                if (habitat.slots == null) continue;
+                foreach (var slot in habitat.slots)
+                {
+                    if (slot != null && !string.IsNullOrEmpty(slot.selectedResourceId))
+                    {
+                        ids.Add(slot.selectedResourceId);
+                    }
+                }
+            }
+        }
+
+        // 3. Dự phòng: Thú riêng lẻ trên ô đất
+        if (ids.Count == 0)
+        {
+            var animals = UnityEngine.Object.FindObjectsByType<AnimalIndividual>(FindObjectsInactive.Exclude);
+            if (animals != null)
+            {
+                foreach (var animal in animals)
+                {
+                    if (animal != null && animal.ActiveResource != null && !string.IsNullOrEmpty(animal.ActiveResource.resourceID))
+                    {
+                        ids.Add(animal.ActiveResource.resourceID);
+                    }
+                }
+            }
+        }
+
+        return ids;
+    }
+
+    private static void AddRequirement(List<ResourceStack> requirements, string resourceId, int amount)
+    {
+        // Mẫu có hai dòng cùng loại thì gộp lại thành một dòng
+        foreach (ResourceStack stack in requirements)
+        {
+            if (stack.resourceId != resourceId) continue;
+            stack.amount += amount;
+            return;
+        }
+
+        requirements.Add(new ResourceStack { resourceId = resourceId, amount = amount });
+    }
+
+    // =========================================================
+    // GIỜ CÓ ĐƠN MỚI CỦA Ô TRỐNG
+    // =========================================================
+
+    private static string RefillId(int slot) => "order.refill." + slot;
+
+    private void RestoreRefillTimers()
+    {
+        double utc = timeRuntime.Clock.Read().UtcSeconds;
+        foreach (OrderSlotRefill refill in refills)
+        {
+            double remaining = UtcDeadline.Remaining(refill.refillAtUtc, utc, Mathf.Max(0, refillSeconds));
+            refillTimers.StartCountdown(RefillId(refill.slot), remaining);
+        }
+    }
+
+    private void SetRefillWait(int slot)
+    {
+        string id = RefillId(slot);
+        refillTimers.Cancel(id);
+        refillTimers.StartCountdown(id, Mathf.Max(0, refillSeconds));
+        refills.RemoveAll(refill => refill.slot == slot);
+        refills.Add(new OrderSlotRefill { slot = slot });
+        CaptureRefillDeadlines();
+    }
+
+    private void CaptureRefillDeadlines()
+    {
+        if (refillTimers == null || refills == null) return;
+        var snapshot = refillTimers.Capture();
+        foreach (var refill in refills)
+        {
+            var timer = snapshot.timers.Find(t => t.id == RefillId(refill.slot));
+            if (timer != null)
+                refill.refillAtUtc = UtcDeadline.Format(snapshot.savedAtUtcSeconds + timer.remainingSeconds);
+        }
+    }
+
+    private void HandleGameplayPause(bool paused)
+    {
+        CaptureRefillDeadlines();
+        saveSystem.MarkDirty();
+        OnBoardChanged?.Invoke();
+    }
+
+    // =========================================================
+    // NẠP MẪU ĐƠN VÀ KIỂM TRA BẢN LƯU
+    // =========================================================
+
+    private void LoadTemplates()
+    {
+        templates.Clear();
+        templatesById.Clear();
+
+        foreach (OrderTemplate template in Resources.LoadAll<OrderTemplate>(string.Empty))
+        {
+            if (string.IsNullOrEmpty(template.templateId))
+            {
+                Debug.LogWarning($"[LumiWorld Đơn hàng] Mẫu đơn '{template.name}' chưa có templateId nên bị bỏ qua.", template);
+                continue;
+            }
+
+            if (templatesById.ContainsKey(template.templateId))
+            {
+                Debug.LogWarning($"[LumiWorld Đơn hàng] Trùng templateId '{template.templateId}': bỏ qua '{template.name}'.", template);
+                continue;
+            }
+
+            if (template.requirements == null || !template.requirements.Exists(requirement => requirement != null && requirement.resource != null))
+            {
+                Debug.LogWarning($"[LumiWorld Đơn hàng] Mẫu đơn '{template.name}' chưa có dòng yêu cầu nào có tài nguyên nên bị bỏ qua.", template);
+                continue;
+            }
+
+            templates.Add(template);
+            templatesById[template.templateId] = template;
+        }
+
+        templates.Sort((a, b) => string.CompareOrdinal(a.templateId, b.templateId));
+
+        if (templates.Count == 0)
+        {
+            Debug.LogWarning("[LumiWorld Đơn hàng] Không tìm thấy OrderTemplate nào trong thư mục Resources (Assets/Data/Resources/Orders), bảng sẽ không có đơn.");
+        }
+        else if (!templates.Exists(template => template.isBaseline))
+        {
+            Debug.LogWarning("[LumiWorld Đơn hàng] Chưa có mẫu đơn cơ bản (isBaseline), ô đơn đầu tiên sẽ luôn trống.");
+        }
+    }
+
+    private void DropInvalidSavedOrders()
+    {
+        // Bỏ đơn hỏng trong bản lưu: ô ngoài phạm vi, hai đơn chung một ô, hoặc cần loại tài nguyên không còn tồn tại
+        HashSet<int> usedSlots = new HashSet<int>();
+        int removed = orders.RemoveAll(order =>
+            order == null
+            || order.slot < 0
+            || order.slot >= slotCount
+            || order.requirements == null
+            || order.requirements.Count == 0
+            || order.requirements.Exists(stack => stack == null || ResourceCatalog.Find(stack.resourceId) == null)
+            || !usedSlots.Add(order.slot));
+        var usedRefillSlots = new HashSet<int>();
+        removed += refills.RemoveAll(refill => refill == null || refill.slot < 0 || refill.slot >= slotCount ||
+            usedSlots.Contains(refill.slot) || !usedRefillSlots.Add(refill.slot));
+
+        if (removed > 0)
+        {
+            Debug.LogWarning($"[LumiWorld Đơn hàng] Bỏ {removed} mục hỏng trong bản lưu Bảng Đơn Hàng.");
+            EconomySaveSystem.Instance.MarkDirty();
+        }
+    }
+
+    private void NotifyChanged()
+    {
+        EconomySaveSystem.Instance.MarkDirty();
+        OnBoardChanged?.Invoke();
+    }
+
+    private string CustomerName(ActiveOrder order)
+    {
+        OrderTemplate template = FindTemplate(order.templateId);
+        return template != null ? template.customerName : order.templateId;
+    }
+
+    private static string Describe(ActiveOrder order)
+    {
+        StringBuilder text = new StringBuilder();
+        foreach (ResourceStack stack in order.requirements)
+        {
+            if (text.Length > 0) text.Append(" + ");
+            ResourceData resource = ResourceCatalog.Find(stack.resourceId);
+            text.Append(stack.amount).Append(' ').Append(resource != null ? resource.resourceName : stack.resourceId);
+        }
+        return text.ToString();
+    }
+
+#if UNITY_EDITOR
+    [ContextMenu("Test: có đơn mới ngay cho ô trống")]
+    private void DevSkipRefillWait()
+    {
+        refillTimers.Clear();
+        refills.Clear();
+        EconomySaveSystem.Instance.MarkDirty();
+        FillEmptySlots();
+    }
+
+    [ContextMenu("Test: làm mới cả bảng")]
+    private void DevRerollBoard()
+    {
+        refillTimers.Clear();
+        orders.Clear();
+        refills.Clear();
+        NotifyChanged();
+        FillEmptySlots();
+    }
+#endif
+}

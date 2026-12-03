@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cd18423a697492c85d12b9606a5b980, type: 3}
+  m_Name: CreatureModelRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureModelRegistry
+  entries:
+  - key: bloomhorn_anm
+    model: {fileID: 8771091787928289351, guid: 63feec25fd22f054399b801341d2d5ec, type: 3}
+  - key: featherglide_anm
+    model: {fileID: 8771091787928289351, guid: 538c4f3b8367daf42bc28c8e46dc8fd3, type: 3}
+  - key: fernbara_anm
+    model: {fileID: 8771091787928289351, guid: 1cc11708933f2be469215515b54685a3, type: 3}
+  - key: lotriv_anm
+    model: {fileID: 8771091787928289351, guid: 9ca6cfc77cdca2f46aa5a844aeb2b9ab, type: 3}
+  - key: raincroak_anm
+    model: {fileID: 8771091787928289351, guid: a15d7a82985aa174ab576e61a5afcc05, type: 3}
+  - key: breezehorn_anm
+    model: {fileID: 8771091787928289351, guid: 23bc0b0702b61374fa3f91b69e0521bf, type: 3}
+  - key: mossgarg_anm
+    model: {fileID: 8771091787928289351, guid: 33e35d82672b19c4d9188e5c0062cf59, type: 3}
+  - key: prismagale_anm
+    model: {fileID: 8771091787928289351, guid: 6a99294b913da8d4bb9689e0bb875506, type: 3}
+  - key: quetzalcroak_anm
+    model: {fileID: 8771091787928289351, guid: 006025b1753c6484ea5498d173da9ba7, type: 3}
+  - key: seraphin_anm
+    model: {fileID: 8771091787928289351, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
+  - key: braluff
+    model: {fileID: -7981514964708312862, guid: 2ac8f13157c93b94a90cc78964795ea7, type: 3}
