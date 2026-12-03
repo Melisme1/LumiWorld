@@ -337,6 +337,8 @@ public class OrderBoardSystem : MonoBehaviour
     {
         List<OrderTemplate> candidates = new List<OrderTemplate>();
         List<OrderTemplate> notOnBoard = new List<OrderTemplate>();
+        List<OrderTemplate> diverseBiome = new List<OrderTemplate>();
+        HashSet<string> usedBiomes = GetActivePrimaryBiomes(slot);
 
         foreach (OrderTemplate template in templates)
         {
@@ -344,12 +346,59 @@ public class OrderBoardSystem : MonoBehaviour
             if (!CanMake(template, producing)) continue;
 
             candidates.Add(template);
-            if (!IsOnBoard(template.templateId)) notOnBoard.Add(template);
+            if (!IsOnBoard(template.templateId))
+            {
+                notOnBoard.Add(template);
+                string biome = GetPrimaryBiome(template);
+                if (string.IsNullOrEmpty(biome) || !usedBiomes.Contains(biome))
+                {
+                    diverseBiome.Add(template);
+                }
+            }
         }
 
-        // Ưu tiên mẫu chưa có trên bảng để các đơn khác nhau; hết mẫu khác thì mới lặp lại
-        List<OrderTemplate> pool = notOnBoard.Count > 0 ? notOnBoard : candidates;
+        // Ưu tiên mẫu thuộc biome chưa xuất hiện trên bảng, sau đó tới mẫu khác nhau, cuối cùng mới lặp lại
+        List<OrderTemplate> pool = diverseBiome.Count > 0
+            ? diverseBiome
+            : (notOnBoard.Count > 0 ? notOnBoard : candidates);
         return pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null;
+    }
+
+    private HashSet<string> GetActivePrimaryBiomes(int excludeSlot)
+    {
+        var biomes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ActiveOrder order in orders)
+        {
+            if (order == null || order.slot == excludeSlot) continue;
+            string biome = GetPrimaryBiome(FindTemplate(order.templateId));
+            if (string.IsNullOrEmpty(biome) && order.requirements != null && order.requirements.Count > 0)
+            {
+                biome = ExtractResourceBiome(order.requirements[0].resourceId);
+            }
+            if (!string.IsNullOrEmpty(biome)) biomes.Add(biome);
+        }
+        return biomes;
+    }
+
+    private static string GetPrimaryBiome(OrderTemplate template)
+    {
+        if (template?.requirements == null) return string.Empty;
+        foreach (OrderRequirement req in template.requirements)
+        {
+            if (req?.resource == null) continue;
+            string biome = ExtractResourceBiome(req.resource.resourceID);
+            if (!string.IsNullOrEmpty(biome)) return biome;
+        }
+        return string.Empty;
+    }
+
+    private static string ExtractResourceBiome(string resourceId)
+    {
+        if (string.IsNullOrEmpty(resourceId)) return string.Empty;
+        const string prefix = "resource.";
+        if (!resourceId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return string.Empty;
+        int dot = resourceId.IndexOf('.', prefix.Length);
+        return dot > prefix.Length ? resourceId.Substring(prefix.Length, dot - prefix.Length) : string.Empty;
     }
 
     private bool IsOnBoard(string templateId)
