@@ -1433,7 +1433,8 @@ public class CardDeskController : MonoBehaviour
         if (creatureIds != null) save.MarkCreaturesDiscovered(creatureIds);
     }
 
-    private static string GetCardKey(CardData data)
+    /// <summary>Khóa của lá bài trên tay (bài cùng khóa gộp chung một chồng).</summary>
+    public static string GetCardKey(CardData data)
     {
         if (data == null) return string.Empty;
         if (!string.IsNullOrEmpty(data.cardID))

@@ -74,6 +74,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private TextMeshProUGUI creatureNameText;
     private TextMeshProUGUI creatureMetaText;
     private Button renameButton;
+    private Button returnToDeckButton;
 
     // Status Pill, Rank Pill & Rank Popover
     private RoundedCapsuleGraphic statusBadgeGraphic;
@@ -693,7 +694,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         creatureNameText.fontSizeMin = 15f;
         creatureNameText.fontSizeMax = 21.5f;
         creatureNameText.overflowMode = TextOverflowModes.Ellipsis;
-        SetTopLeft(creatureNameText.rectTransform, new Vector2(20f, -12f), new Vector2(226f, 24f));
+        // Rộng 182 để chừa chỗ cho nút Return ở góc phải
+        SetTopLeft(creatureNameText.rectTransform, new Vector2(20f, -12f), new Vector2(182f, 24f));
 
         Button nameClickBtn = creatureNameText.gameObject.AddComponent<Button>();
         nameClickBtn.transition = Selectable.Transition.None;
@@ -701,7 +703,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         creatureMetaText = LumiWorldUITheme.CreateLabel(panelDetailRect, "CreatureMeta", "Bloomfield · Primary", 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
         creatureMetaText.fontStyle = FontStyles.Normal;
-        SetTopLeft(creatureMetaText.rectTransform, new Vector2(20f, -35f), new Vector2(226f, 16f));
+        SetTopLeft(creatureMetaText.rectTransform, new Vector2(20f, -35f), new Vector2(182f, 16f));
 
         var ebBg = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
@@ -735,6 +737,33 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         LumiWorldUITheme.ApplyButtonDisabledNeutral(renameButton);
         renameButton.onClick.AddListener(OnRenameClicked);
         ebBg.gameObject.AddComponent<DialogButtonJuice>();
+
+        // Nút đưa con thú về bộ bài (giữ nguyên chỉ số và thức ăn), đứng trái nút đổi tên
+        var rtBg = LumiWorldUITheme.CreateVectorSurface(
+            panelDetailRect,
+            "ReturnToDeckBtn",
+            LumiWorldUITheme.Surface,
+            LumiWorldUITheme.Edge,
+            radius: 15f,
+            borderThickness: 1.3f,
+            shadowDepth: 1.5f,
+            shadowAlpha: 0.12f,
+            fullCapsule: true,
+            raycastTarget: true);
+        RectTransform rtRect = rtBg.rectTransform;
+        rtRect.anchorMin = rtRect.anchorMax = rtRect.pivot = new Vector2(1f, 1f);
+        rtRect.anchoredPosition = new Vector2(-94f, -16f);
+        rtRect.sizeDelta = new Vector2(74f, 30f);
+
+        TextMeshProUGUI rtLabel = LumiWorldUITheme.CreateLabel(rtRect, "Label", "Return", 12f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+        LumiWorldUITheme.StretchHorizontal(rtLabel.rectTransform, 4f);
+        rtLabel.raycastTarget = false;
+
+        returnToDeckButton = rtBg.gameObject.AddComponent<Button>();
+        returnToDeckButton.targetGraphic = rtBg;
+        LumiWorldUITheme.ApplyButtonDisabledNeutral(returnToDeckButton);
+        returnToDeckButton.onClick.AddListener(OnReturnToDeckClicked);
+        rtBg.gameObject.AddComponent<DialogButtonJuice>();
 
         CreateCloseButton(panelDetailRect, new Vector2(-18f, -16f), CloseDetailPanelOnly, 30f);
 
@@ -2892,6 +2921,41 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         ShowFeedback(feedback, toastCol);
         RefreshPanel1();
         RefreshPanel2(false);
+    }
+
+    private void OnReturnToDeckClicked()
+    {
+        if (currentSelectedResident == null || currentHabitat == null) return;
+        string habitatId = currentHabitat.habitatId;
+        string individualId = currentSelectedResident.individualId;
+
+        if (!CreatureRecall.CanRecall(habitatId, individualId, out string reason))
+        {
+            ShowFeedback(reason, LumiWorldUITheme.Error);
+            return;
+        }
+
+        string creatureName = creatureNameText != null && !string.IsNullOrEmpty(creatureNameText.text)
+            ? creatureNameText.text
+            : "this creature";
+        GameDialogUI.ShowConfirm(
+            $"Return {creatureName} to your card deck?\n" +
+            "Its rank, name, care progress, fullness and stored food stay with it and come back when you place the card again. " +
+            "The placement fee is not refunded.",
+            () =>
+            {
+                if (CreatureRecall.TryRecall(habitatId, individualId, out _, out string failReason))
+                {
+                    CloseDetailPanelOnly();
+                    RefreshPanel1();
+                }
+                else
+                {
+                    ShowFeedback(failReason, LumiWorldUITheme.Error);
+                }
+            },
+            title: "Return to Deck",
+            confirmText: "Return");
     }
 
     private void OnMedicineClicked()

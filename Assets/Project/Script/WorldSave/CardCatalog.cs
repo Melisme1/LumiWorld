@@ -35,6 +35,12 @@ public class CardCatalog : ScriptableObject
             {
                 BreedingManager.EnsureBraluffCardConfigured(card);
             }
+            else if (card.prefabToPlace == null && BreedingManager.IsKnownHybridCard(card))
+            {
+                // Thẻ thú lai trong danh mục mất model (vd. tham chiếu .glb hỏng): nạp lại trước khi
+                // WorldSaveSystem kiểm tra, nếu không cả bản lưu bị chặn ghi vì thiếu prefab.
+                BreedingManager.EnsureCardFullyConfigured(card);
+            }
             return card;
         }
 
@@ -57,6 +63,23 @@ public class CardCatalog : ScriptableObject
                 BreedingManager.EnsureCardFullyConfigured(petaluff);
                 byId[cardId] = petaluff;
                 return petaluff;
+            }
+        }
+
+        // Danh mục chung trong Resources luôn có trong bản build. Thẻ thêm sau lần xây danh mục save gần nhất
+        // (vd. Breeding_Tower) vẫn tìm được ở đây thay vì rơi xuống thẻ tạm không có prefab.
+        CardCatalog shared = Resources.Load<CardCatalog>("CardCatalog");
+        if (shared != null && shared != this)
+        {
+            CardData fromShared = shared.FindIndexed(cardId);
+            if (fromShared != null)
+            {
+                if (fromShared.prefabToPlace == null && BreedingManager.IsKnownHybridCard(fromShared))
+                {
+                    BreedingManager.EnsureCardFullyConfigured(fromShared);
+                }
+                byId[cardId] = fromShared;
+                return fromShared;
             }
         }
 

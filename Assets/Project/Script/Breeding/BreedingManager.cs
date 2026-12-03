@@ -183,6 +183,9 @@ public class BreedingManager : MonoBehaviour
         if (card.prefabToPlace == null)
         {
             GameObject prefab = Resources.Load<GameObject>("CreatureModels/Braluff");
+            // Bản build không có AssetDatabase: lấy model từ Resources/CreatureModelRegistry
+            if (prefab == null)
+                prefab = CreatureModelRegistry.Find("Braluff");
 #if UNITY_EDITOR
             if (prefab == null)
                 prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/conlai_laithu/Braluff.glb");
@@ -204,6 +207,9 @@ public class BreedingManager : MonoBehaviour
     public static GameObject LoadPrefabSafe(string path)
     {
         var go = Resources.Load<GameObject>(path);
+        // Đường dẫn "Assets/..." chỉ nạp được bằng AssetDatabase trong Editor.
+        // Bản build tra model trong Resources/CreatureModelRegistry (Tools > LumiWorld > Liên kết model thú lai).
+        if (go == null) go = CreatureModelRegistry.Find(path);
 #if UNITY_EDITOR
         if (go == null) go = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
 #endif
@@ -423,6 +429,15 @@ public class BreedingManager : MonoBehaviour
         return id.Contains(key) || nm.Contains(key);
     }
 
+    /// <summary>true nếu thẻ là thú lai (kể cả Braluff) mà BreedingManager tự cấu hình được.</summary>
+    public static bool IsKnownHybridCard(CardData card)
+    {
+        if (card == null) return false;
+        string id = (card.cardID ?? "").ToLowerInvariant();
+        string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
+        return HasKnownHybridName(id, nm) || ContainsSpeciesName(id, nm, "braluff");
+    }
+
     // ---- Events ----
     public event Action<int> OnChamberStateChanged;   // chamber index
     public event Action<int, CardData> OnBreedingComplete; // chamber index, offspring
@@ -561,6 +576,9 @@ public class BreedingManager : MonoBehaviour
     {
         if (recipes == null) recipes = new List<BreedingRecipe>();
 
+        // Assets/Data/Cards được ưu tiên cho thú lai; chỉ giữ một recipe cho mỗi cặp bố mẹ.
+        RemoveDuplicateRecipes();
+
         // Remove any obsolete or conflicting recipes
         recipes.RemoveAll(r => r != null && (
             r.name.Contains("Capybara_Deer") ||
@@ -665,6 +683,37 @@ public class BreedingManager : MonoBehaviour
             }
         }
         UpgradeExistingBraluffCardsInHand();
+    }
+
+    /// <summary>
+    /// Recipe do Awake nạp từ Resources/Breeding cộng recipe dựng trong EnsureDefaultRecipes có thể cùng cặp
+    /// bố mẹ. Thẻ thú lai và bản sao recipe đã biến mất (không nằm trong Resources) sẽ để lại recipe trống;
+    /// giữ bản có đủ thông tin nhất để ClaimOffspring không sinh ra thú lai không có model.
+    /// </summary>
+    private void RemoveDuplicateRecipes()
+    {
+        if (recipes == null) return;
+        var kept = new List<BreedingRecipe>();
+        for (int i = 0; i < recipes.Count; i++)
+        {
+            BreedingRecipe candidate = recipes[i];
+            if (candidate == null) continue;
+            if (candidate.parentA == null || candidate.parentB == null) { kept.Add(candidate); continue; }
+
+            int same = kept.FindIndex(k => k != null && k.parentA != null && k.parentB != null && k.Matches(candidate.parentA, candidate.parentB));
+            if (same < 0) { kept.Add(candidate); continue; }
+            if (RecipeVarietyScore(candidate) > RecipeVarietyScore(kept[same])) kept[same] = candidate;
+        }
+        recipes = kept;
+    }
+
+    private static int RecipeVarietyScore(BreedingRecipe recipe)
+    {
+        if (recipe == null) return 0;
+        int score = recipe.offspring != null ? 1 : 0;
+        if (recipe.epicOffspring != null) score++;
+        if (recipe.legendOffspring != null) score++;
+        return score;
     }
 
     private static CardData FindCardFromMainCatalog(string exactId, params string[] keywords)

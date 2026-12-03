@@ -386,17 +386,47 @@ namespace LumiWorld.Acs
                 }
 
             if (creatures == null || creatureCare == null || !creatureCare.TryGetRules(out var careRules, out _)) return;
-            foreach (var record in creatures)
-            {
-                if (record == null || string.IsNullOrEmpty(record.individualId)) continue;
-                var rank = Enum.IsDefined(typeof(CreatureQualityRank), record.qualityRank)
-                    ? (CreatureQualityRank)record.qualityRank : CreatureQualityRank.RankI;
-                var status = Enum.IsDefined(typeof(CreatureHungerStatus), record.status)
-                    ? (CreatureHungerStatus)record.status : CreatureHungerStatus.Healthy;
-                simulation.Care.RestoreState(record.individualId, rank, careRules, record.satiety, status);
-                foreach (var food in record.foods)
-                    if (food != null) simulation.Food.RestoreAmount(record.individualId, food.resourceId, food.amount);
-            }
+            foreach (var record in creatures) RestoreCreatureState(record, careRules);
+        }
+
+        /// <summary>
+        /// Chụp độ no và ngăn thức ăn hiện tại của một sinh vật, ví dụ khi đưa thú về bộ bài.
+        /// Trả về null khi hệ thống chăm sóc chưa chạy.
+        /// </summary>
+        public CreatureSaveRecord CaptureCreature(string individualId, CreatureQualityRank rank)
+        {
+            if (string.IsNullOrEmpty(individualId) || simulation == null) return null;
+            if (Application.isPlaying) simulation.AdvanceTo(ProductionSeconds);
+            var view = simulation.Care.Read(individualId);
+            var record = new CreatureSaveRecord { individualId = individualId, qualityRank = (int)rank,
+                satiety = view != null ? view.Satiety : 100, status = view != null ? (int)view.Status : 0 };
+            foreach (var stock in simulation.Food.Read(individualId))
+                record.foods.Add(new FoodAmountRecord { resourceId = stock.ResourceId, amount = stock.Amount });
+            return record;
+        }
+
+        /// <summary>
+        /// Nạp lại độ no và thức ăn đã chụp bằng CaptureCreature, trước lần đồng bộ habitat kế tiếp.
+        /// Sinh vật còn trạng thái trong phiên này thì giữ nguyên (CreatureCareService bỏ qua id đã có).
+        /// </summary>
+        public void RestoreCreature(CreatureSaveRecord record)
+        {
+            if (record == null || simulation == null || creatureCare == null ||
+                !creatureCare.TryGetRules(out var careRules, out _)) return;
+            RestoreCreatureState(record, careRules);
+        }
+
+        private void RestoreCreatureState(CreatureSaveRecord record, CreatureCareRules careRules)
+        {
+            if (record == null || string.IsNullOrEmpty(record.individualId)) return;
+            var rank = Enum.IsDefined(typeof(CreatureQualityRank), record.qualityRank)
+                ? (CreatureQualityRank)record.qualityRank : CreatureQualityRank.RankI;
+            var status = Enum.IsDefined(typeof(CreatureHungerStatus), record.status)
+                ? (CreatureHungerStatus)record.status : CreatureHungerStatus.Healthy;
+            simulation.Care.RestoreState(record.individualId, rank, careRules, record.satiety, status);
+            if (record.foods == null) return;
+            foreach (var food in record.foods)
+                if (food != null) simulation.Food.RestoreAmount(record.individualId, food.resourceId, food.amount);
         }
 
         /// <summary>

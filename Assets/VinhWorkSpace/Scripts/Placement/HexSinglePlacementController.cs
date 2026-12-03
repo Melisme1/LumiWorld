@@ -713,6 +713,11 @@ public class HexSinglePlacementController : MonoBehaviour
             if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out _))
                 LumiWorld.Acs.HabitatPlacementIdentity.BindPlacedCard(placedCardInstance);
 
+            // Lá thú này từng được đưa về bộ bài: dựng lại đúng con cũ (rank, sao, trait, tên, độ no, thức ăn)
+            // trước khi habitat làm mới ở bước 4 bên dưới.
+            if (cardData.cardType == CardType.Creature)
+                CreatureRecall.ApplyStoredIndividual(placedCardInstance, targetTileObj);
+
             // 1. Phân bổ Cụm Biome & Kết nối các khối trong cụm (Preserve-style seamless cluster connection)
             if (HexBiomeClusterConnector.Instance != null && placedCardInstance != null)
             {
