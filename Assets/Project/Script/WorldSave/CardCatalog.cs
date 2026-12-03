@@ -66,6 +66,23 @@ public class CardCatalog : ScriptableObject
             }
         }
 
+        // Danh mục chung trong Resources luôn có trong bản build. Thẻ thêm sau lần xây danh mục save gần nhất
+        // (vd. Breeding_Tower) vẫn tìm được ở đây thay vì rơi xuống thẻ tạm không có prefab.
+        CardCatalog shared = Resources.Load<CardCatalog>("CardCatalog");
+        if (shared != null && shared != this)
+        {
+            CardData fromShared = shared.FindIndexed(cardId);
+            if (fromShared != null)
+            {
+                if (fromShared.prefabToPlace == null && BreedingManager.IsKnownHybridCard(fromShared))
+                {
+                    BreedingManager.EnsureCardFullyConfigured(fromShared);
+                }
+                byId[cardId] = fromShared;
+                return fromShared;
+            }
+        }
+
         // Fallback for hybrid creatures or any cards loaded in Resources/Cards
         CardData hybrid = Resources.Load<CardData>($"Cards/{cardId}")
                        ?? BreedingManager.ResolveCardSafe(cardId, cardId);

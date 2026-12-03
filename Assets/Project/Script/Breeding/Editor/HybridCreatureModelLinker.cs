@@ -41,6 +41,9 @@ public class HybridCreatureModelLinker : IPreprocessBuildWithReport
         var missing = new List<string>();
         int fixedCards = Link(missing);
         Debug.Log($"[LumiWorld Build] Liên kết model thú lai: sửa {fixedCards} thẻ.");
+        int addedCards = AddMissingCardsToCatalogs();
+        if (addedCards > 0)
+            Debug.Log($"[LumiWorld Build] Bổ sung {addedCards} thẻ còn thiếu vào CardCatalog.");
         if (missing.Count > 0)
         {
             Debug.LogWarning("[LumiWorld Build] Không nạp được model, thú này sẽ không hiện trong bản build:\n  " +
@@ -53,7 +56,9 @@ public class HybridCreatureModelLinker : IPreprocessBuildWithReport
     {
         var missing = new List<string>();
         int fixedCards = Link(missing);
-        string message = $"Đã sửa {fixedCards} thẻ thú lai và cập nhật CreatureModelRegistry.";
+        int addedCards = AddMissingCardsToCatalogs();
+        string message = $"Đã sửa {fixedCards} thẻ thú lai và cập nhật CreatureModelRegistry.\n" +
+                         $"Bổ sung {addedCards} thẻ còn thiếu vào CardCatalog.";
         if (missing.Count > 0) message += "\n\nKhông nạp được:\n" + string.Join("\n", missing);
         EditorUtility.DisplayDialog("LumiWorld", message, "OK");
     }
@@ -110,5 +115,52 @@ public class HybridCreatureModelLinker : IPreprocessBuildWithReport
 
         AssetDatabase.SaveAssets();
         return fixedCards;
+    }
+
+    /// <summary>
+    /// Bản lưu chỉ nạp được thẻ có trong CardCatalog của scene. Thẻ tạo sau lần "Xây danh mục save" gần nhất
+    /// làm WorldSaveSystem chặn ghi cả phiên. Thêm vào mọi CardCatalog các thẻ có cardID chưa có; không xóa
+    /// và không thay thẻ nào đang có. Trả về tổng số thẻ đã thêm.
+    /// </summary>
+    public static int AddMissingCardsToCatalogs()
+    {
+        var allCards = new List<CardData>();
+        foreach (string guid in AssetDatabase.FindAssets("t:CardData"))
+        {
+            CardData card = AssetDatabase.LoadAssetAtPath<CardData>(AssetDatabase.GUIDToAssetPath(guid));
+            if (card != null && !string.IsNullOrEmpty(card.cardID)) allCards.Add(card);
+        }
+
+        int added = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:CardCatalog"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            CardCatalog catalog = AssetDatabase.LoadAssetAtPath<CardCatalog>(path);
+            if (catalog == null) continue;
+
+            var cards = new List<CardData>();
+            var ids = new HashSet<string>();
+            foreach (CardData card in catalog.All)
+            {
+                if (card == null) continue;
+                cards.Add(card);
+                if (!string.IsNullOrEmpty(card.cardID)) ids.Add(card.cardID);
+            }
+
+            int before = cards.Count;
+            foreach (CardData card in allCards)
+            {
+                if (ids.Add(card.cardID)) cards.Add(card);
+            }
+            if (cards.Count == before) continue;
+
+            catalog.SetCards(cards);
+            EditorUtility.SetDirty(catalog);
+            added += cards.Count - before;
+            Debug.Log($"[LumiWorld] {path}: thêm {cards.Count - before} thẻ còn thiếu.", catalog);
+        }
+
+        if (added > 0) AssetDatabase.SaveAssets();
+        return added;
     }
 }
