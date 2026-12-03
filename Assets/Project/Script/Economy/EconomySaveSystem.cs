@@ -424,6 +424,38 @@ public class EconomySaveSystem : MonoBehaviour
         return true;
     }
 
+    /// <summary>Cất một con thú vừa đưa về bộ bài. Lá bài của nó phải đã nằm trên tay. Không ghi file.</summary>
+    public void StoreCreature(StoredCreatureRecord record)
+    {
+        if (record == null || string.IsNullOrEmpty(record.cardId) || string.IsNullOrEmpty(record.placementId)) return;
+        EnsureLoaded();
+        data.storedCreatures.RemoveAll(r => r != null && r.placementId == record.placementId);
+        data.storedCreatures.Add(record);
+        MarkDirty();
+    }
+
+    /// <summary>Số con thú đã cất đang gắn với lá bài cardId.</summary>
+    public int CountStoredCreatures(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return 0;
+        EnsureLoaded();
+        return data.storedCreatures.FindAll(r => r != null && r.cardId == cardId).Count;
+    }
+
+    /// <summary>Lấy ra con thú cất gần nhất của lá bài cardId để dựng lại khi đặt lá đó xuống. Không ghi file.</summary>
+    public bool TryTakeStoredCreature(string cardId, out StoredCreatureRecord record)
+    {
+        record = null;
+        if (string.IsNullOrEmpty(cardId)) return false;
+        EnsureLoaded();
+        int index = data.storedCreatures.FindLastIndex(r => r != null && r.cardId == cardId);
+        if (index < 0) return false;
+        record = data.storedCreatures[index];
+        data.storedCreatures.RemoveAt(index);
+        MarkDirty();
+        return true;
+    }
+
     /// <summary>Cộng lá vào bản lưu, không ghi file.</summary>
     public void AddSavedHandCards(string cardId, int count)
     {
@@ -473,6 +505,7 @@ public class EconomySaveSystem : MonoBehaviour
         if (data.claimedAchievementIds == null) data.claimedAchievementIds = new List<string>();
         if (data.gemRewardedAchievementIds == null) data.gemRewardedAchievementIds = new List<string>();
         if (data.hand == null) data.hand = new List<HandCardStack>();
+        if (data.storedCreatures == null) data.storedCreatures = new List<StoredCreatureRecord>();
         if (data.discoveredCreatureIds == null) data.discoveredCreatureIds = new List<string>();
         if (data.craftingJobs == null) data.craftingJobs = new List<CraftingJobRecord>();
     }
@@ -569,6 +602,7 @@ public class EconomySaveSystem : MonoBehaviour
             return;
         }
 
+        data.TrimStoredCreaturesToHand();
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
         if (store.Save(data))
         {
