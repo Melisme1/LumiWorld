@@ -982,6 +982,19 @@ public class CardDeskController : MonoBehaviour
                 }
             }
 
+            if (string.Equals(lookupId, "creature_lotusswan", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(lookupId, "lotusswan", StringComparison.OrdinalIgnoreCase))
+            {
+                CardData unifiedLotelle = catalog != null ? (catalog.Find("creature_lotelle") ?? catalog.Find("Lotelle")) : null;
+                if (unifiedLotelle != null)
+                {
+                    for (int i = 0; i < stack.count; i++) result.Add(unifiedLotelle);
+                    migratedLegacyCards = true;
+                    continue;
+                }
+                lookupId = "creature_lotelle";
+            }
+
             CardData data = catalog != null ? catalog.Find(lookupId) : null;
             if (data == null)
             {
@@ -1017,8 +1030,13 @@ public class CardDeskController : MonoBehaviour
     private bool deferHandFileWrite;
 
     public string ActiveIslandId { get; private set; } = "starter";
-    private bool BelongsToActiveIsland(CardData data) =>
-        LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(data, ActiveIslandId);
+    private bool BelongsToActiveIsland(CardData data)
+    {
+        if (data == null) return false;
+        // Thẻ linh thú có thể giữ trên tay và xem giữa các đảo sau khi mua/thu phục
+        if (data.cardType == CardType.Creature) return true;
+        return LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(data, ActiveIslandId);
+    }
 
     public void SelectIsland(string islandId)
     {
@@ -1418,7 +1436,15 @@ public class CardDeskController : MonoBehaviour
     private static string GetCardKey(CardData data)
     {
         if (data == null) return string.Empty;
-        if (!string.IsNullOrEmpty(data.cardID)) return data.cardID;
+        if (!string.IsNullOrEmpty(data.cardID))
+        {
+            if (string.Equals(data.cardID, "creature_lotusswan", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(data.cardID, "lotusswan", StringComparison.OrdinalIgnoreCase))
+            {
+                return "creature_lotelle";
+            }
+            return data.cardID;
+        }
         return data.cardName ?? string.Empty;
     }
 

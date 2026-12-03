@@ -479,6 +479,46 @@ public class CreationLabUI : MonoBehaviour
         window.SetActive(false);
     }
 
+    // Vector-drawn title badge used only when the pre-rendered badge sprite is missing.
+    private void BuildFallbackLabBadge(RectTransform root)
+    {
+        var labBadgeSurface = LumiWorldUITheme.CreateVectorSurface(
+            root, "Badge_LabCreation",
+            LumiWorldUITheme.Text, new Color(0.14f, 0.12f, 0.10f, 1f),
+            radius: 19f, borderThickness: 1.2f, shadowDepth: 2f, shadowAlpha: 0.16f, fullCapsule: true, raycastTarget: false);
+        RectTransform badgeRect = labBadgeSurface.rectTransform;
+        badgeRect.anchorMin = badgeRect.anchorMax = badgeRect.pivot = new Vector2(0.5f, 0.5f);
+        badgeRect.anchoredPosition = new Vector2(-316f, 205f);
+        badgeRect.sizeDelta = new Vector2(194f, 38f);
+
+        GameObject labContentObj = new GameObject("Content", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        labContentObj.transform.SetParent(badgeRect, false);
+        RectTransform labContentRt = labContentObj.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(labContentRt);
+        labContentRt.offsetMin = new Vector2(16f, 0f);
+        labContentRt.offsetMax = new Vector2(-16f, 0f);
+        var labHlg = labContentObj.GetComponent<HorizontalLayoutGroup>();
+        labHlg.childAlignment = TextAnchor.MiddleCenter;
+        labHlg.spacing = 9f;
+        labHlg.childControlWidth = false;
+        labHlg.childControlHeight = false;
+
+        GameObject labIcObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        labIcObj.transform.SetParent(labContentRt, false);
+        labIcObj.GetComponent<RectTransform>().sizeDelta = new Vector2(16f, 22f);
+        Image labIcImg = labIcObj.GetComponent<Image>();
+        labIcImg.sprite = LoadSpriteSafe("UI_Breeding/icon_lab_tube") ?? LumiWorldUITheme.Glyph("G-08");
+        labIcImg.preserveAspect = true;
+        labIcImg.color = Color.white;
+        labIcImg.raycastTarget = false;
+
+        TextMeshProUGUI labLbl = LumiWorldUITheme.CreateLabel(
+            labContentRt, "Label", "LAB CREATION", 13.5f, Color.white, headingFont: true, align: TextAlignmentOptions.Center);
+        labLbl.rectTransform.sizeDelta = new Vector2(124f, 24f);
+        labLbl.textWrappingMode = TextWrappingModes.NoWrap;
+        labLbl.raycastTarget = false;
+    }
+
     // ─────────────────────── View 0: Shelf Overview ──────────────────────────
     private void BuildShelfView(RectTransform parent)
     {
@@ -509,41 +549,27 @@ public class CreationLabUI : MonoBehaviour
         btnCloseShelf.onClick.AddListener(Close);
 
         // Title Badge "LAB CREATION" aligned symmetrically at top left (-316, +205)
-        var labBadgeSurface = LumiWorldUITheme.CreateVectorSurface(
-            root, "Badge_LabCreation",
-            LumiWorldUITheme.Text, new Color(0.14f, 0.12f, 0.10f, 1f),
-            radius: 19f, borderThickness: 1.2f, shadowDepth: 2f, shadowAlpha: 0.16f, fullCapsule: true, raycastTarget: false);
-        RectTransform badgeRect = labBadgeSurface.rectTransform;
-        badgeRect.anchorMin = badgeRect.anchorMax = badgeRect.pivot = new Vector2(0.5f, 0.5f);
-        badgeRect.anchoredPosition = new Vector2(-316f, 205f);
-        badgeRect.sizeDelta = new Vector2(194f, 38f);
-
-        GameObject labContentObj = new GameObject("Content", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-        labContentObj.transform.SetParent(badgeRect, false);
-        RectTransform labContentRt = labContentObj.GetComponent<RectTransform>();
-        EconomyHUD.Stretch(labContentRt);
-        labContentRt.offsetMin = new Vector2(16f, 0f);
-        labContentRt.offsetMax = new Vector2(-16f, 0f);
-        var labHlg = labContentObj.GetComponent<HorizontalLayoutGroup>();
-        labHlg.childAlignment = TextAnchor.MiddleCenter;
-        labHlg.spacing = 9f;
-        labHlg.childControlWidth = false;
-        labHlg.childControlHeight = false;
-
-        GameObject labIcObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-        labIcObj.transform.SetParent(labContentRt, false);
-        labIcObj.GetComponent<RectTransform>().sizeDelta = new Vector2(19f, 19f);
-        Image labIcImg = labIcObj.GetComponent<Image>();
-        labIcImg.sprite = LumiWorldUITheme.Glyph("G-08");
-        labIcImg.preserveAspect = true;
-        labIcImg.color = LumiWorldUITheme.Slot;
-        labIcImg.raycastTarget = false;
-
-        TextMeshProUGUI labLbl = LumiWorldUITheme.CreateLabel(
-            labContentRt, "Label", "LAB CREATION", 13.5f, Color.white, headingFont: true, align: TextAlignmentOptions.Center);
-        labLbl.rectTransform.sizeDelta = new Vector2(124f, 24f);
-        labLbl.textWrappingMode = TextWrappingModes.NoWrap;
-        labLbl.raycastTarget = false;
+        Sprite labBadgeSprite = LoadSpriteSafe("UI_Breeding/lab_creation_badge");
+        if (labBadgeSprite != null)
+        {
+            // Pre-rendered badge art (tube icon + outlined title) keeps its own aspect ratio.
+            GameObject badgeObj = new GameObject("Badge_LabCreation", typeof(RectTransform), typeof(Image));
+            badgeObj.transform.SetParent(root, false);
+            RectTransform artRect = badgeObj.GetComponent<RectTransform>();
+            artRect.anchorMin = artRect.anchorMax = artRect.pivot = new Vector2(0.5f, 0.5f);
+            artRect.anchoredPosition = new Vector2(-316f, 205f);
+            float badgeHeight = 46f;
+            float aspect = labBadgeSprite.rect.height > 0f ? labBadgeSprite.rect.width / labBadgeSprite.rect.height : 4f;
+            artRect.sizeDelta = new Vector2(badgeHeight * aspect, badgeHeight);
+            Image artImg = badgeObj.GetComponent<Image>();
+            artImg.sprite = labBadgeSprite;
+            artImg.preserveAspect = true;
+            artImg.raycastTarget = false;
+        }
+        else
+        {
+            BuildFallbackLabBadge(root);
+        }
 
         // Breeding Tower Level + Upgrade Bar cleanly balanced across top center/right (+72, +205)
         BuildTowerHeaderBar(root);
@@ -1002,32 +1028,37 @@ public class CreationLabUI : MonoBehaviour
         leftCol.anchoredPosition = new Vector2(-215f, -22f);
         leftCol.sizeDelta = new Vector2(370f, 350f);
 
-        // Scrollable view for creature avatar tiles (Reliable, no mask clipping bugs)
-        GameObject scrollGo = new GameObject("ScrollRect", typeof(RectTransform), typeof(ScrollRect));
+        // Scrollable view for creature avatar tiles (Strictly masked inside white card)
+        GameObject scrollGo = new GameObject("ScrollRect", typeof(RectTransform), typeof(ScrollRect), typeof(Image), typeof(RectMask2D));
         scrollGo.transform.SetParent(leftCol, false);
+        Image scrollBg = scrollGo.GetComponent<Image>();
+        scrollBg.color = Color.clear;
+        scrollBg.raycastTarget = true;
+
         RectTransform scrollRect = scrollGo.GetComponent<RectTransform>();
         EconomyHUD.Stretch(scrollRect);
-        scrollRect.offsetMin = new Vector2(10f, 10f);
-        scrollRect.offsetMax = new Vector2(-10f, -40f);
+        scrollRect.offsetMin = new Vector2(8f, 10f);
+        scrollRect.offsetMax = new Vector2(-8f, -44f);
 
         ScrollRect sr = scrollGo.GetComponent<ScrollRect>();
         sr.horizontal = false;
         sr.vertical = true;
         sr.movementType = ScrollRect.MovementType.Clamped;
+        sr.scrollSensitivity = 25f;
 
         RectTransform content = EconomyHUD.CreateRect("GridContent", scrollRect);
         content.anchorMin = new Vector2(0f, 1f);
         content.anchorMax = new Vector2(1f, 1f);
         content.pivot = new Vector2(0.5f, 1f);
         content.anchoredPosition = Vector2.zero;
-        content.sizeDelta = new Vector2(0f, 400f);
+        content.sizeDelta = new Vector2(0f, 300f);
         sr.content = content;
         sr.viewport = scrollRect;
         creatureGridContent = content;
 
         GridLayoutGroup glg = content.gameObject.AddComponent<GridLayoutGroup>();
-        glg.cellSize = new Vector2(94f, 96f);
-        glg.spacing = new Vector2(10f, 10f);
+        glg.cellSize = new Vector2(78f, 88f);
+        glg.spacing = new Vector2(8f, 8f);
         glg.padding = new RectOffset(6, 6, 6, 6);
         glg.childAlignment = TextAnchor.UpperCenter;
 
@@ -2646,7 +2677,7 @@ public class CreationLabUI : MonoBehaviour
         if (id.Contains("pebbara") || name.Contains("pebbara") || an.Contains("pebbara") || id.Contains("capybara") || name.Contains("capybara")) return true;
         if (id.Contains("lotelle") || name.Contains("lotelle") || an.Contains("lotelle") || id.Contains("swan") || name.Contains("swan") || id.Contains("lotusswan")) return true;
         if (id.Contains("rivlet") || name.Contains("rivlet") || an.Contains("rivlet") || id.Contains("mudskipper") || name.Contains("mudskipper") || id.Contains("otter")) return true;
-        if (id.Contains("puddleaf") || name.Contains("puddleaf") || an.Contains("puddleaf") || id.Contains("blossomfrog") || name.Contains("blossomfrog") || (id.Contains("frog") && !id.Contains("raincroak"))) return true;
+        if (id.Contains("puddleaf") || name.Contains("puddleaf") || an.Contains("puddleaf") || id.Contains("blossomfrog") || name.Contains("blossomfrog") || (id.Contains("frog") && !id.Contains("raincroak") && !id.Contains("reedle"))) return true;
         if (id.Contains("heliko") || name.Contains("heliko") || an.Contains("heliko") || id.Contains("parrot") || name.Contains("parrot")) return true;
         if (id.Contains("bramblet") || name.Contains("bramblet") || an.Contains("bramblet") || id.Contains("deer") || name.Contains("deer")) return true;
         if (id.Contains("petaluff") || name.Contains("petaluff") || an.Contains("petaluff") || id.Contains("caterpillar") || name.Contains("caterpillar")) return true;
@@ -2707,6 +2738,17 @@ public class CreationLabUI : MonoBehaviour
         var result = new List<CardData>();
         var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        void TryAddCard(CardData c)
+        {
+            if (c == null) return;
+            if (!HasValidBreedingRecipe(c)) return;
+            string canon = GetCreatureDisplayName(c);
+            if (!string.IsNullOrEmpty(canon) && seenKeys.Add(canon))
+            {
+                result.Add(c);
+            }
+        }
+
         // Source 1: Check CardDeskController held cards (exact cards from player's hand)
         if (CardDeskController.Instance != null)
         {
@@ -2717,12 +2759,9 @@ public class CreationLabUI : MonoBehaviour
                 {
                     foreach (var pair in held)
                     {
-                        if (pair.Key == null || pair.Value <= 0) continue;
-                        if (!HasValidBreedingRecipe(pair.Key)) continue;
-                        string key = pair.Key.cardID ?? pair.Key.name;
-                        if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
+                        if (pair.Key != null && pair.Value > 0)
                         {
-                            result.Add(pair.Key);
+                            TryAddCard(pair.Key);
                         }
                     }
                 }
@@ -2739,20 +2778,33 @@ public class CreationLabUI : MonoBehaviour
                 foreach (var cui in cardUIs)
                 {
                     if (cui == null || cui.CardData == null) continue;
-                    if (cui.Count <= 0 && CardDeskController.Instance != null && CardDeskController.Instance.GetHeldCount(cui.CardData.cardID ?? cui.CardData.name) <= 0) continue;
-                    if (!HasValidBreedingRecipe(cui.CardData)) continue;
+                    int count = cui.Count;
+                    if (count <= 0 && CardDeskController.Instance != null)
+                        count = CardDeskController.Instance.GetHeldCount(cui.CardData.cardID ?? cui.CardData.name);
+                    if (count > 0) TryAddCard(cui.CardData);
+                }
+            }
+        }
+        catch { }
 
-                    string key = cui.CardData.cardID ?? cui.CardData.name;
-                    if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
+        // Source 3: Search all placed creatures on the island tiles
+        try
+        {
+            var placedCards = FindObjectsByType<PlacedCard>(FindObjectsInactive.Exclude);
+            if (placedCards != null)
+            {
+                foreach (var placed in placedCards)
+                {
+                    if (placed != null && placed.cardData != null && placed.cardData.cardType == CardType.Creature)
                     {
-                        result.Add(cui.CardData);
+                        TryAddCard(placed.cardData);
                     }
                 }
             }
         }
         catch { }
 
-        // Source 3: Check HandCards static utility
+        // Source 4: Check HandCards static utility
         try
         {
             var handCreatures = HandCards.Creatures();
@@ -2760,19 +2812,16 @@ public class CreationLabUI : MonoBehaviour
             {
                 foreach (var pair in handCreatures)
                 {
-                    if (pair.Key == null || pair.Value <= 0) continue;
-                    if (!HasValidBreedingRecipe(pair.Key)) continue;
-                    string key = pair.Key.cardID ?? pair.Key.name;
-                    if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
+                    if (pair.Key != null && pair.Value > 0)
                     {
-                        result.Add(pair.Key);
+                        TryAddCard(pair.Key);
                     }
                 }
             }
         }
         catch { }
 
-        // Source 4: Check EconomySaveSystem SavedHand
+        // Source 5: Check EconomySaveSystem SavedHand
         try
         {
             if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.SavedHand != null)
@@ -2783,39 +2832,41 @@ public class CreationLabUI : MonoBehaviour
                     if (stack == null || stack.count <= 0 || string.IsNullOrEmpty(stack.cardId)) continue;
                     CardData c = catalog != null ? catalog.Find(stack.cardId) : null;
                     if (c == null) c = BreedingManager.ResolveCardSafe(stack.cardId, stack.cardId);
-                    if (c != null && HasValidBreedingRecipe(c))
-                    {
-                        string key = c.cardID ?? c.name;
-                        if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
-                        {
-                            result.Add(c);
-                        }
-                    }
+                    TryAddCard(c);
                 }
             }
         }
         catch { }
 
-        // Source 5: Absolute Fallback: Resolve all 12 parent species from BreedingManager
+        // Source 6: Absolute Fallback: Resolve all 12 parent species from BreedingManager
         if (result.Count == 0)
         {
             var fallbackNames = new string[] {
-                "Petaluff", "Bramblet", "Dandrift", "Heathorn", "Galume", "Spriglide",
-                "Fernkin", "Pebbara", "Lotelle", "Rivlet", "Puddleaf", "Heliko"
+                "Bramblet", "Petaluff", "Dandrift", "Heathorn",
+                "Galume", "Spriglide", "Fernkin", "Pebbara",
+                "Lotelle", "Rivlet", "Puddleaf", "Heliko"
             };
             foreach (var name in fallbackNames)
             {
                 CardData c = BreedingManager.ResolveCardSafe(name, name);
-                if (c != null && HasValidBreedingRecipe(c))
-                {
-                    string key = c.cardID ?? c.name;
-                    if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
-                    {
-                        result.Add(c);
-                    }
-                }
+                TryAddCard(c);
             }
         }
+
+        // Sort canonical species by pairs so partners are displayed side by side
+        var order = new List<string> {
+            "Bramblet", "Petaluff", "Dandrift", "Heathorn",
+            "Galume", "Spriglide", "Fernkin", "Pebbara",
+            "Lotelle", "Rivlet", "Puddleaf", "Heliko"
+        };
+        result.Sort((a, b) => {
+            int idxA = order.IndexOf(GetCreatureDisplayName(a));
+            int idxB = order.IndexOf(GetCreatureDisplayName(b));
+            if (idxA < 0) idxA = 999;
+            if (idxB < 0) idxB = 999;
+            int cmp = idxA.CompareTo(idxB);
+            return cmp != 0 ? cmp : string.Compare(a.cardName, b.cardName, StringComparison.OrdinalIgnoreCase);
+        });
 
         return result;
     }
@@ -2827,7 +2878,7 @@ public class CreationLabUI : MonoBehaviour
         RectTransform rect = itemGo.GetComponent<RectTransform>();
         rect.localScale = Vector3.one;
         rect.localPosition = Vector3.zero;
-        rect.sizeDelta = new Vector2(94f, 96f);
+        rect.sizeDelta = new Vector2(78f, 88f);
 
         Image bg = itemGo.GetComponent<Image>();
         Sprite roundSp = EconomyHUD.RoundedSprite ?? LumiWorldUITheme.GetCapsuleSprite(16);
@@ -2848,14 +2899,14 @@ public class CreationLabUI : MonoBehaviour
         {
             Outline outline = itemGo.AddComponent<Outline>();
             outline.effectColor = GreenSuccess;
-            outline.effectDistance = new Vector2(3f, 3f);
+            outline.effectDistance = new Vector2(2.5f, 2.5f);
         }
 
         // Chibi Creature Avatar (from Portraits folder)
         RectTransform avtRect = EconomyHUD.CreateRect("Avatar", rect);
         avtRect.anchorMin = avtRect.anchorMax = avtRect.pivot = new Vector2(0.5f, 1f);
-        avtRect.anchoredPosition = new Vector2(0f, -6f);
-        avtRect.sizeDelta = new Vector2(58f, 58f);
+        avtRect.anchoredPosition = new Vector2(0f, -4f);
+        avtRect.sizeDelta = new Vector2(50f, 50f);
         Image avtImg = avtRect.gameObject.AddComponent<Image>();
         Sprite avtSprite = GetCreatureAvatar(card) ?? card.cardImage;
         avtImg.sprite = avtSprite;
@@ -2863,12 +2914,12 @@ public class CreationLabUI : MonoBehaviour
         avtImg.color = avtSprite != null ? Color.white : Color.clear;
 
         // Name text below avatar
-        TextMeshProUGUI nameLbl = EconomyHUD.CreateText("Name", rect, 11f, TextDark, TextAlignmentOptions.Center);
+        TextMeshProUGUI nameLbl = EconomyHUD.CreateText("Name", rect, 10f, TextDark, TextAlignmentOptions.Center);
         nameLbl.rectTransform.anchorMin = new Vector2(0f, 0f);
         nameLbl.rectTransform.anchorMax = new Vector2(1f, 0f);
         nameLbl.rectTransform.pivot = new Vector2(0.5f, 0f);
-        nameLbl.rectTransform.anchoredPosition = new Vector2(0f, 6f);
-        nameLbl.rectTransform.sizeDelta = new Vector2(0f, 22f);
+        nameLbl.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+        nameLbl.rectTransform.sizeDelta = new Vector2(0f, 20f);
         nameLbl.text = $"<b>{GetCreatureDisplayName(card)}</b>";
 
         var widget = itemGo.AddComponent<CreatureSelectCardItem>();
@@ -2901,7 +2952,9 @@ public class CreationLabUI : MonoBehaviour
         if (id.Contains("braluff") || nm.Contains("braluff") || an.Contains("braluff")) return "Braluff";
         if (id.Contains("lotelle") || nm.Contains("lotelle") || an.Contains("lotelle") || nm.Contains("thiên nga") || nm.Contains("thien nga") || an.Contains("swan") || id.Contains("swan")) return "Lotelle";
         if (id.Contains("rivlet") || nm.Contains("rivlet") || an.Contains("rivlet") || nm.Contains("thòi lòi") || nm.Contains("thoi loi") || an.Contains("mudskipper") || id.Contains("mudskipper")) return "Rivlet";
-        if (id.Contains("reedle") || nm.Contains("reedle") || an.Contains("reedle") || nm.Contains("ếch") || nm.Contains("ech") || an.Contains("frog") || id.Contains("frog")) return "Reedle";
+        if (id.Contains("puddleaf") || nm.Contains("puddleaf") || an.Contains("puddleaf") || id.Contains("blossomfrog") || nm.Contains("blossomfrog") || an.Contains("blossomfrog") || nm.Contains("ếch hoa") || nm.Contains("ech hoa")) return "Puddleaf";
+        if (id.Contains("heliko") || nm.Contains("heliko") || an.Contains("heliko") || id.Contains("parrot") || nm.Contains("parrot")) return "Heliko";
+        if (id.Contains("reedle") || nm.Contains("reedle") || an.Contains("reedle") || (nm.Contains("ếch") && !nm.Contains("ếch hoa")) || (nm.Contains("ech") && !nm.Contains("ech hoa")) || (id.Contains("frog") && !id.Contains("blossomfrog") && !id.Contains("raincroak"))) return "Reedle";
         if (id.Contains("heathorn") || nm.Contains("heathorn") || an.Contains("heathorn") || nm.Contains("bò lông") || nm.Contains("bo long") || an.Contains("highland") || id.Contains("highland") || id.Contains("cow_1") || (id.Contains("cow") && !id.Contains("croak"))) return "Heathorn";
         if (id.Contains("spriglide") || nm.Contains("spriglide") || an.Contains("spriglide") || nm.Contains("sóc") || nm.Contains("soc") || an.Contains("squirrel") || id.Contains("squirrel")) return "Spriglide";
         if (id.Contains("galume") || nm.Contains("galume") || an.Contains("galume") || nm.Contains("công") || nm.Contains("cong") || an.Contains("peacock") || id.Contains("peacock")) return "Galume";
@@ -2911,8 +2964,6 @@ public class CreationLabUI : MonoBehaviour
         if (id.Contains("iriwing") || nm.Contains("iriwing") || an.Contains("iriwing") || nm.Contains("chuồn") || nm.Contains("chuon") || an.Contains("dragonfly") || id.Contains("dragonfly")) return "Iriwing";
         if (id.Contains("frondle") || nm.Contains("frondle") || an.Contains("frondle") || nm.Contains("châu chấu") || nm.Contains("chau chau") || an.Contains("frondle")) return "Frondle";
         if (id.Contains("fernkin") || nm.Contains("fernkin") || an.Contains("fernkin")) return "Fernkin";
-        if (id.Contains("puddleaf") || nm.Contains("puddleaf") || an.Contains("puddleaf")) return "Puddleaf";
-        if (id.Contains("heliko") || nm.Contains("heliko") || an.Contains("heliko")) return "Heliko";
 
         return card.cardName ?? card.name;
     }
@@ -3782,7 +3833,11 @@ public class CreationLabUI : MonoBehaviour
             return LoadSpriteSafe("CreatureAvatars/10_Lotelle") ?? LumiWorldUITheme.CreatureDetailArt("Lotelle");
         if (id.Contains("rivlet") || id.Contains("mudskipper") || name.Contains("cá thòi lòi") || assetName.Contains("rivlet"))
             return LoadSpriteSafe("CreatureAvatars/12_Rivlet") ?? LoadSpriteSafe("CreatureAvatars/07_Mudskipper") ?? LumiWorldUITheme.CreatureDetailArt("Rivlet");
-        if (id.Contains("reedle") || id.Contains("frog") || name.Contains("ếch") || assetName.Contains("reedle"))
+        if (id.Contains("puddleaf") || name.Contains("puddleaf") || assetName.Contains("puddleaf") || id.Contains("blossomfrog") || canonicalName == "Puddleaf")
+            return LoadSpriteSafe("CreatureAvatars/15_Puddleaf") ?? LoadSpriteSafe("CreatureAvatars/Puddleaf") ?? LumiWorldUITheme.CreatureDetailArt("Puddleaf");
+        if (id.Contains("heliko") || name.Contains("heliko") || assetName.Contains("heliko") || id.Contains("parrot") || canonicalName == "Heliko")
+            return LoadSpriteSafe("CreatureAvatars/16_Heliko") ?? LoadSpriteSafe("CreatureAvatars/Heliko") ?? LumiWorldUITheme.CreatureDetailArt("Heliko");
+        if ((id.Contains("reedle") || (id.Contains("frog") && !id.Contains("blossomfrog") && !id.Contains("puddleaf")) || name.Contains("ếch") || assetName.Contains("reedle")) && !id.Contains("blossomfrog") && !name.Contains("puddleaf") && canonicalName != "Puddleaf")
             return LoadSpriteSafe("CreatureAvatars/08_Reedle") ?? LumiWorldUITheme.CreatureDetailArt("Reedle");
         if (id.Contains("heathorn") || id.Contains("highland") || id.Contains("cow") || name.Contains("bò lông") || assetName.Contains("heathorn"))
             return LoadSpriteSafe("CreatureAvatars/07_Heathorn") ?? LoadSpriteSafe("CreatureAvatars/12_HighlandCow") ?? LumiWorldUITheme.CreatureDetailArt("Heathorn");
@@ -3872,7 +3927,13 @@ public class CreationLabUI : MonoBehaviour
         if (n.Equals("Chuồn Chuồn", StringComparison.OrdinalIgnoreCase) || i.Contains("dragonfly") || i.Contains("iriwing"))
             return "Iriwing";
 
-        if (n.Equals("Ếch Hoa", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Hoa", StringComparison.OrdinalIgnoreCase) || i.Contains("blossomfrog") || i.Contains("reedle") || i.Contains("frog"))
+        if (n.Equals("Puddleaf", StringComparison.OrdinalIgnoreCase) || n.Equals("Ếch Hoa", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Hoa", StringComparison.OrdinalIgnoreCase) || i.Contains("blossomfrog") || i.Contains("puddleaf"))
+            return "Puddleaf";
+
+        if (n.Equals("Heliko", StringComparison.OrdinalIgnoreCase) || i.Contains("heliko") || i.Contains("parrot"))
+            return "Heliko";
+
+        if (n.Equals("Reedle", StringComparison.OrdinalIgnoreCase) || n.Equals("Ếch Cỏ", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Co", StringComparison.OrdinalIgnoreCase) || i.Contains("reedle") || (i.Contains("frog") && !i.Contains("blossomfrog") && !i.Contains("puddleaf")))
             return "Reedle";
 
         if (n.Equals("Thiên Nga", StringComparison.OrdinalIgnoreCase) || n.Equals("Thien Nga", StringComparison.OrdinalIgnoreCase) || i.Contains("swan") || i.Contains("lotelle"))

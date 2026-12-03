@@ -615,6 +615,7 @@ public class HexSinglePlacementController : MonoBehaviour
             {
                 GameObject placedObject = Instantiate(cardData.prefabToPlace, spawnWorldPos, Quaternion.identity, targetTileObj.transform);
                 placedObject.name = $"{cardData.cardName}_{currentHoverHex.Q}_{currentHoverHex.R}";
+                AnimalMovementAI.EnsureValidCreatureMaterials(placedObject);
 
                 placedCardInstance = placedObject.GetComponent<PlacedCard>();
                 if (placedCardInstance == null)

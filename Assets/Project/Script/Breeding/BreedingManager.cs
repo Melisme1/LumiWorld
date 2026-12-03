@@ -578,7 +578,7 @@ public class BreedingManager : MonoBehaviour
         CardData spriglideCard  = ResolveCardSafe("Spriglide", "creature_flyingsquirrel", "flyingsquirrel", "spriglide");
         CardData fernkinCard    = ResolveCardSafe("Fernkin", "creature_grassfox", "grassfox", "fernkin");
         CardData pebbaraCard    = ResolveCardSafe("Pebbara", "creature_capybara", "capybara", "pebbara");
-        CardData lotelleCard    = ResolveCardSafe("Lotelle", "creature_lotusswan", "creature_swan", "lotelle", "swan");
+        CardData lotelleCard    = ResolveCardSafe("Lotelle", "creature_lotelle", "creature_lotusswan", "creature_swan", "lotelle", "swan");
         CardData rivletCard     = ResolveCardSafe("Rivlet", "creature_otter", "creature_mudskipper", "rivlet", "mudskipper", "otter");
         CardData puddleafCard   = ResolveCardSafe("Puddleaf", "creature_blossomfrog", "puddleaf", "blossomfrog");
         CardData helikoCard     = ResolveCardSafe("Heliko", "creature_parrot", "heliko", "parrot");

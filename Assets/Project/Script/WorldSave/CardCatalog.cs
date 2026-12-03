@@ -22,6 +22,12 @@ public class CardCatalog : ScriptableObject
     {
         if (string.IsNullOrEmpty(cardId)) return null;
 
+        if (string.Equals(cardId, "creature_lotusswan", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(cardId, "lotusswan", System.StringComparison.OrdinalIgnoreCase))
+        {
+            cardId = "creature_lotelle";
+        }
+
         CardData card = FindIndexed(cardId);
         if (card != null)
         {
@@ -71,6 +77,11 @@ public class CardCatalog : ScriptableObject
     public CardData FindIndexed(string cardId)
     {
         if (string.IsNullOrEmpty(cardId)) return null;
+        if (string.Equals(cardId, "creature_lotusswan", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(cardId, "lotusswan", System.StringComparison.OrdinalIgnoreCase))
+        {
+            cardId = "creature_lotelle";
+        }
         if (byId == null) Build();
         return byId.TryGetValue(cardId, out CardData card) ? card : null;
     }
