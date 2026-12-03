@@ -1830,6 +1830,12 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         {
             subStr = reason;
         }
+        else if (hasAssignedResource && !isProducing && !string.IsNullOrEmpty(reason))
+        {
+            // Keep existing halt/wild-pack reason visible even if finished units are waiting to collect
+            subStr = pendingAmount > 0 ? $"{reason} (×{pendingAmount} ready)" : reason;
+            subCol = LumiWorldUITheme.Warning;
+        }
         else if (pendingAmount > 0)
         {
             subStr = $"Ready · ×{pendingAmount}";
@@ -1851,6 +1857,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
 
         TextMeshProUGUI l2Text = CreateLabel(rt, "Subtitle", subStr, 11.2f, subCol, true, TextAlignmentOptions.MidlineLeft);
+        l2Text.enableAutoSizing = true;
+        l2Text.fontSizeMin = 9.2f;
+        l2Text.fontSizeMax = 11.2f;
+        l2Text.overflowMode = TextOverflowModes.Ellipsis;
         SetTopLeft(l2Text.rectTransform, new Vector2(54f, -26f), new Vector2(236f, 19f));
 
         // 3. Action button on the right ("Assign" / "Change")
