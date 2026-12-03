@@ -7,23 +7,24 @@ using UnityEngine.UI;
 namespace LumiWorld.Acs.Islands
 {
     /// <summary>
-    /// Top-center collapsible Island Switcher HUD mirroring P-03 Card Tray's Warm Stone monolith style:
-    /// - Uses vector-mesh RoundedCapsuleGraphic (rectangular text core + circular end-caps, zero sprite stretching/scratches).
-    /// - Scaled cleanly in 1280x720 design units via ResourceInventoryUILayout.FitScale so it stays crisp and legible.
-    /// - Supports Hide/Show toggle via integrated bottom chevron dome (collapses into a compact pill showing active island + chevron).
+    /// Top-center compact Island Switcher pill with dropdown menu:
+    /// - Row 1 displays only a single compact Warm Stone capsule for the active island (e.g. "Starter v"),
+    ///   offset cleanly into the free space between the left toolbar and right utility bar.
+    /// - Clicking the pill toggles a dropdown panel listing all available islands plus contextual actions
+    ///   ("Open · X Coins" / "Form biome") without ever expanding horizontally into neighboring HUD bars.
     /// </summary>
     public sealed class IslandNavigationUI : MonoBehaviour
     {
-        private const float TopMargin = 10f;
-        private const float ExpandedBodyHeight = 52f;
-        private const float ChevronDomeHeight = 20f;
-        private const float ChevronDomeHalfWidth = 26f;
-        private const float ExpandedTotalHeight = ExpandedBodyHeight + ChevronDomeHeight;
-        private const float CollapsedWidth = 176f;
-        private const float CollapsedHeight = 32f;
-        private const float ButtonHeight = 38f;
-        private const float ButtonGap = 8f;
-        private const float TrayHorizontalPad = 14f;
+        private const float TopMargin = 16f;
+        private const float CenterGapOffsetX = 32f;
+        private const float PillHeight = 48f;
+        private const float MinPillWidth = 136f;
+        private const float MaxPillWidth = 210f;
+        private const float DropdownWidth = 212f;
+        private const float DropdownGap = 8f;
+        private const float DropdownPadding = 10f;
+        private const float ItemHeight = 36f;
+        private const float ItemGap = 6f;
 
         private sealed class IslandButtonView
         {
@@ -34,7 +35,6 @@ namespace LumiWorld.Acs.Islands
             public RoundedCapsuleGraphic pill;
             public Image icon;
             public TextMeshProUGUI label;
-            public float width;
         }
 
         private IslandRuntimeManager islands;
@@ -42,15 +42,17 @@ namespace LumiWorld.Acs.Islands
         private readonly List<IslandButtonView> islandButtons = new List<IslandButtonView>();
 
         private RectTransform hudRoot;
+        private GameObject dismissBackdrop;
         private RectTransform trayRect;
         private RoundedCapsuleGraphic trayGraphic;
-        private RectTransform contentRow;
-        private RectTransform chevronBtnRect;
+        private Image activeIcon;
+        private TextMeshProUGUI activeLabel;
         private Image chevronGlyphImg;
+        private GameObject actionBadgeDot;
 
-        private RectTransform collapsedRow;
-        private Image collapsedIcon;
-        private TextMeshProUGUI collapsedLabel;
+        private RectTransform dropdownRect;
+        private RoundedCapsuleGraphic dropdownGraphic;
+        private GameObject dropdownDivider;
 
         private Button openButton;
         private RectTransform openButtonRect;
@@ -61,7 +63,7 @@ namespace LumiWorld.Acs.Islands
         private RectTransform formButtonRect;
         private RoundedCapsuleGraphic formButtonPill;
 
-        private bool isExpanded = true;
+        private bool isExpanded;
         private int lastScreenW;
         private int lastScreenH;
         private float lastCanvasScale;
@@ -85,138 +87,169 @@ namespace LumiWorld.Acs.Islands
 
         private void BuildHud(Transform canvasRoot)
         {
+            // Full-screen click-away backdrop (active only while dropdown is open)
+            dismissBackdrop = new GameObject("IslandDropdownBackdrop", typeof(RectTransform), typeof(Image), typeof(Button));
+            dismissBackdrop.transform.SetParent(canvasRoot, false);
+            RectTransform bdRt = (RectTransform)dismissBackdrop.transform;
+            bdRt.anchorMin = Vector2.zero;
+            bdRt.anchorMax = Vector2.one;
+            bdRt.offsetMin = Vector2.zero;
+            bdRt.offsetMax = Vector2.zero;
+            dismissBackdrop.GetComponent<Image>().color = Color.clear;
+            Button bdBtn = dismissBackdrop.GetComponent<Button>();
+            bdBtn.transition = Selectable.Transition.None;
+            bdBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            bdBtn.onClick.AddListener(CloseDropdown);
+            dismissBackdrop.SetActive(false);
+
             GameObject rootObj = new GameObject("IslandNavigation", typeof(RectTransform));
             rootObj.transform.SetParent(canvasRoot, false);
             hudRoot = (RectTransform)rootObj.transform;
             hudRoot.anchorMin = new Vector2(0.5f, 1f);
             hudRoot.anchorMax = new Vector2(0.5f, 1f);
             hudRoot.pivot = new Vector2(0.5f, 1f);
-            hudRoot.anchoredPosition = new Vector2(0f, -TopMargin);
-            hudRoot.sizeDelta = new Vector2(460f, ExpandedTotalHeight);
+            hudRoot.anchoredPosition = new Vector2(CenterGapOffsetX, -TopMargin);
+            hudRoot.sizeDelta = new Vector2(DropdownWidth, PillHeight);
 
-            // 1. Monolithic Warm Stone Vector Background (top dock + integrated bottom chevron dome)
-            GameObject trayObj = new GameObject("P02_IslandTrayMonolith", typeof(RectTransform), typeof(RoundedCapsuleGraphic));
+            // 1. Compact Trigger Pill (single active island + chevron)
+            GameObject trayObj = new GameObject("P02_IslandTrayMonolith", typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(Button));
             trayRect = (RectTransform)trayObj.transform;
             trayRect.SetParent(hudRoot, false);
             trayRect.anchorMin = new Vector2(0.5f, 1f);
             trayRect.anchorMax = new Vector2(0.5f, 1f);
             trayRect.pivot = new Vector2(0.5f, 1f);
             trayRect.anchoredPosition = Vector2.zero;
-            trayRect.sizeDelta = new Vector2(300f, ExpandedTotalHeight);
+            trayRect.sizeDelta = new Vector2(MinPillWidth, PillHeight);
 
             trayGraphic = trayObj.GetComponent<RoundedCapsuleGraphic>();
-            trayGraphic.ConfigureStyle(
-                fill: new Color(0.937f, 0.918f, 0.886f, 1f),       // Warm Stone #EFEAE2 (exact P-03 match)
-                border: new Color(0.835f, 0.808f, 0.765f, 1f),     // Crisp hairline #D5CEC3
-                shadow: new Color(0.145f, 0.106f, 0.071f, 0.17f),
-                borderWidth: 1.5f);
+            trayGraphic.ConfigurePill(
+                fill: new Color(0.937f, 0.918f, 0.886f, 1f),
+                border: new Color(0.835f, 0.808f, 0.765f, 1f),
+                radius: PillHeight * 0.5f,
+                fullCapsule: true,
+                borderWidth: 1.5f,
+                shadowAlpha: 0.16f,
+                shadowDepth: 3f,
+                shadowBlur: 5.5f);
             trayGraphic.raycastTarget = true;
 
-            // 2. Expanded Island Buttons Row
-            GameObject rowObj = new GameObject("IslandButtonsRow", typeof(RectTransform));
-            contentRow = (RectTransform)rowObj.transform;
-            contentRow.SetParent(trayRect, false);
-            contentRow.anchorMin = new Vector2(0.5f, 1f);
-            contentRow.anchorMax = new Vector2(0.5f, 1f);
-            contentRow.pivot = new Vector2(0.5f, 1f);
-            contentRow.anchoredPosition = new Vector2(0f, -(ExpandedBodyHeight - ButtonHeight) * 0.5f);
-            contentRow.sizeDelta = new Vector2(280f, ButtonHeight);
+            Button triggerBtn = trayObj.GetComponent<Button>();
+            triggerBtn.targetGraphic = trayGraphic;
+            LumiWorldUITheme.ApplyButtonDisabledNeutral(triggerBtn);
+            triggerBtn.onClick.AddListener(ToggleExpanded);
 
+            GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            RectTransform icRect = (RectTransform)icObj.transform;
+            icRect.SetParent(trayRect, false);
+            icRect.anchorMin = icRect.anchorMax = new Vector2(0f, 0.5f);
+            icRect.pivot = new Vector2(0f, 0.5f);
+            icRect.anchoredPosition = new Vector2(15f, 0f);
+            icRect.sizeDelta = new Vector2(18f, 18f);
+            activeIcon = icObj.GetComponent<Image>();
+            activeIcon.preserveAspect = true;
+            activeIcon.color = LumiWorldUITheme.Text;
+            activeIcon.raycastTarget = false;
+
+            activeLabel = LumiWorldUITheme.CreateLabel(trayRect, "Label", "Starter", 14f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
+            activeLabel.rectTransform.anchorMin = Vector2.zero;
+            activeLabel.rectTransform.anchorMax = Vector2.one;
+            activeLabel.rectTransform.offsetMin = new Vector2(39f, 0f);
+            activeLabel.rectTransform.offsetMax = new Vector2(-32f, 0f);
+
+            GameObject chevObj = new GameObject("P02_IslandChevronButton", typeof(RectTransform), typeof(Image));
+            RectTransform chevRect = (RectTransform)chevObj.transform;
+            chevRect.SetParent(trayRect, false);
+            chevRect.anchorMin = chevRect.anchorMax = new Vector2(1f, 0.5f);
+            chevRect.pivot = new Vector2(1f, 0.5f);
+            chevRect.anchoredPosition = new Vector2(-14f, 0f);
+            chevRect.sizeDelta = new Vector2(12f, 12f);
+            chevronGlyphImg = chevObj.GetComponent<Image>();
+            chevronGlyphImg.preserveAspect = true;
+            chevronGlyphImg.color = new Color(0.35f, 0.30f, 0.25f, 1f);
+            chevronGlyphImg.raycastTarget = false;
+
+            // Subtle notification dot when an island unlock or biome formation action is available
+            actionBadgeDot = new GameObject("ActionDot", typeof(RectTransform), typeof(RoundedCapsuleGraphic));
+            RectTransform dotRt = (RectTransform)actionBadgeDot.transform;
+            dotRt.SetParent(trayRect, false);
+            dotRt.anchorMin = dotRt.anchorMax = new Vector2(1f, 1f);
+            dotRt.pivot = new Vector2(1f, 1f);
+            dotRt.anchoredPosition = new Vector2(-5f, -5f);
+            dotRt.sizeDelta = new Vector2(9f, 9f);
+            var dotGraphic = actionBadgeDot.GetComponent<RoundedCapsuleGraphic>();
+            dotGraphic.ConfigurePill(
+                fill: LumiWorldUITheme.Primary,
+                border: new Color(0.937f, 0.918f, 0.886f, 1f),
+                radius: 4.5f,
+                fullCapsule: true,
+                borderWidth: 1.2f,
+                shadowAlpha: 0f);
+            dotGraphic.raycastTarget = false;
+            actionBadgeDot.SetActive(false);
+
+            // 2. Dropdown Panel (anchored directly below trigger pill)
+            GameObject ddObj = new GameObject("IslandDropdownPanel", typeof(RectTransform), typeof(RoundedCapsuleGraphic));
+            dropdownRect = (RectTransform)ddObj.transform;
+            dropdownRect.SetParent(hudRoot, false);
+            dropdownRect.anchorMin = new Vector2(0.5f, 1f);
+            dropdownRect.anchorMax = new Vector2(0.5f, 1f);
+            dropdownRect.pivot = new Vector2(0.5f, 1f);
+            dropdownRect.anchoredPosition = new Vector2(0f, -(PillHeight + DropdownGap));
+            dropdownRect.sizeDelta = new Vector2(DropdownWidth, 120f);
+
+            dropdownGraphic = ddObj.GetComponent<RoundedCapsuleGraphic>();
+            dropdownGraphic.ConfigurePill(
+                fill: new Color(0.937f, 0.918f, 0.886f, 1f),
+                border: new Color(0.835f, 0.808f, 0.765f, 1f),
+                radius: 18f,
+                fullCapsule: false,
+                borderWidth: 1.5f,
+                shadowAlpha: 0.20f,
+                shadowDepth: 5f,
+                shadowBlur: 9f);
+            dropdownGraphic.raycastTarget = true;
+
+            float innerWidth = DropdownWidth - DropdownPadding * 2f;
             foreach (var island in islands.Catalog.islands)
             {
                 string id = island.id;
-                float btnW = Mathf.Clamp(58f + island.displayName.Length * 8.6f, 120f, 168f);
-                var view = CreateIslandCapsuleButton(contentRow, id, island.displayName, btnW, () =>
+                var view = CreateIslandCapsuleButton(dropdownRect, id, island.displayName, innerWidth, () =>
                 {
                     GameAudioManager.Instance?.PlayClick();
                     islands.FocusIsland(id);
+                    if (islands.Stage(id) != IslandAccessStage.Discovered)
+                    {
+                        CloseDropdown();
+                    }
                 });
                 islandButtons.Add(view);
             }
 
-            // Action pills (Unlock Island / Form Biome) using the same crisp vector capsule
-            openButton = CreateActionCapsuleButton(contentRow, "OpenIsland", "Open · 200 Coins", 170f, () =>
+            dropdownDivider = new GameObject("Divider", typeof(RectTransform), typeof(Image));
+            dropdownDivider.transform.SetParent(dropdownRect, false);
+            RectTransform divRt = (RectTransform)dropdownDivider.transform;
+            divRt.anchorMin = new Vector2(0.5f, 1f);
+            divRt.anchorMax = new Vector2(0.5f, 1f);
+            divRt.pivot = new Vector2(0.5f, 1f);
+            divRt.sizeDelta = new Vector2(innerWidth - 8f, 1.5f);
+            dropdownDivider.GetComponent<Image>().color = LumiWorldUITheme.Edge;
+            dropdownDivider.GetComponent<Image>().raycastTarget = false;
+
+            openButton = CreateActionCapsuleButton(dropdownRect, "OpenIsland", "Open · 200 Coins", innerWidth, () =>
             {
                 GameAudioManager.Instance?.PlayClick();
                 islands.RequestUnlock(islands.ActiveIslandId);
+                CloseDropdown();
             }, out openButtonRect, out openButtonPill, out openLabel);
 
-            formButton = CreateActionCapsuleButton(contentRow, "FormBiome", "Form biome", 132f, () =>
+            formButton = CreateActionCapsuleButton(dropdownRect, "FormBiome", "Form biome", innerWidth, () =>
             {
                 GameAudioManager.Instance?.PlayClick();
                 presentation?.RequestFormation();
+                CloseDropdown();
             }, out formButtonRect, out formButtonPill, out _);
 
-            // 3. Compact Collapsed Row (Active Island Icon + Name + ChevronDown)
-            GameObject colObj = new GameObject("CollapsedRow", typeof(RectTransform), typeof(Button));
-            collapsedRow = (RectTransform)colObj.transform;
-            collapsedRow.SetParent(trayRect, false);
-            collapsedRow.anchorMin = Vector2.zero;
-            collapsedRow.anchorMax = Vector2.one;
-            collapsedRow.offsetMin = Vector2.zero;
-            collapsedRow.offsetMax = Vector2.zero;
-
-            Button colBtn = colObj.GetComponent<Button>();
-            colBtn.transition = Selectable.Transition.None;
-            colBtn.navigation = new Navigation { mode = Navigation.Mode.None };
-            colBtn.onClick.AddListener(ToggleExpanded);
-
-            GameObject colIcObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-            RectTransform colIcRect = (RectTransform)colIcObj.transform;
-            colIcRect.SetParent(collapsedRow, false);
-            colIcRect.anchorMin = colIcRect.anchorMax = new Vector2(0f, 0.5f);
-            colIcRect.pivot = new Vector2(0f, 0.5f);
-            colIcRect.anchoredPosition = new Vector2(14f, 0f);
-            colIcRect.sizeDelta = new Vector2(17f, 17f);
-            collapsedIcon = colIcObj.GetComponent<Image>();
-            collapsedIcon.preserveAspect = true;
-            collapsedIcon.color = LumiWorldUITheme.Text;
-            collapsedIcon.raycastTarget = false;
-
-            collapsedLabel = LumiWorldUITheme.CreateLabel(collapsedRow, "Label", "Starter", 13.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
-            collapsedLabel.rectTransform.anchorMin = new Vector2(0f, 0f);
-            collapsedLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
-            collapsedLabel.rectTransform.offsetMin = new Vector2(36f, 0f);
-            collapsedLabel.rectTransform.offsetMax = new Vector2(-28f, 0f);
-
-            // 4. Integrated Chevron Toggle Button (bottom-center dome when expanded, right side when collapsed)
-            GameObject chevObj = new GameObject("P02_IslandChevronButton", typeof(RectTransform), typeof(Image), typeof(Button));
-            chevronBtnRect = (RectTransform)chevObj.transform;
-            chevronBtnRect.SetParent(trayRect, false);
-            chevronBtnRect.anchorMin = new Vector2(0.5f, 0f);
-            chevronBtnRect.anchorMax = new Vector2(0.5f, 0f);
-            chevronBtnRect.pivot = new Vector2(0.5f, 0f);
-            chevronBtnRect.sizeDelta = new Vector2(64f, 22f);
-
-            Image chevHit = chevObj.GetComponent<Image>();
-            chevHit.color = Color.clear;
-            chevHit.raycastTarget = true;
-
-            GameObject chevIcObj = new GameObject("Glyph", typeof(RectTransform), typeof(Image));
-            RectTransform chevIcRect = (RectTransform)chevIcObj.transform;
-            chevIcRect.SetParent(chevronBtnRect, false);
-            chevIcRect.anchorMin = chevIcRect.anchorMax = chevIcRect.pivot = new Vector2(0.5f, 0.5f);
-            chevIcRect.sizeDelta = new Vector2(12f, 12f);
-            chevIcRect.anchoredPosition = Vector2.zero;
-
-            chevronGlyphImg = chevIcObj.GetComponent<Image>();
-            chevronGlyphImg.preserveAspect = true;
-            chevronGlyphImg.color = Color.white;
-            chevronGlyphImg.raycastTarget = false;
-
-            Button chevBtn = chevObj.GetComponent<Button>();
-            chevBtn.targetGraphic = chevronGlyphImg;
-            chevBtn.transition = Selectable.Transition.ColorTint;
-            ColorBlock cb = chevBtn.colors;
-            cb.normalColor = new Color(0.35f, 0.30f, 0.25f, 1f);
-            cb.highlightedColor = LumiWorldUITheme.Text;
-            cb.pressedColor = new Color(0.15f, 0.11f, 0.08f, 1f);
-            cb.selectedColor = cb.normalColor;
-            cb.colorMultiplier = 1f;
-            cb.fadeDuration = 0.08f;
-            chevBtn.colors = cb;
-            chevBtn.navigation = new Navigation { mode = Navigation.Mode.None };
-            chevBtn.onClick.AddListener(ToggleExpanded);
+            dropdownRect.gameObject.SetActive(false);
         }
 
         private static IslandButtonView CreateIslandCapsuleButton(
@@ -229,19 +262,19 @@ namespace LumiWorld.Acs.Islands
             GameObject obj = new GameObject("IslandBtn_" + id, typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(Button));
             RectTransform rt = (RectTransform)obj.transform;
             rt.SetParent(parent, false);
-            rt.anchorMin = new Vector2(0f, 0.5f);
-            rt.anchorMax = new Vector2(0f, 0.5f);
-            rt.pivot = new Vector2(0f, 0.5f);
-            rt.sizeDelta = new Vector2(width, ButtonHeight);
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.sizeDelta = new Vector2(width, ItemHeight);
 
             RoundedCapsuleGraphic pill = obj.GetComponent<RoundedCapsuleGraphic>();
             pill.ConfigurePill(
                 fill: new Color(0.890f, 0.867f, 0.831f, 1f),
                 border: new Color(0.845f, 0.818f, 0.778f, 1f),
-                radius: ButtonHeight * 0.5f,
+                radius: ItemHeight * 0.5f,
                 fullCapsule: true,
                 borderWidth: 1.1f,
-                shadowAlpha: 0.0f);
+                shadowAlpha: 0f);
             pill.raycastTarget = true;
 
             Button btn = obj.GetComponent<Button>();
@@ -269,21 +302,21 @@ namespace LumiWorld.Acs.Islands
                 icRect.SetParent(rt, false);
                 icRect.anchorMin = icRect.anchorMax = new Vector2(0f, 0.5f);
                 icRect.pivot = new Vector2(0f, 0.5f);
-                icRect.anchoredPosition = new Vector2(13f, 0f);
+                icRect.anchoredPosition = new Vector2(14f, 0f);
                 icRect.sizeDelta = new Vector2(18f, 18f);
                 iconImg = icObj.GetComponent<Image>();
                 iconImg.sprite = islandGlyph;
                 iconImg.preserveAspect = true;
                 iconImg.color = LumiWorldUITheme.Text;
                 iconImg.raycastTarget = false;
-                textLeft = 36f;
+                textLeft = 38f;
             }
 
-            TextMeshProUGUI lbl = LumiWorldUITheme.CreateLabel(rt, "Label", displayName, 14.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI lbl = LumiWorldUITheme.CreateLabel(rt, "Label", displayName, 13.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
             lbl.rectTransform.anchorMin = Vector2.zero;
             lbl.rectTransform.anchorMax = Vector2.one;
             lbl.rectTransform.offsetMin = new Vector2(textLeft, 0f);
-            lbl.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            lbl.rectTransform.offsetMax = new Vector2(-12f, 0f);
 
             return new IslandButtonView
             {
@@ -293,8 +326,7 @@ namespace LumiWorld.Acs.Islands
                 button = btn,
                 pill = pill,
                 icon = iconImg,
-                label = lbl,
-                width = width
+                label = lbl
             };
         }
 
@@ -311,19 +343,19 @@ namespace LumiWorld.Acs.Islands
             GameObject obj = new GameObject(name, typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(Button));
             rect = (RectTransform)obj.transform;
             rect.SetParent(parent, false);
-            rect.anchorMin = new Vector2(0f, 0.5f);
-            rect.anchorMax = new Vector2(0f, 0.5f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = new Vector2(width, ButtonHeight);
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(width, ItemHeight);
 
             pill = obj.GetComponent<RoundedCapsuleGraphic>();
             pill.ConfigurePill(
                 fill: LumiWorldUITheme.Primary,
-                border: new Color(0.20f, 0.19f, 0.17f, 1f),
-                radius: ButtonHeight * 0.5f,
+                border: Color.clear,
+                radius: ItemHeight * 0.5f,
                 fullCapsule: true,
-                borderWidth: 1.1f,
-                shadowAlpha: 0.16f,
+                borderWidth: 0f,
+                shadowAlpha: 0.14f,
                 shadowDepth: 2f,
                 shadowBlur: 4f);
             pill.raycastTarget = true;
@@ -345,6 +377,13 @@ namespace LumiWorld.Acs.Islands
             RefreshStateAndLayout(forceLayout: true);
         }
 
+        private void CloseDropdown()
+        {
+            if (!isExpanded) return;
+            isExpanded = false;
+            RefreshStateAndLayout(forceLayout: true);
+        }
+
         private void LateUpdate()
         {
             SyncResponsiveScale();
@@ -353,6 +392,12 @@ namespace LumiWorld.Acs.Islands
         private void Update()
         {
             if (islands == null || openButton == null) return;
+            if (isExpanded && HexCameraController.Instance?.IsCardDragging == true)
+            {
+                isExpanded = false;
+                RefreshStateAndLayout(forceLayout: true);
+                return;
+            }
             RefreshStateAndLayout(forceLayout: false);
         }
 
@@ -367,18 +412,23 @@ namespace LumiWorld.Acs.Islands
                             presentation != null && presentation.HasFormationCandidate;
 
             var activeDef = islands.Catalog.Find(activeId);
+            string activeDisplayName = activeDef != null ? activeDef.displayName : "Starter";
             if (activeDef != null)
             {
                 if (openLabel != null) openLabel.text = $"Open · {activeDef.unlockCoins} Coins";
-                if (collapsedLabel != null) collapsedLabel.text = activeDef.displayName;
-                if (collapsedIcon != null)
+                if (activeLabel != null) activeLabel.text = activeDisplayName;
+                if (activeIcon != null)
                 {
-                    collapsedIcon.sprite = LumiWorldUITheme.IslandGlyph(activeDef.id);
-                    collapsedIcon.enabled = collapsedIcon.sprite != null;
+                    activeIcon.sprite = LumiWorldUITheme.IslandGlyph(activeDef.id);
+                    activeIcon.enabled = activeIcon.sprite != null;
                 }
             }
 
-            // Update button visibility, active/inactive styling, and interactability
+            if (actionBadgeDot != null)
+            {
+                actionBadgeDot.SetActive(showOpen || showForm);
+            }
+
             int visibleIslandsMask = 0;
             for (int i = 0; i < islandButtons.Count; i++)
             {
@@ -392,10 +442,10 @@ namespace LumiWorld.Acs.Islands
                 {
                     view.pill.ConfigurePill(
                         fill: LumiWorldUITheme.Slot,
-                        border: new Color(0.87f, 0.84f, 0.80f, 1f),
-                        radius: ButtonHeight * 0.5f,
+                        border: new Color(0.84f, 0.81f, 0.77f, 1f),
+                        radius: ItemHeight * 0.5f,
                         fullCapsule: true,
-                        borderWidth: 1.2f,
+                        borderWidth: 1.1f,
                         shadowAlpha: 0.14f,
                         shadowDepth: 2f,
                         shadowBlur: 4f);
@@ -405,7 +455,7 @@ namespace LumiWorld.Acs.Islands
                     view.pill.ConfigurePill(
                         fill: new Color(0.890f, 0.867f, 0.831f, 1f),
                         border: new Color(0.848f, 0.822f, 0.782f, 1f),
-                        radius: ButtonHeight * 0.5f,
+                        radius: ItemHeight * 0.5f,
                         fullCapsule: true,
                         borderWidth: 1.0f,
                         shadowAlpha: 0f);
@@ -422,76 +472,63 @@ namespace LumiWorld.Acs.Islands
             openButton.interactable = !dragging;
             formButton.interactable = !dragging;
 
-            string sig = $"{isExpanded}:{visibleIslandsMask}:{showOpen}:{showForm}";
+            string sig = $"{isExpanded}:{activeId}:{visibleIslandsMask}:{showOpen}:{showForm}";
             if (!forceLayout && sig == lastLayoutSignature) return;
             lastLayoutSignature = sig;
 
-            if (isExpanded)
+            // Resize trigger pill smoothly to active island name width
+            float labelW = activeLabel != null ? activeLabel.GetPreferredValues(activeDisplayName).x : 60f;
+            float pillWidth = Mathf.Clamp(Mathf.Ceil(labelW) + 74f, MinPillWidth, MaxPillWidth);
+            trayRect.sizeDelta = new Vector2(pillWidth, PillHeight);
+            if (chevronGlyphImg != null)
             {
-                float x = 0f;
+                chevronGlyphImg.sprite = LumiWorldUITheme.Glyph(isExpanded ? "ChevronUp" : "ChevronDown");
+            }
+
+            if (dismissBackdrop != null) dismissBackdrop.SetActive(isExpanded);
+            if (dropdownRect != null) dropdownRect.gameObject.SetActive(isExpanded);
+
+            if (isExpanded && dropdownRect != null)
+            {
+                if (dismissBackdrop != null) dismissBackdrop.transform.SetAsLastSibling();
+                hudRoot.SetAsLastSibling();
+
+                float y = -DropdownPadding;
                 for (int i = 0; i < islandButtons.Count; i++)
                 {
                     var view = islandButtons[i];
                     if (!view.button.gameObject.activeSelf) continue;
-                    view.rect.anchoredPosition = new Vector2(x, 0f);
-                    x += view.width + ButtonGap;
+                    view.rect.anchoredPosition = new Vector2(0f, y);
+                    y -= ItemHeight + ItemGap;
                 }
+
+                bool hasAction = showOpen || showForm;
+                if (dropdownDivider != null) dropdownDivider.SetActive(hasAction);
+                if (hasAction)
+                {
+                    y -= 2f;
+                    ((RectTransform)dropdownDivider.transform).anchoredPosition = new Vector2(0f, y);
+                    y -= 1.5f + ItemGap;
+                }
+
                 if (showOpen)
                 {
-                    openButtonRect.anchoredPosition = new Vector2(x, 0f);
-                    x += openButtonRect.sizeDelta.x + ButtonGap;
+                    openButtonRect.anchoredPosition = new Vector2(0f, y);
+                    y -= ItemHeight + ItemGap;
                 }
                 if (showForm)
                 {
-                    formButtonRect.anchoredPosition = new Vector2(x, 0f);
-                    x += formButtonRect.sizeDelta.x + ButtonGap;
+                    formButtonRect.anchoredPosition = new Vector2(0f, y);
+                    y -= ItemHeight + ItemGap;
                 }
 
-                float rowWidth = Mathf.Max(140f, x - ButtonGap);
-                float trayWidth = rowWidth + TrayHorizontalPad * 2f;
-
-                contentRow.sizeDelta = new Vector2(rowWidth, ButtonHeight);
-                contentRow.gameObject.SetActive(true);
-                collapsedRow.gameObject.SetActive(false);
-
-                trayRect.sizeDelta = new Vector2(trayWidth, ExpandedTotalHeight);
-                hudRoot.sizeDelta = new Vector2(trayWidth, ExpandedTotalHeight);
-                trayGraphic.ConfigureTopCollapsibleTray(
-                    expandedWithDome: true,
-                    trayBodyHeight: ExpandedBodyHeight,
-                    radius: 22f,
-                    newDomeHalfWidth: ChevronDomeHalfWidth,
-                    newDomeHeight: ChevronDomeHeight,
-                    newDomeBaseFillet: 8f,
-                    newDomeBottomRadius: 9f);
-
-                chevronBtnRect.anchorMin = new Vector2(0.5f, 0f);
-                chevronBtnRect.anchorMax = new Vector2(0.5f, 0f);
-                chevronBtnRect.pivot = new Vector2(0.5f, 0f);
-                chevronBtnRect.anchoredPosition = new Vector2(0f, 0f);
-                chevronBtnRect.sizeDelta = new Vector2(64f, 22f);
-                chevronGlyphImg.sprite = LumiWorldUITheme.Glyph("ChevronUp");
-                chevronGlyphImg.rectTransform.anchoredPosition = new Vector2(0f, 1.5f);
+                float dropdownHeight = Mathf.Abs(y) - ItemGap + DropdownPadding;
+                dropdownRect.sizeDelta = new Vector2(DropdownWidth, dropdownHeight);
+                hudRoot.sizeDelta = new Vector2(Mathf.Max(pillWidth, DropdownWidth), PillHeight + DropdownGap + dropdownHeight);
             }
             else
             {
-                contentRow.gameObject.SetActive(false);
-                collapsedRow.gameObject.SetActive(true);
-
-                trayRect.sizeDelta = new Vector2(CollapsedWidth, CollapsedHeight);
-                hudRoot.sizeDelta = new Vector2(CollapsedWidth, CollapsedHeight);
-                trayGraphic.ConfigureTopCollapsibleTray(
-                    expandedWithDome: false,
-                    trayBodyHeight: CollapsedHeight,
-                    radius: CollapsedHeight * 0.5f);
-
-                chevronBtnRect.anchorMin = new Vector2(1f, 0.5f);
-                chevronBtnRect.anchorMax = new Vector2(1f, 0.5f);
-                chevronBtnRect.pivot = new Vector2(1f, 0.5f);
-                chevronBtnRect.anchoredPosition = new Vector2(-6f, 0f);
-                chevronBtnRect.sizeDelta = new Vector2(24f, CollapsedHeight);
-                chevronGlyphImg.sprite = LumiWorldUITheme.Glyph("ChevronDown");
-                chevronGlyphImg.rectTransform.anchoredPosition = Vector2.zero;
+                hudRoot.sizeDelta = new Vector2(pillWidth, PillHeight);
             }
         }
 
@@ -517,11 +554,12 @@ namespace LumiWorld.Acs.Islands
 
             float scale = fit / rootCanvas.scaleFactor;
             hudRoot.localScale = Vector3.one * scale;
-            hudRoot.anchoredPosition = new Vector2(0f, -TopMargin * scale);
+            hudRoot.anchoredPosition = new Vector2(CenterGapOffsetX * scale, -TopMargin * scale);
         }
 
         private void OnDestroy()
         {
+            if (dismissBackdrop != null) Destroy(dismissBackdrop);
             if (hudRoot != null) Destroy(hudRoot.gameObject);
         }
     }

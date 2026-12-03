@@ -120,8 +120,10 @@ namespace UnityEngine
         public static int Abs(int value) => Math.Abs(value);
         public static float Abs(float value) => Math.Abs(value);
         public static int Max(int a, int b) => Math.Max(a, b);
+        public static int Min(int a, int b) => Math.Min(a, b);
         public static float Max(float a, float b) => Math.Max(a, b);
         public static int Clamp(int value, int min, int max) => value < min ? min : (value > max ? max : value);
+        public static float Clamp01(float value) => value < 0f ? 0f : (value > 1f ? 1f : value);
         public static int CeilToInt(float value) => (int)Math.Ceiling(value);
         public static int FloorToInt(float value) => (int)Math.Floor(value);
         public static int RoundToInt(float value) => (int)Math.Round(value, MidpointRounding.ToEven);
@@ -129,7 +131,19 @@ namespace UnityEngine
 
     public static class Random
     {
-        public static float value => 0.5f;
+        public static float NextValue = 0.5f;
+        public static float value => NextValue;
+    }
+
+    public static class Resources
+    {
+        public static Object[] Assets = Array.Empty<Object>();
+        public static T[] LoadAll<T>(string path) where T : class
+        {
+            var list = new List<T>();
+            foreach (var a in Assets) if (a is T t) list.Add(t);
+            return list.ToArray();
+        }
     }
 
     public static class Debug
@@ -139,12 +153,27 @@ namespace UnityEngine
         public static void LogError(object value, Object context = null) { }
     }
 
+    public static class Time
+    {
+        public static float unscaledTime;
+    }
+
+    public static class PlayerPrefs
+    {
+        private static readonly Dictionary<string, int> Ints = new Dictionary<string, int>();
+        public static bool HasKey(string key) => Ints.ContainsKey(key);
+        public static void DeleteKey(string key) => Ints.Remove(key);
+        public static int GetInt(string key, int def = 0) => Ints.TryGetValue(key, out int v) ? v : def;
+        public static void SetInt(string key, int v) => Ints[key] = v;
+        public static void Save() { }
+    }
+
     public sealed class HeaderAttribute : Attribute { public HeaderAttribute(string value) { } }
     public sealed class TooltipAttribute : Attribute { public TooltipAttribute(string value) { } }
     public sealed class TextAreaAttribute : Attribute { public TextAreaAttribute(int min, int max) { } }
     public sealed class MinAttribute : Attribute { public MinAttribute(float value) { } }
     public sealed class SerializeField : Attribute { }
-    public sealed class HideInInspector : Attribute { }
+    public sealed class HideInInspectorAttribute : Attribute { }
     public sealed class RangeAttribute : Attribute
     {
         public RangeAttribute(float min, float max) { }
@@ -165,12 +194,33 @@ namespace UnityEngine
 namespace LumiWorld.Acs
 {
     public class BiomeSurface { }
+    public class HabitatCatalogEntryStub { public HabitatIsland island; public CardData natureCard; }
+    public class ResourceCatalogEntryStub { public BiomeAffinity affinity; }
+    public class HabitatCatalogStub
+    {
+        public readonly List<HabitatCatalogEntryStub> habitats = new List<HabitatCatalogEntryStub>();
+        public ResourceCatalogEntryStub FindResource(string id) => null;
+    }
+    public class HabitatRuntimeManager
+    {
+        public static HabitatRuntimeManager Active;
+        public readonly List<HabitatState> Habitats = new List<HabitatState>();
+        public readonly HabitatCatalogStub Catalog = new HabitatCatalogStub();
+        public static bool TryGetActive(out HabitatRuntimeManager mgr) { mgr = Active; return mgr != null; }
+    }
 }
 
 namespace LumiWorld.Acs.Islands
 {
+    public class IslandDefStub
+    {
+        public string id;
+        public bool allowsRain;
+    }
+
     public class IslandCatalogStub
     {
+        public List<IslandDefStub> islands = new List<IslandDefStub>();
         public UnityEngine.GameObject TryResolveRainLushTile(UnityEngine.GameObject tile) => null;
         public bool IsRainTransformableDryTile(UnityEngine.GameObject tile) => false;
     }
@@ -179,6 +229,8 @@ namespace LumiWorld.Acs.Islands
     {
         public static IslandRuntimeManager Instance { get; set; }
         public IslandCatalogStub Catalog { get; set; }
+        public readonly HashSet<string> UnlockedIslands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public bool IsUnlocked(string islandId) => islandId == "starter" || UnlockedIslands.Contains(islandId);
     }
 }
 
@@ -191,6 +243,7 @@ public class ResourceData : UnityEngine.ScriptableObject
 {
     public string resourceID;
     public string resourceName;
+    public int baseValue = 5;
 }
 
 public enum CoinReason
@@ -231,10 +284,77 @@ public static class ResourceCatalog
 
 public class ResourceInventory : UnityEngine.MonoBehaviour
 {
-    public static ResourceInventory Instance { get; set; }
-    public int GetAmount(string id) => 0;
-    public bool HasAll(IEnumerable<ResourceStack> stacks) => true;
-    public bool TryRemoveFromAccount(IEnumerable<ResourceStack> stacks) => true;
+    private static ResourceInventory _instance;
+    public static ResourceInventory Instance
+    {
+        get => _instance ??= new ResourceInventory();
+        set => _instance = value;
+    }
+    public readonly Dictionary<string, int> Amounts = new Dictionary<string, int>(StringComparer.Ordinal);
+    public void Add(string id, int amount) => Amounts[id] = GetAmount(id) + amount;
+    public int GetAmount(string id) => Amounts.TryGetValue(id, out int v) ? v : 0;
+    public bool HasAll(IEnumerable<ResourceStack> stacks)
+    {
+        foreach (var s in stacks) if (GetAmount(s.resourceId) < s.amount) return false;
+        return true;
+    }
+    public bool TryRemoveAll(IEnumerable<ResourceStack> stacks)
+    {
+        if (!HasAll(stacks)) return false;
+        foreach (var s in stacks) Amounts[s.resourceId] = GetAmount(s.resourceId) - s.amount;
+        return true;
+    }
+    public bool TryRemoveFromAccount(IEnumerable<ResourceStack> stacks) => TryRemoveAll(stacks);
+}
+
+public static class WorldLaunch
+{
+    public static bool IsVisit;
+}
+
+public class ShopCatalog : UnityEngine.ScriptableObject
+{
+    public bool useTestCardList;
+    public int unpricedTestCardPrice = 10;
+    public List<CardData> cards = new List<CardData>();
+    public List<CardData> testCards = new List<CardData>();
+}
+
+public class CardDeskController : UnityEngine.MonoBehaviour
+{
+    public static CardDeskController Instance { get; set; }
+    public readonly Dictionary<string, int> Held = new Dictionary<string, int>(StringComparer.Ordinal);
+    public readonly Dictionary<CardData, int> HeldSlots = new Dictionary<CardData, int>();
+    public int GetHeldCount(string cardId) => cardId != null && Held.TryGetValue(cardId, out int c) ? c : 0;
+    public void AddRewardCard(CardData card)
+    {
+        if (card == null) return;
+        string key = !string.IsNullOrEmpty(card.cardID) ? card.cardID : card.cardName ?? string.Empty;
+        Held[key] = GetHeldCount(key) + 1;
+        HeldSlots[card] = HeldSlots.TryGetValue(card, out int n) ? n + 1 : 1;
+    }
+    public void AddCardsWithoutSaving(CardData card, int count)
+    {
+        for (int i = 0; i < count; i++) AddRewardCard(card);
+    }
+    public Dictionary<CardData, int> GetHeldCards() => HeldSlots;
+}
+
+public static class SaveSync { public static bool SavesSuspended; }
+public static class GemWallet { public static int SyncCalls; public static void SyncAchievementRewards() { SyncCalls++; } }
+public class PlacedCard { public CardData cardData; }
+public class EconomySaveSystem
+{
+    public static EconomySaveSystem Instance { get; set; }
+    public EconomySaveData Progress = new EconomySaveData();
+    public void MarkDirty() { }
+    public bool SaveNow() => true;
+}
+
+public class SettlementClusterManager : UnityEngine.MonoBehaviour
+{
+    public static SettlementClusterManager Instance { get; set; }
+    public int CountBuildingClustersOfType(string buildingTypeId) => 0;
 }
 
 public class HexWorldGenerator : UnityEngine.MonoBehaviour
@@ -266,4 +386,12 @@ public class WorldSaveSystem
 {
     public static readonly WorldSaveSystem Instance = new WorldSaveSystem();
     public readonly CardCatalog Cards = new CardCatalog();
+    public bool IsWorldReady => true;
+}
+
+public class CreatureCareManager
+{
+    public static bool HasInstance => false;
+    public static CreatureCareManager Instance { get; set; }
+    public event Action<string, LumiWorld.Acs.CreatureQualityRank> OnRankUpgraded;
 }

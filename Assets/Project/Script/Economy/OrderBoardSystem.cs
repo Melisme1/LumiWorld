@@ -10,7 +10,7 @@ using LumiWorld.Acs.TimeSystem;
 /// - Đơn chỉ yêu cầu loại tài nguyên người chơi làm ra được (có cụm biome đang có thú),
 ///   hoặc loại kho đã có đủ cho số lượng cao nhất của đơn. Nhờ vậy đơn cơ bản không bao giờ kẹt ở mức không giao được.
 /// - Giao đơn: trừ kho và cộng Coins cùng lúc (đủ hết mới trừ), rồi ô đó có ngay đơn mới.
-/// - Bỏ đơn: miễn phí, ô trống có đơn mới sau refillSeconds (mặc định 5 phút, tính cả lúc tắt game).
+/// - Bỏ đơn: miễn phí, ô trống có đơn mới sau refillSeconds (mặc định 3 phút, tính cả lúc tắt game).
 /// - Pause thủ công giữ thời gian chờ; mất focus không dừng timer. Save vẫn dùng deadline ISO cũ.
 /// Đơn đang mở và giờ có đơn mới được lưu cùng ví và kho trong EconomySaveData.
 /// Mẫu đơn là các asset OrderTemplate trong thư mục Resources (Assets/Data/Resources/Orders).
@@ -56,7 +56,7 @@ public class OrderBoardSystem : MonoBehaviour
 
     [Tooltip("Ô vừa bị bỏ đơn có đơn mới sau bao nhiêu giây (game_config orderRefillSeconds)")]
     [Min(0f)]
-    [SerializeField] private float refillSeconds = 300f;
+    [SerializeField] private float refillSeconds = 180f;
 
     private readonly List<OrderTemplate> templates = new List<OrderTemplate>();
     private readonly Dictionary<string, OrderTemplate> templatesById = new Dictionary<string, OrderTemplate>();
@@ -337,6 +337,8 @@ public class OrderBoardSystem : MonoBehaviour
     {
         List<OrderTemplate> candidates = new List<OrderTemplate>();
         List<OrderTemplate> notOnBoard = new List<OrderTemplate>();
+        List<OrderTemplate> diverseBiome = new List<OrderTemplate>();
+        HashSet<string> usedBiomes = GetActivePrimaryBiomes(slot);
 
         foreach (OrderTemplate template in templates)
         {
@@ -344,12 +346,59 @@ public class OrderBoardSystem : MonoBehaviour
             if (!CanMake(template, producing)) continue;
 
             candidates.Add(template);
-            if (!IsOnBoard(template.templateId)) notOnBoard.Add(template);
+            if (!IsOnBoard(template.templateId))
+            {
+                notOnBoard.Add(template);
+                string biome = GetPrimaryBiome(template);
+                if (string.IsNullOrEmpty(biome) || !usedBiomes.Contains(biome))
+                {
+                    diverseBiome.Add(template);
+                }
+            }
         }
 
-        // Ưu tiên mẫu chưa có trên bảng để các đơn khác nhau; hết mẫu khác thì mới lặp lại
-        List<OrderTemplate> pool = notOnBoard.Count > 0 ? notOnBoard : candidates;
+        // Ưu tiên mẫu thuộc biome chưa xuất hiện trên bảng, sau đó tới mẫu khác nhau, cuối cùng mới lặp lại
+        List<OrderTemplate> pool = diverseBiome.Count > 0
+            ? diverseBiome
+            : (notOnBoard.Count > 0 ? notOnBoard : candidates);
         return pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null;
+    }
+
+    private HashSet<string> GetActivePrimaryBiomes(int excludeSlot)
+    {
+        var biomes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ActiveOrder order in orders)
+        {
+            if (order == null || order.slot == excludeSlot) continue;
+            string biome = GetPrimaryBiome(FindTemplate(order.templateId));
+            if (string.IsNullOrEmpty(biome) && order.requirements != null && order.requirements.Count > 0)
+            {
+                biome = ExtractResourceBiome(order.requirements[0].resourceId);
+            }
+            if (!string.IsNullOrEmpty(biome)) biomes.Add(biome);
+        }
+        return biomes;
+    }
+
+    private static string GetPrimaryBiome(OrderTemplate template)
+    {
+        if (template?.requirements == null) return string.Empty;
+        foreach (OrderRequirement req in template.requirements)
+        {
+            if (req?.resource == null) continue;
+            string biome = ExtractResourceBiome(req.resource.resourceID);
+            if (!string.IsNullOrEmpty(biome)) return biome;
+        }
+        return string.Empty;
+    }
+
+    private static string ExtractResourceBiome(string resourceId)
+    {
+        if (string.IsNullOrEmpty(resourceId)) return string.Empty;
+        const string prefix = "resource.";
+        if (!resourceId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return string.Empty;
+        int dot = resourceId.IndexOf('.', prefix.Length);
+        return dot > prefix.Length ? resourceId.Substring(prefix.Length, dot - prefix.Length) : string.Empty;
     }
 
     private bool IsOnBoard(string templateId)

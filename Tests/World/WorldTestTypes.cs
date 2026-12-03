@@ -22,20 +22,37 @@ namespace UnityEngine
     {
     }
 
+    public class Transform
+    {
+        public object rotation;
+        public void SetParent(Transform parent, bool worldPositionStays) { }
+    }
+
     public class GameObject : Object
     {
         private readonly Dictionary<Type, object> components = new Dictionary<Type, object>();
+        private readonly List<object> childComponents = new List<object>();
+        public readonly Transform transform = new Transform();
+        public void SetActive(bool value) { }
 
         public T AddComponent<T>() where T : new()
         {
             var inst = new T();
             components[typeof(T)] = inst;
+            childComponents.Add(inst);
             return inst;
         }
 
         public T GetComponent<T>() where T : class
         {
             return components.TryGetValue(typeof(T), out var inst) ? inst as T : null;
+        }
+
+        public T[] GetComponentsInChildren<T>(bool includeInactive = false) where T : class
+        {
+            var list = new List<T>();
+            foreach (var c in childComponents) if (c is T t) list.Add(t);
+            return list.ToArray();
         }
     }
 
@@ -139,7 +156,7 @@ namespace UnityEngine
     }
 
     public sealed class SerializeField : Attribute { }
-    public sealed class HideInInspector : Attribute { }
+    public sealed class HideInInspectorAttribute : Attribute { }
     public sealed class Header : Attribute { public Header(string value) { } }
     public sealed class Tooltip : Attribute { public Tooltip(string value) { } }
     public sealed class TextArea : Attribute { public TextArea(int min, int max) { } }
@@ -161,20 +178,59 @@ namespace UnityEngine
 namespace LumiWorld.Acs
 {
     public class BiomeSurface { }
+    public class TileDisasterState
+    {
+        public bool HasAnyDisaster;
+        public bool isBurned;
+        public bool hasObstacle;
+        public float aridity;
+        public bool hasReceivedWater;
+        public BiomeAffinity affinity;
+        public static TileDisasterState Ensure(UnityEngine.GameObject go) => go.GetComponent<TileDisasterState>() ?? go.AddComponent<TileDisasterState>();
+    }
+    public class HabitatDefStub { public BiomeAffinity affinity; }
+    public class HabitatCatalogStub
+    {
+        public readonly Dictionary<string, HabitatDefStub> Map = new Dictionary<string, HabitatDefStub>(StringComparer.Ordinal);
+        public bool TryGetHabitat(string cardId, out HabitatDefStub def) => Map.TryGetValue(cardId ?? string.Empty, out def);
+    }
+    public class HabitatRuntimeManager
+    {
+        public static HabitatRuntimeManager Active;
+        public HabitatCatalogStub Catalog = new HabitatCatalogStub();
+        public static bool TryGetActive(out HabitatRuntimeManager mgr) { mgr = Active; return mgr != null; }
+        public static void PrepareForWorldChange() { }
+        public static void NotifyWorldChanged() { }
+    }
 }
 
 namespace LumiWorld.Acs.Islands
 {
+    public class IslandDefStub
+    {
+        public string id;
+        public bool allowsRain;
+        public UnityEngine.GameObject[] dryTiles = new UnityEngine.GameObject[3];
+        public UnityEngine.GameObject[] lushTiles = new UnityEngine.GameObject[3];
+    }
+
     public class IslandCatalogStub
     {
+        public readonly List<IslandDefStub> islands = new List<IslandDefStub>();
         public UnityEngine.GameObject TryResolveRainLushTile(UnityEngine.GameObject tile) => null;
         public bool IsRainTransformableDryTile(UnityEngine.GameObject tile) => false;
+        public bool AllowsRain(string id) => islands.Exists(i => i.id == id && i.allowsRain);
+        public IslandDefStub Find(string id) => islands.Find(i => i.id == id);
     }
 
     public class IslandRuntimeManager : UnityEngine.MonoBehaviour
     {
         public static IslandRuntimeManager Instance { get; set; }
         public IslandCatalogStub Catalog { get; set; }
+        public readonly Dictionary<HexCoordinates, string> RegionMap = new Dictionary<HexCoordinates, string>();
+        public readonly HashSet<string> Unlocked = new HashSet<string>(StringComparer.Ordinal);
+        public string IslandAt(HexCoordinates hex) => RegionMap.TryGetValue(hex, out var id) ? id : "starter";
+        public bool IsUnlocked(string id) => id == "starter" || Unlocked.Contains(id);
     }
 }
 
@@ -236,4 +292,29 @@ public class ResourceInventory : UnityEngine.MonoBehaviour
 
 public class HexWorldGenerator : UnityEngine.MonoBehaviour
 {
+    public readonly Dictionary<HexCoordinates, UnityEngine.GameObject> MapTiles = new Dictionary<HexCoordinates, UnityEngine.GameObject>();
+    public UnityEngine.GameObject CreateTile(HexCoordinates hex, UnityEngine.GameObject prefab, int level, bool lush, object rot) => new UnityEngine.GameObject();
+}
+
+public class PlacedCard
+{
+    public CardType CardType;
+    public CardData cardData;
+    public readonly UnityEngine.Transform transform = new UnityEngine.Transform();
+}
+
+public class RiverNetworkManager
+{
+    public static RiverNetworkManager Instance { get; set; }
+    public readonly HashSet<HexCoordinates> Rivers = new HashSet<HexCoordinates>();
+    public bool HasRiver(HexCoordinates hex) => Rivers.Contains(hex);
+}
+
+public static class WorldLaunch { public static bool IsVisit; }
+public static class SaveSync { public static bool SavesSuspended; }
+public class WorldSaveSystem
+{
+    public static WorldSaveSystem Instance = new WorldSaveSystem();
+    public bool SavesBlocked;
+    public static void MarkDirty() { }
 }
