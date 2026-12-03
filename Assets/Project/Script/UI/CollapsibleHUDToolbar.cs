@@ -416,13 +416,12 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             FindAnyObjectByType<GameSettingsUI>()?.ToggleWindow();
         });
 
-        // 2. World Map Globe (immediately left of Settings: -78 .. -126)
+        // 2. World Map Globe (immediately left of Settings: -78 .. -126) -> mở Bi-Fold World Map Overlay (nhánh Acs).
+        // Tạo sẵn overlay để nó tự mở lại đúng vùng khi quay về từ chuyến thăm (WorldMapOverlayUI.ReopenOnGameplayLoad).
+        WorldMapOverlayUI.EnsureInstance();
         BuildTopRightIconButton("Btn_WorldMap", "G-10", "World Map", new Vector2(-58f, 0f), () =>
         {
-            if (Application.CanStreamedLevelBeLoaded(WorldMapController.SceneName))
-                WorldMapController.Open();
-            else
-                GameDialogUI.ShowNotice("World Map scene is not in Build Settings.");
+            WorldMapOverlayUI.OpenOrToggle();
         });
 
         // 3. Notifications Bell (left of Gems: -428 .. -476)
