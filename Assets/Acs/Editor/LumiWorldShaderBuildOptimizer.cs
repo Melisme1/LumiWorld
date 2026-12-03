@@ -69,7 +69,10 @@ namespace LumiWorld.EditorTools
             if (shader == null || string.IsNullOrEmpty(shader.name)) return false;
             return shader.name.Contains("SG_HexGround_TopSide") ||
                    shader.name.Contains("SG_LowpolyNature") ||
+                   shader.name.Contains("glTF-pbrMetallicRoughness") ||
                    shader.name.Equals("Universal Render Pipeline/Lit", StringComparison.Ordinal) ||
+                   shader.name.Equals("Universal Render Pipeline/Unlit", StringComparison.Ordinal) ||
+                   shader.name.Equals("Universal Render Pipeline/Particles/Unlit", StringComparison.Ordinal) ||
                    shader.name.Contains("UberStylizedWater");
         }
 
@@ -100,7 +103,9 @@ namespace LumiWorld.EditorTools
             // affected meshes render as flat fallback colors in Player builds.
             if (shader.name.Contains("SG_HexGround_TopSide") ||
                 shader.name.Contains("SG_LowpolyNature") ||
+                shader.name.Contains("glTF-pbrMetallicRoughness") ||
                 shader.name.Equals("Universal Render Pipeline/Lit", StringComparison.Ordinal) ||
+                shader.name.Equals("Universal Render Pipeline/Unlit", StringComparison.Ordinal) ||
                 shader.name.Equals("Universal Render Pipeline/Particles/Unlit", StringComparison.Ordinal) ||
                 shader.name.Contains("UberStylizedWater"))
             {
