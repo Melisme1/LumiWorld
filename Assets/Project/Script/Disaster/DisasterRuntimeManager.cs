@@ -597,6 +597,9 @@ namespace LumiWorld.Acs
                 // CHÁY RỪNG: chỉ nhận ô CHẮC CHẮN Lush.
                 if (requireLushForFire && (state == null || !state.IsLushTile)) continue;
 
+                // Đảo Wet không có cháy rừng.
+                if (requireLushForFire && IsFireFreeIslandTile(pair.Key)) continue;
+
                 // ĐIỀU KIỆN SINH THÁI: Chỉ kích hoạt Cháy rừng khi cụm cây KHÔNG tiếp giáp ô Nước
                 if (requireLushForFire && ClusterTouchesWater(pair.Key)) continue;
 
@@ -654,6 +657,15 @@ namespace LumiWorld.Acs
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Ô thuộc đảo Wet thì không bao giờ có cháy rừng: không sinh lửa, lửa không lan vào, không bị đốt.
+        /// </summary>
+        public static bool IsFireFreeIslandTile(HexCoordinates hex)
+        {
+            var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            return islands != null && islands.IslandAt(hex) == "wet";
         }
 
         /// <summary>
@@ -741,6 +753,7 @@ namespace LumiWorld.Acs
             {
                 return null;
             }
+            if (kind == DisasterKind.ForestFire && IsFireFreeIslandTile(origin)) return null;
 
             var instance = new DisasterInstance
             {
@@ -989,6 +1002,8 @@ namespace LumiWorld.Acs
                             if (neighborStateForFire == null) continue;
                         }
                         if (!neighborStateForFire.IsLushTile) continue;
+                        // Đảo Wet không có cháy rừng: lửa không lan sang ô của đảo Wet.
+                        if (IsFireFreeIslandTile(neighbor)) continue;
                         // Ô có suối (kể cả suối đặt lúc lửa đang cháy) là tường nước, lửa không lan vào.
                         if (IsWaterTile(neighborTile)) continue;
 
@@ -1223,6 +1238,9 @@ namespace LumiWorld.Acs
                 // Ô có thể đã bị mưa dập trong lúc chờ -> không đốt nữa.
                 if (IsSuppressed(instance.instanceId, hex)) continue;
                 if (!worldGenerator.MapTiles.TryGetValue(hex, out var tile) || tile == null) continue;
+
+                // Ô thuộc đảo Wet: dập luôn, không đốt.
+                if (IsFireFreeIslandTile(hex)) { SuppressFireTile(instance.instanceId, hex); continue; }
 
                 DestroyTile(instance, tile);
             }

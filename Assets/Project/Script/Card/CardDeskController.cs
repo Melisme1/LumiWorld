@@ -1033,8 +1033,8 @@ public class CardDeskController : MonoBehaviour
     private bool BelongsToActiveIsland(CardData data)
     {
         if (data == null) return false;
-        // Thẻ linh thú có thể giữ trên tay và xem giữa các đảo sau khi mua/thu phục
-        if (data.cardType == CardType.Creature) return true;
+        // Mọi loại thẻ, kể cả thú, chỉ hiện ở khay bài khi thuộc đảo đang chọn (islandId, hoặc sharedAcross...).
+        // Thú của đảo khác vẫn nằm trên tay và trong bản lưu, chỉ ẩn khỏi khay cho tới khi chuyển về đúng đảo.
         return LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(data, ActiveIslandId);
     }
 

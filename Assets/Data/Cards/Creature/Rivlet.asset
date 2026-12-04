@@ -19,10 +19,13 @@ MonoBehaviour:
   rarity: 0
   islandId: wet
   sharedAcrossRainIslands: 0
+  sharedAcrossUnlockedIslands: 0
+  onePerIsland: 0
   reusable: 0
   elevationChange: 0
   isTriangleRain: 0
   isTerraformTool: 0
+  isRestoreCard: 0
   baseScore: 2
   alwaysBaseScore: 0
   shopPrice: 75
@@ -37,6 +40,11 @@ MonoBehaviour:
   occupiesTile: 1
   isRiverCard: 0
   isSettlementCard: 0
+  buildingTypeId: 
+  buildingDisplayName: 
+  buildingUpgradeMethod: 0
+  buildingFunctionKind: 1
+  buildingMaxLevel: 5
   animalSpeciesData: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000016, type: 2}
   producedResource: {fileID: 0}
   landResourceBonus: 0
