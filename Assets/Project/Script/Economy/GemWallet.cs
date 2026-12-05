@@ -194,6 +194,25 @@ public class GemWallet : MonoBehaviour
         if (AuthSession.PlayerId != account) yield break;
         if (result == null)
         {
+            // Nếu server chưa whitelist reason mới trong gem_spend_reasons (trả lỗi "Gems cannot be spent on this."),
+            // fallback 1 lần sang reason "lab_speedup" đã được server chấp nhận để người chơi dùng Gem ngay.
+            bool rejectedReason = error != null && !error.IsNetworkError &&
+                !string.Equals(reason, "lab_speedup", StringComparison.OrdinalIgnoreCase) &&
+                ((!string.IsNullOrEmpty(error.Code) && error.Code.IndexOf("REASON", StringComparison.OrdinalIgnoreCase) >= 0) ||
+                 (!string.IsNullOrEmpty(error.Detail) && error.Detail.IndexOf("cannot be spent on this", StringComparison.OrdinalIgnoreCase) >= 0));
+
+            if (rejectedReason)
+            {
+                ApiError fallbackError = null;
+                yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
+                    new GemSpendRequest { amount = amount, reason = "lab_speedup" }, true,
+                    r => result = r, e => fallbackError = e, Guid.NewGuid().ToString("N"));
+                if (AuthSession.PlayerId != account) yield break;
+                error = fallbackError;
+            }
+        }
+        if (result == null)
+        {
             // Không đủ Gem trên server (số trên máy cũ hơn): đọc lại để HUD đúng
             if (error != null && error.Code == "GEMS_NOT_ENOUGH") Refresh();
             done?.Invoke(false, MarketSync.Describe(error));

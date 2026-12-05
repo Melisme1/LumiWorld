@@ -522,6 +522,8 @@ public class CardShopUI : MonoBehaviour
 
         if (detailBuyPriceIcon != null) detailBuyPriceIcon.sprite = currencySprite;
         if (totalPriceIcon != null) totalPriceIcon.sprite = currencySprite;
+        if (detailFeeValue != null && detailFeeValue.transform.parent != null)
+            detailFeeValue.transform.parent.gameObject.SetActive(!isGem);
 
         detailBuyPriceValue.text = FormatNumber(unitPrice) + unitLabel;
         detailFeeValue.text = FormatNumber(fee) + " coins";
@@ -1120,7 +1122,7 @@ public class CardShopUI : MonoBehaviour
         cImg.sprite = EconomyHUD.CoinSprite;
         cImg.preserveAspect = true;
         cImg.raycastTarget = false;
-        if (title == "Buy card") detailBuyPriceIcon = cImg;
+        if (title == "Buy price") detailBuyPriceIcon = cImg;
 
         TextMeshProUGUI val = LumiWorldUITheme.CreateLabel(rt, "Value", "50 coins", 12.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineRight);
         LumiWorldUITheme.PlaceTopLeft(val.rectTransform, 152f, 5f, 68f, 24f);
