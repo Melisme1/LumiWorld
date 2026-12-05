@@ -258,7 +258,7 @@ public class OrderBoardSystem : MonoBehaviour
     /// </summary>
     public bool Discard(int slot)
     {
-        if (timeRuntime.IsPaused || slot == BaselineSlot) return false;
+        if (timeRuntime.IsPaused) return false;
 
         ActiveOrder order = GetOrder(slot);
         if (order == null) return false;

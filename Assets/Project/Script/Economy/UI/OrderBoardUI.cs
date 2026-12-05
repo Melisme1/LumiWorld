@@ -350,8 +350,8 @@ public class OrderBoardUI : MonoBehaviour
 
             if (row.skipButton != null)
             {
-                row.skipButton.gameObject.SetActive(!baseline);
-                if (!baseline && row.skipButtonLabel != null)
+                row.skipButton.gameObject.SetActive(true);
+                if (row.skipButtonLabel != null)
                 {
                     row.skipButtonLabel.text = "Cancel";
                 }
@@ -384,13 +384,24 @@ public class OrderBoardUI : MonoBehaviour
     {
         ActiveOrder order = board.GetOrder(selectedOrderSlot);
         bool hasOrder = order != null;
-        orderDetailEmptyLabel.gameObject.SetActive(!hasOrder);
-        detailPortrait.transform.parent.gameObject.SetActive(hasOrder);
+        // Ẩn dòng chữ placeholder để không bao giờ đè lên vùng hiển thị resource khi chưa có đơn
+        if (orderDetailEmptyLabel != null) orderDetailEmptyLabel.gameObject.SetActive(false);
+        if (detailPortrait != null && detailPortrait.transform.parent != null && detailPortrait.transform.parent.parent != null)
+            detailPortrait.transform.parent.parent.gameObject.SetActive(hasOrder);
         detailHeroArt.transform.parent.gameObject.SetActive(hasOrder);
+        if (detailRewardValue != null && detailRewardValue.transform.parent != null)
+            detailRewardValue.transform.parent.gameObject.SetActive(hasOrder);
         deliverButton.gameObject.SetActive(hasOrder);
-        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder && selectedOrderSlot != OrderBoardSystem.BaselineSlot);
+        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder);
 
-        if (!hasOrder) return;
+        if (!hasOrder)
+        {
+            for (int i = 0; i < detailReqs.Count; i++)
+            {
+                if (detailReqs[i].root != null) detailReqs[i].root.SetActive(false);
+            }
+            return;
+        }
 
         OrderTemplate tpl = board.FindTemplate(order.templateId);
         string customer = tpl != null && !string.IsNullOrEmpty(tpl.customerName) ? tpl.customerName : "Customer";
