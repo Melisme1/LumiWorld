@@ -250,9 +250,72 @@ public class BreedingManager : MonoBehaviour
             card.allowedTilePrefabs = new List<GameObject>(src.allowedTilePrefabs);
     }
 
+    public static bool IsHybridCard(CardData card)
+    {
+        if (card == null) return false;
+        if (card.IsTileTransformCard() || card.IsRiverCard() || card.IsSettlementCard() || card.isTerraformTool || card.replacesTile)
+            return false;
+        string id = (card.cardID ?? "").ToLowerInvariant();
+        string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
+        return id.Contains("braluff") || nm.Contains("braluff") || HasKnownHybridName(id, nm);
+    }
+
+    /// <summary>
+    /// Khôi phục các thẻ không phải thú lai (như Rain, River, Terrain...) nếu từng bị ghi bẩn trên RAM.
+    /// </summary>
+    public static void SanitizeNonHybridCardIfCorrupted(CardData card)
+    {
+        if (card == null) return;
+        string id = (card.cardID ?? "").ToLowerInvariant();
+        string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
+        if (id.Contains("braluff") || nm.Contains("braluff") || HasKnownHybridName(id, nm))
+            return;
+
+        if (card.replacesTile || card.isTriangleRain || (card.transformRules != null && card.transformRules.Count > 0) ||
+            id == "rain" || id.StartsWith("rain.") || nm == "rain" || nm == "pouring rain")
+        {
+            card.cardType = CardType.Special;
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (card.isTerraformTool || id == "raise" || id == "lower")
+        {
+            card.cardType = CardType.Special;
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (card.isRiverCard || id == "river")
+        {
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (card.isSettlementCard || id == "medieval_village" || id == "breeding_tower")
+        {
+            card.cardType = CardType.Building;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (id.StartsWith("leafwood") || id.StartsWith("bloomfield") || id.StartsWith("windheath"))
+        {
+            card.cardType = CardType.Terrain;
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+        }
+    }
+
     public static void EnsureCardFullyConfigured(CardData card)
     {
         if (card == null) return;
+        if (card.IsTileTransformCard() || card.IsRiverCard() || card.IsSettlementCard() || card.isTerraformTool || card.replacesTile)
+            return;
+
         string id = (card.cardID ?? "").ToLowerInvariant();
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
 
@@ -274,11 +337,8 @@ public class BreedingManager : MonoBehaviour
             return;
         }
 
-        // Catch-all chỉ dành cho thú lai: thẻ không phải Creature (Terrain / Building / Special / Restore,
-        // hoặc thẻ dùng hệ Habitat khác) phải giữ nguyên loại. Trước đây dòng này ép MỌI card thành
-        // Creature lúc runtime (Kphuc bị đổi thành Creature khi HabitatRuntimeManager quét world).
-        if (card.cardType != CardType.Creature && card.animalSpeciesData == null &&
-            card.prefabToPlace == null && !HasKnownHybridName(id, nm))
+        // Chỉ áp dụng cấu hình tự động cho 10 thú lai mới; giữ nguyên hoàn toàn các thẻ Terrain / Building / Special / Creature gốc.
+        if (!HasKnownHybridName(id, nm))
         {
             return;
         }

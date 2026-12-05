@@ -409,24 +409,13 @@ public class HexPlacementValidator : MonoBehaviour
     {
         if (tileObj == null) return false;
 
-        // 1. Kiểm tra cờ isOccupied trong HexTileInfo nếu có
-        HexTileInfo tileInfo = tileObj.GetComponent<HexTileInfo>();
-        if (tileInfo != null && tileInfo.isOccupied)
+        // 1. Kiểm tra Settlement trên ô
+        if (tileObj.GetComponent<SettlementTile>() != null)
         {
             return true;
         }
 
-        // 2. Kiểm tra xem tile hoặc các object con của tile đã gắn PlacedCard loại chiếm ô không
-        PlacedCard[] placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
-        foreach (var pc in placedCards)
-        {
-            if (pc != null && (pc.cardData == null || pc.cardData.occupiesTile))
-            {
-                return true;
-            }
-        }
-
-        // 3. Kiểm tra xem tile có chứa container Habitat_ không
+        // 2. Kiểm tra xem tile có chứa container Habitat_ không
         for (int i = 0; i < tileObj.transform.childCount; i++)
         {
             Transform child = tileObj.transform.GetChild(i);
@@ -434,6 +423,30 @@ public class HexPlacementValidator : MonoBehaviour
             {
                 return true;
             }
+        }
+
+        // 3. Kiểm tra xem tile hoặc các object con của tile đã gắn PlacedCard loại chiếm ô thật sự không
+        // (Thẻ tưới nước Rain / TileTransform và dòng suối River chỉ là record địa hình, không bao giờ tính là chiếm chỗ)
+        PlacedCard[] placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
+        foreach (var pc in placedCards)
+        {
+            if (pc == null) continue;
+            if (pc.cardData != null)
+            {
+                BreedingManager.SanitizeNonHybridCardIfCorrupted(pc.cardData);
+                if (pc.cardData.IsTileTransformCard() || pc.cardData.IsRiverCard())
+                    continue;
+                if (pc.cardData.occupiesTile)
+                    return true;
+            }
+        }
+
+        // 4. Nếu không có Settlement, không có Habitat_ và không có PlacedCard chiếm chỗ nào,
+        // nhưng cờ isOccupied lại đang bật (ví dụ bị kẹt từ lần tưới Rain cũ), tự động giải phóng cờ kẹt.
+        HexTileInfo tileInfo = tileObj.GetComponent<HexTileInfo>();
+        if (tileInfo != null && tileInfo.isOccupied)
+        {
+            tileInfo.isOccupied = false;
         }
 
         return false;
