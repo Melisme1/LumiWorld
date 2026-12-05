@@ -9,9 +9,6 @@ public class MainMenuController : MonoBehaviour
     [Header("Scenes")]
     [SerializeField] private string gameSceneName = "GameScene";
 
-    [Header("UI Panels")]
-    [SerializeField] private GameObject settingsPanel;
-
     [Header("Buttons")]
     [SerializeField] private Button continueButton;
 
@@ -51,28 +48,24 @@ public class MainMenuController : MonoBehaviour
 
     private void InitializeMenu()
     {
-        // Hide Settings Panel when starting
-        if (settingsPanel != null)
-        {
-            settingsPanel.SetActive(false);
-        }
-
         BuildAccountBar();
-        BindTutorialButton();
+        BindMenuButton("Tutorial", OnTutorial);
+        BindMenuButton("Setting", OnSettings);
         RefreshAccountBar();
 
         // Continue resumes the current save; New Game replaces it after confirmation.
         if (continueButton != null) continueButton.gameObject.SetActive(true);
     }
 
-    private void BindTutorialButton()
+    /// <summary>Hooks a menu button found by its GameObject name, so the scene needs no wiring.</summary>
+    private void BindMenuButton(string objectName, UnityEngine.Events.UnityAction action)
     {
         Button button = null;
         foreach (GameObject root in gameObject.scene.GetRootGameObjects())
         {
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
             {
-                if (child.name != "Tutorial") continue;
+                if (child.name != objectName) continue;
                 button = child.GetComponent<Button>();
                 if (button != null) break;
             }
@@ -81,12 +74,12 @@ public class MainMenuController : MonoBehaviour
 
         if (button == null)
         {
-            Debug.LogWarning("MainMenuController: Tutorial button was not found under the menu hierarchy.");
+            Debug.LogWarning($"MainMenuController: {objectName} button was not found under the menu hierarchy.");
             return;
         }
 
-        button.onClick.RemoveListener(OnTutorial);
-        button.onClick.AddListener(OnTutorial);
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
     }
 
 
@@ -320,22 +313,10 @@ public class MainMenuController : MonoBehaviour
     // SETTINGS
     // ========================================
 
-    public void OnSettings()
-    {
-        if (settingsPanel == null)
-            return;
+    /// <summary>Opens the shared Settings window (Audio, Display, Controls, Account) in Main Menu mode.</summary>
+    public void OnSettings() => GameSettingsUI.OpenOrCreate(isMainMenu: true);
 
-        settingsPanel.SetActive(true);
-    }
-
-
-    public void OnCloseSettings()
-    {
-        if (settingsPanel == null)
-            return;
-
-        settingsPanel.SetActive(false);
-    }
+    public void OnCloseSettings() => GameSettingsUI.Instance?.Close();
 
 
     // ========================================
