@@ -50,6 +50,9 @@ public class OrderBoardSystem : MonoBehaviour
     /// </summary>
     public const int BaselineSlot = 0;
 
+    /// <summary>Giá Gem mở vĩnh viễn ô đơn hàng thứ 4.</summary>
+    public const int UnlockSlot4GemCost = 200;
+
     [Tooltip("Số ô đơn trên bảng (game_config orderSlots)")]
     [Min(1)]
     [SerializeField] private int slotCount = 3;
@@ -68,7 +71,9 @@ public class OrderBoardSystem : MonoBehaviour
     private TimerService pollTimer;
     private EconomySaveSystem saveSystem;
 
-    public int SlotCount => slotCount;
+    public bool IsSlot4Unlocked => saveSystem != null && saveSystem.Data != null && saveSystem.Data.unlockedOrderSlot4;
+    public int SlotCount => IsSlot4Unlocked ? Mathf.Max(slotCount, 4) : slotCount;
+    public int MaxSlotCount => Mathf.Max(slotCount, 4);
 
     /// <summary>
     /// Bắn ra mỗi khi bảng đổi: có đơn mới, vừa giao đơn hoặc vừa bỏ đơn.
@@ -271,6 +276,48 @@ public class OrderBoardSystem : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Mở khóa vĩnh viễn ô đơn hàng thứ 4 bằng 200 Gem.
+    /// </summary>
+    public void UnlockSlot4WithGems(Action<bool, string> done = null)
+    {
+        if (IsSlot4Unlocked)
+        {
+            done?.Invoke(true, null);
+            return;
+        }
+        if (WorldLaunch.IsVisit)
+        {
+            done?.Invoke(false, "Cannot unlock order slots while visiting another island.");
+            return;
+        }
+        if (!GemWallet.CanAfford(UnlockSlot4GemCost))
+        {
+            done?.Invoke(false, $"Need {UnlockSlot4GemCost} Gems to unlock the 4th order slot.");
+            return;
+        }
+
+        GemWallet.Spend(UnlockSlot4GemCost, "order_slot_expand", (ok, err) =>
+        {
+            if (!ok)
+            {
+                done?.Invoke(false, string.IsNullOrEmpty(err) ? "Gem payment failed." : err);
+                return;
+            }
+
+            if (saveSystem == null) saveSystem = EconomySaveSystem.Instance;
+            if (saveSystem != null && saveSystem.Data != null)
+            {
+                saveSystem.Data.unlockedOrderSlot4 = true;
+                saveSystem.MarkDirty();
+            }
+
+            FillEmptySlots();
+            OnBoardChanged?.Invoke();
+            done?.Invoke(true, null);
+        });
+    }
+
     // =========================================================
     // SINH ĐƠN MỚI
     // =========================================================
@@ -282,7 +329,8 @@ public class OrderBoardSystem : MonoBehaviour
 
         HashSet<string> producing = null;
         bool changed = false;
-        for (int slot = 0; slot < slotCount; slot++)
+        int activeSlots = SlotCount;
+        for (int slot = 0; slot < activeSlots; slot++)
         {
             if (GetOrder(slot) != null || GetTimeUntilRefill(slot) > TimeSpan.Zero) continue;
 
@@ -613,16 +661,17 @@ public class OrderBoardSystem : MonoBehaviour
     {
         // Bỏ đơn hỏng trong bản lưu: ô ngoài phạm vi, hai đơn chung một ô, hoặc cần loại tài nguyên không còn tồn tại
         HashSet<int> usedSlots = new HashSet<int>();
+        int activeSlots = SlotCount;
         int removed = orders.RemoveAll(order =>
             order == null
             || order.slot < 0
-            || order.slot >= slotCount
+            || order.slot >= activeSlots
             || order.requirements == null
             || order.requirements.Count == 0
             || order.requirements.Exists(stack => stack == null || ResourceCatalog.Find(stack.resourceId) == null)
             || !usedSlots.Add(order.slot));
         var usedRefillSlots = new HashSet<int>();
-        removed += refills.RemoveAll(refill => refill == null || refill.slot < 0 || refill.slot >= slotCount ||
+        removed += refills.RemoveAll(refill => refill == null || refill.slot < 0 || refill.slot >= activeSlots ||
             usedSlots.Contains(refill.slot) || !usedRefillSlots.Add(refill.slot));
 
         if (removed > 0)

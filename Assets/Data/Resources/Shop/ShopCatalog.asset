@@ -42,6 +42,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 50825e7c01474c84585ac400c3b9a797, type: 2}
   - {fileID: 11400000, guid: 93ed2826386172c4bbd8b04867122b47, type: 2}
   - {fileID: 11400000, guid: d86655ad2928049458b4c99df0cc7140, type: 2}
+  - {fileID: 11400000, guid: c1a2b3d4e5f600090002000000000001, type: 2}
+  - {fileID: 11400000, guid: c1a2b3d4e5f600090002000000000002, type: 2}
   useTestCardList: 0
   testCards:
   - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
@@ -75,6 +77,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 50825e7c01474c84585ac400c3b9a797, type: 2}
   - {fileID: 11400000, guid: 93ed2826386172c4bbd8b04867122b47, type: 2}
   - {fileID: 11400000, guid: d86655ad2928049458b4c99df0cc7140, type: 2}
+  - {fileID: 11400000, guid: c1a2b3d4e5f600090002000000000001, type: 2}
+  - {fileID: 11400000, guid: c1a2b3d4e5f600090002000000000002, type: 2}
   unpricedTestCardPrice: 50
   defaultPrices:
   - cardType: 1

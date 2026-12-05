@@ -157,6 +157,13 @@ public class HexPlacementValidator : MonoBehaviour
             return false;
         }
 
+        // Thẻ Xúc Tác Lai Tạo (Silver / Golden Essence) chỉ dùng bên trong Creation Lab, không đặt lên ô lục giác
+        if (cardData != null && cardData.IsBreedingCatalyst())
+        {
+            lastValidationError = "Use this Essence card inside the Creation Lab when breeding!";
+            return false;
+        }
+
         // 0.8 Kiểm tra thẻ Sông Suối (River Card)
         if (cardData != null && cardData.IsRiverCard())
         {

@@ -349,6 +349,35 @@ public static class OnlineClientChecks
             AssertEqual(common, simpleRecipe.RollOffspring(), "Missing epic/legend falls back to Common");
             UnityEngine.Random.NextValue = 0.5f;
         });
+
+        Run("TC-05-15", "M", "BreedingRecipe default 96%/2%/2% rates + Silver (6% Epic) & Gold (6% Epic, 6% Legend) catalysts", () =>
+        {
+            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_bloomhorn";
+            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_mossgarg";
+            var legend = ScriptableObject.CreateInstance<CardData>(); legend.cardID = "creature_breezehorn";
+
+            var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
+            recipe.offspring = common;
+            recipe.epicOffspring = epic;
+            recipe.legendOffspring = legend;
+
+            // Default rates: 96% Common, 2% Epic, 2% Legend
+            recipe.GetEffectiveRates(BreedingCatalystType.None, out float g0, out float e0, out float l0);
+            AssertTrue(Math.Abs(e0 - 0.02f) < 0.0001f && Math.Abs(l0 - 0.02f) < 0.0001f && Math.Abs(g0 - 0.96f) < 0.0001f, "Default rates 96%/2%/2%");
+
+            // Silver catalyst: x3 Epic (6%), Legend stays 2%, Common 92%
+            recipe.GetEffectiveRates(BreedingCatalystType.Silver, out float g1, out float e1, out float l1);
+            AssertTrue(Math.Abs(e1 - 0.06f) < 0.0001f && Math.Abs(l1 - 0.02f) < 0.0001f && Math.Abs(g1 - 0.92f) < 0.0001f, "Silver catalyst rates 92%/6%/2%");
+
+            // Gold catalyst: x3 Epic (6%), x3 Legend (6%), Common 88%
+            recipe.GetEffectiveRates(BreedingCatalystType.Gold, out float g2, out float e2, out float l2);
+            AssertTrue(Math.Abs(e2 - 0.06f) < 0.0001f && Math.Abs(l2 - 0.06f) < 0.0001f && Math.Abs(g2 - 0.88f) < 0.0001f, "Gold catalyst rates 88%/6%/6%");
+
+            UnityEngine.Random.NextValue = 0.95f; // Within top 6% -> Legend under Gold, Common under None
+            AssertEqual(common, recipe.RollOffspring(BreedingCatalystType.None), "0.95 is Common without catalyst");
+            AssertEqual(legend, recipe.RollOffspring(BreedingCatalystType.Gold), "0.95 is Legend with Gold catalyst");
+            UnityEngine.Random.NextValue = 0.5f;
+        });
     }
 
     // -------------------------------------------------------------------------

@@ -74,6 +74,7 @@ public class CreationLabUI : MonoBehaviour
     private GameObject[] jarBusyNodes = new GameObject[3];
     private GameObject[] jarLockedNodes = new GameObject[3];
     private TextMeshProUGUI[] jarLockedTexts = new TextMeshProUGUI[3];
+    private Button[] jarUnlockGemButtons = new Button[3];
     private Image[] jarOffspringIcons = new Image[3];
     private Slider[] jarProgressSliders = new Slider[3];
     private TextMeshProUGUI[] jarTimeLabels = new TextMeshProUGUI[3];
@@ -134,6 +135,17 @@ public class CreationLabUI : MonoBehaviour
     private TextMeshProUGUI infoNoticeText;
     private Coroutine infoNoticeCoroutine;
 
+    // Catalyst selector in Setup view (None / Silver Essence / Golden Essence)
+    private BreedingCatalystType selectedCatalyst = BreedingCatalystType.None;
+    private Button btnCatalystNone;
+    private Button btnCatalystSilver;
+    private Button btnCatalystGold;
+    private Image bgCatalystNone;
+    private Image bgCatalystSilver;
+    private Image bgCatalystGold;
+    private TextMeshProUGUI lblCatalystSilver;
+    private TextMeshProUGUI lblCatalystGold;
+
     // View 2 (Breeding in Progress)
     private GameObject viewProgress;
     private Image progressBgImage;
@@ -147,12 +159,14 @@ public class CreationLabUI : MonoBehaviour
     private Button btnSpeedUp;
     private TextMeshProUGUI progressHatchGuideText;
 
-    // Speed Up Options Dialog (300 Coins / Watch Ad / 50 Gems)
+    // Speed Up Options Dialog (300 Coins / Watch Ad / Dynamic Gems)
     private GameObject speedUpDialog;
     private Button btnSpeedUpCoins;
     private Button btnSpeedUpAd;
     private Button btnSpeedUpGems;
     private Button btnSpeedUpClose;
+    private TextMeshProUGUI speedUpGemsTitleText;
+    private TextMeshProUGUI speedUpGemsSubText;
 
     // Spotlight / Rewarded Video Overlay (10-video randomized pool + 2/day limit)
     private static readonly string[] SpotlightVideoPool = new string[]
@@ -196,7 +210,11 @@ public class CreationLabUI : MonoBehaviour
     private TextMeshProUGUI congratsTitle;
     private TextMeshProUGUI congratsSub;
     private Button btnClaimCongrats;
+    private Button btnRerollCongrats;
+    private TextMeshProUGUI rerollCongratsLabel;
     private CardData pendingClaimOffspring;
+    private int pendingClaimChamberIndex = -1;
+    private bool rerollingCongrats;
     private Image congratsRarityOverlay;
     private Image congratsDummyRaise;
     private Image congratsDummyLower;
@@ -785,6 +803,38 @@ public class CreationLabUI : MonoBehaviour
             jarLockedTexts[i].fontStyle = FontStyles.Bold;
             jarLockedTexts[i].text = $"Unlocks at\nTower Lv. {BuildingRules.GetRequiredLevelForBreedingChamber(i)}";
 
+            int unlockGemCost = BreedingManager.GetChamberUnlockGemCost(i);
+            if (unlockGemCost > 0)
+            {
+                RectTransform unlockBtnRect = EconomyHUD.CreateRect("Btn_UnlockChamberGems", lockedNode);
+                unlockBtnRect.anchorMin = unlockBtnRect.anchorMax = unlockBtnRect.pivot = new Vector2(0.5f, 0.5f);
+                unlockBtnRect.anchoredPosition = new Vector2(0f, -74f);
+                unlockBtnRect.sizeDelta = new Vector2(128f, 30f);
+
+                jarUnlockGemButtons[i] = unlockBtnRect.gameObject.AddComponent<Button>();
+                Image unlockBg = unlockBtnRect.gameObject.AddComponent<Image>();
+                unlockBg.sprite = LumiWorldUITheme.GetCapsuleSprite(30);
+                unlockBg.type = Image.Type.Sliced;
+                unlockBg.color = new Color(0.46f, 0.22f, 0.76f, 1f);
+
+                RectTransform gemIcRt = EconomyHUD.CreateRect("GemIcon", unlockBtnRect);
+                gemIcRt.anchorMin = gemIcRt.anchorMax = gemIcRt.pivot = new Vector2(0f, 0.5f);
+                gemIcRt.anchoredPosition = new Vector2(10f, 0f);
+                gemIcRt.sizeDelta = new Vector2(16f, 16f);
+                Image gemIcImg = gemIcRt.gameObject.AddComponent<Image>();
+                gemIcImg.sprite = GemTopupUI.GemSprite ?? GetOrCreateGemIcon();
+                gemIcImg.preserveAspect = true;
+                gemIcImg.raycastTarget = false;
+
+                TextMeshProUGUI unlockLbl = EconomyHUD.CreateText("Lbl", unlockBtnRect, 11.5f, Color.white, TextAlignmentOptions.Center);
+                EconomyHUD.Stretch(unlockLbl.rectTransform);
+                unlockLbl.margin = new Vector4(16f, 0f, 4f, 0f);
+                unlockLbl.text = $"<b>Unlock {unlockGemCost}</b>";
+
+                AddButtonFeedback(jarUnlockGemButtons[i]);
+                jarUnlockGemButtons[i].onClick.AddListener(() => OnUnlockChamberWithGems(chamberIdx));
+            }
+
             lockedNode.gameObject.SetActive(false);
         }
     }
@@ -1167,6 +1217,19 @@ public class CreationLabUI : MonoBehaviour
         slotParentBLbl = EconomyHUD.CreateText("+", slotBRect, 24f, TextMuted, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(slotParentBLbl.rectTransform);
 
+        // Catalyst Selector Strip (None / Silver Essence / Golden Essence)
+        RectTransform catalystRow = EconomyHUD.CreateRect("CatalystStrip", rightCol);
+        catalystRow.anchorMin = catalystRow.anchorMax = catalystRow.pivot = new Vector2(0.5f, 0.5f);
+        catalystRow.anchoredPosition = new Vector2(0f, 16f);
+        catalystRow.sizeDelta = new Vector2(316f, 34f);
+
+        CreateCatalystPill(catalystRow, "Btn_CatalystNone", new Vector2(-106f, 0f), 84f, "None",
+            () => SelectCatalyst(BreedingCatalystType.None), out btnCatalystNone, out bgCatalystNone, out _);
+        CreateCatalystPill(catalystRow, "Btn_CatalystSilver", new Vector2(-4f, 0f), 108f, "Silver (0)",
+            () => SelectCatalyst(BreedingCatalystType.Silver), out btnCatalystSilver, out bgCatalystSilver, out lblCatalystSilver);
+        CreateCatalystPill(catalystRow, "Btn_CatalystGold", new Vector2(106f, 0f), 108f, "Gold (0)",
+            () => SelectCatalyst(BreedingCatalystType.Gold), out btnCatalystGold, out bgCatalystGold, out lblCatalystGold);
+
         // Dynamic Stat Values aligned directly onto pre-printed panel lines (NO extra white box!)
         // All three values left-align at X = 110f so the digit '8', digit '0', and coin icon form a clean vertical column:
         // 1. Success Rate value: Shifted left to X = 60f so it sits comfortably inside the panel without touching the right border
@@ -1259,9 +1322,45 @@ public class CreationLabUI : MonoBehaviour
         infoNoticeText = EconomyHUD.CreateText("NoticeText", noticeRect, 11.5f, Color.white, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(infoNoticeText.rectTransform);
         infoNoticeText.margin = new Vector4(12f, 2f, 12f, 2f);
-        infoNoticeText.text = "<color=#A3E635><b>98%</b> Common</color>  •  <color=#70C7FF><b>1.5%</b> Epic</color>  •  <color=#FFD700><b>0.5%</b> Legendary</color>";
+        infoNoticeText.text = "<color=#A3E635><b>96%</b> Common</color>  •  <color=#70C7FF><b>2%</b> Epic</color>  •  <color=#FFD700><b>2%</b> Legendary</color>";
 
         infoNoticeObj.SetActive(false);
+    }
+
+    private void CreateCatalystPill(
+        RectTransform parent, string name, Vector2 pos, float width, string text,
+        Action onClick, out Button button, out Image bg, out TextMeshProUGUI label)
+    {
+        RectTransform rt = EconomyHUD.CreateRect(name, parent);
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(width, 28f);
+
+        bg = rt.gameObject.AddComponent<Image>();
+        bg.sprite = LumiWorldUITheme.GetCapsuleSprite(28);
+        bg.type = Image.Type.Sliced;
+        bg.color = new Color(0.90f, 0.87f, 0.82f, 1f);
+
+        button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = bg;
+        AddButtonFeedback(button);
+        if (onClick != null) button.onClick.AddListener(() => onClick());
+
+        label = EconomyHUD.CreateText("Lbl", rt, 11f, TextDark, TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(label.rectTransform);
+        label.text = $"<b>{text}</b>";
+    }
+
+    private void SelectCatalyst(BreedingCatalystType catalyst)
+    {
+        if (catalyst != BreedingCatalystType.None && BreedingManager.GetOwnedCatalystCount(catalyst) <= 0)
+        {
+            string name = catalyst == BreedingCatalystType.Gold ? "Golden Essence" : "Silver Essence";
+            GameDialogUI.ShowNotice($"You don't have any {name} cards yet. Buy them in the Card Shop (Special tab)!");
+            return;
+        }
+        selectedCatalyst = catalyst;
+        RefreshSetupView();
     }
 
     // ─────────────────────── View 2: Breeding in Progress ────────────────────
@@ -1582,22 +1681,24 @@ public class CreationLabUI : MonoBehaviour
             onClick: OnSpeedUpWithAd,
             cardButton: out btnSpeedUpAd);
 
-        // ── Card 3: 50 Gems ──
+        // ── Card 3: Dynamic Gems (1 Gem / 3 min, min 5 Gems) ──
         BuildSpeedUpCard(box, new Vector2(186f, -14f),
             cardBgKey: "SpeedUp_Gems",
             cardBgFill: new Color(0.96f, 0.93f, 0.99f, 1f),
             cardBorder: new Color(0.85f, 0.74f, 0.95f, 1f),
-            badgeText: "PREMIUM",
+            badgeText: "INSTANT",
             badgeBg: new Color(0.93f, 0.86f, 0.98f, 1f),
             badgeColor: new Color(0.45f, 0.15f, 0.70f, 1f),
-            icon: GetOrCreateGemIcon(),
-            titleText: "50 Gems",
+            icon: GemTopupUI.GemSprite ?? GetOrCreateGemIcon(),
+            titleText: "5 Gems",
             titleColor: new Color(0.45f, 0.15f, 0.70f, 1f),
-            subText: null,
-            btnLabel: "Use Gems",
+            subText: "1 Gem / 3 min • Instant",
+            btnLabel: "Finish Now",
             btnColor: new Color(0.50f, 0.22f, 0.82f, 1f),
             onClick: OnSpeedUpWithGems,
-            cardButton: out btnSpeedUpGems);
+            cardButton: out btnSpeedUpGems,
+            titleLabel: out speedUpGemsTitleText,
+            subLabel: out speedUpGemsSubText);
 
         speedUpDialog.SetActive(false);
     }
@@ -1607,6 +1708,17 @@ public class CreationLabUI : MonoBehaviour
         string badgeText, Color badgeBg, Color badgeColor,
         Sprite icon, string titleText, Color titleColor, string subText,
         string btnLabel, Color btnColor, Action onClick, out Button cardButton)
+    {
+        BuildSpeedUpCard(parent, anchoredPos, cardBgKey, cardBgFill, cardBorder, badgeText, badgeBg, badgeColor,
+            icon, titleText, titleColor, subText, btnLabel, btnColor, onClick, out cardButton, out _, out _);
+    }
+
+    private void BuildSpeedUpCard(RectTransform parent, Vector2 anchoredPos,
+        string cardBgKey, Color cardBgFill, Color cardBorder,
+        string badgeText, Color badgeBg, Color badgeColor,
+        Sprite icon, string titleText, Color titleColor, string subText,
+        string btnLabel, Color btnColor, Action onClick, out Button cardButton,
+        out TextMeshProUGUI titleLabel, out TextMeshProUGUI subLabel)
     {
         RectTransform card = EconomyHUD.CreateRect("Card", parent);
         card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
@@ -1651,12 +1763,14 @@ public class CreationLabUI : MonoBehaviour
         title.rectTransform.anchoredPosition = new Vector2(0f, hasSub ? -6f : -14f);
         title.rectTransform.sizeDelta = new Vector2(160f, 22f);
         title.text = $"<b>{titleText}</b>";
+        titleLabel = title;
 
         // Subtext
         TextMeshProUGUI sub = EconomyHUD.CreateText("Sub", card, 11f, new Color(0.48f, 0.44f, 0.40f, 1f), TextAlignmentOptions.Center);
         sub.rectTransform.anchorMin = sub.rectTransform.anchorMax = sub.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         sub.rectTransform.anchoredPosition = new Vector2(0f, -26f);
         sub.rectTransform.sizeDelta = new Vector2(160f, 18f);
+        subLabel = sub;
         if (hasSub)
         {
             sub.text = subText;
@@ -1928,18 +2042,46 @@ public class CreationLabUI : MonoBehaviour
         congratsCardImage.preserveAspect = true;
         if (spBraluffCard != null) congratsCardImage.sprite = spBraluffCard;
 
+        // Button "Reroll (60 Gems)" — 1-time reroll before claiming
+        RectTransform rerollBtnRect = EconomyHUD.CreateRect("Btn_Reroll", box);
+        rerollBtnRect.anchorMin = rerollBtnRect.anchorMax = rerollBtnRect.pivot = new Vector2(0.5f, 0.5f);
+        rerollBtnRect.anchoredPosition = new Vector2(-106f, -185f);
+        rerollBtnRect.sizeDelta = new Vector2(188f, 46f);
+
+        btnRerollCongrats = rerollBtnRect.gameObject.AddComponent<Button>();
+        Image rerollImg = rerollBtnRect.gameObject.AddComponent<Image>();
+        rerollImg.sprite = LumiWorldUITheme.GetCapsuleSprite(46);
+        rerollImg.type = Image.Type.Sliced;
+        rerollImg.color = new Color(0.46f, 0.22f, 0.76f, 1f);
+
+        RectTransform rerollGemRt = EconomyHUD.CreateRect("GemIcon", rerollBtnRect);
+        rerollGemRt.anchorMin = rerollGemRt.anchorMax = rerollGemRt.pivot = new Vector2(0f, 0.5f);
+        rerollGemRt.anchoredPosition = new Vector2(14f, 0f);
+        rerollGemRt.sizeDelta = new Vector2(20f, 20f);
+        Image rerollGemImg = rerollGemRt.gameObject.AddComponent<Image>();
+        rerollGemImg.sprite = GemTopupUI.GemSprite ?? GetOrCreateGemIcon();
+        rerollGemImg.preserveAspect = true;
+        rerollGemImg.raycastTarget = false;
+
+        rerollCongratsLabel = EconomyHUD.CreateText("RerollLbl", rerollBtnRect, 14.5f, Color.white, TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(rerollCongratsLabel.rectTransform);
+        rerollCongratsLabel.margin = new Vector4(22f, 0f, 6f, 0f);
+        rerollCongratsLabel.text = $"<b>Reroll  {BreedingManager.RerollEggGemCost}</b>";
+        AddButtonFeedback(btnRerollCongrats);
+        btnRerollCongrats.onClick.AddListener(OnRerollCongratsClicked);
+
         // Button "Claim Card"
         RectTransform claimBtnRect = EconomyHUD.CreateRect("Btn_Claim", box);
         claimBtnRect.anchorMin = claimBtnRect.anchorMax = claimBtnRect.pivot = new Vector2(0.5f, 0.5f);
-        claimBtnRect.anchoredPosition = new Vector2(0f, -185f);
-        claimBtnRect.sizeDelta = new Vector2(240f, 48f);
+        claimBtnRect.anchoredPosition = new Vector2(106f, -185f);
+        claimBtnRect.sizeDelta = new Vector2(188f, 46f);
 
         btnClaimCongrats = claimBtnRect.gameObject.AddComponent<Button>();
         Image claimImg = claimBtnRect.gameObject.AddComponent<Image>();
-        claimImg.sprite = LumiWorldUITheme.GetCapsuleSprite(48);
+        claimImg.sprite = LumiWorldUITheme.GetCapsuleSprite(46);
         claimImg.type = Image.Type.Sliced;
         claimImg.color = new Color(0.20f, 0.68f, 0.35f, 1f);
-        TextMeshProUGUI claimLbl = EconomyHUD.CreateText("ClaimLbl", claimBtnRect, 16f, Color.white, TextAlignmentOptions.Center);
+        TextMeshProUGUI claimLbl = EconomyHUD.CreateText("ClaimLbl", claimBtnRect, 15.5f, Color.white, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(claimLbl.rectTransform);
         claimLbl.text = "<b>Claim Card</b>";
         AddButtonFeedback(btnClaimCongrats);
@@ -2012,6 +2154,10 @@ public class CreationLabUI : MonoBehaviour
                         ? "Building Tower\nPlease wait..."
                         : $"Unlocks at\nTower Lv. {BuildingRules.GetRequiredLevelForBreedingChamber(i)}";
                 }
+                if (jarUnlockGemButtons[i] != null)
+                {
+                    jarUnlockGemButtons[i].gameObject.SetActive(!isInitialTowerBuild && BreedingManager.GetChamberUnlockGemCost(i) > 0);
+                }
             }
             else
             {
@@ -2023,6 +2169,37 @@ public class CreationLabUI : MonoBehaviour
                 if (jarHatchGuideTexts[i] != null) jarHatchGuideTexts[i].gameObject.SetActive(false);
             }
         }
+    }
+
+    private void OnUnlockChamberWithGems(int chamberIndex)
+    {
+        var mgr = BreedingManager.Instance;
+        if (mgr == null || mgr.IsChamberUnlocked(chamberIndex)) return;
+
+        int cost = BreedingManager.GetChamberUnlockGemCost(chamberIndex);
+        if (cost <= 0) return;
+
+        if (!GemWallet.CanAfford(cost))
+        {
+            var topup = FindAnyObjectByType<GemTopupUI>();
+            if (topup != null) topup.Open();
+            else GameDialogUI.ShowNotice($"Not enough Gems! Need {cost} Gems to unlock Chamber {chamberIndex + 1}.");
+            return;
+        }
+
+        if (jarUnlockGemButtons[chamberIndex] != null) jarUnlockGemButtons[chamberIndex].interactable = false;
+        mgr.UnlockChamberWithGems(chamberIndex, (ok, err) =>
+        {
+            if (jarUnlockGemButtons[chamberIndex] != null) jarUnlockGemButtons[chamberIndex].interactable = true;
+            if (!ok)
+            {
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(err) ? $"Could not unlock Chamber {chamberIndex + 1}." : err);
+                return;
+            }
+            GameAudioManager.Instance?.PlayPlace();
+            GameDialogUI.ShowNotice($"Chamber {chamberIndex + 1} permanently unlocked!");
+            RefreshShelfView();
+        });
     }
 
     private void RefreshShelfTimers()
@@ -2521,7 +2698,16 @@ public class CreationLabUI : MonoBehaviour
             slotParentBLbl.gameObject.SetActive(true);
         }
 
-        // 2. Check recipe and parameters
+        // 2. Check catalyst ownership & recipe parameters
+        int silverOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Silver);
+        int goldOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Gold);
+        if ((selectedCatalyst == BreedingCatalystType.Silver && silverOwned <= 0) ||
+            (selectedCatalyst == BreedingCatalystType.Gold && goldOwned <= 0))
+        {
+            selectedCatalyst = BreedingCatalystType.None;
+        }
+        RefreshCatalystStripUI(silverOwned, goldOwned);
+
         activeRecipe = (selectedParentA != null && selectedParentB != null)
             ? GetRecipeDirect(selectedParentA, selectedParentB)
             : null;
@@ -2536,7 +2722,7 @@ public class CreationLabUI : MonoBehaviour
             string durStr = BuildingRules.FormatDurationCompact(scaledSec);
             if (speedPct > 0) durStr += $" (-{speedPct}%)";
 
-            if (valSuccessRateText != null) valSuccessRateText.text = activeRecipe.GetSuccessRateSummary();
+            if (valSuccessRateText != null) valSuccessRateText.text = activeRecipe.GetSuccessRateSummary(selectedCatalyst);
             if (valDurationText != null)    valDurationText.text = $"<b>{durStr}</b>";
             if (valCostText != null)        valCostText.text = $"<b>{activeRecipe.feeCoins}</b>";
             if (coinIconObj != null)        coinIconObj.SetActive(true);
@@ -2549,6 +2735,8 @@ public class CreationLabUI : MonoBehaviour
             if (valCostText != null)        valCostText.text = "";
             if (coinIconObj != null)        coinIconObj.SetActive(false);
         }
+
+        UpdateInfoNoticeRates();
 
         // Confirm button enabled only if both parents selected
         bool canConfirm = hasValidPair;
@@ -3083,6 +3271,32 @@ public class CreationLabUI : MonoBehaviour
         infoNoticeCoroutine = null;
     }
 
+    private void RefreshCatalystStripUI(int silverOwned, int goldOwned)
+    {
+        if (lblCatalystSilver != null) lblCatalystSilver.text = $"<b>Silver ({silverOwned})</b>";
+        if (lblCatalystGold != null) lblCatalystGold.text = $"<b>Gold ({goldOwned})</b>";
+
+        Color inactiveBg = new Color(0.90f, 0.87f, 0.82f, 1f);
+        Color activeNone = new Color(0.74f, 0.85f, 0.72f, 1f);
+        Color activeSilver = new Color(0.75f, 0.88f, 0.98f, 1f);
+        Color activeGold = new Color(0.98f, 0.88f, 0.56f, 1f);
+
+        if (bgCatalystNone != null) bgCatalystNone.color = selectedCatalyst == BreedingCatalystType.None ? activeNone : inactiveBg;
+        if (bgCatalystSilver != null) bgCatalystSilver.color = selectedCatalyst == BreedingCatalystType.Silver ? activeSilver : inactiveBg;
+        if (bgCatalystGold != null) bgCatalystGold.color = selectedCatalyst == BreedingCatalystType.Gold ? activeGold : inactiveBg;
+    }
+
+    private void UpdateInfoNoticeRates()
+    {
+        if (infoNoticeText == null) return;
+        if (selectedCatalyst == BreedingCatalystType.Silver)
+            infoNoticeText.text = "<color=#A3E635><b>92%</b> Common</color>  •  <color=#70C7FF><b>6%</b> Epic (×3)</color>  •  <color=#FFD700><b>2%</b> Legendary</color>";
+        else if (selectedCatalyst == BreedingCatalystType.Gold)
+            infoNoticeText.text = "<color=#A3E635><b>88%</b> Common</color>  •  <color=#70C7FF><b>6%</b> Epic (×3)</color>  •  <color=#FFD700><b>6%</b> Legendary (×3)</color>";
+        else
+            infoNoticeText.text = "<color=#A3E635><b>96%</b> Common</color>  •  <color=#70C7FF><b>2%</b> Epic</color>  •  <color=#FFD700><b>2%</b> Legendary</color>";
+    }
+
     public static bool TryConfirmBreed(
         BreedingManager manager,
         CurrencyWallet wallet,
@@ -3090,6 +3304,19 @@ public class CreationLabUI : MonoBehaviour
         CardData parentA,
         CardData parentB,
         BreedingRecipe recipe,
+        out string notice)
+    {
+        return TryConfirmBreed(manager, wallet, chamberIndex, parentA, parentB, recipe, BreedingCatalystType.None, out notice);
+    }
+
+    public static bool TryConfirmBreed(
+        BreedingManager manager,
+        CurrencyWallet wallet,
+        int chamberIndex,
+        CardData parentA,
+        CardData parentB,
+        BreedingRecipe recipe,
+        BreedingCatalystType catalyst,
         out string notice)
     {
         notice = null;
@@ -3103,7 +3330,7 @@ public class CreationLabUI : MonoBehaviour
         }
 
         // Start breeding first (G-05-6: charge fee only after StartBreeding succeeds)
-        bool started = manager != null && manager.StartBreeding(chamberIndex, parentA, parentB, recipe);
+        bool started = manager != null && manager.StartBreeding(chamberIndex, parentA, parentB, recipe, catalyst);
         if (!started)
         {
             return false;
@@ -3128,6 +3355,7 @@ public class CreationLabUI : MonoBehaviour
             selectedParentA,
             selectedParentB,
             rec,
+            selectedCatalyst,
             out string notice);
 
         if (!string.IsNullOrEmpty(notice))
@@ -3139,9 +3367,10 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        // Reset selected parent variables only after breeding succeeds
+        // Reset selected parent & catalyst variables only after breeding succeeds
         selectedParentA = null;
         selectedParentB = null;
+        selectedCatalyst = BreedingCatalystType.None;
         ShowView(2); // Go to In-Progress view
     }
 
@@ -3245,10 +3474,24 @@ public class CreationLabUI : MonoBehaviour
         }
     }
 
+    private int GetCurrentSpeedUpGemCost()
+    {
+        var ch = BreedingManager.Instance?.GetChamber(activeChamberIndex);
+        float remaining = ch != null ? ch.RemainingSeconds : 0f;
+        return BreedingManager.GetDynamicSpeedUpGemCost(remaining);
+    }
+
     private void OnSpeedUpClicked()
     {
         if (speedUpDialog != null)
         {
+            int gemCost = GetCurrentSpeedUpGemCost();
+            if (speedUpGemsTitleText != null) speedUpGemsTitleText.text = $"<b>{gemCost} Gems</b>";
+            if (speedUpGemsSubText != null)
+            {
+                speedUpGemsSubText.gameObject.SetActive(true);
+                speedUpGemsSubText.text = "1 Gem / 3 min • Instant";
+            }
             speedUpDialog.SetActive(true);
             speedUpDialog.transform.SetAsLastSibling();
         }
@@ -3270,23 +3513,31 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnSpeedUpWithGems()
     {
-        const int gemCost = 50;
+        var ch = BreedingManager.Instance?.GetChamber(activeChamberIndex);
+        if (ch == null || !ch.IsBusy) return;
+
+        int gemCost = GetCurrentSpeedUpGemCost();
         if (!GemWallet.CanAfford(gemCost))
         {
-            GameDialogUI.ShowNotice($"Not enough gems! Need {gemCost} Gems to speed up.");
+            var topup = FindAnyObjectByType<GemTopupUI>();
+            if (topup != null) topup.Open();
+            else GameDialogUI.ShowNotice($"Not enough gems! Need {gemCost} Gems to finish immediately.");
             return;
         }
 
-        // Server trừ Gem (lý do "lab_speedup" trong gem_spend_reasons); chỉ tăng tốc khi server đã trừ xong
+        // Server trừ Gem (lý do "lab_speedup" trong gem_spend_reasons); hoàn tất ngay khi server xác nhận
         GemWallet.Spend(gemCost, "lab_speedup", (ok, message) =>
         {
             if (!ok)
             {
-                GameDialogUI.ShowNotice(string.IsNullOrEmpty(message) ? $"Not enough gems! Need {gemCost} Gems to speed up." : message);
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(message) ? $"Not enough gems! Need {gemCost} Gems to finish immediately." : message);
                 return;
             }
             if (speedUpDialog != null) speedUpDialog.SetActive(false);
-            ApplySpeedUpBoost("50 Gems");
+            ch.SpeedUp(ch.totalSeconds);
+            GameDialogUI.ShowNotice($"Instant Hatch Ready! (-{gemCost} Gems)");
+            if (currentViewMode == 0) RefreshShelfView();
+            else RefreshProgressView();
         });
     }
 
@@ -3688,17 +3939,18 @@ public class CreationLabUI : MonoBehaviour
             flashOverlay.gameObject.SetActive(false);
         }
 
-        // 3. Claim offspring from BreedingManager (this resets the chamber and grants EXACTLY 1 card to hand)
-        CardData offspring = BreedingManager.Instance?.ClaimOffspring(chamberIndex);
+        // 3. Peek hatched offspring first so player can optionally Reroll once (60 Gems) before claiming!
+        CardData offspring = BreedingManager.Instance?.PeekOffspring(chamberIndex);
         if (offspring == null)
         {
             isHatching = false;
             yield break;
         }
 
+        pendingClaimChamberIndex = chamberIndex;
         pendingClaimOffspring = offspring;
 
-        // 4. Show Congratulations Modal with Silver/Gold Rarity Frame
+        // 4. Show Congratulations Modal with Silver/Gold Rarity Frame + optional Reroll button
         ShowCongratsPopup(offspring);
 
         isHatching = false;
@@ -3763,15 +4015,67 @@ public class CreationLabUI : MonoBehaviour
                 ref congratsDummyLower);
         }
 
+        bool canReroll = BreedingManager.Instance != null && BreedingManager.Instance.CanRerollChamber(pendingClaimChamberIndex);
+        if (btnRerollCongrats != null)
+        {
+            btnRerollCongrats.gameObject.SetActive(canReroll);
+            btnRerollCongrats.interactable = !rerollingCongrats;
+        }
+        if (btnClaimCongrats != null)
+        {
+            var claimRt = btnClaimCongrats.GetComponent<RectTransform>();
+            if (claimRt != null)
+            {
+                claimRt.anchoredPosition = canReroll ? new Vector2(106f, -185f) : new Vector2(0f, -185f);
+                claimRt.sizeDelta = canReroll ? new Vector2(188f, 46f) : new Vector2(240f, 48f);
+            }
+        }
+
         congratsPopup.SetActive(true);
         congratsPopup.transform.SetAsLastSibling();
         GameAudioManager.Instance?.PlayPlace();
     }
 
+    private void OnRerollCongratsClicked()
+    {
+        if (rerollingCongrats || pendingClaimChamberIndex < 0 || BreedingManager.Instance == null) return;
+        if (!BreedingManager.Instance.CanRerollChamber(pendingClaimChamberIndex)) return;
+
+        if (!GemWallet.CanAfford(BreedingManager.RerollEggGemCost))
+        {
+            var topup = FindAnyObjectByType<GemTopupUI>();
+            if (topup != null) topup.Open();
+            else GameDialogUI.ShowNotice($"Not enough Gems! Need {BreedingManager.RerollEggGemCost} Gems to reroll.");
+            return;
+        }
+
+        rerollingCongrats = true;
+        if (btnRerollCongrats != null) btnRerollCongrats.interactable = false;
+        if (rerollCongratsLabel != null) rerollCongratsLabel.text = "<b>Rerolling...</b>";
+
+        BreedingManager.Instance.RerollOffspringWithGems(pendingClaimChamberIndex, (ok, newOffspring, err) =>
+        {
+            rerollingCongrats = false;
+            if (rerollCongratsLabel != null) rerollCongratsLabel.text = $"<b>Reroll  {BreedingManager.RerollEggGemCost}</b>";
+            if (!ok)
+            {
+                if (btnRerollCongrats != null) btnRerollCongrats.interactable = true;
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(err) ? "Could not reroll this egg." : err);
+                return;
+            }
+
+            pendingClaimOffspring = newOffspring;
+            ShowCongratsPopup(newOffspring);
+        });
+    }
+
     private void OnClaimCongratsClicked()
     {
-        // Note: BreedingManager.ClaimOffspring() already granted exactly 1 card to hand when hatching completed.
-        // Do NOT call AddRewardCard again here, otherwise the player receives 2 copies!
+        if (pendingClaimChamberIndex >= 0 && BreedingManager.Instance != null)
+        {
+            BreedingManager.Instance.ClaimOffspring(pendingClaimChamberIndex);
+        }
+        pendingClaimChamberIndex = -1;
         pendingClaimOffspring = null;
 
         if (congratsPopup != null) congratsPopup.SetActive(false);

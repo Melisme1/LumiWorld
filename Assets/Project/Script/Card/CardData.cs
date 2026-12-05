@@ -60,9 +60,25 @@ public class CardData : ScriptableObject
     [Min(0)]
     public int shopPrice = 0;
 
+    [Tooltip("Giá mua lá bài này trong Shop bằng Gem. > 0 thì bán bằng Gem thay vì Coins.")]
+    [Min(0)]
+    public int gemPrice = 0;
+
+    [Tooltip("Đánh dấu thẻ Xúc Tác Lai Tạo (không đặt lên bản đồ, chỉ dùng trong Creation Lab).")]
+    public bool isBreedingCatalyst = false;
+
     [Tooltip("Phí trả mỗi lần đặt lá bài này lên bản đồ (Coins). Chỉ trừ khi đặt thành công. 0 = miễn phí.")]
     [Min(0)]
     public int placementFee = 0;
+
+    public bool IsGemShopCard => gemPrice > 0;
+
+    public bool IsBreedingCatalyst()
+    {
+        if (isBreedingCatalyst) return true;
+        return string.Equals(cardID, "catalyst_silver", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(cardID, "catalyst_gold", System.StringComparison.OrdinalIgnoreCase);
+    }
 
     [Header("Placement")]
     [Tooltip("Prefab to instantiate on the hex tile when played")]

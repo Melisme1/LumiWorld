@@ -160,11 +160,13 @@ public class CardShopUI : MonoBehaviour
     private RoundedCapsuleGraphic detailSecondaryPillBg;
     private TextMeshProUGUI detailSecondaryLabel;
     private TextMeshProUGUI detailBuyPriceValue;
+    private Image detailBuyPriceIcon;
     private TextMeshProUGUI detailFeeValue;
     private TMP_InputField qtyInput;
     private Button minusBtn;
     private Button plusBtn;
     private TextMeshProUGUI totalPriceText;
+    private Image totalPriceIcon;
     private Button buyButton;
     private Image buyBtnBg;
     private Image buyBtnIcon;
@@ -417,10 +419,13 @@ public class CardShopUI : MonoBehaviour
             bool isSelected = tile.card == selectedCard;
             if (tile.selectionBorder != null) tile.selectionBorder.enabled = isSelected;
 
+            bool isGemCard = CardShop.IsGemCard(tile.card);
             int price = CardShop.GetPrice(tile.card);
-            int minRequired = CardShop.GetRequiredCoins(tile.card, 1);
+            bool tileAffordable = isGemCard
+                ? GemWallet.CanAfford(CardShop.GetRequiredGems(tile.card, 1))
+                : balance >= CardShop.GetRequiredCoins(tile.card, 1);
             tile.priceText.text = FormatNumber(price);
-            tile.priceText.color = balance >= minRequired ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+            tile.priceText.color = tileAffordable ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
         }
 
         RefreshInspector(hand);
@@ -500,25 +505,37 @@ public class CardShopUI : MonoBehaviour
             }
         }
 
+        bool isGem = CardShop.IsGemCard(selectedCard);
         int unitPrice = CardShop.GetPrice(selectedCard);
         int fee = Mathf.Max(0, selectedCard.placementFee);
         int totalCost = unitPrice * selectedQuantity;
-        int required = CardShop.GetRequiredCoins(selectedCard, selectedQuantity);
-        bool affordable = wallet != null && wallet.CanAfford(required);
+        int required = isGem
+            ? CardShop.GetRequiredGems(selectedCard, selectedQuantity)
+            : CardShop.GetRequiredCoins(selectedCard, selectedQuantity);
+        bool affordable = isGem
+            ? GemWallet.CanAfford(required)
+            : (wallet != null && wallet.CanAfford(required));
         bool cappedOnePerIsland = selectedCard.onePerIsland && CardShop.GetRemainingPerIslandShopAllowance(selectedCard) < selectedQuantity;
         bool canBuy = CardShop.CanBuy(selectedCard, selectedQuantity);
+        string unitLabel = isGem ? " gems" : " coins";
+        Sprite currencySprite = isGem ? GemTopupUI.GemSprite : EconomyHUD.CoinSprite;
 
-        detailBuyPriceValue.text = FormatNumber(unitPrice) + " coins";
+        if (detailBuyPriceIcon != null) detailBuyPriceIcon.sprite = currencySprite;
+        if (totalPriceIcon != null) totalPriceIcon.sprite = currencySprite;
+
+        detailBuyPriceValue.text = FormatNumber(unitPrice) + unitLabel;
         detailFeeValue.text = FormatNumber(fee) + " coins";
 
-        totalPriceText.text = FormatNumber(totalCost) + " coins";
+        totalPriceText.text = FormatNumber(totalCost) + unitLabel;
         totalPriceText.color = affordable ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
 
         buyButton.interactable = canBuy;
         buyBtnBg.color = canBuy ? LumiWorldUITheme.Primary : new Color(0.62f, 0.59f, 0.55f, 1f);
         buyBtnIcon.color = Color.white;
         buyBtnLabel.color = Color.white;
-        buyBtnLabel.text = cappedOnePerIsland ? "1 per island" : (affordable ? "Buy card" : "Need " + FormatNumber(required));
+        buyBtnLabel.text = cappedOnePerIsland
+            ? "1 per island"
+            : (affordable ? "Buy card" : "Need " + FormatNumber(required) + (isGem ? " Gems" : ""));
     }
 
     private void ShowIslandPopover(CardData card, RectTransform anchor)
@@ -563,32 +580,53 @@ public class CardShopUI : MonoBehaviour
         if (selectedCard == null) return;
         CardData cardToBuy = selectedCard;
         int qty = Mathf.Clamp(selectedQuantity, 1, 99);
+        bool isGem = CardShop.IsGemCard(cardToBuy);
         int unitPrice = CardShop.GetPrice(cardToBuy);
         int totalPrice = unitPrice * qty;
         string cardName = CardShop.CardName(cardToBuy);
+        string currencyName = isGem ? "Gems" : "Coins";
 
         string question = qty == 1
-            ? $"Buy 1× {cardName} for {totalPrice} Coins?"
-            : $"Buy {qty}× {cardName} for {totalPrice} Coins ({unitPrice} each)?";
+            ? $"Buy 1× {cardName} for {totalPrice} {currencyName}?"
+            : $"Buy {qty}× {cardName} for {totalPrice} {currencyName} ({unitPrice} each)?";
 
         GameDialogUI.ShowConfirm(question, () =>
         {
+            if (isGem)
+            {
+                CardShop.BuyWithGems(cardToBuy, qty, (ok, msg) =>
+                {
+                    if (!ok)
+                    {
+                        GameDialogUI.ShowNotice(string.IsNullOrEmpty(msg) ? "Not enough Gems to buy this card!" : msg);
+                        return;
+                    }
+                    OnBuySuccessFeedback(cardToBuy, qty);
+                });
+                return;
+            }
+
             if (!CardShop.TryBuy(cardToBuy, qty))
             {
                 GameDialogUI.ShowNotice("Not enough Coins to buy this card!");
                 return;
             }
 
-            TileView tile = visibleTiles.Find(t => t.card == cardToBuy);
-            if (tile != null)
-            {
-                Punch(ref tile.punch, tile.rect, 1.05f);
-                string floatTxt = qty == 1 ? "+1 card" : $"+{qty} cards";
-                StartCoroutine(EconomyHUD.FloatText(tile.floatLayer, floatTxt, LumiWorldUITheme.Success, 20f,
-                    new Vector2(0f, 16f), new Vector2(0f, 54f), 1f));
-            }
-            Refresh();
+            OnBuySuccessFeedback(cardToBuy, qty);
         }, title: "BUY CARD");
+    }
+
+    private void OnBuySuccessFeedback(CardData cardToBuy, int qty)
+    {
+        TileView tile = visibleTiles.Find(t => t.card == cardToBuy);
+        if (tile != null)
+        {
+            Punch(ref tile.punch, tile.rect, 1.05f);
+            string floatTxt = qty == 1 ? "+1 card" : $"+{qty} cards";
+            StartCoroutine(EconomyHUD.FloatText(tile.floatLayer, floatTxt, LumiWorldUITheme.Success, 20f,
+                new Vector2(0f, 16f), new Vector2(0f, 54f), 1f));
+        }
+        Refresh();
     }
 
     private void Punch(ref Coroutine routine, Transform target, float peak)
@@ -878,7 +916,7 @@ public class CardShopUI : MonoBehaviour
         coinObj.transform.SetParent(tile.rect, false);
         LumiWorldUITheme.PlaceTopLeft(coinObj.GetComponent<RectTransform>(), infoX, 98f, 16f, 16f);
         Image coinImg = coinObj.GetComponent<Image>();
-        coinImg.sprite = EconomyHUD.CoinSprite;
+        coinImg.sprite = CardShop.IsGemCard(card) ? GemTopupUI.GemSprite : EconomyHUD.CoinSprite;
         coinImg.preserveAspect = true;
         coinImg.raycastTarget = false;
 
@@ -1036,6 +1074,7 @@ public class CardShopUI : MonoBehaviour
         totCoin.sprite = EconomyHUD.CoinSprite;
         totCoin.preserveAspect = true;
         totCoin.raycastTarget = false;
+        totalPriceIcon = totCoin;
 
         totalPriceText = LumiWorldUITheme.CreateLabel(inspRt, "TotalValue", "50 coins", 16f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineRight);
         LumiWorldUITheme.PlaceTopLeft(totalPriceText.rectTransform, 130f, 326f, 114f, 28f);
@@ -1081,6 +1120,7 @@ public class CardShopUI : MonoBehaviour
         cImg.sprite = EconomyHUD.CoinSprite;
         cImg.preserveAspect = true;
         cImg.raycastTarget = false;
+        if (title == "Buy card") detailBuyPriceIcon = cImg;
 
         TextMeshProUGUI val = LumiWorldUITheme.CreateLabel(rt, "Value", "50 coins", 12.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineRight);
         LumiWorldUITheme.PlaceTopLeft(val.rectTransform, 152f, 5f, 68f, 24f);

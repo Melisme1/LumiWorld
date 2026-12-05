@@ -419,7 +419,7 @@ public class GemTopupUI : MonoBehaviour
     private static string Vnd(int value) => value.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.') + " ₫";
 
     /// <summary>Viên ngọc tím (hình thoi chuyển màu), vẽ bằng code như đồng Coin.</summary>
-    private static Sprite GemSprite
+    public static Sprite GemSprite
     {
         get
         {
