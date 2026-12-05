@@ -29,6 +29,10 @@
 <article class="card tutorial-card" data-title="Thẻ môi trường" data-icon="⬡"><div class="num">2</div><div class="art">⬡</div><div><h3>Thẻ môi trường</h3></div><button class="detail-btn" type="button">Detail</button></article>
 <article class="card tutorial-card" data-title="Thẻ Thú" data-icon="🌱"><div class="num">3</div><div class="art">🌱</div><div><h3>Thẻ thú</h3></div><button class="detail-btn" type="button">Detail</button></article>
 <article class="card tutorial-card" data-title="Harmony" data-icon="🦊"><div class="num">4</div><div class="art">🦊</div><div><h3>Harmony</h3></div><button class="detail-btn" type="button">Detail</button></article>
+<article class="card tutorial-card" data-title="Card Shop" data-icon="🛒"><div class="num">5</div><div class="art">🛒</div><div><h3>Card Shop</h3></div><button class="detail-btn" type="button">Detail</button></article>
+<article class="card tutorial-card" data-title="Market" data-icon="🏪"><div class="num">6</div><div class="art">🏪</div><div><h3>Market</h3></div><button class="detail-btn" type="button">Detail</button></article>
+<article class="card tutorial-card" data-title="Building" data-icon="🏠"><div class="num">7</div><div class="art">🏠</div><div><h3>Building</h3></div><button class="detail-btn" type="button">Detail</button></article>
+<article class="card tutorial-card" data-title="Obstacle" data-icon="🔥"><div class="num">8</div><div class="art">🔥</div><div><h3>Obstacle</h3></div><button class="detail-btn" type="button">Detail</button></article>
 </div><aside class="detail-panel" id="step-detail" aria-live="polite"></aside></div></section>
 
 <footer>LumiWorld · Mỗi hòn đảo là một câu chuyện của riêng bạn.</footer>
@@ -39,7 +43,11 @@ const tutorialImages={
   'Thẻ bài':['img/1.png','img/3.png','img/2.png'],
   'Thẻ môi trường':['img/Nature.png','img/ruleNature.png','img/natureBeauty.png'],
   'Thẻ Thú':['','',''],
-  'Harmony':['','','']
+  'Harmony':['','',''],
+  'Card Shop':['','',''],
+  'Market':['','','',''],
+  'Building':['','','',''],
+  'Obstacle':['','','','','']
 };
 // Thêm/bớt step bằng cách thêm/xóa object trong mảng steps của mục tương ứng.
 const tutorialSteps={
@@ -65,6 +73,28 @@ const tutorialSteps={
   {image:'img/HarmornyScore.png',text:'Hamony là điểm quá trình khi bạn sử dụng thẻ bài.'},
   {image:'img/HamonyCreate.png',text:'Đạt tới mốc điểm cho sẽ cho phép bạn tạo thêm ô đất.'},
   {image:'img/HarmornyAchivement.png',text:'Biểu tượng viên lục giác ở Harmony nhấn vào sẽ hiện bảng thành tựu.'},
+ ],
+ 'Card Shop':[
+  {image:'img/CardShop.png',text:'Nhấn biểu tượng Card Shop (hình lá bài) trên thanh công cụ phía trên để mở cửa hàng.'},
+  {image:'img/CardShop1.png',text:'Chọn nhóm thẻ Nature, Creature, Building hoặc Special rồi chọn một thẻ để xem giá mua, phí đặt và số thẻ đang có (Owned).'},
+  {image:'img/CardShop3.png',text:'Nhấn BUY CARD để mua bằng Coins. Thẻ mua xong sẽ nằm trong khay bài phía dưới, mỗi lần đặt ra đảo còn trả thêm phí đặt.'}
+ ],
+ 'Market':[
+  {image:'img/Maket.png',text:'Nhấn biểu tượng Market (quầy hàng) trên thanh công cụ. Cần đăng nhập để dùng chợ.'},
+  {image:'img/Market11.png',text:'Bán: vào Sell, chọn tài nguyên hoặc thẻ thú, nhập số lượng và giá, xem phí đăng (Listing fee) và số Coins nhận được rồi nhấn Create Listing.'},
+  {image:'img/Market1.png',text:'Mua: chọn một lô hàng trong danh sách, xem tổng giá (Buyer total) rồi nhấn Buy lot. Hàng sẽ vào kho của bạn.'},
+  {image:'img/Market12.png',text:'Vào My listings để xem các lô đang bán. Nhấn Cancel listing để hủy, hàng sẽ trả lại cho bạn.'}
+ ],
+ 'Building':[
+  {image:'img/BuildingBuy.png',text:'Mua thẻ công trình (Granary Post hoặc Breeding Tower) trong Card Shop rồi kéo thẻ ra ô đất. Granary Post cần đặt trên ô đất đã tưới mưa.'},
+  {image:'img/BuildingEat1.png',text:'Công trình cần thời gian và tài nguyên xây dựng. Chờ xây xong, tính năng đi kèm sẽ được mở khóa.'},
+  {image:'img/BuildingEat3.png',text:'Granary Post mở Auto Feeding: tự cho thú ở các môi trường xung quanh ăn bằng thức ăn trong kho, nâng cấp bằng cách xây thêm 1 công trình kế bên.'},
+  {image:'img/BuidlingBreeding1.png',text:'Breeding Tower mở Creation Lab để lai thú. Nhấn vào công trình để nâng cấp (tối đa cấp 5):số buồng lai và giảm thời gian lai.'}
+ ],
+ 'Obstacle':[
+  {image:'img/Disaster.png',text:'Thỉnh thoảng đảo sẽ gặp sự cố: Forest Fire (cháy rừng), Drought (hạn hán), Barren Land (đất cằn), Cyclone (bão) hoặc Obstacle (vật cản). Ô bị ảnh hưởng có vòng cảnh báo và tạm ngừng sản xuất.'},
+  {image:'img/Disaster1.png',text:'Kéo thẻ Rain thả vào ô bị ảnh hưởng để dập lửa và hồi phục ô. Phần lớn sự cố tự hết sau một thời gian, nhưng ô đã cháy thành tro sẽ giữ nguyên cho tới khi được tưới Rain.'},
+  {image:'img/DisasterVisit.png',text:'Khi thăm đảo người khác qua World Map, bạn có thể kéo thẻ vật cản thả lên một ô của đảo đó (mất phí). Vật cản xuất hiện khi chủ đảo đăng nhập lần sau. Tài khoản mới dưới 72 giờ được bảo vệ, phí sẽ được trả lại.'}
  ]
 };
 const detailPanel=document.getElementById('step-detail');

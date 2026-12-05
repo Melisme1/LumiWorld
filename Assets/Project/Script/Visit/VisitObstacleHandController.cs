@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using LumiWorld.Acs;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,46 +8,69 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Temporary obstacle hand used only while visiting another player's island.
-/// It is separate from the saved player hand and never invokes normal card placement.
+/// Obstacle hand shown only while visiting another player's island.
+/// The player drags a card onto a hex; the hand charges the fee and sends the obstacle to the
+/// island owner. It is separate from the saved player hand and never uses normal card placement.
+///
+/// Parts: <see cref="VisitObstacleCardView"/> draws each card, <see cref="VisitObstacleTargetHighlight"/>
+/// draws the hex outline, this class lays out the hand and handles sending.
 /// </summary>
 public sealed class VisitObstacleHandController : MonoBehaviour
 {
     private static readonly string[] DefaultKinds =
         { "Obstacle", "BarrenLand", "Drought", "Cyclone", "ForestFire" };
 
-    [SerializeField] private GameObject cardPrefab;
+    // Layout, in pixels at 1080p; the hand is scaled to the screen height.
+    private const float ReferenceHeight = 1080f;
+    private const float HandBaseY = 26f;
+    private const float CardSpacing = 172f;   // wider than the name plate, so plates never overlap
+    private const float FanAnglePerCard = 5f;
+    private const float FanDropPerCard = 7f;
+    private const float HoverLift = 40f;
+    private const float HoverScale = 1.12f;
+    private const float HoverPush = 26f;
+    private const float DragScale = 0.95f;
+    private const float DragOverTargetScale = 0.62f;
+    private const int MaxAutomaticRetries = 2;
 
-    private readonly Dictionary<GameObject, string> cardKinds = new();
-    private readonly Dictionary<GameObject, DragOrigin> draggingCards = new();
-    private RectTransform handRoot;
-    private TextMeshProUGUI statusText;
+    private enum Tone { Info, Success, Error }
+
+    [SerializeField] private Shader targetHighlightShader;
+
+    private readonly List<VisitObstacleCardView> cards = new List<VisitObstacleCardView>();
     private Canvas rootCanvas;
+    private RectTransform handRoot;
+    private RectTransform dropBlocker;
+    private Image statusPill;
+    private TextMeshProUGUI statusText;
+    private VisitObstacleTargetHighlight highlight;
     private HexWorldGenerator visitedWorld;
     private HexCameraController cameraController;
-    private LineRenderer targetHighlight;
-    private Material targetHighlightMaterial;
-    [SerializeField] private Shader targetHighlightShader;
+    private float appliedScale = -1f;
+
     private string[] allowedKinds = DefaultKinds;
     private int feeCoins = 20;
-    private bool sending;
-    private bool feePaid;
+
+    private VisitObstacleCardView hovered;
+    private VisitObstacleCardView dragged;
+
+    // Sending state. A pending request keeps its idempotency key, so a retry can never charge twice.
     private ObstacleSendRequest pendingRequest;
     private string pendingIdempotencyKey;
     private int pendingRetryCount;
-    private const int MaxAutomaticRetries = 2;
+    private bool sending;
+    private bool feePaid;
 
-    private sealed class DragOrigin
-    {
-        public Transform parent;
-        public int siblingIndex;
-        public Vector2 anchoredPosition;
-        public Vector3 localScale;
-    }
+    private bool Busy => sending || pendingRequest != null;
+
+    // =========================================================
+    // LIFECYCLE
+    // =========================================================
 
     private void Start()
     {
-        if (!VisitSession.Active || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != VisitSession.VisitScene)
+        if (!VisitSession.Active ||
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != VisitSession.VisitScene)
         {
             enabled = false;
             return;
@@ -54,63 +78,266 @@ public sealed class VisitObstacleHandController : MonoBehaviour
 
         Canvas canvas = GetComponent<Canvas>();
         rootCanvas = canvas != null ? canvas.rootCanvas : GetComponentInParent<Canvas>()?.rootCanvas;
-        if (rootCanvas == null || cardPrefab == null)
+        if (rootCanvas == null)
         {
-            Debug.LogError("[LumiWorld Visit] Obstacle hand needs a Canvas and card prefab.", this);
+            Debug.LogError("[LumiWorld Visit] Obstacle hand needs a Canvas.", this);
             enabled = false;
             return;
         }
 
+        highlight = new VisitObstacleTargetHighlight(targetHighlightShader);
         BuildHandRoot();
+        SetStatus("Loading obstacle cards...", Tone.Info);
         StartCoroutine(LoadConfigAndBuildCards());
     }
 
-    private void OnDisable()
-    {
-        foreach (var pair in new List<KeyValuePair<GameObject, DragOrigin>>(draggingCards))
-            RestoreCard(pair.Key, pair.Value);
-        draggingCards.Clear();
-        HideTargetHighlight();
-        SetCameraDragging(false);
-    }
+    private void OnDisable() => CancelDrag();
 
-    private void OnDestroy()
-    {
-        if (targetHighlightMaterial != null)
-        {
-            if (Application.isPlaying) Destroy(targetHighlightMaterial);
-            else DestroyImmediate(targetHighlightMaterial);
-        }
-    }
+    private void OnDestroy() => highlight?.Dispose();
 
     private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && draggingCards.Count > 0)
+        FitToScreen();
+        if (dragged != null && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            foreach (var pair in new List<KeyValuePair<GameObject, DragOrigin>>(draggingCards))
-                RestoreCard(pair.Key, pair.Value);
-            draggingCards.Clear();
-            HideTargetHighlight();
-            SetCameraDragging(false);
+            CancelDrag();
+            SetStatus("Cancelled. Drag a card onto a hex of this island.", Tone.Info);
         }
     }
+
+    // =========================================================
+    // HAND LAYOUT
+    // =========================================================
 
     private void BuildHandRoot()
     {
         handRoot = EconomyHUD.CreateRect("VisitObstacleHand", transform);
-        RectTransform root = handRoot;
-        root.anchorMin = root.anchorMax = new Vector2(0.5f, 0f);
-        root.pivot = new Vector2(0.5f, 0f);
-        root.anchoredPosition = new Vector2(0f, 10f);
-        root.sizeDelta = new Vector2(900f, 280f);
+        handRoot.anchorMin = handRoot.anchorMax = new Vector2(0.5f, 0f);
+        handRoot.pivot = new Vector2(0.5f, 0f);
+        handRoot.anchoredPosition = Vector2.zero;
+        handRoot.sizeDelta = new Vector2(900f, 340f);
 
-        statusText = EconomyHUD.CreateText("ObstacleStatus", root, 45f,
-            new Color(0.9f, 0.93f, 1f), TextAlignmentOptions.Center);
-        SetBottomCenter(statusText.rectTransform, new Vector2(0f, 500f), new Vector2(760f, 32f));
-        statusText.text = "Loading obstacle cards...";
-        statusText.raycastTarget = false;
+        // Area of the hand itself: releasing a card here puts it back instead of sending it.
+        dropBlocker = EconomyHUD.CreateRect("DropBlocker", handRoot);
+        dropBlocker.anchorMin = dropBlocker.anchorMax = new Vector2(0.5f, 0f);
+        dropBlocker.pivot = new Vector2(0.5f, 0f);
+        dropBlocker.sizeDelta = new Vector2(820f, VisitObstacleCardView.CardSize.y + HandBaseY + 20f);
 
+        statusPill = LumiWorldUITheme.CreateRoundedSurface(handRoot, "StatusPill", Color.white,
+            new Color(1f, 1f, 1f, 0.18f), radius: 18, borderThickness: 1.5f, shadowDepth: 3f, shadowAlpha: 0.25f);
+        RectTransform pill = statusPill.rectTransform;
+        pill.anchorMin = pill.anchorMax = new Vector2(0.5f, 0f);
+        pill.pivot = new Vector2(0.5f, 0f);
+        pill.anchoredPosition = new Vector2(0f, HandBaseY + VisitObstacleCardView.CardSize.y + 56f);
+        pill.sizeDelta = new Vector2(620f, 40f);
+
+        // The pill grows with its text: the layout group pads the label and the size fitter
+        // resizes the pill to the label's preferred size on every layout pass.
+        var layout = pill.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(22, 22, 9, 9);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        var fitter = pill.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        statusText = LumiWorldUITheme.CreateLabel(pill, "Status", string.Empty, 17f, Color.white,
+            align: TextAlignmentOptions.Center);
+        statusText.overflowMode = TextOverflowModes.Overflow;
+        statusText.margin = Vector4.zero;
     }
+
+    /// <summary>The visit canvas uses constant pixel size, so the hand scales itself to the screen height.</summary>
+    private void FitToScreen()
+    {
+        if (handRoot == null || rootCanvas == null) return;
+        float canvasHeight = rootCanvas.pixelRect.height / Mathf.Max(0.01f, rootCanvas.scaleFactor);
+        float scale = Mathf.Clamp(canvasHeight / ReferenceHeight, 0.6f, 1.6f);
+        if (Mathf.Approximately(scale, appliedScale)) return;
+        appliedScale = scale;
+        handRoot.localScale = new Vector3(scale, scale, 1f);
+    }
+
+    private void BuildCards()
+    {
+        foreach (VisitObstacleCardView card in cards)
+            if (card != null) Destroy(card.gameObject);
+        cards.Clear();
+        hovered = dragged = null;
+
+        foreach (string raw in allowedKinds ?? new string[0])
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            string kind = raw.Trim();
+            VisitObstacleCardView card = VisitObstacleCardView.Create(handRoot, kind, DisplayName(kind), Accent(kind), feeCoins);
+            card.Hovered = OnCardHovered;
+            card.DragStarted = OnCardDragStarted;
+            card.Dragged = OnCardDragged;
+            card.DragEnded = OnCardDragEnded;
+            cards.Add(card);
+        }
+
+        statusPill.transform.SetAsLastSibling();
+        RefreshInteractable();
+        LayoutHand();
+    }
+
+    /// <summary>Fans the cards out; the hovered card lifts and its neighbours make room.</summary>
+    private void LayoutHand()
+    {
+        int hoveredIndex = hovered != null ? cards.IndexOf(hovered) : -1;
+        float middle = (cards.Count - 1) * 0.5f;
+        for (int i = 0; i < cards.Count; i++)
+        {
+            VisitObstacleCardView card = cards[i];
+            if (card == dragged) continue;
+
+            float offset = i - middle;
+            float x = offset * CardSpacing;
+            float y = HandBaseY - offset * offset * FanDropPerCard;
+            float angle = -offset * FanAnglePerCard;
+            float scale = 1f;
+
+            if (hoveredIndex >= 0)
+            {
+                if (i == hoveredIndex) { y = HandBaseY + HoverLift; angle = 0f; scale = HoverScale; }
+                else x += Mathf.Sign(i - hoveredIndex) * HoverPush;
+            }
+            card.SetPose(new Vector2(x, y), angle, scale);
+            card.SetHighlighted(i == hoveredIndex);
+        }
+        RestoreSiblingOrder();
+    }
+
+    private void RestoreSiblingOrder()
+    {
+        for (int i = 0; i < cards.Count; i++) cards[i].transform.SetSiblingIndex(i);
+        if (hovered != null) hovered.transform.SetAsLastSibling();
+        if (dragged != null) dragged.transform.SetAsLastSibling();
+        statusPill.transform.SetAsLastSibling();
+    }
+
+    private void RefreshInteractable()
+    {
+        foreach (VisitObstacleCardView card in cards) card.SetInteractable(!Busy);
+    }
+
+    // =========================================================
+    // DRAG AND DROP
+    // =========================================================
+
+    private void OnCardHovered(VisitObstacleCardView card, bool entered)
+    {
+        if (dragged != null) return;
+        if (entered) hovered = card;
+        else if (hovered == card) hovered = null;
+        LayoutHand();
+    }
+
+    private void OnCardDragStarted(VisitObstacleCardView card, PointerEventData eventData)
+    {
+        if (!VisitSession.Active || Busy || dragged != null ||
+            eventData.button != PointerEventData.InputButton.Left) return;
+
+        dragged = card;
+        hovered = null;
+        card.SetRaycastBlocking(false);
+        card.SetHighlighted(true);
+        SetCameraDragging(true);
+        LayoutHand();
+        FollowPointer(card, eventData.position);
+        SetStatus($"Drop {card.DisplayName} on a hex of this island. Esc to cancel.", Tone.Info);
+    }
+
+    private void OnCardDragged(VisitObstacleCardView card, PointerEventData eventData)
+    {
+        if (card == dragged) FollowPointer(card, eventData.position);
+    }
+
+    private void OnCardDragEnded(VisitObstacleCardView card, PointerEventData eventData)
+    {
+        if (card != dragged) return;
+        HexCoordinates target = default;
+        bool hasTarget = !IsOverHand(eventData.position) && TryGetTargetTile(eventData.position, out target, out _);
+        string kind = card.Kind;
+        CancelDrag();
+
+        if (!hasTarget)
+        {
+            SetStatus("Drop the card directly onto a hex of this island.", Tone.Info);
+            return;
+        }
+        SendObstacle(kind, target);
+    }
+
+    private void FollowPointer(VisitObstacleCardView card, Vector2 screenPosition)
+    {
+        Camera uiCamera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(handRoot, screenPosition, uiCamera, out Vector2 local))
+            return;
+
+        GameObject tile = null;
+        bool onTile = !IsOverHand(screenPosition) && TryGetTargetTile(screenPosition, out _, out tile);
+        float scale = onTile ? DragOverTargetScale : DragScale;
+        // Card pivot is its bottom centre; keep the pointer at the middle of the card.
+        local.y -= VisitObstacleCardView.CardSize.y * 0.5f * scale;
+        card.SetPose(local, 0f, scale, followPointer: true);
+
+        if (onTile) highlight.Show(tile, card.Accent);
+        else highlight.Hide();
+    }
+
+    private void CancelDrag()
+    {
+        highlight?.Hide();
+        if (dragged != null)
+        {
+            dragged.SetRaycastBlocking(!Busy);
+            dragged.SetHighlighted(false);
+            dragged = null;
+        }
+        SetCameraDragging(false);
+        if (handRoot != null) LayoutHand();
+    }
+
+    private bool IsOverHand(Vector2 screenPosition)
+    {
+        Camera uiCamera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
+        return RectTransformUtility.RectangleContainsScreenPoint(dropBlocker, screenPosition, uiCamera);
+    }
+
+    private bool TryGetTargetTile(Vector2 screenPosition, out HexCoordinates target, out GameObject tile)
+    {
+        target = default;
+        tile = null;
+        if (visitedWorld == null) visitedWorld = FindAnyObjectByType<HexWorldGenerator>();
+        Camera camera = Camera.main;
+        if (visitedWorld == null || camera == null) return false;
+
+        float closest = float.PositiveInfinity;
+        foreach (RaycastHit hit in Physics.RaycastAll(camera.ScreenPointToRay(screenPosition), 1000f))
+        {
+            if (hit.distance >= closest || hit.collider == null) continue;
+            HexTileInfo info = hit.collider.GetComponentInParent<HexTileInfo>();
+            if (info == null || !visitedWorld.MapTiles.TryGetValue(info.coordinates, out GameObject found) || found == null)
+                continue;
+            closest = hit.distance;
+            target = info.coordinates;
+            tile = found;
+        }
+        return tile != null;
+    }
+
+    private void SetCameraDragging(bool on)
+    {
+        if (cameraController == null) cameraController = FindAnyObjectByType<HexCameraController>();
+        if (cameraController != null) cameraController.SetCardDragging(on);
+    }
+
+    // =========================================================
+    // CONFIG AND SENDING
+    // =========================================================
 
     private IEnumerator LoadConfigAndBuildCards()
     {
@@ -122,317 +349,57 @@ public sealed class VisitObstacleHandController : MonoBehaviour
         if (config != null)
         {
             feeCoins = Mathf.Max(0, config.obstacleFeeCoins);
-            if (config.obstacleAllowedKinds != null)
-                allowedKinds = config.obstacleAllowedKinds;
-            BuildCards();
-            SetStatus(allowedKinds.Length == 0 ? "No obstacle cards are enabled." : "Drag an obstacle card onto an island hex.");
-            yield break;
+            if (config.obstacleAllowedKinds != null) allowedKinds = config.obstacleAllowedKinds;
         }
-
         BuildCards();
-        SetStatus(error != null && error.IsNetworkError
-            ? "Could not load obstacle settings. Showing the default cards."
-            : "Could not load obstacle settings: " + MarketSync.Describe(error));
+
+        if (config == null)
+            SetStatus(error != null && error.IsNetworkError
+                ? "Could not load obstacle settings. Showing the default cards."
+                : "Could not load obstacle settings: " + MarketSync.Describe(error), Tone.Error);
+        else if (cards.Count == 0)
+            SetStatus("No obstacle cards are enabled.", Tone.Info);
+        else
+            SetStatus($"Drag an obstacle card onto a hex · {feeCoins} Coins each", Tone.Info);
     }
 
-    private void BuildCards()
-    {
-        ClearCards();
-        if (allowedKinds == null || allowedKinds.Length == 0) return;
-
-        const float cardWidth = 100f;
-        const float maxHandWidth = 1300f;
-        float scale = Mathf.Min(1.8f, maxHandWidth / (allowedKinds.Length * cardWidth));
-        float spacing = allowedKinds.Length <= 1
-            ? 0f
-            : Mathf.Min(300f * scale, (maxHandWidth - cardWidth * scale) / (allowedKinds.Length - 1));
-        float firstX = -(allowedKinds.Length - 1) * spacing * 0.5f;
-
-        for (int i = 0; i < allowedKinds.Length; i++)
-        {
-            string kind = allowedKinds[i];
-            if (string.IsNullOrWhiteSpace(kind)) continue;
-
-            GameObject card = Instantiate(cardPrefab, handRoot, false);
-            card.name = "VisitObstacleCard_" + kind;
-
-            RectTransform rect = card.GetComponent<RectTransform>();
-            if (rect == null)
-            {
-                Destroy(card);
-                continue;
-            }
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(firstX + i * spacing, 22f);
-            rect.localScale = Vector3.one * scale;
-
-            Image face = card.GetComponent<Image>();
-            if (face != null)
-            {
-                face.color = CardColor(kind);
-            }
-
-            TextMeshProUGUI title = EconomyHUD.CreateText("ObstacleName", rect, 30f,
-                Color.white, TextAlignmentOptions.Center);
-            SetTopCenter(title.rectTransform, new Vector2(0f, -46f), new Vector2(136f, 64f));
-            title.text = DisplayName(kind);
-            title.textWrappingMode = TextWrappingModes.Normal;
-            title.raycastTarget = false;
-
-            TextMeshProUGUI fee = EconomyHUD.CreateText("ObstacleFee", rect, 27f,
-                new Color(1f, 0.84f, 0.35f), TextAlignmentOptions.Center);
-            SetBottomCenter(fee.rectTransform, new Vector2(0f, 16f), new Vector2(140f, 24f));
-            fee.text = $"{feeCoins} Coins";
-            fee.raycastTarget = false;
-
-            CanvasGroup group = card.GetComponent<CanvasGroup>();
-            if (group == null) group = card.AddComponent<CanvasGroup>();
-            group.blocksRaycasts = true;
-            cardKinds[card] = kind;
-            AddDragEvents(card);
-        }
-    }
-
-    private void ClearCards()
-    {
-        foreach (GameObject card in cardKinds.Keys)
-            if (card != null) Destroy(card);
-        cardKinds.Clear();
-    }
-
-    private void AddDragEvents(GameObject card)
-    {
-        EventTrigger trigger = card.AddComponent<EventTrigger>();
-        trigger.triggers = new List<EventTrigger.Entry>();
-        AddEventTrigger(trigger, EventTriggerType.BeginDrag, data => BeginDragCard(card, (PointerEventData)data));
-        AddEventTrigger(trigger, EventTriggerType.Drag, data => MoveDraggedCard(card, ((PointerEventData)data).position));
-        AddEventTrigger(trigger, EventTriggerType.EndDrag, data => EndDragCard(card, (PointerEventData)data));
-    }
-
-    private void AddEventTrigger(EventTrigger trigger, EventTriggerType type,
-        UnityEngine.Events.UnityAction<BaseEventData> callback)
-    {
-        EventTrigger.Entry entry = new EventTrigger.Entry { eventID = type };
-        entry.callback.AddListener(callback);
-        trigger.triggers.Add(entry);
-    }
-
-    private void BeginDragCard(GameObject card, PointerEventData eventData)
-    {
-        if (!VisitSession.Active || sending || pendingRequest != null ||
-            eventData.button != PointerEventData.InputButton.Left || !cardKinds.ContainsKey(card)) return;
-
-        RectTransform rect = card.GetComponent<RectTransform>();
-        CanvasGroup group = card.GetComponent<CanvasGroup>();
-        if (rect == null || group == null) return;
-
-        draggingCards[card] = new DragOrigin
-        {
-            parent = card.transform.parent,
-            siblingIndex = card.transform.GetSiblingIndex(),
-            anchoredPosition = rect.anchoredPosition,
-            localScale = rect.localScale
-        };
-        SetCameraDragging(true);
-        card.transform.SetParent(rootCanvas.transform, true);
-        card.transform.SetAsLastSibling();
-        group.blocksRaycasts = false;
-        rect.localScale = Vector3.one * 1.05f;
-        MoveDraggedCard(card, eventData.position);
-        SetStatus($"Dragging {DisplayName(cardKinds[card])}. Drop it on a hex.");
-    }
-
-    private void MoveDraggedCard(GameObject card, Vector2 screenPosition)
-    {
-        if (!draggingCards.ContainsKey(card)) return;
-        RectTransform canvasRect = rootCanvas.transform as RectTransform;
-        RectTransform cardRect = card.GetComponent<RectTransform>();
-        Camera eventCamera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
-        if (canvasRect != null && cardRect != null &&
-            RectTransformUtility.ScreenPointToWorldPointInRectangle(canvasRect, screenPosition, eventCamera, out Vector3 world))
-            cardRect.position = world;
-
-        UpdateTargetHighlight(screenPosition);
-    }
-
-    private void EndDragCard(GameObject card, PointerEventData eventData)
-    {
-        if (!draggingCards.TryGetValue(card, out DragOrigin origin)) return;
-        string kind = cardKinds.TryGetValue(card, out string value) ? value : "Obstacle";
-        bool hasTarget = TryGetTargetTile(eventData.position, out HexCoordinates target);
-        RestoreCard(card, origin);
-        draggingCards.Remove(card);
-        HideTargetHighlight();
-        if (draggingCards.Count == 0) SetCameraDragging(false);
-
-        if (!hasTarget)
-        {
-            SetStatus("Drop the obstacle card directly onto an island hex.");
-            return;
-        }
-        SendObstacleToTarget(kind, target);
-    }
-
-    private void UpdateTargetHighlight(Vector2 screenPosition)
-    {
-        if (!TryGetTargetTile(screenPosition, out HexCoordinates coordinates) ||
-            !visitedWorld.MapTiles.TryGetValue(coordinates, out GameObject tile) || tile == null)
-        {
-            HideTargetHighlight();
-            return;
-        }
-
-        EnsureTargetHighlight();
-        if (targetHighlight == null) return;
-
-        var (topY, _, _) = HexBiomeClusterConnector.GetTileHeightLevels(tile);
-        Vector3 center = tile.transform.position;
-        center.y = topY + 0.08f;
-        float radius = HexMetrics.OuterRadius * 0.88f;
-        const int cornerCount = 6;
-        const float angleOffset = 30f;
-        for (int i = 0; i <= cornerCount; i++)
-        {
-            float angle = (angleOffset + i * 60f) * Mathf.Deg2Rad;
-            targetHighlight.SetPosition(i, center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
-        }
-        targetHighlight.enabled = true;
-    }
-
-    private void EnsureTargetHighlight()
-    {
-        if (targetHighlight != null) return;
-
-        // Use a serialized project shader first so the Player build keeps it even when
-        // shader stripping removes shaders that are only referenced through Shader.Find.
-        Shader shader = targetHighlightShader;
-        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null) shader = Shader.Find("Unlit/Color");
-        if (shader == null)
-        {
-            Debug.LogError("[LumiWorld Visit] Could not find a shader for the obstacle target highlight. " +
-                "Include URP/Unlit in the build or assign a serialized highlight material.", this);
-            return;
-        }
-
-        targetHighlightMaterial = new Material(shader) { name = "VisitObstacleTargetHighlightMaterial" };
-        targetHighlightMaterial.color = new Color(0.25f, 1f, 0.65f, 1f);
-        // Draw over the tile surface so the selection ring remains visible in Player builds.
-        targetHighlightMaterial.renderQueue = 3000;
-        GameObject ring = new GameObject("VisitObstacleTargetHighlight", typeof(LineRenderer));
-        targetHighlight = ring.GetComponent<LineRenderer>();
-        targetHighlight.useWorldSpace = true;
-        targetHighlight.loop = false;
-        targetHighlight.positionCount = 7;
-        targetHighlight.startWidth = 0.09f;
-        targetHighlight.endWidth = 0.09f;
-        targetHighlight.numCapVertices = 2;
-        targetHighlight.numCornerVertices = 2;
-        targetHighlight.startColor = targetHighlightMaterial.color;
-        targetHighlight.endColor = targetHighlightMaterial.color;
-        targetHighlight.sharedMaterial = targetHighlightMaterial;
-        targetHighlight.sortingOrder = 20;
-        targetHighlight.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        targetHighlight.receiveShadows = false;
-        targetHighlight.enabled = false;
-    }
-
-    private void HideTargetHighlight()
-    {
-        if (targetHighlight != null) targetHighlight.enabled = false;
-    }
-
-    private void RestoreCard(GameObject card, DragOrigin origin)
-    {
-        if (card == null || origin == null || origin.parent == null) return;
-        card.transform.SetParent(origin.parent, false);
-        card.transform.SetSiblingIndex(Mathf.Clamp(origin.siblingIndex, 0, origin.parent.childCount - 1));
-        RectTransform rect = card.GetComponent<RectTransform>();
-        if (rect != null)
-        {
-            rect.anchoredPosition = origin.anchoredPosition;
-            rect.localScale = origin.localScale;
-        }
-        CanvasGroup group = card.GetComponent<CanvasGroup>();
-        if (group != null) group.blocksRaycasts = true;
-    }
-
-    private bool TryGetTargetTile(Vector2 screenPosition, out HexCoordinates target)
-    {
-        target = default;
-        if (visitedWorld == null) visitedWorld = FindAnyObjectByType<HexWorldGenerator>();
-        Camera camera = Camera.main;
-        if (visitedWorld == null || camera == null) return false;
-
-        RaycastHit[] hits = Physics.RaycastAll(camera.ScreenPointToRay(screenPosition), 1000f);
-        float closest = float.PositiveInfinity;
-        bool found = false;
-        foreach (RaycastHit hit in hits)
-        {
-            if (hit.distance >= closest) continue;
-            Transform current = hit.collider != null ? hit.collider.transform : null;
-            while (current != null)
-            {
-                HexTileInfo info = current.GetComponent<HexTileInfo>();
-                if (info != null && visitedWorld.MapTiles.TryGetValue(info.coordinates, out GameObject tile) && tile != null)
-                {
-                    closest = hit.distance;
-                    target = info.coordinates;
-                    found = true;
-                    break;
-                }
-                current = current.parent;
-            }
-        }
-        return found;
-    }
-
-    private void SendObstacleToTarget(string kind, HexCoordinates target)
+    private void SendObstacle(string kind, HexCoordinates target)
     {
         CurrencyWallet wallet = CurrencyWallet.Instance;
         if (wallet == null || !wallet.CanAfford(feeCoins))
         {
-            SetStatus($"Not enough Coins. Sending {DisplayName(kind)} costs {feeCoins} Coins.");
+            SetStatus($"Not enough Coins. {DisplayName(kind)} costs {feeCoins} Coins.", Tone.Error);
+            return;
+        }
+        if (!wallet.TrySpend(feeCoins, CoinReason.ObstacleSend))
+        {
+            SetStatus($"Could not spend {feeCoins} Coins for {DisplayName(kind)}.", Tone.Error);
             return;
         }
 
+        feePaid = true;
         pendingRequest = new ObstacleSendRequest { kind = kind, q = target.Q, r = target.R };
         pendingIdempotencyKey = System.Guid.NewGuid().ToString("N");
         pendingRetryCount = 0;
-        if (!wallet.TrySpend(feeCoins, CoinReason.ObstacleSend))
-        {
-            pendingRequest = null;
-            pendingIdempotencyKey = null;
-            SetStatus($"Could not spend {feeCoins} Coins for {DisplayName(kind)}.");
-            return;
-        }
-        feePaid = true;
-        SendPendingObstacle();
+        SendPending();
     }
 
-    private void SendPendingObstacle()
+    private void SendPending()
     {
         if (pendingRequest == null || sending) return;
-        ObstacleSendRequest sent = pendingRequest;
-        string idempotencyKey = pendingIdempotencyKey;
+        ObstacleSendRequest request = pendingRequest;
+        string name = DisplayName(request.kind);
         sending = true;
-        string name = DisplayName(sent.kind);
-        SetStatus($"Sending {name} to [{sent.q}:{sent.r}]...");
+        RefreshInteractable();
+        SetStatus($"Sending {name} to [{request.q}:{request.r}]...", Tone.Info);
 
-        StartCoroutine(WorldShareService.SendObstacle(VisitSession.OwnerId, sent.kind, sent.q, sent.r,
-            idempotencyKey,
+        StartCoroutine(WorldShareService.SendObstacle(VisitSession.OwnerId, request.kind, request.q, request.r,
+            pendingIdempotencyKey,
             response =>
             {
-                sending = false;
-                pendingRequest = null;
-                pendingIdempotencyKey = null;
-                pendingRetryCount = 0;
-                feePaid = false;
-                string id = response != null ? response.obstacleId : null;
-                SetStatus(string.IsNullOrEmpty(id)
-                    ? $"{name} sent to {VisitSession.OwnerName}'s island at [{sent.q}:{sent.r}]. Charged {feeCoins} Coins."
-                    : $"{name} #{id} sent to {VisitSession.OwnerName}'s inbox. Charged {feeCoins} Coins.");
+                ClearPending();
+                SetStatus($"{name} sent to {VisitSession.OwnerName}'s island. It appears on their next login. " +
+                          $"-{feeCoins} Coins", Tone.Success);
             },
             error =>
             {
@@ -442,78 +409,66 @@ public sealed class VisitObstacleHandController : MonoBehaviour
                     if (pendingRetryCount < MaxAutomaticRetries)
                     {
                         pendingRetryCount++;
-                        SetStatus($"Connection interrupted. Retrying automatically ({pendingRetryCount}/{MaxAutomaticRetries})...");
-                        StartCoroutine(RetryPendingObstacle());
+                        SetStatus($"Connection interrupted. Retrying ({pendingRetryCount}/{MaxAutomaticRetries})...", Tone.Info);
+                        StartCoroutine(RetryPending());
                         return;
                     }
-
-                    // Keep the request and idempotency key so this client cannot accidentally
-                    // charge again or create a duplicate after an uncertain server response.
-                    SetStatus("Could not confirm the result. The request is kept pending; avoid sending another obstacle.");
+                    // Keep the request and key: the server may have accepted it, so another send
+                    // could duplicate the obstacle or charge twice.
+                    RefreshInteractable();
+                    SetStatus("Could not confirm the result. The request is kept; please don't send another one.", Tone.Error);
                     return;
                 }
-                RefundFee();
-                pendingRequest = null;
-                pendingIdempotencyKey = null;
-                pendingRetryCount = 0;
-                SetStatus(MarketSync.Describe(error));
+
+                if (feePaid) CurrencyWallet.Instance?.Add(feeCoins, CoinReason.ObstacleRefund);
+                ClearPending();
+                SetStatus(MarketSync.Describe(error) + " Your Coins were refunded.", Tone.Error);
             }));
     }
 
-    private IEnumerator RetryPendingObstacle()
+    private IEnumerator RetryPending()
     {
         yield return new WaitForSecondsRealtime(1.25f);
-        SendPendingObstacle();
+        SendPending();
     }
 
-    private void RefundFee()
+    private void ClearPending()
     {
-        if (!feePaid) return;
-        CurrencyWallet.Instance?.Add(feeCoins, CoinReason.ObstacleRefund);
+        sending = false;
         feePaid = false;
+        pendingRequest = null;
+        pendingIdempotencyKey = null;
+        pendingRetryCount = 0;
+        RefreshInteractable();
     }
 
-    private void SetCameraDragging(bool dragging)
-    {
-        if (cameraController == null) cameraController = FindAnyObjectByType<HexCameraController>();
-        if (cameraController != null) cameraController.SetCardDragging(dragging);
-    }
+    // =========================================================
+    // HELPERS
+    // =========================================================
 
-    private void SetStatus(string message)
+    private void SetStatus(string message, Tone tone)
     {
-        if (statusText != null) statusText.text = message;
+        if (statusText == null) return;
+        statusText.text = message;
+        statusPill.color = tone switch
+        {
+            Tone.Success => new Color32(46, 104, 64, 225),
+            Tone.Error => new Color32(150, 52, 42, 225),
+            _ => new Color32(28, 36, 32, 205),
+        };
     }
 
     private static string DisplayName(string kind)
     {
-        if (System.Enum.TryParse(kind, true, out LumiWorld.Acs.DisasterKind disasterKind) &&
-            System.Enum.IsDefined(typeof(LumiWorld.Acs.DisasterKind), disasterKind))
-            return LumiWorld.Acs.DisasterCatalog.DisplayName(disasterKind);
+        if (VisitObstacleCardView.TryParseKind(kind, out DisasterKind disasterKind))
+            return DisasterCatalog.DisplayName(disasterKind);
         return string.IsNullOrWhiteSpace(kind) ? "Obstacle" : kind;
     }
 
-    private static Color CardColor(string kind)
+    private static Color Accent(string kind)
     {
-        if (kind == "ForestFire") return new Color(1f, 0.55f, 0.34f);
-        if (kind == "Cyclone") return new Color(0.48f, 0.75f, 1f);
-        if (kind == "Drought") return new Color(1f, 0.83f, 0.40f);
-        if (kind == "BarrenLand") return new Color(0.77f, 0.61f, 0.43f);
-        return new Color(0.75f, 0.79f, 0.86f);
-    }
-
-    private static void SetTopCenter(RectTransform rect, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-    }
-
-    private static void SetBottomCenter(RectTransform rect, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
+        return VisitObstacleCardView.TryParseKind(kind, out DisasterKind disasterKind)
+            ? DisasterCatalog.AccentColor(disasterKind)
+            : new Color(0.75f, 0.79f, 0.86f);
     }
 }
