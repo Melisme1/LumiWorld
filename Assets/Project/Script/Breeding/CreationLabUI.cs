@@ -114,6 +114,7 @@ public class CreationLabUI : MonoBehaviour
     private Button btnBackSetup;
     private Button btnCloseSetup;
     private RectTransform creatureGridContent;
+    private TextMeshProUGUI emptyCreaturesLabel;
     private List<CreatureSelectCardItem> creatureSelectCards = new List<CreatureSelectCardItem>();
     private Image slotParentAImg;
     private TextMeshProUGUI slotParentALbl;
@@ -1114,6 +1115,14 @@ public class CreationLabUI : MonoBehaviour
 
         ContentSizeFitter csf = content.gameObject.AddComponent<ContentSizeFitter>();
         csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        emptyCreaturesLabel = EconomyHUD.CreateText("EmptyCreaturesHint", leftCol, 13.5f, TextMuted, TextAlignmentOptions.Center);
+        emptyCreaturesLabel.rectTransform.anchorMin = emptyCreaturesLabel.rectTransform.anchorMax = emptyCreaturesLabel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        emptyCreaturesLabel.rectTransform.anchoredPosition = new Vector2(0f, -14f);
+        emptyCreaturesLabel.rectTransform.sizeDelta = new Vector2(310f, 70f);
+        emptyCreaturesLabel.text = "No parent creature cards in hand.\nBuy or collect base creatures to breed!";
+        emptyCreaturesLabel.raycastTarget = false;
+        emptyCreaturesLabel.gameObject.SetActive(false);
 
         // ─── RIGHT COLUMN: "Breeding Setup" ──────────────────────────────────
         RectTransform rightCol = EconomyHUD.CreateRect("RightCol_BreedingSetup", root);
@@ -2762,8 +2771,12 @@ public class CreationLabUI : MonoBehaviour
         }
         creatureSelectCards.Clear();
 
-        // Get all unique creature cards owned by player
+        // Get all unique creature cards currently held in player's hand
         List<CardData> ownedCreatures = GetOwnedCreatureCards();
+        if (emptyCreaturesLabel != null)
+        {
+            emptyCreaturesLabel.gameObject.SetActive(ownedCreatures.Count == 0);
+        }
         string selA_Canon = GetCreatureDisplayName(selectedParentA);
         string selB_Canon = GetCreatureDisplayName(selectedParentB);
 
@@ -2937,8 +2950,10 @@ public class CreationLabUI : MonoBehaviour
             }
         }
 
-        // Source 1: Check CardDeskController held cards (exact cards from player's hand)
-        if (CardDeskController.Instance != null)
+        bool hasLiveHand = CardDeskController.Instance != null;
+
+        // Source 1: Check CardDeskController held cards (exact cards currently in player's hand)
+        if (hasLiveHand)
         {
             try
             {
@@ -2957,7 +2972,7 @@ public class CreationLabUI : MonoBehaviour
             catch { }
         }
 
-        // Source 2: Search all CardUI components in scene (even if inactive/in card tray)
+        // Source 2: Search CardUI components in the hand tray with Count > 0
         try
         {
             var cardUIs = FindObjectsByType<CardUI>(FindObjectsInactive.Include);
@@ -2965,80 +2980,47 @@ public class CreationLabUI : MonoBehaviour
             {
                 foreach (var cui in cardUIs)
                 {
-                    if (cui == null || cui.CardData == null) continue;
-                    int count = cui.Count;
-                    if (count <= 0 && CardDeskController.Instance != null)
-                        count = CardDeskController.Instance.GetHeldCount(cui.CardData.cardID ?? cui.CardData.name);
-                    if (count > 0) TryAddCard(cui.CardData);
+                    if (cui == null || cui.CardData == null || cui.Count <= 0) continue;
+                    TryAddCard(cui.CardData);
                 }
             }
         }
         catch { }
 
-        // Source 3: Search all placed creatures on the island tiles
-        try
+        // Fallback only when CardDeskController is not yet initialized in scene
+        if (!hasLiveHand)
         {
-            var placedCards = FindObjectsByType<PlacedCard>(FindObjectsInactive.Exclude);
-            if (placedCards != null)
+            try
             {
-                foreach (var placed in placedCards)
+                var handCreatures = HandCards.Creatures();
+                if (handCreatures != null)
                 {
-                    if (placed != null && placed.cardData != null && placed.cardData.cardType == CardType.Creature)
+                    foreach (var pair in handCreatures)
                     {
-                        TryAddCard(placed.cardData);
+                        if (pair.Key != null && pair.Value > 0)
+                        {
+                            TryAddCard(pair.Key);
+                        }
                     }
                 }
             }
-        }
-        catch { }
+            catch { }
 
-        // Source 4: Check HandCards static utility
-        try
-        {
-            var handCreatures = HandCards.Creatures();
-            if (handCreatures != null)
+            try
             {
-                foreach (var pair in handCreatures)
+                if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.SavedHand != null)
                 {
-                    if (pair.Key != null && pair.Value > 0)
+                    CardCatalog catalog = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : Resources.Load<CardCatalog>("CardCatalog");
+                    foreach (var stack in EconomySaveSystem.Instance.SavedHand)
                     {
-                        TryAddCard(pair.Key);
+                        if (stack == null || stack.count <= 0 || string.IsNullOrEmpty(stack.cardId)) continue;
+                        CardData c = catalog != null ? catalog.Find(stack.cardId) : null;
+                        if (c == null) c = BreedingManager.ResolveCardSafe(stack.cardId, stack.cardId);
+                        TryAddCard(c);
                     }
                 }
             }
-        }
-        catch { }
-
-        // Source 5: Check EconomySaveSystem SavedHand
-        try
-        {
-            if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.SavedHand != null)
-            {
-                CardCatalog catalog = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : Resources.Load<CardCatalog>("CardCatalog");
-                foreach (var stack in EconomySaveSystem.Instance.SavedHand)
-                {
-                    if (stack == null || stack.count <= 0 || string.IsNullOrEmpty(stack.cardId)) continue;
-                    CardData c = catalog != null ? catalog.Find(stack.cardId) : null;
-                    if (c == null) c = BreedingManager.ResolveCardSafe(stack.cardId, stack.cardId);
-                    TryAddCard(c);
-                }
-            }
-        }
-        catch { }
-
-        // Source 6: Absolute Fallback: Resolve all 12 parent species from BreedingManager
-        if (result.Count == 0)
-        {
-            var fallbackNames = new string[] {
-                "Bramblet", "Petaluff", "Dandrift", "Heathorn",
-                "Galume", "Spriglide", "Fernkin", "Pebbara",
-                "Lotelle", "Rivlet", "Puddleaf", "Heliko"
-            };
-            foreach (var name in fallbackNames)
-            {
-                CardData c = BreedingManager.ResolveCardSafe(name, name);
-                TryAddCard(c);
-            }
+            catch { }
         }
 
         // Sort canonical species by pairs so partners are displayed side by side
