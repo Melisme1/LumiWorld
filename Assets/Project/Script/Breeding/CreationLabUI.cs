@@ -2536,7 +2536,7 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        // Server trừ Gem (lý do "lab_speedup" trong gem_spend_reasons); chỉ tăng tốc khi server đã trừ xong
+        // Server trừ Gem (lý do "lab_speedup" chỉ để ghi sổ); chỉ tăng tốc khi server đã trừ xong
         GemWallet.Spend(gemCost, "lab_speedup", (ok, message) =>
         {
             if (!ok)

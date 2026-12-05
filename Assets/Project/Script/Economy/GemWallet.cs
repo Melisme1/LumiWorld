@@ -163,7 +163,7 @@ public class GemWallet : MonoBehaviour
 
     /// <summary>
     /// Tiêu Gem: server trừ (POST /api/v1/gems/spend, có Idempotency-Key, không bao giờ âm) rồi mới báo xong.
-    /// reason phải có trong gem_spend_reasons trên server (ví dụ "lab_speedup"). done(true, null) khi đã trừ;
+    /// reason chỉ để ghi sổ (ví dụ "lab_speedup"), không giới hạn lý do hay số Gem mỗi lần. done(true, null) khi đã trừ;
     /// done(false, lý do) khi không đủ Gem, mất mạng hoặc server từ chối (khi đó không trừ gì).
     /// Trước đây trừ trong bộ nhớ nên lần đọc lại kế tiếp (vào game, New Game, quay lại cửa sổ) số Gem quay về như cũ.
     /// </summary>
