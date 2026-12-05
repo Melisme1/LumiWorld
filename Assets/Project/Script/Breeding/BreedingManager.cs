@@ -725,7 +725,7 @@ public class BreedingManager : MonoBehaviour
         ensureRecipe("Recipe_Puddleaf_Heliko_Raincroak", puddleafCard, helikoCard,
             raincroakCard, quetzalcroakCard, seraphinCard, 0.96f, 0.02f, 0.02f, 7200f, 60, "02h 00m");
 
-        // Recipe 0: Starter (Bramblet + Petaluff -> 98% Braluff)
+        // Recipe 0: Starter (Bramblet + Petaluff -> 100% Braluff, single outcome)
         CardData deerCard = ResolveCardSafe("Bramblet", "creature_deer", "deer", "bramblet");
         CardData caterCard = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
         CardData targetOffspring = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
@@ -736,7 +736,7 @@ public class BreedingManager : MonoBehaviour
         if (deerCard != null && caterCard != null)
         {
             ensureRecipe("Recipe_Bramblet_Petaluff_Braluff", deerCard, caterCard,
-                targetOffspring, null, null, 0.98f, 0f, 0f, 3600f, 40, "01h 00m");
+                targetOffspring, null, null, 1f, 0f, 0f, 3600f, 40, "01h 00m");
         }
 
         // Ensure all hybrid cards and Braluff are fully configured
@@ -1153,7 +1153,7 @@ public class BreedingManager : MonoBehaviour
             recName = "Recipe_Bramblet_Petaluff_Braluff";
             goodOff = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
             if (goodOff != null) EnsureBraluffCardConfigured(goodOff);
-            gRate = 0.98f; eRate = 0f; lRate = 0f;
+            gRate = 1f; eRate = 0f; lRate = 0f;
             sec = 3600f; fee = 40; dur = "01h 00m";
         }
 
@@ -1203,6 +1203,11 @@ public class BreedingManager : MonoBehaviour
         {
             Debug.LogWarning($"[BreedingManager] No recipe found for {parentA?.cardName} + {parentB?.cardName}.");
             return false;
+        }
+
+        if (!recipe.HasMultiTierOffspring)
+        {
+            catalyst = BreedingCatalystType.None;
         }
 
         if (catalyst != BreedingCatalystType.None && GetOwnedCatalystCount(catalyst) <= 0)

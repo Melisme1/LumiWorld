@@ -1362,6 +1362,11 @@ public class CreationLabUI : MonoBehaviour
 
     private void SelectCatalyst(BreedingCatalystType catalyst)
     {
+        if (catalyst != BreedingCatalystType.None && activeRecipe != null && !activeRecipe.HasMultiTierOffspring)
+        {
+            selectedCatalyst = BreedingCatalystType.None;
+            return;
+        }
         if (catalyst != BreedingCatalystType.None && BreedingManager.GetOwnedCatalystCount(catalyst) <= 0)
         {
             string name = catalyst == BreedingCatalystType.Gold ? "Golden Essence" : "Silver Essence";
@@ -2586,7 +2591,7 @@ public class CreationLabUI : MonoBehaviour
         string dur = "01h 00m";
         int fee = 50;
         float sec = 3600f;
-        float gRate = 0.98f, eRate = 0.015f, lRate = 0.005f;
+        float gRate = 0.96f, eRate = 0.02f, lRate = 0.02f;
 
         if (IsPair(nameA, nameB, "Heathorn", "Dandrift"))
         {
@@ -2644,7 +2649,7 @@ public class CreationLabUI : MonoBehaviour
             goodRes = "Braluff";
             epicRes = "";
             legRes  = "";
-            gRate = 0.98f; eRate = 0f; lRate = 0f;
+            gRate = 1f; eRate = 0f; lRate = 0f;
             dur = "01h 00m";
             fee = 40;
             sec = 3600f;
@@ -2707,21 +2712,23 @@ public class CreationLabUI : MonoBehaviour
             slotParentBLbl.gameObject.SetActive(true);
         }
 
-        // 2. Check catalyst ownership & recipe parameters
-        int silverOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Silver);
-        int goldOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Gold);
-        if ((selectedCatalyst == BreedingCatalystType.Silver && silverOwned <= 0) ||
-            (selectedCatalyst == BreedingCatalystType.Gold && goldOwned <= 0))
-        {
-            selectedCatalyst = BreedingCatalystType.None;
-        }
-        RefreshCatalystStripUI(silverOwned, goldOwned);
-
+        // 2. Check recipe parameters & catalyst eligibility
         activeRecipe = (selectedParentA != null && selectedParentB != null)
             ? GetRecipeDirect(selectedParentA, selectedParentB)
             : null;
 
         bool hasValidPair = (selectedParentA != null && selectedParentB != null && activeRecipe != null);
+        bool catalystsAllowed = activeRecipe == null || activeRecipe.HasMultiTierOffspring;
+
+        int silverOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Silver);
+        int goldOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Gold);
+        if (!catalystsAllowed ||
+            (selectedCatalyst == BreedingCatalystType.Silver && silverOwned <= 0) ||
+            (selectedCatalyst == BreedingCatalystType.Gold && goldOwned <= 0))
+        {
+            selectedCatalyst = BreedingCatalystType.None;
+        }
+        RefreshCatalystStripUI(silverOwned, goldOwned, catalystsAllowed);
 
         if (hasValidPair)
         {
@@ -3253,24 +3260,40 @@ public class CreationLabUI : MonoBehaviour
         infoNoticeCoroutine = null;
     }
 
-    private void RefreshCatalystStripUI(int silverOwned, int goldOwned)
+    private void RefreshCatalystStripUI(int silverOwned, int goldOwned, bool catalystsAllowed)
     {
         if (lblCatalystSilver != null) lblCatalystSilver.text = $"<b>Silver ({silverOwned})</b>";
         if (lblCatalystGold != null) lblCatalystGold.text = $"<b>Gold ({goldOwned})</b>";
 
         Color inactiveBg = new Color(0.90f, 0.87f, 0.82f, 1f);
+        Color lockedBg = new Color(0.86f, 0.84f, 0.80f, 0.45f);
         Color activeNone = new Color(0.74f, 0.85f, 0.72f, 1f);
         Color activeSilver = new Color(0.75f, 0.88f, 0.98f, 1f);
         Color activeGold = new Color(0.98f, 0.88f, 0.56f, 1f);
+        Color lockedText = new Color(TextDark.r, TextDark.g, TextDark.b, 0.38f);
+
+        if (btnCatalystSilver != null) btnCatalystSilver.interactable = catalystsAllowed;
+        if (btnCatalystGold != null) btnCatalystGold.interactable = catalystsAllowed;
 
         if (bgCatalystNone != null) bgCatalystNone.color = selectedCatalyst == BreedingCatalystType.None ? activeNone : inactiveBg;
-        if (bgCatalystSilver != null) bgCatalystSilver.color = selectedCatalyst == BreedingCatalystType.Silver ? activeSilver : inactiveBg;
-        if (bgCatalystGold != null) bgCatalystGold.color = selectedCatalyst == BreedingCatalystType.Gold ? activeGold : inactiveBg;
+        if (bgCatalystSilver != null)
+            bgCatalystSilver.color = !catalystsAllowed ? lockedBg : (selectedCatalyst == BreedingCatalystType.Silver ? activeSilver : inactiveBg);
+        if (bgCatalystGold != null)
+            bgCatalystGold.color = !catalystsAllowed ? lockedBg : (selectedCatalyst == BreedingCatalystType.Gold ? activeGold : inactiveBg);
+
+        if (lblCatalystSilver != null) lblCatalystSilver.color = catalystsAllowed ? TextDark : lockedText;
+        if (lblCatalystGold != null) lblCatalystGold.color = catalystsAllowed ? TextDark : lockedText;
     }
 
     private void UpdateInfoNoticeRates()
     {
         if (infoNoticeText == null) return;
+        if (activeRecipe != null && !activeRecipe.HasMultiTierOffspring)
+        {
+            string goodName = activeRecipe.offspring != null ? GetCreatureDisplayName(activeRecipe.offspring) : "Braluff";
+            infoNoticeText.text = $"<color=#A3E635><b>100%</b> {goodName}</color>  •  Catalysts disabled (single outcome)";
+            return;
+        }
         if (selectedCatalyst == BreedingCatalystType.Silver)
             infoNoticeText.text = "<color=#A3E635><b>92%</b> Common</color>  •  <color=#70C7FF><b>6%</b> Epic (×3)</color>  •  <color=#FFD700><b>2%</b> Legendary</color>";
         else if (selectedCatalyst == BreedingCatalystType.Gold)
