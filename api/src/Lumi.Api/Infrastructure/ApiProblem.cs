@@ -48,6 +48,15 @@ public static class ErrorCodes
     public const string NotYourTrade = "NOT_YOUR_TRADE";
 
     public const string Forbidden = "FORBIDDEN";
+    public const string PaymentProviderUnknown = "PAYMENT_PROVIDER_UNKNOWN";
+    public const string GemPackageNotFound = "GEM_PACKAGE_NOT_FOUND";
+    public const string PaymentPendingLimit = "PAYMENT_PENDING_LIMIT";
+    public const string PaymentOrderNotFound = "PAYMENT_ORDER_NOT_FOUND";
+    public const string GemRewardUnknown = "GEM_REWARD_UNKNOWN";
+    public const string GemSpendReasonUnknown = "GEM_SPEND_REASON_UNKNOWN";
+    public const string GemsNotEnough = "GEMS_NOT_ENOUGH";
+    public const string PaymentOrderClosed = "PAYMENT_ORDER_CLOSED";
+    public const string PaymentProviderUnavailable = "PAYMENT_PROVIDER_UNAVAILABLE";
     public const string AdminSelf = "ADMIN_SELF";
     public const string AdminTargetIsAdmin = "ADMIN_TARGET_IS_ADMIN";
     public const string AdminTargetSuspended = "ADMIN_TARGET_SUSPENDED";

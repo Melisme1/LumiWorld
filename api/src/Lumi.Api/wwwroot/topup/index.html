@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LumiWorld Gems</title>
+  <link rel="stylesheet" href="topup.css">
+  <script src="topup.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><span class="gem" aria-hidden="true"></span> LumiWorld Gems</span>
+    <span class="account" id="account" hidden>
+      <span id="who"></span>
+      <span class="balance"><span class="gem small" aria-hidden="true"></span> <b id="balance">0</b> Gems</span>
+      <button id="logout" class="link">Sign out</button>
+    </span>
+  </header>
+
+  <main class="page">
+    <p class="sandbox">Test mode: payments use the VNPay sandbox. No real money is charged.</p>
+
+    <!-- Đăng nhập bằng tài khoản game (chỉ cần để mua; bảng giá xem được trước) -->
+    <section id="login" class="card login" hidden>
+      <h2>Sign in with your LumiWorld account</h2>
+      <form id="login-form" autocomplete="on">
+        <label>Username <input id="login-user" autocomplete="username" required maxlength="32"></label>
+        <label>Password <input id="login-pass" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="primary" id="login-button">Sign in</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+    </section>
+
+    <section>
+      <h2>Choose a package</h2>
+      <div id="packages" class="packages" role="list"></div>
+    </section>
+
+    <section id="checkout" class="card checkout" hidden>
+      <h2>Pay for <span id="chosen"></span></h2>
+      <p class="muted">Choose a payment method. You will be taken to the payment page and come back here when it is done.</p>
+      <div id="providers" class="providers"></div>
+      <p id="checkout-status" class="muted" role="status"></p>
+    </section>
+
+    <section id="history-section" hidden>
+      <h2>Your recent orders</h2>
+      <div class="card table-wrap">
+        <table class="data">
+          <thead><tr><th>Order</th><th>Gems</th><th>Price</th><th>Method</th><th>Status</th><th>Created</th></tr></thead>
+          <tbody id="orders"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

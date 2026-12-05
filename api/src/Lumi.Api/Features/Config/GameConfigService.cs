@@ -19,6 +19,8 @@ public sealed record GameConfig
     public int TradeOfferHours { get; init; } = 72;
     public int TradeMaxPendingOutgoing { get; init; } = 5;
     public int TradeMaxCardsPerSide { get; init; } = 10;
+    public int PaymentOrderMinutes { get; init; } = 15;
+    public int PaymentMaxPendingOrders { get; init; } = 5;
     public string[] ObstacleAllowedKinds { get; init; } = ["ForestFire", "Cyclone"];
     public int ObstacleFeeCoins { get; init; } = 20;
     public int ObstacleDailyLimit { get; init; } = 3;
@@ -76,6 +78,8 @@ public sealed class GameConfigService(NpgsqlDataSource db)
                 TradeOfferHours = Int(values, "trade.offerHours", defaults.TradeOfferHours),
                 TradeMaxPendingOutgoing = Int(values, "trade.maxPendingOutgoing", defaults.TradeMaxPendingOutgoing),
                 TradeMaxCardsPerSide = Int(values, "trade.maxCardsPerSide", defaults.TradeMaxCardsPerSide),
+                PaymentOrderMinutes = Int(values, "payment.orderMinutes", defaults.PaymentOrderMinutes),
+                PaymentMaxPendingOrders = Int(values, "payment.maxPendingOrders", defaults.PaymentMaxPendingOrders),
                 ObstacleAllowedKinds = values.TryGetValue("obstacle.allowedKinds", out var kinds)
                     ? kinds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     : defaults.ObstacleAllowedKinds,

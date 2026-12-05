@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Lumi.Api.Features.Rivers;
+using Lumi.Api.Features.Settlements;
 using Lumi.Api.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
@@ -79,6 +80,9 @@ public static class SaveEndpoints
         if (RiverEndpoints.Validate(world) is string riverError)
             return ApiProblem.Create(400, ErrorCodes.SaveInvalid, riverError);
 
+        if (SettlementEndpoints.Validate(world) is string settlementError)
+            return ApiProblem.Create(400, ErrorCodes.SaveInvalid, settlementError);
+
         string worldJson = world.GetRawText();
         string economyJson = economy.GetRawText();
 
@@ -123,7 +127,19 @@ public static class SaveEndpoints
                 return Conflict(1);
         }
 
-        await ActionLog.WriteAsync(conn, playerId, "save", new { revision = next }, tx, ct);
+        // New Game (world.initializeNewWorld = true): gỡ đảo cũ đã Share khỏi World map ngay trong lần ghi này,
+        // để người khác không còn thăm đảo cũ. Giữ ô trên bản đồ (world_positions): Share lại thì về đúng chỗ cũ.
+        bool newGame = world.TryGetProperty("initializeNewWorld", out var reset) && reset.ValueKind == JsonValueKind.True;
+        bool unshared = false;
+        if (newGame)
+        {
+            await using var unshare = new NpgsqlCommand("delete from world_snapshots where player_id = @p", conn, tx);
+            unshare.Parameters.AddWithValue("p", playerId);
+            unshared = await unshare.ExecuteNonQueryAsync(ct) > 0;
+        }
+
+        await ActionLog.WriteAsync(conn, playerId, "save",
+            newGame ? new { revision = next, newGame, unshared } : (object)new { revision = next }, tx, ct);
         await tx.CommitAsync(ct);
 
         return Results.Ok(new

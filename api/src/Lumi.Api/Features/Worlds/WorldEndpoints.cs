@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Lumi.Api.Features.Config;
 using Lumi.Api.Features.Rivers;
+using Lumi.Api.Features.Settlements;
 using Lumi.Api.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
@@ -82,6 +83,9 @@ public static class WorldEndpoints
 
         if (RiverEndpoints.Validate(snapshot) is string riverError)
             return ApiProblem.Create(400, ErrorCodes.SnapshotInvalid, riverError);
+
+        if (SettlementEndpoints.Validate(snapshot) is string settlementError)
+            return ApiProblem.Create(400, ErrorCodes.SnapshotInvalid, settlementError);
 
         int score = snapshot.TryGetProperty("score", out var scoreElement) && scoreElement.TryGetInt32(out int s)
             ? Math.Max(0, s)

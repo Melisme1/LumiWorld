@@ -17,11 +17,11 @@ public sealed record ConfigUpdateRequest(string? Key, string? Value);
 public static class AdminEndpoints
 {
     // Tham số có giá trị số: server phải đọc được thành số, nếu không GameConfig sẽ lặng lẽ dùng mặc định
-    private static readonly string[] NumericPrefixes = ["market.", "obstacle.", "sync.", "save.", "world.", "trade."];
+    private static readonly string[] NumericPrefixes = ["market.", "obstacle.", "sync.", "save.", "world.", "trade.", "payment."];
 
     // Phải từ 1 trở lên; trade.maxPendingOutgoing và market.maxActiveCardListings = 0 thì được (tắt tính năng)
     private static readonly HashSet<string> MinOneKeys =
-        ["market.listingHours", "market.maxCardsPerListing", "trade.offerHours", "trade.maxCardsPerSide"];
+        ["market.listingHours", "market.maxCardsPerListing", "trade.offerHours", "trade.maxCardsPerSide", "payment.orderMinutes"];
     private const int MaxTradeOfferHours = 720;
     private const string AllowedKindsKey = "obstacle.allowedKinds";
     private const string MinPriceFactorKey = "market.minPriceFactor";

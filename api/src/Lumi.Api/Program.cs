@@ -5,7 +5,9 @@ using Lumi.Api.Features.Config;
 using Lumi.Api.Features.Inbox;
 using Lumi.Api.Features.Market;
 using Lumi.Api.Features.Obstacles;
+using Lumi.Api.Features.Payments;
 using Lumi.Api.Features.Rivers;
+using Lumi.Api.Features.Settlements;
 using Lumi.Api.Features.Saves;
 using Lumi.Api.Features.Trades;
 using Lumi.Api.Features.Worlds;
@@ -39,6 +41,9 @@ builder.Services.AddSingleton<IPasswordHasher<PlayerAccount>, PasswordHasher<Pla
 builder.Services.AddSingleton<GameConfigService>();
 builder.Services.AddHostedService<ListingExpiryService>();
 builder.Services.AddHostedService<TradeExpiryService>();
+builder.Services.AddHostedService<PaymentExpiryService>();
+builder.Services.AddHttpClient<VnPayClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHostedService<VnPayReconcileService>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -126,15 +131,15 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
 
-// --- Trang quản trị tĩnh /admin (wwwroot/admin) ---
-// Chỉ là vỏ HTML/JS: không có dữ liệu, mọi số liệu lấy qua /api/v1/admin/* bằng token admin.
+// --- Trang tĩnh: quản trị /admin (wwwroot/admin) và nạp Gem /topup (wwwroot/topup) ---
+// Chỉ là vỏ HTML/JS: không có dữ liệu, mọi số liệu lấy qua API bằng token đăng nhập.
 // Chặn nhúng trang vào web khác, chỉ cho chạy script và gọi API cùng nguồn, luôn tải bản mới.
 // Route "/admin" của endpoint cũng khớp "/admin/" (gây chuyển hướng vòng), nên so đúng đường dẫn ở đây
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.Value == "/admin")
+    if (context.Request.Path.Value is "/admin" or "/topup")
     {
-        context.Response.Redirect("/admin/");
+        context.Response.Redirect(context.Request.Path.Value + "/");
         return;
     }
     await next();
@@ -165,7 +170,12 @@ app.MapConfigEndpoints();
 app.MapSaveEndpoints();
 app.MapWorldEndpoints();
 app.MapRiverEndpoints();
+app.MapSettlementEndpoints();
 app.MapTradeEndpoints();
+app.MapPaymentEndpoints();
+app.MapVnPayEndpoints();
+app.MapGemRewardEndpoints();
+app.MapGemSpendEndpoints();
 app.MapInboxEndpoints(app.Environment);
 app.MapMarketEndpoints();
 app.MapAdminEndpoints();

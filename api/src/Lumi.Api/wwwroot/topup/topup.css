@@ -1,0 +1,147 @@
+:root {
+  --bg: #f5f3fb;
+  --card: #ffffff;
+  --text: #1c1830;
+  --muted: #645d7c;
+  --line: #e2ddf0;
+  --accent: #7c3aed;
+  --accent-text: #ffffff;
+  --gem-a: #c4b5fd;
+  --gem-b: #7c3aed;
+  --danger: #b4372b;
+  --ok: #24804a;
+  --chip: #efeafc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14111d;
+    --card: #1e1a2b;
+    --text: #ebe7f6;
+    --muted: #a59dbd;
+    --line: #322b46;
+    --accent: #a78bfa;
+    --accent-text: #14111d;
+    --danger: #e0695c;
+    --ok: #5cc28a;
+    --chip: #2a2340;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h2 { font-size: 18px; margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); min-height: 1.4em; margin: 8px 0 0; }
+.ok { color: var(--ok); }
+
+input, button { font: inherit; color: inherit; }
+input {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+button {
+  background: var(--chip);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.link { background: none; border: none; color: var(--accent); padding: 0; }
+
+.gem {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, var(--gem-a), var(--gem-b));
+  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+  vertical-align: -3px;
+}
+.gem.small { width: 14px; height: 14px; vertical-align: -2px; }
+.gem.big { width: 34px; height: 34px; }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 700; font-size: 17px; }
+.account { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--muted); }
+.balance { color: var(--text); }
+
+.page { max-width: 960px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 24px; }
+.sandbox {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.login form { display: grid; gap: 12px; max-width: 360px; }
+.login label { display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
+.login input { color: var(--text); }
+
+.packages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.package {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 14px;
+  cursor: pointer;
+}
+.package:hover { border-color: var(--accent); }
+.package[aria-pressed="true"] { border-color: var(--accent); background: var(--chip); }
+.package .name { color: var(--muted); font-size: 14px; }
+.package .amount { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.package .bonus { color: var(--ok); font-size: 13px; min-height: 1.3em; }
+.package .price { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.providers { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.providers button { min-width: 150px; }
+
+.table-wrap { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th, table.data td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.data th { color: var(--muted); font-weight: 600; font-size: 13px; }
+.status-Paid { color: var(--ok); font-weight: 600; }
+.status-Failed, .status-Cancelled { color: var(--danger); }
+.status-Expired { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .topbar, .page { padding-left: 16px; padding-right: 16px; }
+  .account { margin-left: 0; }
+}
