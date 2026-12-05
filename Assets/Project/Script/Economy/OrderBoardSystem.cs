@@ -71,7 +71,7 @@ public class OrderBoardSystem : MonoBehaviour
     private TimerService pollTimer;
     private EconomySaveSystem saveSystem;
 
-    public bool IsSlot4Unlocked => saveSystem != null && saveSystem.Data != null && saveSystem.Data.unlockedOrderSlot4;
+    public bool IsSlot4Unlocked => saveSystem != null && saveSystem.Progress != null && saveSystem.Progress.unlockedOrderSlot4;
     public int SlotCount => IsSlot4Unlocked ? Mathf.Max(slotCount, 4) : slotCount;
     public int MaxSlotCount => Mathf.Max(slotCount, 4);
 
@@ -306,10 +306,11 @@ public class OrderBoardSystem : MonoBehaviour
             }
 
             if (saveSystem == null) saveSystem = EconomySaveSystem.Instance;
-            if (saveSystem != null && saveSystem.Data != null)
+            if (saveSystem != null && saveSystem.Progress != null)
             {
-                saveSystem.Data.unlockedOrderSlot4 = true;
+                saveSystem.Progress.unlockedOrderSlot4 = true;
                 saveSystem.MarkDirty();
+                saveSystem.SaveNow();
             }
 
             FillEmptySlots();

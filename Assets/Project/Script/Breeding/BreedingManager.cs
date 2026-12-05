@@ -1013,7 +1013,7 @@ public class BreedingManager : MonoBehaviour
         if (index < 0 || index >= totalChambers) return false;
         if (index < UnlockedChambers) return true;
 
-        var saveData = EconomySaveSystem.Instance != null ? EconomySaveSystem.Instance.Data : null;
+        var saveData = EconomySaveSystem.Instance != null ? EconomySaveSystem.Instance.Progress : null;
         if (saveData != null)
         {
             if (index == 1 && saveData.unlockedLabChamber2) return true;
@@ -1055,11 +1055,12 @@ public class BreedingManager : MonoBehaviour
             }
 
             var saveSystem = EconomySaveSystem.Instance;
-            if (saveSystem != null && saveSystem.Data != null)
+            if (saveSystem != null && saveSystem.Progress != null)
             {
-                if (chamberIndex == 1) saveSystem.Data.unlockedLabChamber2 = true;
-                else if (chamberIndex == 2) saveSystem.Data.unlockedLabChamber3 = true;
+                if (chamberIndex == 1) saveSystem.Progress.unlockedLabChamber2 = true;
+                else if (chamberIndex == 2) saveSystem.Progress.unlockedLabChamber3 = true;
                 saveSystem.MarkDirty();
+                saveSystem.SaveNow();
             }
 
             OnChamberStateChanged?.Invoke(chamberIndex);
