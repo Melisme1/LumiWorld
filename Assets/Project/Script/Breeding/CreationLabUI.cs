@@ -1220,7 +1220,7 @@ public class CreationLabUI : MonoBehaviour
         // Catalyst Selector Strip (None / Silver Essence / Golden Essence)
         RectTransform catalystRow = EconomyHUD.CreateRect("CatalystStrip", rightCol);
         catalystRow.anchorMin = catalystRow.anchorMax = catalystRow.pivot = new Vector2(0.5f, 0.5f);
-        catalystRow.anchoredPosition = new Vector2(0f, 16f);
+        catalystRow.anchoredPosition = new Vector2(0f, -2f);
         catalystRow.sizeDelta = new Vector2(316f, 34f);
 
         CreateCatalystPill(catalystRow, "Btn_CatalystNone", new Vector2(-106f, 0f), 84f, "None",
