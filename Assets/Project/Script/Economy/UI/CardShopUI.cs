@@ -241,6 +241,33 @@ public class CardShopUI : MonoBehaviour
         popRoutine = StartCoroutine(PopIn());
     }
 
+    public void OpenNatureTab() => OpenTab(ShopTab.Nature);
+    public void OpenCreaturesTab() => OpenTab(ShopTab.Creatures);
+    public void OpenSpecialCard(string cardKey = null) => OpenTab(ShopTab.Special, cardKey);
+
+    private void OpenTab(ShopTab tab, string selectCardKey = null)
+    {
+        activeTab = tab;
+        if (IsOpen) SelectTab(tab);
+        else Open();
+
+        if (!string.IsNullOrEmpty(selectCardKey))
+        {
+            foreach (TileView tile in visibleTiles)
+            {
+                if (tile?.card == null) continue;
+                string id = tile.card.cardID ?? string.Empty;
+                string nm = tile.card.cardName ?? string.Empty;
+                if (id.IndexOf(selectCardKey, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    nm.IndexOf(selectCardKey, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    SelectCard(tile.card);
+                    break;
+                }
+            }
+        }
+    }
+
     public void Close()
     {
         if (!IsOpen) return;

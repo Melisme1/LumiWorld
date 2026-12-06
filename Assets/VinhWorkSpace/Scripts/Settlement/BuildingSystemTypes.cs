@@ -145,59 +145,70 @@ public static class BuildingRules
             switch (lv)
             {
                 case 1:
-                    return new BuildingUpgradeRequirement(1, 25f, 0,
-                        ("resource.leafwood.sticks", 8),
-                        ("resource.leafwood.tender_leaves", 6),
-                        ("resource.bloomfield.wild_daisies", 6));
+                    // Mở khóa Creation Lab ở mốc 6 hex + đã biết Crafting & 3 vùng starter
+                    return new BuildingUpgradeRequirement(1, 35f, 60,
+                        ("resource.leafwood.oak_wood", 8),
+                        ("resource.leafwood.raspberries", 4),
+                        ("resource.bloomfield.herbal_flower_powder", 4),
+                        ("resource.windheath.lichen", 6));
                 case 2:
-                    return new BuildingUpgradeRequirement(2, 45f, 80,
-                        ("resource.leafwood.oak_wood", 6),
-                        ("resource.leafwood.sticks", 8),
-                        ("resource.windheath.lichen", 4));
+                    return new BuildingUpgradeRequirement(2, 55f, 110,
+                        ("resource.leafwood.sticks", 10),
+                        ("resource.leafwood.dried_raspberries", 4),
+                        ("resource.bloomfield.nectar_essence", 3),
+                        ("resource.windheath.rosemary", 6));
                 case 3:
-                    return new BuildingUpgradeRequirement(3, 75f, 140,
-                        ("resource.leafwood.oak_wood", 10),
-                        ("resource.leafwood.raspberries", 8),
-                        ("resource.windheath.flax_stalks", 6));
+                    return new BuildingUpgradeRequirement(3, 80f, 170,
+                        ("resource.leafwood.acorns", 8),
+                        ("resource.bloomfield.wheat", 6),
+                        ("resource.windheath.juniper_berries", 6),
+                        ("resource.forest.wild_herbal_syrup", 2));
                 case 4:
-                    return new BuildingUpgradeRequirement(4, 105f, 220,
-                        ("resource.leafwood.oak_wood", 14),
-                        ("resource.bloomfield.wheat", 10),
-                        ("resource.windheath.flax_stalks", 10));
+                    return new BuildingUpgradeRequirement(4, 110f, 240,
+                        ("resource.leafwood.acorns", 10),
+                        ("resource.bloomfield.lavender_sprigs", 8),
+                        ("resource.windheath.flax_stalks", 8),
+                        ("resource.food.dried_wild_berries_mix", 3));
                 default:
-                    return new BuildingUpgradeRequirement(5, 150f, 320,
-                        ("resource.leafwood.oak_wood", 18),
-                        ("resource.bloomfield.wheat", 14),
-                        ("resource.windheath.lichen", 12));
+                    return new BuildingUpgradeRequirement(5, 150f, 340,
+                        ("resource.leafwood.acorns", 12),
+                        ("resource.windheath.mountain_blueberries", 10),
+                        ("resource.bloomfield.lavender_sprigs", 10),
+                        ("resource.forest.wild_herbal_syrup", 3));
             }
         }
 
-        // Granary Post (or generic fallback building)
+        // Granary Post (Auto Feeding): mở sau khi đủ 3 vùng T1 + đã chế biến thức ăn cơ bản
         switch (lv)
         {
             case 1:
-                return new BuildingUpgradeRequirement(1, 20f, 0,
-                    ("resource.leafwood.sticks", 5),
-                    ("resource.leafwood.tender_leaves", 4));
+                return new BuildingUpgradeRequirement(1, 30f, 40,
+                    ("resource.leafwood.sticks", 6),
+                    ("resource.bloomfield.wild_daisies", 6),
+                    ("resource.windheath.lichen", 4),
+                    ("resource.leafwood.tender_leaves_crispy", 2));
             case 2:
-                return new BuildingUpgradeRequirement(2, 35f, 0,
-                    ("resource.leafwood.sticks", 8),
-                    ("resource.bloomfield.wild_daisies", 6));
+                return new BuildingUpgradeRequirement(2, 45f, 75,
+                    ("resource.leafwood.oak_wood", 8),
+                    ("resource.bloomfield.dried_dandelion", 4),
+                    ("resource.windheath.foxtail_plumes", 6));
             case 3:
-                return new BuildingUpgradeRequirement(3, 55f, 0,
-                    ("resource.leafwood.oak_wood", 6),
-                    ("resource.leafwood.sticks", 8),
-                    ("resource.leafwood.raspberries", 4));
+                return new BuildingUpgradeRequirement(3, 65f, 120,
+                    ("resource.leafwood.raspberries", 6),
+                    ("resource.bloomfield.nectar", 6),
+                    ("resource.windheath.rosemary", 6));
             case 4:
-                return new BuildingUpgradeRequirement(4, 80f, 0,
-                    ("resource.leafwood.oak_wood", 10),
-                    ("resource.bloomfield.wheat", 6),
-                    ("resource.windheath.lichen", 6));
+                return new BuildingUpgradeRequirement(4, 90f, 180,
+                    ("resource.leafwood.acorns", 8),
+                    ("resource.bloomfield.wheat", 8),
+                    ("resource.windheath.juniper_berries", 6),
+                    ("resource.bloomfield.herbal_flower_powder", 3));
             default:
-                return new BuildingUpgradeRequirement(5, 110f, 0,
-                    ("resource.leafwood.oak_wood", 14),
-                    ("resource.bloomfield.wheat", 10),
-                    ("resource.windheath.flax_stalks", 8));
+                return new BuildingUpgradeRequirement(5, 120f, 260,
+                    ("resource.leafwood.acorns", 10),
+                    ("resource.bloomfield.lavender_sprigs", 8),
+                    ("resource.windheath.flax_stalks", 8),
+                    ("resource.forest.wild_herbal_syrup", 2));
         }
     }
 

@@ -45,13 +45,14 @@ public class RunnerMinigameEngine
     private const float GroundJumpVelocity = 740f;
     private const float GroundGravity = -2650f;
 
-    // Vật lý Trên Trời (Sky) — phản hồi nhanh hơn để lượn qua khe hẹp
-    private const float SkyThrustAccel = 2250f;
-    private const float SkyGravity = -1320f;
-    private const float SkyMaxUpVelocity = 490f;
-    private const float SkyMaxDownVelocity = -510f;
+    // Vật lý Trên Trời (Sky) — bay lượn mượt, dễ kiểm soát độ cao hơn khi qua khe hẹp
+    private const float SkyThrustAccel = 1900f;
+    private const float SkyGravity = -980f;
+    private const float SkyMaxUpVelocity = 400f;
+    private const float SkyMaxDownVelocity = -390f;
+    private const float SkySpeedFactor = 0.80f;
 
-    // Tốc độ cuộn và đường cong tăng tốc theo thời gian (1.0x -> 2.75x)
+    // Tốc độ cuộn và đường cong tăng tốc theo thời gian (1.0x -> 2.75x cho Ground, dịu hơn 20% cho Sky)
     private const float BaseScrollSpeed = 500f;
     private const float MaxSpeedBonus = 1.75f;
 
@@ -71,7 +72,7 @@ public class RunnerMinigameEngine
             return 1f + MaxSpeedBonus * curve;
         }
     }
-    public float CurrentScrollSpeed => BaseScrollSpeed * SpeedMultiplier;
+    public float CurrentScrollSpeed => BaseScrollSpeed * SpeedMultiplier * (Mode == RunnerEnvironmentMode.Sky ? SkySpeedFactor : 1f);
 
     public int MaxLives { get; private set; } = 3;
     public int Lives { get; private set; } = 3;
@@ -150,8 +151,8 @@ public class RunnerMinigameEngine
             }
             else
             {
-                // Tạo cảm giác phản hồi tức thì khi bắt đầu nhấn bay
-                if (VelocityY < 160f) VelocityY = 160f;
+                // Tạo cảm giác phản hồi tức thì nhưng không vọt quá gắt khi nhấp nhanh
+                if (VelocityY < 130f) VelocityY = 130f;
                 OnPlayerJumped?.Invoke();
             }
         }
@@ -311,9 +312,9 @@ public class RunnerMinigameEngine
             }
             else
             {
-                float airGapSec = 0.72f + (0.44f - 0.72f) * p;
+                float airGapSec = 0.96f + (0.68f - 0.96f) * p;
                 minGap = CurrentScrollSpeed * airGapSec;
-                float gapSpread = 95f + (35f - 95f) * p;
+                float gapSpread = 140f + (60f - 140f) * p;
                 distanceUntilNextSpawn = minGap + (float)random.NextDouble() * gapSpread;
             }
         }
@@ -387,19 +388,23 @@ public class RunnerMinigameEngine
         }
         else
         {
-            // Sky Mode: Tạo cổng khe hẹp (trên + dưới) hoặc mây chắn giữa làn buộc lượn cao/thấp liên tục
-            bool spawnPairedGate = p >= 0.10f && random.NextDouble() < (0.65f + 0.18f * p);
+            // Sky Mode: Đan xen cổng đôi khe vừa phải & chướng ngại đơn, đổi độ cao mượt vừa tầm bay
+            bool spawnPairedGate = p >= 0.14f && random.NextDouble() < (0.45f + 0.20f * p);
             if (spawnPairedGate)
             {
-                float gapHeight = 102f + (84f - 102f) * p;
-                int minCenter = (int)(38f + gapHeight * 0.5f);
-                int maxCenter = (int)(TrackHeight - 38f - gapHeight * 0.5f);
+                float gapHeight = 134f + (110f - 134f) * p;
+                int minCenter = (int)(36f + gapHeight * 0.5f);
+                int maxCenter = (int)(TrackHeight - 36f - gapHeight * 0.5f);
 
-                // Ép đổi độ cao rõ rệt so với cổng trước để tránh giữ yên 1 độ cao qua nhiều cổng
-                int gapCenterY = random.Next(minCenter, maxCenter + 1);
-                if (Math.Abs(gapCenterY - lastSkyGapCenterY) < 42 && maxCenter - minCenter > 70)
+                // Giữ bước chuyển độ cao trong khoảng ±68px để người chơi luôn lượn kịp, nhưng không đứng yên một hàng
+                int bandMin = Math.Max(minCenter, lastSkyGapCenterY - 68);
+                int bandMax = Math.Min(maxCenter, lastSkyGapCenterY + 68);
+                int gapCenterY = bandMax > bandMin ? random.Next(bandMin, bandMax + 1) : (minCenter + maxCenter) / 2;
+                if (Math.Abs(gapCenterY - lastSkyGapCenterY) < 22 && maxCenter - minCenter > 50)
                 {
-                    gapCenterY = lastSkyGapCenterY > (minCenter + maxCenter) / 2 ? minCenter + 12 : maxCenter - 12;
+                    gapCenterY = lastSkyGapCenterY > (minCenter + maxCenter) / 2
+                        ? Math.Max(minCenter, lastSkyGapCenterY - 42)
+                        : Math.Min(maxCenter, lastSkyGapCenterY + 42);
                 }
                 lastSkyGapCenterY = gapCenterY;
 
