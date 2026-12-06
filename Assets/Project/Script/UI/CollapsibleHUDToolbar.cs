@@ -634,6 +634,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         public Color Accent;
         public Color HeaderBg;
         public Vector3 FocusWorldPos;
+        public HabitatState TargetHabitat;
     }
 
     private List<ActiveHudEvent> CollectActiveHudEvents()
@@ -684,6 +685,53 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             }
         }
 
+        var prodRuntime = ResourceProductionRuntime.Instance;
+        if (prodRuntime != null && HabitatRuntimeManager.TryGetActive(out var hm) && hm.Habitats != null)
+        {
+            for (int hIdx = 0; hIdx < hm.Habitats.Count; hIdx++)
+            {
+                var hab = hm.Habitats[hIdx];
+                if (hab == null || !hab.IsFormedBiome || hab.residents == null || hab.residents.Count == 0) continue;
+
+                int stoppedCount = 0;
+                for (int r = 0; r < hab.residents.Count; r++)
+                {
+                    var res = hab.residents[r];
+                    if (res == null) continue;
+                    var care = prodRuntime.GetCareState(res.individualId);
+                    if (care != null && care.Status == CreatureHungerStatus.Hungry)
+                        stoppedCount++;
+                }
+
+                if (stoppedCount > 0)
+                {
+                    string biomeName = HabitatCreaturePanelStyle.GetAffinityDisplayName(hab.affinity);
+                    Vector3 center = Vector3.zero;
+                    int memberCount = 0;
+                    if (hab.members != null)
+                    {
+                        for (int m = 0; m < hab.members.Count; m++)
+                        {
+                            if (hab.members[m] == null) continue;
+                            center += HexMetrics.HexToWorldPosition(hab.members[m].hex, HexMetrics.DefaultTileY + HexMetrics.TileHeight);
+                            memberCount++;
+                        }
+                    }
+                    if (memberCount > 0) center /= memberCount;
+
+                    list.Add(new ActiveHudEvent
+                    {
+                        Title = stoppedCount == 1 ? $"Hungry · {biomeName}" : $"Hungry · {biomeName} ({stoppedCount})",
+                        Description = "Production paused (0% fullness) · Tap Locate to feed",
+                        Accent = LumiWorldUITheme.Warning,
+                        HeaderBg = new Color(0.99f, 0.94f, 0.87f, 1f),
+                        FocusWorldPos = center,
+                        TargetHabitat = hab
+                    });
+                }
+            }
+        }
+
         return list;
     }
 
@@ -730,6 +778,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         {
             var ev = events[i];
             Vector3 targetPos = ev.FocusWorldPos;
+            HabitatState targetHabitat = ev.TargetHabitat;
 
             var cardBg = LumiWorldUITheme.CreateVectorSurface(
                 eventsListContent,
@@ -807,6 +856,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
                 {
                     CloseEventsPopover();
                     HexCameraController.Instance?.FocusOnTarget(targetPos, targetDistance: 5.5f, duration: 0.9f);
+                    if (targetHabitat != null) HabitatCreaturePanelUI.Instance?.OpenForHabitat(targetHabitat);
                 },
                 out _,
                 out _,

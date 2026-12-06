@@ -18,7 +18,7 @@ namespace LumiWorld.Acs
 
         public bool TrySetQualityRank(CreatureQualityRank value)
         {
-            if ((int)value < (int)CreatureQualityRank.RankI || (int)value > (int)CreatureQualityRank.RankIII) return false;
+            if ((int)value < (int)CreatureQualityRank.RankI || (int)value > (int)CreatureQualityRank.RankV) return false;
             HabitatRuntimeManager.PrepareForWorldChange();
             qualityRank = value;
             HabitatRuntimeManager.NotifyWorldChanged();
@@ -48,7 +48,7 @@ namespace LumiWorld.Acs
         {
             if (!string.IsNullOrEmpty(savedId)) placementId = savedId;
             qualityRank = (int)savedRank >= (int)CreatureQualityRank.RankI &&
-                (int)savedRank <= (int)CreatureQualityRank.RankIII ? savedRank : CreatureQualityRank.RankI;
+                (int)savedRank <= (int)CreatureQualityRank.RankV ? savedRank : CreatureQualityRank.RankI;
             Bind(placedCard);
         }
 

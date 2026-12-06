@@ -540,21 +540,27 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
         StartCoroutine(SessionFinishedRoutine(isSuccess, message));
     }
 
-    private class ParticleData
-    {
-        public GameObject Obj;
-        public RectTransform Rect;
-        public Image Img;
-        public Vector2 Velocity;
-        public float RotationSpeed;
-        public float Gravity;
-    }
-
     private IEnumerator SessionFinishedRoutine(bool isSuccess, string message)
     {
         if (isSuccess)
         {
-            yield return StartCoroutine(PlayVictoryEuphoriaRoutine(message));
+            yield return StartCoroutine(MinigameVictoryOverlay.Run(
+                transform,
+                panelRect,
+                fontAsset,
+                audioSource,
+                currentContext != null ? currentContext.SpeciesName : string.Empty,
+                harmonyFillImg,
+                harmonyText));
+
+            completionCallback?.Invoke(new MinigameResult
+            {
+                IsSuccess = true,
+                Type = MinigameType.RhythmResonance,
+                Score = Mathf.RoundToInt(engine.HarmonyProgress * 1000f),
+                Accuracy = engine.HarmonyProgress,
+                Message = message
+            });
         }
         else
         {
@@ -575,251 +581,6 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
                 Accuracy = engine.HarmonyProgress,
                 Message = message
             });
-        }
-    }
-
-    private IEnumerator PlayVictoryEuphoriaRoutine(string message)
-    {
-        RhythmProceduralAudio.PlayVictoryFanfare(audioSource);
-
-        if (harmonyFillImg != null)
-        {
-            harmonyFillImg.color = new Color(1f, 0.88f, 0.25f, 1f);
-        }
-        if (harmonyText != null)
-        {
-            harmonyText.text = "TAMED (100%)";
-            harmonyText.color = new Color(0.48f, 0.22f, 0.05f, 1f);
-        }
-
-        // Màn hình Golden Euphoria Flash
-        GameObject flashObj = new GameObject("VictoryFlash");
-        flashObj.transform.SetParent(this.transform, false);
-        RectTransform flashRect = flashObj.AddComponent<RectTransform>();
-        flashRect.anchorMin = Vector2.zero;
-        flashRect.anchorMax = Vector2.one;
-        flashRect.sizeDelta = Vector2.zero;
-        Image flashImg = flashObj.AddComponent<Image>();
-        flashImg.sprite = RhythmProceduralSprites.White;
-        flashImg.color = new Color(1f, 0.94f, 0.55f, 0.55f);
-        flashImg.raycastTarget = false;
-
-        // Victory Crest
-        GameObject crestObj = new GameObject("VictoryCrest");
-        crestObj.transform.SetParent(panelRect, false);
-        RectTransform crestRect = crestObj.AddComponent<RectTransform>();
-        crestRect.sizeDelta = new Vector2(490f, 160f);
-        crestRect.anchoredPosition = new Vector2(0f, 22f);
-        crestRect.localScale = Vector3.zero;
-
-        // Sunburst Rays
-        GameObject sunburstObj = new GameObject("SunburstRays");
-        sunburstObj.transform.SetParent(crestObj.transform, false);
-        RectTransform sbRect = sunburstObj.AddComponent<RectTransform>();
-        sbRect.sizeDelta = new Vector2(340f, 340f);
-        sbRect.anchoredPosition = new Vector2(0f, 25f);
-        Image sbImg = sunburstObj.AddComponent<Image>();
-        sbImg.sprite = RhythmProceduralSprites.Sunburst;
-        sbImg.color = new Color(1f, 0.90f, 0.40f, 0.45f);
-        sbImg.raycastTarget = false;
-
-        // Plaque
-        GameObject plaqueObj = new GameObject("Plaque");
-        plaqueObj.transform.SetParent(crestObj.transform, false);
-        RectTransform plqRect = plaqueObj.AddComponent<RectTransform>();
-        plqRect.sizeDelta = new Vector2(480f, 150f);
-        plqRect.anchoredPosition = new Vector2(0f, 0f);
-        Image plqImg = plaqueObj.AddComponent<Image>();
-        plqImg.sprite = RhythmProceduralSprites.WoodBoard;
-        plqImg.type = Image.Type.Sliced;
-        plqImg.color = new Color(1f, 0.98f, 0.94f, 1f);
-
-        // Heart Icon
-        GameObject badgeIconObj = new GameObject("BadgeIcon");
-        badgeIconObj.transform.SetParent(crestObj.transform, false);
-        RectTransform biRect = badgeIconObj.AddComponent<RectTransform>();
-        biRect.sizeDelta = new Vector2(64f, 64f);
-        biRect.anchoredPosition = new Vector2(0f, 75f);
-        Image biImg = badgeIconObj.AddComponent<Image>();
-        biImg.sprite = RhythmProceduralSprites.Heart;
-        biImg.color = Color.white;
-        biImg.raycastTarget = false;
-
-        // Title
-        GameObject vTitleObj = new GameObject("VictoryTitle");
-        vTitleObj.transform.SetParent(plaqueObj.transform, false);
-        RectTransform vtRect = vTitleObj.AddComponent<RectTransform>();
-        vtRect.sizeDelta = new Vector2(450f, 36f);
-        vtRect.anchoredPosition = new Vector2(0f, 24f);
-        var vtText = vTitleObj.AddComponent<TextMeshProUGUI>();
-        if (fontAsset != null) vtText.font = fontAsset;
-        vtText.text = "TAMED!";
-        vtText.fontSize = 25f;
-        vtText.fontStyle = FontStyles.Bold;
-        vtText.alignment = TextAlignmentOptions.Center;
-        vtText.color = new Color(0.68f, 0.22f, 0.12f, 1f);
-
-        var vtOutline = vTitleObj.AddComponent<Outline>();
-        vtOutline.effectColor = new Color(0.45f, 0.14f, 0.08f, 0.70f);
-        vtOutline.effectDistance = new Vector2(1f, -1f);
-
-        // Subtitle
-        GameObject vSubObj = new GameObject("VictorySub");
-        vSubObj.transform.SetParent(plaqueObj.transform, false);
-        RectTransform vsRect = vSubObj.AddComponent<RectTransform>();
-        vsRect.sizeDelta = new Vector2(450f, 50f);
-        vsRect.anchoredPosition = new Vector2(0f, -22f);
-        var vsText = vSubObj.AddComponent<TextMeshProUGUI>();
-        if (fontAsset != null) vsText.font = fontAsset;
-        string species = !string.IsNullOrEmpty(currentContext.SpeciesName) ? currentContext.SpeciesName : "Creature";
-        vsText.color = new Color(0.26f, 0.16f, 0.10f, 1f);
-        vsText.text = $"<b>{species}</b> joined your world!";
-        vsText.fontSize = 15f;
-        vsText.alignment = TextAlignmentOptions.Center;
-
-        List<ParticleData> particles = SpawnCelebrationParticles(panelRect, 32);
-
-        float duration = 2.5f;
-        float elapsed = 0f;
-        Vector3 boardBaseScale = panelRect.localScale;
-
-        while (elapsed < duration)
-        {
-            elapsed += Time.deltaTime;
-
-            if (sbRect != null)
-            {
-                sbRect.localEulerAngles = new Vector3(0f, 0f, -elapsed * 35f);
-            }
-
-            if (crestRect != null)
-            {
-                if (elapsed < 0.5f)
-                {
-                    float p = elapsed / 0.5f;
-                    float scale = Mathf.Sin(p * Mathf.PI * 0.5f);
-                    float overshoot = 1f + 0.18f * Mathf.Sin(p * Mathf.PI);
-                    crestRect.localScale = Vector3.one * (scale * overshoot);
-                }
-                else
-                {
-                    float breath = 1f + 0.03f * Mathf.Sin((elapsed - 0.5f) * 6f);
-                    crestRect.localScale = Vector3.one * breath;
-                }
-            }
-
-            if (panelRect != null)
-            {
-                if (elapsed < 0.45f)
-                {
-                    float bump = 1f + 0.06f * Mathf.Sin(elapsed / 0.45f * Mathf.PI);
-                    panelRect.localScale = boardBaseScale * bump;
-                }
-                else
-                {
-                    panelRect.localScale = boardBaseScale;
-                }
-            }
-
-            if (biRect != null)
-            {
-                float heartBeat = 1f + 0.12f * Mathf.Abs(Mathf.Sin(elapsed * 7f));
-                biRect.localScale = Vector3.one * heartBeat;
-            }
-
-            if (flashImg != null)
-            {
-                float flashA = Mathf.Clamp01(1f - (elapsed / 0.5f)) * 0.55f;
-                flashImg.color = new Color(1f, 0.94f, 0.55f, flashA);
-            }
-
-            UpdateCelebrationParticles(particles, Time.deltaTime);
-
-            yield return null;
-        }
-
-        if (flashObj != null) Destroy(flashObj);
-        foreach (var p in particles)
-        {
-            if (p.Obj != null) Destroy(p.Obj);
-        }
-
-        completionCallback?.Invoke(new MinigameResult
-        {
-            IsSuccess = true,
-            Type = MinigameType.RhythmResonance,
-            Score = Mathf.RoundToInt(engine.HarmonyProgress * 1000f),
-            Accuracy = engine.HarmonyProgress,
-            Message = message
-        });
-    }
-
-    private List<ParticleData> SpawnCelebrationParticles(Transform parent, int count)
-    {
-        var list = new List<ParticleData>();
-        for (int i = 0; i < count; i++)
-        {
-            GameObject pObj = new GameObject($"VictoryPart_{i}");
-            pObj.transform.SetParent(parent, false);
-            RectTransform pRect = pObj.AddComponent<RectTransform>();
-            float size = UnityEngine.Random.Range(22f, 36f);
-            pRect.sizeDelta = new Vector2(size, size);
-            pRect.anchoredPosition = new Vector2(UnityEngine.Random.Range(-30f, 30f), UnityEngine.Random.Range(-10f, 40f));
-
-            Image pImg = pObj.AddComponent<Image>();
-            pImg.raycastTarget = false;
-
-            int type = i % 3;
-            if (type == 0)
-            {
-                pImg.sprite = RhythmProceduralSprites.SparkleStar;
-                pImg.color = new Color(1f, 0.92f, 0.30f, 1f);
-            }
-            else if (type == 1)
-            {
-                pImg.sprite = RhythmProceduralSprites.Heart;
-                pImg.color = new Color(0.98f, 0.35f, 0.45f, 1f);
-            }
-            else
-            {
-                pImg.sprite = RhythmProceduralSprites.TargetStarburst;
-                pImg.color = new Color(1f, 0.85f, 0.25f, 1f);
-            }
-
-            float angle = UnityEngine.Random.Range(0f, 360f) * Mathf.Deg2Rad;
-            float speed = UnityEngine.Random.Range(240f, 520f);
-            Vector2 vel = new Vector2(Mathf.Cos(angle) * speed, Mathf.Sin(angle) * speed * 0.85f + 60f);
-
-            list.Add(new ParticleData
-            {
-                Obj = pObj,
-                Rect = pRect,
-                Img = pImg,
-                Velocity = vel,
-                RotationSpeed = UnityEngine.Random.Range(-180f, 180f),
-                Gravity = UnityEngine.Random.Range(220f, 380f)
-            });
-        }
-        return list;
-    }
-
-    private void UpdateCelebrationParticles(List<ParticleData> particles, float dt)
-    {
-        for (int i = 0; i < particles.Count; i++)
-        {
-            var p = particles[i];
-            if (p.Obj == null || p.Rect == null) continue;
-
-            p.Velocity.y -= p.Gravity * dt;
-            p.Rect.anchoredPosition += p.Velocity * dt;
-            p.Rect.localEulerAngles = new Vector3(0f, 0f, p.Rect.localEulerAngles.z + p.RotationSpeed * dt);
-
-            if (p.Img != null)
-            {
-                Color c = p.Img.color;
-                c.a = Mathf.Clamp01(c.a - dt * 0.35f);
-                p.Img.color = c;
-            }
         }
     }
 
@@ -868,6 +629,16 @@ public class RhythmMinigameView : MonoBehaviour, IMinigameSession
         {
             dim.color = new Color(0f, 0f, 0f, 0.52f);
         }
+    }
+
+    private class ParticleData
+    {
+        public GameObject Obj;
+        public RectTransform Rect;
+        public Image Img;
+        public Vector2 Velocity;
+        public float RotationSpeed;
+        public float Gravity;
     }
 
     private void SpawnHitSparkles(Vector3 worldPos, int count)

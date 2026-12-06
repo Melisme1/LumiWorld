@@ -66,7 +66,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     // Panel 2 (P-06): Centered Creature Care Popup
     private const float P06PanelWidth = 376f;
-    private const float P06PanelHeight = 516f;
+    private const float P06PanelHeight = 538f;
 
     private GameObject detailPopupOverlay;
     private RectTransform panelDetailRect;
@@ -100,6 +100,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private TextMeshProUGUI badgeTooltipTitle;
     private TextMeshProUGUI badgeTooltipBody;
     private RectTransform fullnessCardRect;
+    private RoundedCapsuleGraphic fullnessCardBg;
+    private RectTransform hungerThresholdMarkerRect;
+    private TextMeshProUGUI hungerHintLabel;
+    private TextMeshProUGUI hungerTimerLabel;
     private RectTransform foodHeaderRect;
     private RectTransform foodPrefSummaryRect;
     private RectTransform foodSelectorRect;
@@ -121,6 +125,31 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private RectTransform foodPickerListContent;
     private readonly Dictionary<string, RoundedCapsuleGraphic> foodPickerSelectionBorders = new Dictionary<string, RoundedCapsuleGraphic>(StringComparer.Ordinal);
     private string lastRenderedFoodListSignature;
+
+    // P-06 Herbal Treat Modal
+    private GameObject treatOverlay;
+    private RectTransform treatPanelRect;
+    private TextMeshProUGUI treatSubText;
+    private TextMeshProUGUI treatCareLabel;
+    private Image treatCareFill;
+    private TextMeshProUGUI treatRarityHintLabel;
+    private RectTransform treatListContainer;
+
+    // P-06 FC-Online Style Rank Enhancement Modal (5 Fodder Slots)
+    private GameObject enhanceOverlay;
+    private RectTransform enhancePanelRect;
+    private TextMeshProUGUI enhanceTitleText;
+    private TextMeshProUGUI enhanceSubtitleText;
+    private TextMeshProUGUI enhanceChanceLabel;
+    private Image enhanceChanceFill;
+    private TextMeshProUGUI enhanceCareBannerText;
+    private RectTransform enhanceSlotsRow;
+    private RectTransform enhanceFodderListContent;
+    private TextMeshProUGUI enhanceCostSummaryText;
+    private Button enhanceClearBtn;
+    private Button enhanceConfirmBtn;
+    private TextMeshProUGUI enhanceConfirmBtnText;
+    private readonly List<CardData> selectedEnhanceFodders = new List<CardData>();
 
     // Side-by-side Feed & Treat buttons
     private Button feedButton;
@@ -900,8 +929,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         EconomyHUD.Stretch(traitsEmptyText.rectTransform);
         traitsEmptyText.gameObject.SetActive(false);
 
-        // --- 4. FULLNESS CARD (336 x 56) ---
-        var fcBg = LumiWorldUITheme.CreateVectorSurface(
+        // --- 4. FULLNESS CARD (336 x 78) ---
+        fullnessCardBg = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
             "FullnessCard",
             LumiWorldUITheme.Surface,
@@ -912,21 +941,22 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             shadowAlpha: 0.10f,
             fullCapsule: false,
             raycastTarget: false);
-        fullnessCardRect = fcBg.rectTransform;
-        SetTopLeft(fullnessCardRect, new Vector2(20f, -300f), new Vector2(contentW, 56f));
+        fullnessCardRect = fullnessCardBg.rectTransform;
+        SetTopLeft(fullnessCardRect, new Vector2(20f, -300f), new Vector2(contentW, 78f));
 
         TextMeshProUGUI fullTitle = LumiWorldUITheme.CreateLabel(fullnessCardRect, "FullnessLabel", "Fullness", 14f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(fullTitle.rectTransform, new Vector2(14f, -8f), new Vector2(140f, 20f));
+        SetTopLeft(fullTitle.rectTransform, new Vector2(14f, -8f), new Vector2(88f, 20f));
 
-        hungerProgressLabel = LumiWorldUITheme.CreateLabel(fullnessCardRect, "FullnessValue", "50 / 100", 14f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineRight);
-        SetTopLeft(hungerProgressLabel.rectTransform, new Vector2(168f, -8f), new Vector2(contentW - 182f, 20f));
+        hungerProgressLabel = LumiWorldUITheme.CreateLabel(fullnessCardRect, "FullnessValue", "100 / 100", 13.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        SetTopLeft(hungerProgressLabel.rectTransform, new Vector2(104f, -8f), new Vector2(contentW - 118f, 20f));
 
+        float trackW = contentW - 28f;
         GameObject barTrack = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image), typeof(Mask));
         barTrack.transform.SetParent(fullnessCardRect, false);
         RectTransform btRect = barTrack.GetComponent<RectTransform>();
-        SetTopLeft(btRect, new Vector2(14f, -35f), new Vector2(contentW - 28f, 10f));
+        SetTopLeft(btRect, new Vector2(14f, -33f), new Vector2(trackW, 12f));
         Image btImg = barTrack.GetComponent<Image>();
-        btImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        btImg.sprite = LumiWorldUITheme.GetCapsuleSprite(12);
         btImg.type = Image.Type.Sliced;
         btImg.color = LumiWorldUITheme.Inset;
         Mask btMask = barTrack.GetComponent<Mask>();
@@ -936,21 +966,38 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         barFill.transform.SetParent(btRect, false);
         EconomyHUD.Stretch(barFill.GetComponent<RectTransform>());
         hungerFillImg = barFill.GetComponent<Image>();
-        hungerFillImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        hungerFillImg.sprite = LumiWorldUITheme.GetCapsuleSprite(12);
         hungerFillImg.type = Image.Type.Filled;
         hungerFillImg.fillMethod = Image.FillMethod.Horizontal;
         hungerFillImg.fillOrigin = 0;
-        hungerFillImg.fillAmount = 0.5f;
+        hungerFillImg.fillAmount = 1f;
         hungerFillImg.color = LumiWorldUITheme.Success;
+
+        // Threshold notch indicating where the Low / Feed Zone begins (default 20%)
+        GameObject markerObj = new GameObject("FeedThresholdMarker", typeof(RectTransform), typeof(Image));
+        markerObj.transform.SetParent(fullnessCardRect, false);
+        hungerThresholdMarkerRect = markerObj.GetComponent<RectTransform>();
+        SetTopLeft(hungerThresholdMarkerRect, new Vector2(14f + trackW * 0.2f - 1f, -31.5f), new Vector2(2f, 15f));
+        Image markerImg = markerObj.GetComponent<Image>();
+        markerImg.color = new Color(0.24f, 0.20f, 0.16f, 0.55f);
+        markerImg.raycastTarget = false;
+
+        hungerHintLabel = LumiWorldUITheme.CreateLabel(fullnessCardRect, "FullnessHint", "Working normally", 11.2f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+        hungerHintLabel.fontStyle = FontStyles.Normal;
+        hungerHintLabel.overflowMode = TextOverflowModes.Ellipsis;
+        SetTopLeft(hungerHintLabel.rectTransform, new Vector2(14f, -52f), new Vector2(trackW - 108f, 18f));
+
+        hungerTimerLabel = LumiWorldUITheme.CreateLabel(fullnessCardRect, "FullnessTimer", "", 11.2f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        SetTopLeft(hungerTimerLabel.rectTransform, new Vector2(14f + trackW - 104f, -52f), new Vector2(104f, 18f));
 
         // --- 5. COMPACT FOOD SELECTOR CARD (Tap to open full Food Picker popup, matching P-07 Assign Food) ---
         TextMeshProUGUI foodHdr = LumiWorldUITheme.CreateLabel(panelDetailRect, "FoodHeader", "Feeding", 14.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
         foodHeaderRect = foodHdr.rectTransform;
-        SetTopLeft(foodHeaderRect, new Vector2(20f, -366f), new Vector2(96f, 20f));
+        SetTopLeft(foodHeaderRect, new Vector2(20f, -388f), new Vector2(96f, 20f));
 
         foodPrefSummaryText = LumiWorldUITheme.CreateLabel(panelDetailRect, "FoodPrefSummary", "", 12f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineRight);
         foodPrefSummaryRect = foodPrefSummaryText.rectTransform;
-        SetTopLeft(foodPrefSummaryRect, new Vector2(120f, -366f), new Vector2(contentW - 100f, 20f));
+        SetTopLeft(foodPrefSummaryRect, new Vector2(120f, -388f), new Vector2(contentW - 100f, 20f));
 
         var foodCardBg = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
@@ -964,7 +1011,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             fullCapsule: false,
             raycastTarget: true);
         foodSelectorRect = foodCardBg.rectTransform;
-        SetTopLeft(foodSelectorRect, new Vector2(20f, -390f), new Vector2(contentW, 62f));
+        SetTopLeft(foodSelectorRect, new Vector2(20f, -412f), new Vector2(contentW, 62f));
 
         foodSelectorBtn = foodCardBg.gameObject.AddComponent<Button>();
         foodSelectorBtn.targetGraphic = foodCardBg;
@@ -1085,6 +1132,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         BuildRenameModal(panelDetailRect);
 
         BuildFoodPickerModal(detailPopupOverlay.transform);
+
+        BuildTreatHerbalModal(detailPopupOverlay.transform);
+
+        BuildEnhanceRankModal(detailPopupOverlay.transform);
 
         BuildBadgeTooltip(detailPopupOverlay.transform);
 
@@ -1410,6 +1461,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private float nextResourceRefresh;
     private string lastPanelStructureKey;
+    private string lastPanel1CareSignature;
 
     private void Update()
     {
@@ -1420,6 +1472,11 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         {
             nextResourceRefresh = Time.unscaledTime + 1f;
             RefreshResourceProductionSlots();
+            string careSig = BuildPanel1CareSignature();
+            if (!string.Equals(careSig, lastPanel1CareSignature, StringComparison.Ordinal))
+            {
+                RefreshPanel1();
+            }
             if (detailPopupOverlay != null && detailPopupOverlay.activeSelf)
                 RefreshPanel2(false);
         }
@@ -1634,6 +1691,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             habModel = ResourceInventoryUIPresentation.Habitat(currentHabitat, prodState, runtime.HabitatManager.Catalog, runtime.Settings);
         }
         lastPanelStructureKey = habModel?.structureKey;
+        lastPanel1CareSignature = BuildPanel1CareSignature();
 
         var slotConfigs = new (ResourceTier tier, int subIndex)[]
         {
@@ -1711,12 +1769,35 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         nameLbl.fontSizeMax = 13f;
         SetTopLeft(nameLbl.rectTransform, new Vector2(5f, -70f), new Vector2(cardW - 10f, 19f));
 
-        // Status ("Working" vs "Needs care") using true circular disc Image + crisp label
-        var hunger = ResourceProductionRuntime.Instance != null
-            ? ResourceProductionRuntime.Instance.GetCareState(resident.individualId)
-            : null;
-        bool needsCare = hunger != null && hunger.Status != CreatureHungerStatus.Healthy;
-        Color statusCol = needsCare ? LumiWorldUITheme.Warning : LumiWorldUITheme.Success;
+        // Status ("Working · X%" / "Low · X%" / "Hungry · 0%")
+        var runtime = ResourceProductionRuntime.Instance;
+        var hunger = runtime != null ? runtime.GetCareState(resident.individualId) : null;
+        float feedThreshold = runtime != null ? runtime.FeedWarningThreshold : 20f;
+        int satietyPct = hunger != null ? Mathf.Clamp(Mathf.RoundToInt((float)hunger.Satiety), 0, 100) : 100;
+        bool isHungry = hunger != null && hunger.Status == CreatureHungerStatus.Hungry;
+        bool isLow = hunger != null && !isHungry && hunger.Satiety <= feedThreshold + 1e-4;
+
+        Color statusCol;
+        string statusText;
+        bool showAlertBadge;
+        if (isHungry)
+        {
+            statusCol = LumiWorldUITheme.Error;
+            statusText = "Hungry · 0%";
+            showAlertBadge = true;
+        }
+        else if (isLow)
+        {
+            statusCol = LumiWorldUITheme.Warning;
+            statusText = $"Low · {satietyPct}%";
+            showAlertBadge = false;
+        }
+        else
+        {
+            statusCol = LumiWorldUITheme.Success;
+            statusText = $"Working · {satietyPct}%";
+            showAlertBadge = false;
+        }
 
         GameObject statusRow = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         statusRow.transform.SetParent(rt, false);
@@ -1745,14 +1826,14 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         TextMeshProUGUI statusLbl = CreateLabel(
             srRt,
             "Status",
-            needsCare ? "Needs care" : "Working",
-            11f,
+            statusText,
+            10.5f,
             statusCol,
             true,
             TextAlignmentOptions.Center);
         statusLbl.rectTransform.sizeDelta = new Vector2(0f, 16f);
 
-        if (needsCare)
+        if (showAlertBadge)
         {
             GameObject warnObj = new GameObject("WarningBadge", typeof(RectTransform), typeof(Image));
             warnObj.transform.SetParent(rt, false);
@@ -1947,6 +2028,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         lastBadgeFlowSignature = null;
         if (feedbackNotifyBg != null) feedbackNotifyBg.gameObject.SetActive(false);
         CloseFoodPickerModal();
+        CloseTreatHerbalModal();
+        CloseEnhanceRankModal();
         CloseRankPopover();
         HideBadgeTooltip();
 
@@ -1991,10 +2074,9 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             creatureArtImg.color = Color.white;
         }
 
-        // Cohesive Rank Badge (I / II / III)
-        int rankNum = currentSelectedResident.qualityRank == CreatureQualityRank.RankI ? 1
-            : (currentSelectedResident.qualityRank == CreatureQualityRank.RankII ? 2 : 3);
-        string rankLabel = rankNum == 1 ? "Rank I" : (rankNum == 2 ? "Rank II" : "Rank III");
+        // Cohesive Rank Badge (I - V)
+        int rankNum = Mathf.Clamp((int)currentSelectedResident.qualityRank, 1, 5);
+        string rankLabel = $"Rank {CreatureEnhancementRules.GetRankRoman(currentSelectedResident.qualityRank)}";
 
         if (rankPillText != null)
         {
@@ -2015,11 +2097,23 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 rBorder = new Color(0.55f, 0.62f, 0.67f, 1f);
                 rFg = new Color(0.20f, 0.25f, 0.30f, 1f);
             }
-            else
+            else if (rankNum == 3)
             {
                 rFill = new Color(0.97f, 0.94f, 0.87f, 1f);
                 rBorder = new Color(0.73f, 0.61f, 0.38f, 1f);
                 rFg = new Color(0.36f, 0.27f, 0.11f, 1f);
+            }
+            else if (rankNum == 4)
+            {
+                rFill = new Color(0.95f, 0.92f, 0.98f, 1f);
+                rBorder = new Color(0.54f, 0.39f, 0.72f, 1f);
+                rFg = new Color(0.27f, 0.14f, 0.43f, 1f);
+            }
+            else
+            {
+                rFill = new Color(0.99f, 0.95f, 0.86f, 1f);
+                rBorder = new Color(0.84f, 0.49f, 0.17f, 1f);
+                rFg = new Color(0.46f, 0.20f, 0.03f, 1f);
             }
             rankPillGraphic.SetStyleColors(rFill, rBorder, 1.4f);
             rankPillGraphic.color = Color.white;
@@ -2031,25 +2125,82 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         string indId = currentSelectedResident.individualId;
         int care = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(indId) : 100;
-        var hunger = ResourceProductionRuntime.Instance != null ? ResourceProductionRuntime.Instance.GetCareState(indId) : null;
-        int satiety = hunger != null ? Mathf.Clamp(Mathf.RoundToInt((float)hunger.Satiety), 0, 100) : 100;
+        var runtime = ResourceProductionRuntime.Instance;
+        var hunger = runtime != null ? runtime.GetCareState(indId) : null;
+        float feedThreshold = runtime != null ? runtime.FeedWarningThreshold : 20f;
+        int thresholdPct = Mathf.Clamp(Mathf.RoundToInt(feedThreshold), 0, 99);
+        double exactSatiety = hunger != null ? Math.Max(0d, Math.Min(100d, hunger.Satiety)) : 100d;
+        int satiety = Mathf.Clamp(Mathf.RoundToInt((float)exactSatiety), 0, 100);
         CreatureHungerStatus hungerStatus = hunger != null ? hunger.Status : CreatureHungerStatus.Healthy;
+        bool isHungry = hungerStatus == CreatureHungerStatus.Hungry;
+        bool isLowFullness = !isHungry && exactSatiety <= feedThreshold + 1e-4;
+
+        if (hungerThresholdMarkerRect != null)
+        {
+            float trackW = (P06PanelWidth - 40f) - 28f;
+            float clampedRatio = Mathf.Clamp01(feedThreshold / 100f);
+            hungerThresholdMarkerRect.anchoredPosition = new Vector2(14f + trackW * clampedRatio - 1f, -31.5f);
+            hungerThresholdMarkerRect.gameObject.SetActive(thresholdPct > 0);
+        }
+
+        string remStr = !isHungry && hunger != null ? FormatRemainingWorkDuration(hunger.WorkSecondsRemaining) : string.Empty;
 
         if (hungerProgressLabel != null)
         {
             hungerProgressLabel.text = $"{satiety} / 100";
+            if (isHungry)
+                hungerProgressLabel.color = LumiWorldUITheme.Error;
+            else
+                hungerProgressLabel.color = isLowFullness ? LumiWorldUITheme.Warning : LumiWorldUITheme.Text;
         }
         if (hungerFillImg != null)
         {
-            hungerFillImg.fillAmount = Mathf.Clamp01(satiety / 100f);
-            hungerFillImg.color = hungerStatus == CreatureHungerStatus.Hungry
-                ? LumiWorldUITheme.Warning
-                : LumiWorldUITheme.Success;
+            hungerFillImg.fillAmount = Mathf.Clamp01((float)(exactSatiety / 100d));
+            if (isHungry)
+                hungerFillImg.color = LumiWorldUITheme.Error;
+            else if (isLowFullness)
+                hungerFillImg.color = LumiWorldUITheme.Warning;
+            else
+                hungerFillImg.color = LumiWorldUITheme.Success;
+        }
+        if (fullnessCardBg != null)
+        {
+            Color cardBorder = isHungry
+                ? new Color(0.75f, 0.30f, 0.26f, 1f)
+                : (isLowFullness ? new Color(0.83f, 0.54f, 0.27f, 1f) : LumiWorldUITheme.Edge);
+            fullnessCardBg.SetStyleColors(LumiWorldUITheme.Surface, cardBorder, isHungry ? 1.5f : 1.2f);
+        }
+        if (hungerHintLabel != null)
+        {
+            float trackW = (P06PanelWidth - 40f) - 28f;
+            bool hasTimer = !string.IsNullOrEmpty(remStr);
+            hungerHintLabel.rectTransform.sizeDelta = new Vector2(hasTimer ? trackW - 108f : trackW, 18f);
+
+            if (isHungry)
+            {
+                hungerHintLabel.text = "Stopped working! Feed to resume";
+                hungerHintLabel.color = LumiWorldUITheme.Error;
+            }
+            else if (isLowFullness)
+            {
+                hungerHintLabel.text = "Getting hungry — working";
+                hungerHintLabel.color = LumiWorldUITheme.Warning;
+            }
+            else
+            {
+                hungerHintLabel.text = "Working normally";
+                hungerHintLabel.color = LumiWorldUITheme.Muted;
+            }
+        }
+        if (hungerTimerLabel != null)
+        {
+            hungerTimerLabel.text = remStr;
+            hungerTimerLabel.color = isLowFullness ? LumiWorldUITheme.Warning : LumiWorldUITheme.Muted;
         }
 
-        RefreshStatusAndTraitCards(hungerStatus);
+        RefreshStatusAndTraitCards(hunger, feedThreshold);
 
-        RefreshCreatureFoodSelector(satiety);
+        RefreshCreatureFoodSelector(hunger, feedThreshold);
 
         // Rank Popover refresh
         if (rankPopoverTitleText != null) rankPopoverTitleText.text = rankLabel;
@@ -2058,17 +2209,30 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         if (rankUpButton != null && rankUpButtonText != null)
         {
-            bool canRankUp = care >= 100 && currentSelectedResident.qualityRank < CreatureQualityRank.RankIII;
-            rankUpButton.interactable = canRankUp;
+            bool isMaxRank = currentSelectedResident.qualityRank >= CreatureQualityRank.RankV;
+            bool careFull = care >= CreatureEnhancementRules.CareRequiredForEnhancement;
+            rankUpButton.interactable = !isMaxRank;
+            Color btnFill = isMaxRank
+                ? LumiWorldUITheme.Disabled
+                : (careFull ? LumiWorldUITheme.Primary : new Color(0.64f, 0.60f, 0.55f, 1f));
             LumiWorldUITheme.SetPillButtonColors(
                 rankUpButton,
-                canRankUp ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled,
+                btnFill,
                 Color.clear,
                 Color.white,
                 19);
-            rankUpButtonText.text = currentSelectedResident.qualityRank >= CreatureQualityRank.RankIII
-                ? "Max Rank"
-                : "Rank Up";
+            rankUpButtonText.text = isMaxRank
+                ? "Max Rank (V)"
+                : (careFull ? "Enhance Rank" : "Preview Enhance");
+        }
+
+        if (treatOverlay != null && treatOverlay.activeSelf)
+        {
+            RefreshTreatHerbalModal();
+        }
+        if (enhanceOverlay != null && enhanceOverlay.activeSelf)
+        {
+            RefreshEnhanceRankModal();
         }
     }
 
@@ -2094,33 +2258,40 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         _ => "Natural creature temperament."
     };
 
-    private void RefreshStatusAndTraitCards(CreatureHungerStatus hungerStatus)
+    private void RefreshStatusAndTraitCards(CreatureCareView hunger, float feedThreshold)
     {
+        CreatureHungerStatus hungerStatus = hunger != null ? hunger.Status : CreatureHungerStatus.Healthy;
+        double exactSatiety = hunger != null ? hunger.Satiety : 100d;
+        int satietyPct = Mathf.Clamp(Mathf.RoundToInt((float)exactSatiety), 0, 100);
+        int thresholdPct = Mathf.Clamp(Mathf.RoundToInt(feedThreshold), 0, 99);
+        bool isHungry = hungerStatus == CreatureHungerStatus.Hungry;
+        bool isLowFullness = !isHungry && exactSatiety <= feedThreshold + 1e-4;
+
         // 1. Top-left Status Badge (Band 1, aligned opposite RankPill)
         if (statusBadgeGraphic != null && statusBadgeText != null)
         {
             string sText, sTipDesc;
             Color sFill, sBorder, sFg;
-            if (hungerStatus == CreatureHungerStatus.Hungry)
+            if (isHungry)
             {
-                sText = "Needs food";
-                sTipDesc = "Fullness at or below 50%. Feed to resume production.";
+                sText = "Hungry · Stopped";
+                sTipDesc = "0% fullness — production paused! Feed to resume working.";
+                sFill = new Color(0.99f, 0.89f, 0.88f, 1f);
+                sBorder = new Color(0.75f, 0.30f, 0.26f, 1f);
+                sFg = new Color(0.55f, 0.15f, 0.12f, 1f);
+            }
+            else if (isLowFullness)
+            {
+                sText = "Low · Working";
+                sTipDesc = $"Getting hungry ({satietyPct}%), still producing! Stops working at 0%.";
                 sFill = new Color(0.98f, 0.92f, 0.86f, 1f);
                 sBorder = new Color(0.83f, 0.54f, 0.27f, 1f);
                 sFg = new Color(0.56f, 0.29f, 0.06f, 1f);
             }
-            else if (hungerStatus == CreatureHungerStatus.Eating)
-            {
-                sText = "Eating";
-                sTipDesc = "Refilling fullness toward 100% from supply.";
-                sFill = new Color(0.91f, 0.94f, 0.95f, 1f);
-                sBorder = new Color(0.49f, 0.59f, 0.64f, 1f);
-                sFg = new Color(0.17f, 0.28f, 0.35f, 1f);
-            }
             else
             {
-                sText = "Healthy";
-                sTipDesc = "Fullness above 50%. Producing resources normally.";
+                sText = "Working";
+                sTipDesc = $"Producing normally ({satietyPct}%). Stops at 0%; max fullness is 100%.";
                 sFill = new Color(0.90f, 0.94f, 0.88f, 1f);
                 sBorder = new Color(0.50f, 0.64f, 0.43f, 1f);
                 sFg = new Color(0.16f, 0.33f, 0.11f, 1f);
@@ -2212,7 +2383,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                         Key = "BuffGranary",
                         Text = "Auto-Feed Aura",
                         TooltipTitle = "Granary Auto-Feed Aura",
-                        TooltipDesc = "Within Granary Post range. Auto-feeds creatures when fullness <= 50%.",
+                        TooltipDesc = $"Within Granary Post range. Auto-feeds creatures when fullness <= {thresholdPct}%.",
                         Fill = new Color(0.96f, 0.94f, 0.86f, 1f),
                         Border = new Color(0.75f, 0.61f, 0.28f, 1f),
                         TextColor = new Color(0.39f, 0.28f, 0.07f, 1f)
@@ -2319,10 +2490,42 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         float extraPanelH = Mathf.Max(0f, baselineFullnessY - fullnessY);
 
         if (fullnessCardRect != null) fullnessCardRect.anchoredPosition = new Vector2(20f, fullnessY);
-        if (foodHeaderRect != null) foodHeaderRect.anchoredPosition = new Vector2(20f, fullnessY - 66f);
-        if (foodPrefSummaryRect != null) foodPrefSummaryRect.anchoredPosition = new Vector2(120f, fullnessY - 66f);
-        if (foodSelectorRect != null) foodSelectorRect.anchoredPosition = new Vector2(20f, fullnessY - 90f);
+        if (foodHeaderRect != null) foodHeaderRect.anchoredPosition = new Vector2(20f, fullnessY - 88f);
+        if (foodPrefSummaryRect != null) foodPrefSummaryRect.anchoredPosition = new Vector2(120f, fullnessY - 88f);
+        if (foodSelectorRect != null) foodSelectorRect.anchoredPosition = new Vector2(20f, fullnessY - 112f);
         if (panelDetailRect != null) panelDetailRect.sizeDelta = new Vector2(P06PanelWidth, P06PanelHeight + extraPanelH);
+    }
+
+    private string BuildPanel1CareSignature()
+    {
+        if (currentHabitat == null || currentHabitat.residents == null || currentHabitat.residents.Count == 0)
+            return string.Empty;
+        var runtime = ResourceProductionRuntime.Instance;
+        if (runtime == null) return string.Empty;
+        var sb = new System.Text.StringBuilder(currentHabitat.residents.Count * 16);
+        float threshold = runtime.FeedWarningThreshold;
+        for (int i = 0; i < currentHabitat.residents.Count; i++)
+        {
+            var r = currentHabitat.residents[i];
+            if (r == null) continue;
+            var care = runtime.GetCareState(r.individualId);
+            int pct = care != null ? Mathf.Clamp(Mathf.RoundToInt((float)care.Satiety), 0, 100) : 100;
+            int st = care != null ? (int)care.Status : 0;
+            bool wait = care != null && care.WaitingForFood;
+            bool low = care != null && care.Status == CreatureHungerStatus.Healthy && care.Satiety <= threshold + 1e-4;
+            sb.Append(r.individualId).Append(':').Append(st).Append(':').Append(pct).Append(':').Append(wait ? '1' : '0').Append(low ? 'L' : 'N').Append('|');
+        }
+        return sb.ToString();
+    }
+
+    private static string FormatRemainingWorkDuration(double seconds)
+    {
+        if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds <= 0.5) return string.Empty;
+        int total = Mathf.CeilToInt((float)seconds);
+        if (total < 60) return $"{total}s left";
+        int mins = total / 60;
+        int secs = total % 60;
+        return secs > 0 ? $"{mins}m {secs}s left" : $"{mins}m left";
     }
 
     private sealed class CreatureFoodOptionEntry
@@ -2417,11 +2620,24 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
     }
 
-    private void RefreshCreatureFoodSelector(int currentSatiety)
+    private void RefreshCreatureFoodSelector(CreatureCareView hunger, float feedThreshold)
     {
         if (currentSelectedResident == null) return;
 
         var entries = CollectSortedFoodOptions(out var selectedEntry);
+        double exactSatiety = hunger != null ? Math.Max(0d, Math.Min(100d, hunger.Satiety)) : 100d;
+        int currentSatiety = Mathf.Clamp(Mathf.RoundToInt((float)exactSatiety), 0, 100);
+        bool canFeedByState = exactSatiety < 99.99;
+
+        double deficit = Math.Max(0d, 100d - exactSatiety);
+        int reqUnits = selectedEntry != null && selectedEntry.SatietyGain > 0
+            ? (int)Math.Max(1, Math.Ceiling(deficit / selectedEntry.SatietyGain - 1e-9))
+            : 0;
+        int feedUnitsNow = selectedEntry != null ? Mathf.Min(reqUnits, selectedEntry.Stock) : 0;
+        double totalGainNow = selectedEntry != null ? feedUnitsNow * selectedEntry.SatietyGain : 0d;
+        int wastedPct = canFeedByState && feedUnitsNow > 0
+            ? Mathf.Max(0, Mathf.RoundToInt((float)(totalGainNow - deficit)))
+            : 0;
 
         if (foodPrefSummaryText != null)
         {
@@ -2429,6 +2645,18 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             {
                 foodPrefSummaryText.text = "No foods available";
                 foodPrefSummaryText.color = LumiWorldUITheme.Muted;
+            }
+            else if (canFeedByState && wastedPct >= 10)
+            {
+                foodPrefSummaryText.text = $"+{Mathf.RoundToInt((float)selectedEntry.SatietyGain)}%/u · Wastes {wastedPct}%";
+                foodPrefSummaryText.color = LumiWorldUITheme.Warning;
+            }
+            else if (canFeedByState && reqUnits > 0)
+            {
+                foodPrefSummaryText.text = $"+{Mathf.RoundToInt((float)selectedEntry.SatietyGain)}%/u · {reqUnits}× to full";
+                foodPrefSummaryText.color = selectedEntry.Preference == CreatureFoodPreference.Favorite
+                    ? LumiWorldUITheme.Success
+                    : (selectedEntry.Preference == CreatureFoodPreference.Disliked ? LumiWorldUITheme.Warning : LumiWorldUITheme.Muted);
             }
             else if (selectedEntry.Preference == CreatureFoodPreference.Favorite)
             {
@@ -2493,27 +2721,33 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         if (feedButton != null && feedButtonText != null)
         {
-            bool canFeedSelected = selectedEntry != null && selectedEntry.Stock > 0 && currentSatiety < 100;
+            bool hasFoodInBag = selectedEntry != null && selectedEntry.Stock > 0;
+            bool canFeedSelected = canFeedByState && hasFoodInBag;
             feedButton.interactable = canFeedSelected;
 
-            if (!canFeedSelected)
+            if (!canFeedByState)
             {
-                feedButtonText.text = currentSatiety >= 100 ? "Full" : "Feed";
+                feedButtonText.text = "Full";
+                LumiWorldUITheme.SetVectorPillButtonColors(feedButton, LumiWorldUITheme.Disabled, Color.clear, Color.white, 0f);
+            }
+            else if (!hasFoodInBag)
+            {
+                feedButtonText.text = "No Food";
                 LumiWorldUITheme.SetVectorPillButtonColors(feedButton, LumiWorldUITheme.Disabled, Color.clear, Color.white, 0f);
             }
             else if (selectedEntry.Preference == CreatureFoodPreference.Disliked)
             {
-                feedButtonText.text = "Feed (0.5×)";
+                feedButtonText.text = $"Feed ×{feedUnitsNow} (0.5×)";
                 LumiWorldUITheme.SetVectorPillButtonColors(feedButton, new Color(0.54f, 0.30f, 0.16f, 1f), Color.clear, Color.white, 0f);
             }
             else if (selectedEntry.Preference == CreatureFoodPreference.Favorite)
             {
-                feedButtonText.text = "Feed (2×)";
+                feedButtonText.text = $"Feed ×{feedUnitsNow} (2×)";
                 LumiWorldUITheme.SetVectorPillButtonColors(feedButton, LumiWorldUITheme.Primary, Color.clear, Color.white, 0f);
             }
             else
             {
-                feedButtonText.text = "Feed";
+                feedButtonText.text = $"Feed ×{feedUnitsNow}";
                 LumiWorldUITheme.SetVectorPillButtonColors(feedButton, LumiWorldUITheme.Primary, Color.clear, Color.white, 0f);
             }
         }
@@ -2633,6 +2867,837 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         if (foodPickerOverlay != null && foodPickerOverlay.activeSelf)
         {
             foodPickerOverlay.SetActive(false);
+        }
+    }
+
+    private void BuildTreatHerbalModal(Transform overlayParent)
+    {
+        treatOverlay = new GameObject("P06_TreatHerbalModal", typeof(RectTransform), typeof(Image), typeof(Button));
+        treatOverlay.transform.SetParent(overlayParent, false);
+        EconomyHUD.Stretch(treatOverlay.GetComponent<RectTransform>());
+        Image dimImg = treatOverlay.GetComponent<Image>();
+        dimImg.color = LumiWorldUITheme.Backdrop;
+        dimImg.raycastTarget = true;
+        treatOverlay.AddComponent<ResourceUIInputBlocker>();
+        Button dimBtn = treatOverlay.GetComponent<Button>();
+        dimBtn.transition = Selectable.Transition.None;
+        dimBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        dimBtn.onClick.AddListener(CloseTreatHerbalModal);
+
+        const float modalW = 456f;
+        const float modalH = 356f;
+        var modalBg = LumiWorldUITheme.CreateVectorSurface(
+            treatOverlay.transform,
+            "TreatHerbalDialog",
+            LumiWorldUITheme.Window,
+            LumiWorldUITheme.Edge,
+            radius: 22f,
+            borderThickness: 1.5f,
+            shadowDepth: 6f,
+            shadowAlpha: 0.24f,
+            fullCapsule: false,
+            raycastTarget: true);
+        treatPanelRect = modalBg.rectTransform;
+        treatPanelRect.anchorMin = treatPanelRect.anchorMax = treatPanelRect.pivot = new Vector2(0.5f, 0.5f);
+        treatPanelRect.anchoredPosition = Vector2.zero;
+        treatPanelRect.sizeDelta = new Vector2(modalW, modalH);
+        modalBg.gameObject.AddComponent<ResourceUIInputBlocker>();
+
+        TextMeshProUGUI titleTxt = LumiWorldUITheme.CreateLabel(treatPanelRect, "Title", "Herbal Treat", 21f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(titleTxt.rectTransform, new Vector2(24f, -12f), new Vector2(320f, 34f));
+
+        treatSubText = LumiWorldUITheme.CreateLabel(treatPanelRect, "Subtitle", "Use herbal medicine to raise Care anytime", 12.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(treatSubText.rectTransform, new Vector2(24f, -44f), new Vector2(370f, 18f));
+
+        CreateCloseButton(treatPanelRect, new Vector2(-18f, -14f), CloseTreatHerbalModal, 32f);
+
+        // Care progress strip
+        var careStripBg = LumiWorldUITheme.CreateVectorSurface(
+            treatPanelRect,
+            "TreatCareCard",
+            LumiWorldUITheme.Inset,
+            LumiWorldUITheme.Edge,
+            radius: 14f,
+            borderThickness: 1.1f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: false,
+            raycastTarget: false);
+        SetTopLeft(careStripBg.rectTransform, new Vector2(24f, -72f), new Vector2(modalW - 48f, 62f));
+
+        treatCareLabel = LumiWorldUITheme.CreateLabel(careStripBg.rectTransform, "CareLabel", "Care Progress: 0 / 100", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(treatCareLabel.rectTransform, new Vector2(14f, -8f), new Vector2(210f, 20f));
+
+        treatRarityHintLabel = LumiWorldUITheme.CreateLabel(careStripBg.rectTransform, "RarityHint", "Common · 1.0x Care gain", 11.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        treatRarityHintLabel.rectTransform.anchorMin = treatRarityHintLabel.rectTransform.anchorMax = treatRarityHintLabel.rectTransform.pivot = new Vector2(1f, 1f);
+        treatRarityHintLabel.rectTransform.anchoredPosition = new Vector2(-14f, -9f);
+        treatRarityHintLabel.rectTransform.sizeDelta = new Vector2(175f, 18f);
+
+        GameObject careTrack = new GameObject("CareTrack", typeof(RectTransform), typeof(Image));
+        careTrack.transform.SetParent(careStripBg.rectTransform, false);
+        SetTopLeft(careTrack.GetComponent<RectTransform>(), new Vector2(14f, -35f), new Vector2(modalW - 76f, 12f));
+        Image trackImg = careTrack.GetComponent<Image>();
+        trackImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        trackImg.type = Image.Type.Sliced;
+        trackImg.color = LumiWorldUITheme.Surface;
+
+        GameObject careFill = new GameObject("CareFill", typeof(RectTransform), typeof(Image));
+        careFill.transform.SetParent(careTrack.transform, false);
+        EconomyHUD.Stretch(careFill.GetComponent<RectTransform>());
+        treatCareFill = careFill.GetComponent<Image>();
+        treatCareFill.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        treatCareFill.type = Image.Type.Filled;
+        treatCareFill.fillMethod = Image.FillMethod.Horizontal;
+        treatCareFill.fillOrigin = 0;
+        treatCareFill.color = LumiWorldUITheme.Success;
+
+        GameObject listObj = new GameObject("HerbalList", typeof(RectTransform));
+        listObj.transform.SetParent(treatPanelRect, false);
+        treatListContainer = listObj.GetComponent<RectTransform>();
+        SetTopLeft(treatListContainer, new Vector2(24f, -146f), new Vector2(modalW - 48f, 162f));
+
+        TextMeshProUGUI tipTxt = LumiWorldUITheme.CreateLabel(treatPanelRect, "FooterTip", "Tip: Feeding Favorite or Crafted Food also builds Care (+8 to +38).", 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.Center);
+        tipTxt.rectTransform.anchorMin = tipTxt.rectTransform.anchorMax = tipTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
+        tipTxt.rectTransform.anchoredPosition = new Vector2(0f, 16f);
+        tipTxt.rectTransform.sizeDelta = new Vector2(modalW - 44f, 22f);
+
+        treatOverlay.SetActive(false);
+    }
+
+    private void OpenTreatHerbalModal()
+    {
+        if (treatOverlay == null || currentSelectedResident == null) return;
+        HideBadgeTooltip();
+        CloseFoodPickerModal();
+        CloseRankPopover();
+        CloseEnhanceRankModal();
+        GameAudioManager.Instance?.PlayClick();
+
+        RefreshTreatHerbalModal();
+        treatOverlay.SetActive(true);
+        treatOverlay.transform.SetAsLastSibling();
+    }
+
+    private void CloseTreatHerbalModal()
+    {
+        if (treatOverlay != null && treatOverlay.activeSelf)
+        {
+            treatOverlay.SetActive(false);
+        }
+    }
+
+    private void RefreshTreatHerbalModal()
+    {
+        if (treatOverlay == null || currentSelectedResident == null || treatListContainer == null) return;
+
+        string speciesId = currentSelectedResident.speciesId;
+        string indId = currentSelectedResident.individualId;
+        int care = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(indId) : 0;
+        HybridTier tier = CreatureEnhancementRules.ResolveRarityTier(speciesId);
+        float mult = CreatureEnhancementRules.GetCareGainMultiplier(speciesId);
+
+        if (treatSubText != null && creatureNameText != null)
+            treatSubText.text = $"{creatureNameText.text} · Herbal treats build Care anytime";
+
+        if (treatCareLabel != null)
+        {
+            treatCareLabel.text = care >= 100 ? "Care Progress: 100 / 100 (Ready!)" : $"Care Progress: {care} / 100";
+            treatCareLabel.color = care >= 100 ? LumiWorldUITheme.Success : LumiWorldUITheme.Text;
+        }
+        if (treatCareFill != null)
+        {
+            treatCareFill.fillAmount = Mathf.Clamp01(care / 100f);
+            treatCareFill.color = care >= 100 ? LumiWorldUITheme.Success : LumiWorldUITheme.Primary;
+        }
+        if (treatRarityHintLabel != null)
+        {
+            treatRarityHintLabel.text = $"{CreatureEnhancementRules.GetRarityLabel(tier)} · ×{mult:0.00} gain";
+        }
+
+        ResourceUIGraphics.Clear(treatListContainer);
+
+        var options = CreatureEnhancementRules.GetHerbalTreatOptions(speciesId);
+        var inv = ResourceInventory.Instance;
+        const float rowW = 408f;
+        const float rowH = 72f;
+        const float rowGap = 10f;
+
+        for (int i = 0; i < options.Count; i++)
+        {
+            var opt = options[i];
+            int stock = inv != null ? inv.GetAmount(opt.ResourceId) : 0;
+            bool canUse = stock > 0 && care < CreatureEnhancementRules.CareRequiredForEnhancement && !WorldLaunch.IsVisit;
+
+            var rowBg = LumiWorldUITheme.CreateVectorSurface(
+                treatListContainer,
+                "HerbalOpt_" + opt.ResourceId,
+                stock > 0 ? LumiWorldUITheme.Surface : LumiWorldUITheme.Inset,
+                LumiWorldUITheme.Edge,
+                radius: 16f,
+                borderThickness: 1.2f,
+                shadowDepth: 2f,
+                shadowAlpha: 0.10f,
+                fullCapsule: false,
+                raycastTarget: true);
+            SetTopLeft(rowBg.rectTransform, new Vector2(0f, -i * (rowH + rowGap)), new Vector2(rowW, rowH));
+
+            ResourceData resData = ResourceCatalog.Find(opt.ResourceId);
+            string displayName = ResourceInventoryUIPresentation.LocalizeResourceName(opt.ResourceId, resData != null ? resData.resourceName : opt.DisplayName);
+
+            GameObject iconSlot = new GameObject("IconBg", typeof(RectTransform), typeof(Image));
+            iconSlot.transform.SetParent(rowBg.rectTransform, false);
+            SetTopLeft(iconSlot.GetComponent<RectTransform>(), new Vector2(12f, -12f), new Vector2(48f, 48f));
+            Image slotImg = iconSlot.GetComponent<Image>();
+            slotImg.sprite = LumiWorldUITheme.GetCapsuleSprite(14);
+            slotImg.type = Image.Type.Sliced;
+            slotImg.color = LumiWorldUITheme.Inset;
+            slotImg.raycastTarget = false;
+
+            if (resData != null && resData.icon != null)
+            {
+                GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                iconObj.transform.SetParent(iconSlot.transform, false);
+                LumiWorldUITheme.Stretch(iconObj.GetComponent<RectTransform>(), 6f);
+                Image iconImg = iconObj.GetComponent<Image>();
+                iconImg.sprite = resData.icon;
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
+            }
+
+            TextMeshProUGUI nameTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Name", displayName, 14f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+            SetTopLeft(nameTmp.rectTransform, new Vector2(70f, -12f), new Vector2(215f, 22f));
+
+            string stockCol = stock > 0 ? "#4D5F3D" : "#B8473D";
+            string subStr = $"<color=#2C7A4B>+{opt.EffectiveCareGain} Care</color>  ·  <color={stockCol}>Stock: {stock}</color>";
+            TextMeshProUGUI subTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Sub", subStr, 12f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+            SetTopLeft(subTmp.rectTransform, new Vector2(70f, -38f), new Vector2(215f, 20f));
+
+            string capturedResId = opt.ResourceId;
+            Button useBtn = LumiWorldUITheme.CreatePillButton(
+                rowBg.rectTransform,
+                "UseHerbalBtn",
+                care >= 100 ? "Full" : (stock > 0 ? "Treat" : "Craft"),
+                null,
+                primary: canUse,
+                fontSize: 13f,
+                onClick: () => OnApplyHerbalTreatClicked(capturedResId),
+                out _,
+                out _,
+                out _,
+                radius: 17);
+            RectTransform btnRect = useBtn.GetComponent<RectTransform>();
+            btnRect.anchorMin = btnRect.anchorMax = btnRect.pivot = new Vector2(1f, 0.5f);
+            btnRect.anchoredPosition = new Vector2(-12f, 0f);
+            btnRect.sizeDelta = new Vector2(92f, 34f);
+            useBtn.interactable = canUse;
+            LumiWorldUITheme.SetPillButtonColors(
+                useBtn,
+                canUse ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled,
+                Color.clear,
+                Color.white,
+                17);
+        }
+    }
+
+    private void OnApplyHerbalTreatClicked(string herbalResourceId)
+    {
+        if (currentSelectedResident == null || CreatureCareManager.Instance == null) return;
+
+        if (CreatureCareManager.Instance.TreatWithHerbal(
+                currentSelectedResident.individualId,
+                currentSelectedResident.speciesId,
+                herbalResourceId,
+                out _,
+                out string feedback))
+        {
+            GameAudioManager.Instance?.PlayClick();
+            ShowFeedback(feedback, LumiWorldUITheme.Success);
+            RefreshTreatHerbalModal();
+            RefreshPanel1();
+            RefreshPanel2(false);
+        }
+        else
+        {
+            ShowFeedback(feedback, LumiWorldUITheme.Error);
+            RefreshTreatHerbalModal();
+        }
+    }
+
+    private void BuildEnhanceRankModal(Transform overlayParent)
+    {
+        enhanceOverlay = new GameObject("P06_EnhanceRankModal", typeof(RectTransform), typeof(Image), typeof(Button));
+        enhanceOverlay.transform.SetParent(overlayParent, false);
+        EconomyHUD.Stretch(enhanceOverlay.GetComponent<RectTransform>());
+        Image dimImg = enhanceOverlay.GetComponent<Image>();
+        dimImg.color = LumiWorldUITheme.Backdrop;
+        dimImg.raycastTarget = true;
+        enhanceOverlay.AddComponent<ResourceUIInputBlocker>();
+        Button dimBtn = enhanceOverlay.GetComponent<Button>();
+        dimBtn.transition = Selectable.Transition.None;
+        dimBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        dimBtn.onClick.AddListener(CloseEnhanceRankModal);
+
+        const float modalW = 540f;
+        const float modalH = 610f;
+        var modalBg = LumiWorldUITheme.CreateVectorSurface(
+            enhanceOverlay.transform,
+            "EnhanceRankDialog",
+            LumiWorldUITheme.Window,
+            LumiWorldUITheme.Edge,
+            radius: 22f,
+            borderThickness: 1.5f,
+            shadowDepth: 6f,
+            shadowAlpha: 0.24f,
+            fullCapsule: false,
+            raycastTarget: true);
+        enhancePanelRect = modalBg.rectTransform;
+        enhancePanelRect.anchorMin = enhancePanelRect.anchorMax = enhancePanelRect.pivot = new Vector2(0.5f, 0.5f);
+        enhancePanelRect.anchoredPosition = Vector2.zero;
+        enhancePanelRect.sizeDelta = new Vector2(modalW, modalH);
+        modalBg.gameObject.AddComponent<ResourceUIInputBlocker>();
+
+        enhanceTitleText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "Title", "Enhance Rank", 21f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(enhanceTitleText.rectTransform, new Vector2(24f, -12f), new Vector2(420f, 32f));
+
+        enhanceSubtitleText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "Subtitle", "Rank I -> Rank II", 12.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(enhanceSubtitleText.rectTransform, new Vector2(24f, -44f), new Vector2(440f, 18f));
+
+        CreateCloseButton(enhancePanelRect, new Vector2(-18f, -14f), CloseEnhanceRankModal, 32f);
+
+        // Chance + Safety Banner Card
+        var chanceCard = LumiWorldUITheme.CreateVectorSurface(
+            enhancePanelRect,
+            "ChanceCard",
+            LumiWorldUITheme.Inset,
+            LumiWorldUITheme.Edge,
+            radius: 16f,
+            borderThickness: 1.2f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: false,
+            raycastTarget: false);
+        SetTopLeft(chanceCard.rectTransform, new Vector2(24f, -72f), new Vector2(modalW - 48f, 92f));
+
+        TextMeshProUGUI chanceCaption = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "ChanceCaption", "Enhancement Success Rate", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(chanceCaption.rectTransform, new Vector2(14f, -10f), new Vector2(250f, 20f));
+
+        enhanceChanceLabel = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "ChancePct", "0%", 20f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        enhanceChanceLabel.rectTransform.anchorMin = enhanceChanceLabel.rectTransform.anchorMax = enhanceChanceLabel.rectTransform.pivot = new Vector2(1f, 1f);
+        enhanceChanceLabel.rectTransform.anchoredPosition = new Vector2(-14f, -6f);
+        enhanceChanceLabel.rectTransform.sizeDelta = new Vector2(140f, 26f);
+
+        GameObject cTrack = new GameObject("ChanceTrack", typeof(RectTransform), typeof(Image));
+        cTrack.transform.SetParent(chanceCard.rectTransform, false);
+        SetTopLeft(cTrack.GetComponent<RectTransform>(), new Vector2(14f, -36f), new Vector2(modalW - 76f, 12f));
+        Image cTrackImg = cTrack.GetComponent<Image>();
+        cTrackImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        cTrackImg.type = Image.Type.Sliced;
+        cTrackImg.color = LumiWorldUITheme.Surface;
+
+        GameObject cFill = new GameObject("ChanceFill", typeof(RectTransform), typeof(Image));
+        cFill.transform.SetParent(cTrack.transform, false);
+        EconomyHUD.Stretch(cFill.GetComponent<RectTransform>());
+        enhanceChanceFill = cFill.GetComponent<Image>();
+        enhanceChanceFill.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        enhanceChanceFill.type = Image.Type.Filled;
+        enhanceChanceFill.fillMethod = Image.FillMethod.Horizontal;
+        enhanceChanceFill.fillOrigin = 0;
+        enhanceChanceFill.color = LumiWorldUITheme.Success;
+
+        enhanceCareBannerText = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "SafetyBanner", "Safe on fail: Creature & Rank stay safe · Fodder/Costs lost & Care resets to 0%", 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+        enhanceCareBannerText.textWrappingMode = TextWrappingModes.Normal;
+        SetTopLeft(enhanceCareBannerText.rectTransform, new Vector2(14f, -54f), new Vector2(modalW - 76f, 32f));
+
+        // 5 Fodder Slots Row
+        TextMeshProUGUI slotsHeader = LumiWorldUITheme.CreateLabel(enhancePanelRect, "SlotsHeader", "Fodder Slots (tap filled slot to remove · max 5)", 12.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(slotsHeader.rectTransform, new Vector2(24f, -172f), new Vector2(modalW - 48f, 20f));
+
+        GameObject slotsRowObj = new GameObject("FodderSlotsRow", typeof(RectTransform));
+        slotsRowObj.transform.SetParent(enhancePanelRect, false);
+        enhanceSlotsRow = slotsRowObj.GetComponent<RectTransform>();
+        SetTopLeft(enhanceSlotsRow, new Vector2(24f, -196f), new Vector2(modalW - 48f, 88f));
+
+        // Available Fodder Cards Scroll Well
+        TextMeshProUGUI handHeader = LumiWorldUITheme.CreateLabel(enhancePanelRect, "HandHeader", "Available Fresh Creature Cards in Hand", 12.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(handHeader.rectTransform, new Vector2(24f, -292f), new Vector2(modalW - 48f, 20f));
+
+        var wellBg = LumiWorldUITheme.CreateVectorSurface(
+            enhancePanelRect,
+            "FodderWell",
+            LumiWorldUITheme.Well,
+            LumiWorldUITheme.Edge,
+            radius: 16f,
+            borderThickness: 1.2f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: false,
+            raycastTarget: true);
+        SetTopLeft(wellBg.rectTransform, new Vector2(24f, -316f), new Vector2(modalW - 48f, 186f));
+
+        GameObject scrollObj = new GameObject("Scroll", typeof(RectTransform), typeof(RectMask2D), typeof(ScrollRect));
+        scrollObj.transform.SetParent(wellBg.transform, false);
+        LumiWorldUITheme.Stretch(scrollObj.GetComponent<RectTransform>(), 8f);
+
+        GameObject contentObj = new GameObject("Content", typeof(RectTransform));
+        contentObj.transform.SetParent(scrollObj.transform, false);
+        enhanceFodderListContent = contentObj.GetComponent<RectTransform>();
+        enhanceFodderListContent.anchorMin = new Vector2(0f, 1f);
+        enhanceFodderListContent.anchorMax = new Vector2(1f, 1f);
+        enhanceFodderListContent.pivot = new Vector2(0.5f, 1f);
+        enhanceFodderListContent.anchoredPosition = Vector2.zero;
+        enhanceFodderListContent.sizeDelta = new Vector2(0f, 170f);
+
+        ScrollRect sr = scrollObj.GetComponent<ScrollRect>();
+        sr.viewport = scrollObj.GetComponent<RectTransform>();
+        sr.content = enhanceFodderListContent;
+        sr.horizontal = false;
+        sr.vertical = true;
+        sr.movementType = ScrollRect.MovementType.Clamped;
+        sr.scrollSensitivity = 28f;
+
+        // Required Costs + Footer Actions
+        enhanceCostSummaryText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "CostSummary", "Cost: ...", 12f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        enhanceCostSummaryText.textWrappingMode = TextWrappingModes.Normal;
+        SetTopLeft(enhanceCostSummaryText.rectTransform, new Vector2(24f, -508f), new Vector2(modalW - 48f, 40f));
+
+        enhanceClearBtn = LumiWorldUITheme.CreatePillButton(
+            enhancePanelRect,
+            "ClearFodderBtn",
+            "Clear",
+            null,
+            primary: false,
+            fontSize: 13f,
+            onClick: () =>
+            {
+                selectedEnhanceFodders.Clear();
+                RefreshEnhanceRankModal();
+            },
+            out _,
+            out _,
+            out _,
+            radius: 20);
+        RectTransform clrRect = enhanceClearBtn.GetComponent<RectTransform>();
+        clrRect.anchorMin = clrRect.anchorMax = clrRect.pivot = new Vector2(0f, 0f);
+        clrRect.anchoredPosition = new Vector2(24f, 14f);
+        clrRect.sizeDelta = new Vector2(104f, 42f);
+        LumiWorldUITheme.SetPillButtonColors(enhanceClearBtn, LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, LumiWorldUITheme.Text, 20);
+
+        enhanceConfirmBtn = LumiWorldUITheme.CreatePillButton(
+            enhancePanelRect,
+            "ConfirmEnhanceBtn",
+            "Enhance",
+            null,
+            primary: true,
+            fontSize: 14f,
+            onClick: ExecuteEnhancementFromModal,
+            out _,
+            out _,
+            out enhanceConfirmBtnText,
+            radius: 20);
+        RectTransform cnfRect = enhanceConfirmBtn.GetComponent<RectTransform>();
+        cnfRect.anchorMin = cnfRect.anchorMax = cnfRect.pivot = new Vector2(1f, 0f);
+        cnfRect.anchoredPosition = new Vector2(-24f, 14f);
+        cnfRect.sizeDelta = new Vector2(modalW - 164f, 42f);
+        enhanceConfirmBtn.gameObject.AddComponent<DialogButtonJuice>();
+
+        enhanceOverlay.SetActive(false);
+    }
+
+    private void OpenEnhanceRankModal()
+    {
+        if (enhanceOverlay == null || currentSelectedResident == null) return;
+        HideBadgeTooltip();
+        CloseFoodPickerModal();
+        CloseTreatHerbalModal();
+        CloseRankPopover();
+        selectedEnhanceFodders.Clear();
+        GameAudioManager.Instance?.PlayClick();
+
+        RefreshEnhanceRankModal();
+        enhanceOverlay.SetActive(true);
+        enhanceOverlay.transform.SetAsLastSibling();
+    }
+
+    private void CloseEnhanceRankModal()
+    {
+        if (enhanceOverlay != null && enhanceOverlay.activeSelf)
+        {
+            enhanceOverlay.SetActive(false);
+        }
+    }
+
+    private void RefreshEnhanceRankModal()
+    {
+        if (enhanceOverlay == null || currentSelectedResident == null) return;
+
+        string speciesId = currentSelectedResident.speciesId;
+        string indId = currentSelectedResident.individualId;
+        CreatureQualityRank currentRank = currentSelectedResident.qualityRank;
+        int currentCare = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(indId) : 0;
+
+        var fodderInputs = new List<FodderCardInput>(selectedEnhanceFodders.Count);
+        var usedByKey = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < selectedEnhanceFodders.Count; i++)
+        {
+            CardData card = selectedEnhanceFodders[i];
+            if (card == null) continue;
+            string key = CardDeskController.GetCardKey(card);
+            usedByKey[key] = (usedByKey.TryGetValue(key, out int c) ? c : 0) + 1;
+            fodderInputs.Add(new FodderCardInput(key, CreatureCareManager.ResolveCardSpeciesId(card), card.rarity));
+        }
+
+        // Prune selected slots if inventory/hand count changed under us
+        for (int i = selectedEnhanceFodders.Count - 1; i >= 0; i--)
+        {
+            CardData card = selectedEnhanceFodders[i];
+            string key = card != null ? CardDeskController.GetCardKey(card) : string.Empty;
+            int avail = CreatureCareManager.GetAvailableFodderCount(key);
+            if (usedByKey.TryGetValue(key, out int used) && used > avail)
+            {
+                usedByKey[key] = used - 1;
+                selectedEnhanceFodders.RemoveAt(i);
+            }
+        }
+
+        fodderInputs.Clear();
+        usedByKey.Clear();
+        for (int i = 0; i < selectedEnhanceFodders.Count; i++)
+        {
+            CardData card = selectedEnhanceFodders[i];
+            string key = CardDeskController.GetCardKey(card);
+            usedByKey[key] = (usedByKey.TryGetValue(key, out int c) ? c : 0) + 1;
+            fodderInputs.Add(new FodderCardInput(key, CreatureCareManager.ResolveCardSpeciesId(card), card.rarity));
+        }
+
+        EnhancementEvaluation eval = CreatureEnhancementRules.EvaluateEnhancement(speciesId, currentRank, currentCare, fodderInputs);
+        string cName = creatureNameText != null ? creatureNameText.text : speciesId;
+
+        if (enhanceTitleText != null)
+            enhanceTitleText.text = $"Enhance Rank · {cName}";
+        if (enhanceSubtitleText != null)
+        {
+            if (currentRank >= CreatureQualityRank.RankV)
+                enhanceSubtitleText.text = $"{cName} is already at Maximum Rank (Rank V).";
+            else
+                enhanceSubtitleText.text = $"Rank {CreatureEnhancementRules.GetRankRoman(eval.CurrentRank)} -> Rank {CreatureEnhancementRules.GetRankRoman(eval.TargetRank)} · {CreatureEnhancementRules.GetRarityLabel(eval.TargetRarityTier)} (Difficulty ×{CreatureEnhancementRules.GetRankChanceMultiplier(eval.TargetRank):0.00})";
+        }
+
+        if (enhanceChanceLabel != null)
+        {
+            enhanceChanceLabel.text = $"{eval.SuccessChancePct:0.#}%";
+            enhanceChanceLabel.color = eval.SuccessChancePct >= 99.99f
+                ? LumiWorldUITheme.Success
+                : (eval.SuccessChancePct >= 50f ? LumiWorldUITheme.Primary : (eval.SuccessChancePct > 0f ? LumiWorldUITheme.Warning : LumiWorldUITheme.Muted));
+        }
+        if (enhanceChanceFill != null)
+        {
+            enhanceChanceFill.fillAmount = Mathf.Clamp01(eval.SuccessChancePct / 100f);
+            enhanceChanceFill.color = enhanceChanceLabel != null ? enhanceChanceLabel.color : LumiWorldUITheme.Success;
+        }
+        if (enhanceCareBannerText != null)
+        {
+            if (currentCare < CreatureEnhancementRules.CareRequiredForEnhancement)
+            {
+                enhanceCareBannerText.text = $"<color=#B8473D>Care {currentCare}/100 required first!</color> Raise Care to 100 via Herbal Treat or Favorite/Crafted Food.";
+                enhanceCareBannerText.color = LumiWorldUITheme.Text;
+            }
+            else
+            {
+                enhanceCareBannerText.text = "Safe on fail: Creature & Rank stay 100% safe · Used fodder, Coins & materials are lost & Care resets to 0%.";
+                enhanceCareBannerText.color = LumiWorldUITheme.Muted;
+            }
+        }
+
+        // Render 5 Fodder Slots
+        if (enhanceSlotsRow != null)
+        {
+            ResourceUIGraphics.Clear(enhanceSlotsRow);
+            const float slotW = 88f;
+            const float slotH = 86f;
+            const float slotGap = 13f;
+
+            for (int i = 0; i < CreatureEnhancementRules.MaxFodderSlots; i++)
+            {
+                bool filled = i < selectedEnhanceFodders.Count;
+                CardData slotCard = filled ? selectedEnhanceFodders[i] : null;
+                float slotPct = filled && i < eval.PerFodderChancePct.Count ? eval.PerFodderChancePct[i] : 0f;
+
+                var slotBg = LumiWorldUITheme.CreateVectorSurface(
+                    enhanceSlotsRow,
+                    $"Slot_{i}",
+                    filled ? LumiWorldUITheme.Surface : LumiWorldUITheme.Well,
+                    filled ? LumiWorldUITheme.Primary : LumiWorldUITheme.Edge,
+                    radius: 14f,
+                    borderThickness: filled ? 1.8f : 1.1f,
+                    shadowDepth: filled ? 2f : 0f,
+                    shadowAlpha: 0.12f,
+                    fullCapsule: false,
+                    raycastTarget: true);
+                SetTopLeft(slotBg.rectTransform, new Vector2(i * (slotW + slotGap), 0f), new Vector2(slotW, slotH));
+
+                if (filled && slotCard != null)
+                {
+                    if (slotCard.cardImage != null)
+                    {
+                        GameObject artObj = new GameObject("Art", typeof(RectTransform), typeof(Image));
+                        artObj.transform.SetParent(slotBg.rectTransform, false);
+                        SetTopLeft(artObj.GetComponent<RectTransform>(), new Vector2(22f, -6f), new Vector2(44f, 44f));
+                        Image artImg = artObj.GetComponent<Image>();
+                        artImg.sprite = slotCard.cardImage;
+                        artImg.preserveAspect = true;
+                        artImg.raycastTarget = false;
+                    }
+
+                    TextMeshProUGUI nameTxt = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "CardName", slotCard.cardName, 10f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
+                    SetTopLeft(nameTxt.rectTransform, new Vector2(4f, -50f), new Vector2(slotW - 8f, 15f));
+
+                    TextMeshProUGUI pctTxt = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "Pct", $"+{slotPct:0.#}%", 11f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.Center);
+                    SetTopLeft(pctTxt.rectTransform, new Vector2(4f, -66f), new Vector2(slotW - 8f, 16f));
+
+                    int capturedIndex = i;
+                    Button removeBtn = slotBg.gameObject.AddComponent<Button>();
+                    removeBtn.transition = Selectable.Transition.None;
+                    removeBtn.onClick.AddListener(() =>
+                    {
+                        if (capturedIndex >= 0 && capturedIndex < selectedEnhanceFodders.Count)
+                        {
+                            selectedEnhanceFodders.RemoveAt(capturedIndex);
+                            GameAudioManager.Instance?.PlayClick();
+                            RefreshEnhanceRankModal();
+                        }
+                    });
+                }
+                else
+                {
+                    TextMeshProUGUI plusTxt = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "EmptyPlus", "+", 22f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.Center);
+                    SetTopLeft(plusTxt.rectTransform, new Vector2(0f, -14f), new Vector2(slotW, 32f));
+
+                    TextMeshProUGUI emptyLabel = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "EmptyLabel", $"Slot {i + 1}", 10.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.Center);
+                    SetTopLeft(emptyLabel.rectTransform, new Vector2(4f, -52f), new Vector2(slotW - 8f, 18f));
+                }
+            }
+        }
+
+        // Render Available Fresh Fodder Cards in Hand
+        if (enhanceFodderListContent != null)
+        {
+            ResourceUIGraphics.Clear(enhanceFodderListContent);
+            var available = CreatureCareManager.GetAvailableFodderCards();
+
+            // Sort by contribution % descending, then name
+            available.Sort((a, b) =>
+            {
+                string spA = CreatureCareManager.ResolveCardSpeciesId(a.card);
+                string spB = CreatureCareManager.ResolveCardSpeciesId(b.card);
+                float pctA = CreatureEnhancementRules.GetFodderContributionPct(speciesId, eval.TargetRank, spA, a.card.rarity);
+                float pctB = CreatureEnhancementRules.GetFodderContributionPct(speciesId, eval.TargetRank, spB, b.card.rarity);
+                int cmp = pctB.CompareTo(pctA);
+                return cmp != 0 ? cmp : string.Compare(a.card.cardName, b.card.cardName, StringComparison.OrdinalIgnoreCase);
+            });
+
+            if (available.Count == 0)
+            {
+                TextMeshProUGUI emptyTxt = LumiWorldUITheme.CreateLabel(
+                    enhanceFodderListContent,
+                    "NoFodderMsg",
+                    "No fresh creature cards in Hand.\n(Recalled island creatures cannot be used as fodder.)",
+                    12.5f,
+                    LumiWorldUITheme.Muted,
+                    headingFont: false,
+                    align: TextAlignmentOptions.Center);
+                emptyTxt.textWrappingMode = TextWrappingModes.Normal;
+                emptyTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+                emptyTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+                emptyTxt.rectTransform.pivot = new Vector2(0.5f, 1f);
+                emptyTxt.rectTransform.anchoredPosition = new Vector2(0f, -24f);
+                emptyTxt.rectTransform.sizeDelta = new Vector2(0f, 80f);
+                enhanceFodderListContent.sizeDelta = new Vector2(0f, 150f);
+            }
+            else
+            {
+                const float rowH = 54f;
+                const float rowGap = 6f;
+                float rowW = 472f;
+
+                for (int i = 0; i < available.Count; i++)
+                {
+                    CardData card = available[i].card;
+                    int totalFresh = available[i].availableCount;
+                    string key = CardDeskController.GetCardKey(card);
+                    usedByKey.TryGetValue(key, out int usedCount);
+                    int remaining = Mathf.Max(0, totalFresh - usedCount);
+
+                    string fSpecies = CreatureCareManager.ResolveCardSpeciesId(card);
+                    float addPct = CreatureEnhancementRules.GetFodderContributionPct(speciesId, eval.TargetRank, fSpecies, card.rarity);
+                    string relTag = CreatureEnhancementRules.DescribeFodderRelation(speciesId, fSpecies, card.rarity);
+                    bool canAdd = remaining > 0 && selectedEnhanceFodders.Count < CreatureEnhancementRules.MaxFodderSlots && currentRank < CreatureQualityRank.RankV;
+
+                    var rowBg = LumiWorldUITheme.CreateVectorSurface(
+                        enhanceFodderListContent,
+                        "FodderOpt_" + key,
+                        remaining > 0 ? LumiWorldUITheme.Surface : LumiWorldUITheme.Inset,
+                        LumiWorldUITheme.Edge,
+                        radius: 13f,
+                        borderThickness: 1.1f,
+                        shadowDepth: 1f,
+                        shadowAlpha: 0.06f,
+                        fullCapsule: false,
+                        raycastTarget: true);
+                    SetTopLeft(rowBg.rectTransform, new Vector2(0f, -i * (rowH + rowGap)), new Vector2(rowW, rowH));
+
+                    if (card.cardImage != null)
+                    {
+                        GameObject artObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                        artObj.transform.SetParent(rowBg.rectTransform, false);
+                        SetTopLeft(artObj.GetComponent<RectTransform>(), new Vector2(10f, -7f), new Vector2(40f, 40f));
+                        Image artImg = artObj.GetComponent<Image>();
+                        artImg.sprite = card.cardImage;
+                        artImg.preserveAspect = true;
+                        artImg.raycastTarget = false;
+                    }
+
+                    TextMeshProUGUI nameTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Name", $"{card.cardName}  <color=#6F685F>(×{remaining})</color>", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+                    SetTopLeft(nameTmp.rectTransform, new Vector2(58f, -6f), new Vector2(280f, 20f));
+
+                    string infoLine = $"<color=#2C7A4B>+{addPct:0.#}%</color> · {relTag}";
+                    TextMeshProUGUI infoTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Info", infoLine, 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+                    SetTopLeft(infoTmp.rectTransform, new Vector2(58f, -27f), new Vector2(280f, 18f));
+
+                    CardData capturedCard = card;
+                    Button addBtn = LumiWorldUITheme.CreatePillButton(
+                        rowBg.rectTransform,
+                        "AddFodderBtn",
+                        remaining > 0 ? "+ Slot" : "Used",
+                        null,
+                        primary: canAdd,
+                        fontSize: 12f,
+                        onClick: () =>
+                        {
+                            if (selectedEnhanceFodders.Count < CreatureEnhancementRules.MaxFodderSlots)
+                            {
+                                selectedEnhanceFodders.Add(capturedCard);
+                                GameAudioManager.Instance?.PlayClick();
+                                RefreshEnhanceRankModal();
+                            }
+                        },
+                        out _,
+                        out _,
+                        out _,
+                        radius: 15);
+                    RectTransform aRect = addBtn.GetComponent<RectTransform>();
+                    aRect.anchorMin = aRect.anchorMax = aRect.pivot = new Vector2(1f, 0.5f);
+                    aRect.anchoredPosition = new Vector2(-10f, 0f);
+                    aRect.sizeDelta = new Vector2(78f, 30f);
+                    addBtn.interactable = canAdd;
+                    LumiWorldUITheme.SetPillButtonColors(
+                        addBtn,
+                        canAdd ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled,
+                        Color.clear,
+                        Color.white,
+                        15);
+                }
+
+                enhanceFodderListContent.sizeDelta = new Vector2(0f, Mathf.Max(166f, available.Count * (rowH + rowGap)));
+            }
+        }
+
+        // Check Coins & Materials affordability
+        CurrencyWallet wallet = CurrencyWallet.Instance;
+        ResourceInventory inv = ResourceInventory.Instance;
+        int currentCoins = wallet != null ? wallet.Balance : 0;
+        bool enoughCoins = wallet == null || wallet.CanAfford(eval.CoinsCost);
+        bool enoughMaterials = true;
+
+        var costSb = new System.Text.StringBuilder();
+        string coinsCol = enoughCoins ? "#2C7A4B" : "#B8473D";
+        costSb.Append($"Coins: <color={coinsCol}>{currentCoins}/{eval.CoinsCost}</color>");
+        for (int i = 0; i < eval.Materials.Count; i++)
+        {
+            ResourceStack st = eval.Materials[i];
+            int have = inv != null ? inv.GetAmount(st.resourceId) : 0;
+            bool ok = have >= st.amount;
+            if (!ok) enoughMaterials = false;
+            ResourceData rd = ResourceCatalog.Find(st.resourceId);
+            string rName = ResourceInventoryUIPresentation.LocalizeResourceName(st.resourceId, rd != null ? rd.resourceName : st.resourceId);
+            string col = ok ? "#2C7A4B" : "#B8473D";
+            costSb.Append($"   ·   {rName}: <color={col}>{have}/{st.amount}</color>");
+        }
+        if (enhanceCostSummaryText != null)
+            enhanceCostSummaryText.text = costSb.ToString();
+
+        bool canConfirm = eval.CanAttempt && enoughCoins && enoughMaterials && !WorldLaunch.IsVisit;
+        if (enhanceClearBtn != null)
+            enhanceClearBtn.interactable = selectedEnhanceFodders.Count > 0;
+
+        if (enhanceConfirmBtn != null && enhanceConfirmBtnText != null)
+        {
+            enhanceConfirmBtn.interactable = canConfirm;
+            LumiWorldUITheme.SetPillButtonColors(
+                enhanceConfirmBtn,
+                canConfirm ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled,
+                Color.clear,
+                Color.white,
+                20);
+
+            if (currentRank >= CreatureQualityRank.RankV)
+                enhanceConfirmBtnText.text = "Max Rank (V)";
+            else if (currentCare < CreatureEnhancementRules.CareRequiredForEnhancement)
+                enhanceConfirmBtnText.text = $"Need 100% Care ({currentCare}/100)";
+            else if (selectedEnhanceFodders.Count == 0)
+                enhanceConfirmBtnText.text = "Add Fodder Card (1–5)";
+            else if (!enoughCoins || !enoughMaterials)
+                enhanceConfirmBtnText.text = "Insufficient Coins / Materials";
+            else
+                enhanceConfirmBtnText.text = $"Enhance -> Rank {CreatureEnhancementRules.GetRankRoman(eval.TargetRank)} ({eval.SuccessChancePct:0.#}%)";
+        }
+    }
+
+    private HabitatPlacementIdentity FindIdentityForSelectedResident()
+    {
+        if (currentSelectedAnimal != null)
+        {
+            var idComp = currentSelectedAnimal.GetComponentInParent<HabitatPlacementIdentity>();
+            if (idComp != null) return idComp;
+        }
+        if (currentSelectedResident == null) return null;
+
+        var all = FindObjectsByType<HabitatPlacementIdentity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null && string.Equals(all[i].PlacementId, currentSelectedResident.individualId, StringComparison.Ordinal))
+                return all[i];
+        }
+        return null;
+    }
+
+    private void ExecuteEnhancementFromModal()
+    {
+        if (currentSelectedResident == null || CreatureCareManager.Instance == null) return;
+
+        HabitatPlacementIdentity identity = FindIdentityForSelectedResident();
+        if (CreatureCareManager.Instance.TryEnhanceRank(
+                currentSelectedAnimal,
+                identity,
+                currentSelectedResident.speciesId,
+                selectedEnhanceFodders,
+                out bool succeeded,
+                out EnhancementEvaluation eval,
+                out string resultInfo))
+        {
+            if (succeeded)
+                currentSelectedResident.qualityRank = eval.TargetRank;
+
+            selectedEnhanceFodders.Clear();
+            CloseEnhanceRankModal();
+            CloseRankPopover();
+            ShowFeedback(resultInfo, succeeded ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning);
+            RefreshPanel1();
+            RefreshPanel2(false);
+        }
+        else
+        {
+            ShowFeedback(resultInfo, LumiWorldUITheme.Error);
+            RefreshEnhanceRankModal();
         }
     }
 
@@ -2896,19 +3961,20 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         Color toastCol;
         if (fed)
         {
+            string careSuffix = production.LastFeedCareGained > 0 ? $" (+{production.LastFeedCareGained} Care)" : string.Empty;
             if (choice != null && choice.Preference == CreatureFoodPreference.Favorite)
             {
-                feedback = $"Loves {foodName}! Fed {unitsFed} (2× fullness)";
+                feedback = $"Loves {foodName}! Fed {unitsFed} (2×){careSuffix}";
                 toastCol = LumiWorldUITheme.Success;
             }
             else if (choice != null && choice.Preference == CreatureFoodPreference.Disliked)
             {
-                feedback = $"Dislikes {foodName}! Fed {unitsFed} (0.5× fullness)";
+                feedback = $"Dislikes {foodName}! Fed {unitsFed} (0.5×)";
                 toastCol = LumiWorldUITheme.Warning;
             }
             else
             {
-                feedback = $"Fed {unitsFed} {foodName}.";
+                feedback = $"Fed {unitsFed} {foodName}{careSuffix}.";
                 toastCol = LumiWorldUITheme.Success;
             }
         }
@@ -2960,36 +4026,12 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private void OnMedicineClicked()
     {
-        if (currentSelectedResident == null) return;
-        ShowFeedback("Treatment is still in development.", LumiWorldUITheme.Warning);
+        OpenTreatHerbalModal();
     }
 
     private void OnRankUpClicked()
     {
-        if (currentSelectedResident == null || CreatureCareManager.Instance == null) return;
-
-        HabitatPlacementIdentity identity = null;
-        if (currentSelectedAnimal != null)
-        {
-            identity = currentSelectedAnimal.GetComponentInParent<HabitatPlacementIdentity>();
-        }
-
-        if (CreatureCareManager.Instance.TryRankUp(currentSelectedAnimal, identity, out string resultInfo))
-        {
-            if (currentSelectedResident.qualityRank == CreatureQualityRank.RankI)
-                currentSelectedResident.qualityRank = CreatureQualityRank.RankII;
-            else if (currentSelectedResident.qualityRank == CreatureQualityRank.RankII)
-                currentSelectedResident.qualityRank = CreatureQualityRank.RankIII;
-
-            ShowFeedback(resultInfo, LumiWorldUITheme.Success);
-            CloseRankPopover();
-            RefreshPanel1();
-            RefreshPanel2(false);
-        }
-        else
-        {
-            ShowFeedback(resultInfo, LumiWorldUITheme.Error);
-        }
+        OpenEnhanceRankModal();
     }
 
     private void ShowFeedback(string msg, Color col)

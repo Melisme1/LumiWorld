@@ -4,11 +4,10 @@ using UnityEngine;
 using LumiWorld.Acs;
 
 /// <summary>
-/// Quản lý dữ liệu Tiến trình Chăm sóc (Care Progress) và Nâng Rank (Rank I -> II -> III) cho từng cá thể sinh vật:
-/// - Mỗi cá thể sinh vật có thanh tiến trình Care riêng biệt (0 - 100).
-/// - Khi cho ăn (Feed), thanh Care tăng lên.
-/// - Đủ 100 Care + Coins -> Mở khóa nút Nâng Rank (Rank Up) từ Rank I -> Rank II -> Rank III.
-/// - Thăng hạng trực tiếp CreatureQualityRank của GDD và tăng đóng góp sản lượng tài nguyên!
+/// Quản lý dữ liệu Tiến trình Chăm sóc (Care Progress 0..100) và Cường hóa Nâng Rank (Rank I -> Rank V) cho từng cá thể sinh vật:
+/// - Care tăng từ Món Yêu Thích / Đồ ăn Chế Biến (Crafted Food) và Thảo dược Herbal (Treat).
+/// - Đủ 100 Care -> Có thể cường hóa Rank (FC Online style) dùng 1–5 phôi thẻ thú trên tay + Coins + Nguyên liệu.
+/// - Thất bại không mất thú chính và không tụt Rank, nhưng Care reset về 0.
 /// </summary>
 public class CreatureCareManager : MonoBehaviour
 {
@@ -167,7 +166,338 @@ public class CreatureCareManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Nâng Rank cho sinh vật (Rank I -> Rank II -> Rank III) khi Care đạt 100%
+    /// Tăng Care Progress từ hoạt động cho ăn thực tế (Favorite Food / Crafted Food).
+    /// Món thường không yêu thích và món không thích trả 0 Care.
+    /// </summary>
+    public int GrantCareFromFeeding(
+        string individualId,
+        string speciesId,
+        string foodId,
+        CreatureFoodPreference preference,
+        int unitsFed,
+        CardRarity fallbackCardRarity = CardRarity.Common)
+    {
+        if (WorldLaunch.IsVisit || string.IsNullOrEmpty(individualId) || unitsFed <= 0)
+            return 0;
+
+        int gain = CreatureEnhancementRules.GetCareGainFromFood(speciesId, foodId, preference, unitsFed, fallbackCardRarity);
+        if (gain <= 0)
+            return 0;
+
+        int current = GetCareProgress(individualId);
+        int next = Mathf.Min(CreatureEnhancementRules.CareRequiredForEnhancement, current + gain);
+        int actual = next - current;
+        if (actual <= 0)
+            return 0;
+
+        creatureCareProgress[individualId] = next;
+        WorldSaveSystem.MarkDirty();
+        OnCareProgressChanged?.Invoke(individualId, next);
+        return actual;
+    }
+
+    /// <summary>
+    /// Dùng Thảo dược Herbal (Herbal Flower Powder / Forest Herbal Syrup) từ nút Treat để tăng Care ngay cả khi thú đang no.
+    /// </summary>
+    public bool TreatWithHerbal(
+        string individualId,
+        string speciesId,
+        string herbalResourceId,
+        out int actualCareGain,
+        out string feedback,
+        CardRarity fallbackCardRarity = CardRarity.Common)
+    {
+        actualCareGain = 0;
+        feedback = string.Empty;
+
+        if (WorldLaunch.IsVisit)
+        {
+            feedback = "Cannot treat creatures on another island.";
+            return false;
+        }
+        if (string.IsNullOrEmpty(individualId))
+        {
+            feedback = "Creature not found.";
+            return false;
+        }
+        if (!CreatureEnhancementRules.TryGetHerbalCareGain(herbalResourceId, speciesId, out int gain, out string herbalName, fallbackCardRarity))
+        {
+            feedback = "Invalid herbal treat item.";
+            return false;
+        }
+
+        int current = GetCareProgress(individualId);
+        if (current >= CreatureEnhancementRules.CareRequiredForEnhancement)
+        {
+            feedback = "Care is already 100%! Ready to Enhance Rank.";
+            return false;
+        }
+
+        ResourceInventory inventory = ResourceInventory.Instance;
+        if (inventory == null || inventory.GetAmount(herbalResourceId) < 1)
+        {
+            feedback = $"Out of {herbalName} in Warehouse.";
+            return false;
+        }
+
+        var cost = new[] { new ResourceStack { resourceId = herbalResourceId, amount = 1 } };
+        if (!inventory.TryRemoveAll(cost))
+        {
+            feedback = $"Out of {herbalName} in Warehouse.";
+            return false;
+        }
+
+        EconomySaveSystem.Instance?.SaveNow();
+
+        int next = Mathf.Min(CreatureEnhancementRules.CareRequiredForEnhancement, current + gain);
+        actualCareGain = next - current;
+        creatureCareProgress[individualId] = next;
+        WorldSaveSystem.MarkDirty();
+        OnCareProgressChanged?.Invoke(individualId, next);
+
+        feedback = $"Used {herbalName}! +{actualCareGain} Care ({next}/100)";
+        return true;
+    }
+
+    /// <summary>
+    /// Trả về SpeciesId dùng cho rule Care/Enhancement từ CardData.
+    /// </summary>
+    public static string ResolveCardSpeciesId(CardData card)
+    {
+        if (card == null) return string.Empty;
+        if (card.animalSpeciesData != null && !string.IsNullOrEmpty(card.animalSpeciesData.speciesID))
+            return card.animalSpeciesData.speciesID;
+        return card.cardID ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Số thẻ mới (chưa từng thu hồi từ đảo) có thể dùng làm phôi cường hóa cho cardKey.
+    /// Loại trừ các cá thể đang lưu metadata trong EconomySaveSystem.storedCreatures.
+    /// </summary>
+    public static int GetAvailableFodderCount(string cardKey)
+    {
+        if (string.IsNullOrEmpty(cardKey) || !HandCards.Available) return 0;
+        int held = HandCards.Count(cardKey);
+        int recalled = EconomySaveSystem.HasInstance ? EconomySaveSystem.Instance.CountStoredCreatures(cardKey) : 0;
+        return Mathf.Max(0, held - recalled);
+    }
+
+    /// <summary>
+    /// Danh sách thẻ thú mới trên tay (không bao gồm thú đã thu hồi từ đảo) có thể chọn làm phôi.
+    /// </summary>
+    public static List<(CardData card, int availableCount)> GetAvailableFodderCards()
+    {
+        var result = new List<(CardData card, int availableCount)>();
+        if (!HandCards.Available) return result;
+
+        var seenKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (KeyValuePair<CardData, int> pair in HandCards.Creatures())
+        {
+            CardData card = pair.Key;
+            if (card == null) continue;
+            string key = CardDeskController.GetCardKey(card);
+            if (string.IsNullOrEmpty(key) || !seenKeys.Add(key)) continue;
+
+            int recalled = EconomySaveSystem.HasInstance ? EconomySaveSystem.Instance.CountStoredCreatures(key) : 0;
+            int avail = Mathf.Max(0, pair.Value - recalled);
+            if (avail > 0)
+                result.Add((card, avail));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Cường hóa Rank kiểu FC Online (1–5 phôi thẻ + Coins + Nguyên liệu khi Care >= 100):
+    /// - Thú chính & Rank hiện tại an toàn 100% dù thất bại.
+    /// - Không bảo hiểm; thành công hay thất bại đều reset Care về 0 và tiêu hao phôi + Coins + nguyên liệu.
+    /// </summary>
+    public bool TryEnhanceRank(
+        AnimalIndividual animal,
+        HabitatPlacementIdentity identity,
+        string speciesId,
+        IReadOnlyList<CardData> fodderCards,
+        out bool succeeded,
+        out EnhancementEvaluation evaluation,
+        out string resultInfo,
+        CardRarity fallbackTargetRarity = CardRarity.Common,
+        Func<double> rollProvider = null)
+    {
+        succeeded = false;
+        resultInfo = string.Empty;
+        evaluation = default;
+
+        if (WorldLaunch.IsVisit)
+        {
+            resultInfo = "Cannot enhance creatures on another island.";
+            return false;
+        }
+
+        if (identity == null && animal != null) identity = animal.GetComponentInParent<HabitatPlacementIdentity>();
+        string id = KeyOf(animal, identity);
+        if (string.IsNullOrEmpty(id))
+        {
+            resultInfo = "Missing creature identity.";
+            return false;
+        }
+
+        string effectiveSpecies = speciesId;
+        if (string.IsNullOrEmpty(effectiveSpecies) && animal != null && animal.SpeciesData != null)
+            effectiveSpecies = animal.SpeciesData.speciesID;
+        if (string.IsNullOrEmpty(effectiveSpecies) && identity != null)
+        {
+            var placed = identity.GetComponent<PlacedCard>();
+            if (placed != null)
+                effectiveSpecies = ResolveCardSpeciesId(placed.cardData);
+        }
+        effectiveSpecies ??= string.Empty;
+
+        CreatureQualityRank currentRank = identity != null ? identity.QualityRank : CreatureQualityRank.RankI;
+        int currentCare = GetCareProgress(id);
+
+        var fodderInputs = new List<FodderCardInput>();
+        if (fodderCards != null)
+        {
+            for (int i = 0; i < fodderCards.Count; i++)
+            {
+                CardData card = fodderCards[i];
+                if (card == null) continue;
+                string cardKey = CardDeskController.GetCardKey(card);
+                fodderInputs.Add(new FodderCardInput(cardKey, ResolveCardSpeciesId(card), card.rarity));
+            }
+        }
+
+        evaluation = CreatureEnhancementRules.EvaluateEnhancement(
+            effectiveSpecies, currentRank, currentCare, fodderInputs, fallbackTargetRarity);
+
+        if (!evaluation.CanAttempt)
+        {
+            resultInfo = evaluation.BlockReason;
+            return false;
+        }
+
+        // Validate distinct fodder card availability in Hand (excluding recalled creatures).
+        var requiredByKey = new Dictionary<string, (CardData card, int count)>(StringComparer.Ordinal);
+        for (int i = 0; i < fodderCards.Count; i++)
+        {
+            CardData card = fodderCards[i];
+            if (card == null)
+            {
+                resultInfo = "Invalid fodder card slot.";
+                return false;
+            }
+            string cardKey = CardDeskController.GetCardKey(card);
+            if (string.IsNullOrEmpty(cardKey))
+            {
+                resultInfo = "Invalid fodder card key.";
+                return false;
+            }
+            if (requiredByKey.TryGetValue(cardKey, out var entry))
+                requiredByKey[cardKey] = (entry.card, entry.count + 1);
+            else
+                requiredByKey[cardKey] = (card, 1);
+        }
+
+        if (!HandCards.Available)
+        {
+            resultInfo = "Hand cards are not ready yet.";
+            return false;
+        }
+
+        foreach (var kvp in requiredByKey)
+        {
+            int available = GetAvailableFodderCount(kvp.Key);
+            if (available < kvp.Value.count)
+            {
+                resultInfo = $"Not enough fresh {kvp.Value.card.cardName} cards in Hand ({available}/{kvp.Value.count}; recalled creatures cannot be used as fodder).";
+                return false;
+            }
+        }
+
+        CurrencyWallet wallet = CurrencyWallet.Instance;
+        if (wallet != null && evaluation.CoinsCost > 0 && !wallet.CanAfford(evaluation.CoinsCost))
+        {
+            resultInfo = $"Not enough Coins! Need {evaluation.CoinsCost} Coins.";
+            return false;
+        }
+
+        ResourceInventory inventory = ResourceInventory.Instance;
+        var materialList = new List<ResourceStack>(evaluation.Materials.Count);
+        for (int i = 0; i < evaluation.Materials.Count; i++)
+            materialList.Add(evaluation.Materials[i]);
+
+        if (materialList.Count > 0 && (inventory == null || !inventory.HasAll(materialList)))
+        {
+            resultInfo = "Not enough crafted materials in Warehouse.";
+            return false;
+        }
+
+        // Atomic consumption: fodder cards -> coins -> materials
+        var takenFodders = new List<(string key, CardData card, int count)>();
+        foreach (var kvp in requiredByKey)
+        {
+            if (!HandCards.TakeWithoutSaving(kvp.Key, kvp.Value.count))
+            {
+                foreach (var rollback in takenFodders)
+                    HandCards.AddWithoutSaving(rollback.card, rollback.count);
+                resultInfo = $"Failed to consume fodder card {kvp.Value.card.cardName}.";
+                return false;
+            }
+            takenFodders.Add((kvp.Key, kvp.Value.card, kvp.Value.count));
+        }
+
+        if (wallet != null && evaluation.CoinsCost > 0 && !wallet.TrySpend(evaluation.CoinsCost, CoinReason.CardPurchase))
+        {
+            foreach (var rollback in takenFodders)
+                HandCards.AddWithoutSaving(rollback.card, rollback.count);
+            resultInfo = $"Not enough Coins! Need {evaluation.CoinsCost} Coins.";
+            return false;
+        }
+
+        if (materialList.Count > 0 && !inventory.TryRemoveAll(materialList))
+        {
+            foreach (var rollback in takenFodders)
+                HandCards.AddWithoutSaving(rollback.card, rollback.count);
+            if (wallet != null && evaluation.CoinsCost > 0)
+                wallet.Add(evaluation.CoinsCost, CoinReason.CardPurchase);
+            resultInfo = "Failed to consume required Warehouse materials.";
+            return false;
+        }
+
+        EconomySaveSystem.Instance?.SaveNow();
+
+        // Roll enhancement chance [0, 100)
+        double roll = rollProvider != null ? rollProvider() : UnityEngine.Random.value;
+        roll = Math.Max(0.0, Math.Min(0.9999999, roll));
+        double rollPct = roll * 100.0;
+        succeeded = evaluation.SuccessChancePct >= 99.999f || rollPct < evaluation.SuccessChancePct;
+
+        // Care ALWAYS resets to 0 after enhancement attempt (success or failure).
+        creatureCareProgress[id] = 0;
+        OnCareProgressChanged?.Invoke(id, 0);
+
+        if (succeeded)
+        {
+            if (identity != null)
+            {
+                identity.TrySetQualityRank(evaluation.TargetRank);
+                HabitatRuntimeManager.NotifyWorldChanged();
+            }
+            WorldSaveSystem.MarkDirty();
+            OnRankUpgraded?.Invoke(id, evaluation.TargetRank);
+
+            resultInfo = $"Enhancement SUCCESS! Promoted to Rank {CreatureEnhancementRules.GetRankRoman(evaluation.TargetRank)} ({evaluation.SuccessChancePct:0.#}% chance).";
+        }
+        else
+        {
+            WorldSaveSystem.MarkDirty();
+            resultInfo = $"Enhancement FAILED ({evaluation.SuccessChancePct:0.#}% chance). Creature & Rank {CreatureEnhancementRules.GetRankRoman(evaluation.CurrentRank)} remain safe; Care reset to 0%.";
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Nâng Rank cho sinh vật (Rank I -> Rank V) khi Care đạt 100% (legacy direct coin upgrade kept for automated checks).
     /// </summary>
     public bool TryRankUp(AnimalIndividual animal, HabitatPlacementIdentity identity, out string resultInfo)
     {
@@ -195,14 +525,21 @@ public class CreatureCareManager : MonoBehaviour
         }
 
         CreatureQualityRank currentRank = identity != null ? identity.QualityRank : CreatureQualityRank.RankI;
-        if (currentRank >= CreatureQualityRank.RankIII)
+        if (currentRank >= CreatureQualityRank.RankV)
         {
-            resultInfo = "Creature has reached maximum Rank (Rank III)!";
+            resultInfo = "Creature has reached maximum Rank (Rank V)!";
             return false;
         }
 
-        CreatureQualityRank nextRank = currentRank == CreatureQualityRank.RankI ? CreatureQualityRank.RankII : CreatureQualityRank.RankIII;
-        int upgradeCost = nextRank == CreatureQualityRank.RankII ? 15 : 30;
+        CreatureQualityRank nextRank = (CreatureQualityRank)((int)currentRank + 1);
+        int upgradeCost = nextRank switch
+        {
+            CreatureQualityRank.RankII => 15,
+            CreatureQualityRank.RankIII => 30,
+            CreatureQualityRank.RankIV => 60,
+            CreatureQualityRank.RankV => 120,
+            _ => 15,
+        };
 
         if (CurrencyWallet.Instance != null && !CurrencyWallet.Instance.CanAfford(upgradeCost))
         {

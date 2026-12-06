@@ -1805,7 +1805,11 @@ public class AutoFeedUI : MonoBehaviour
 
         int seedUnits = production.CareSettings != null
             ? Mathf.Max(1, production.CareSettings.seedFoodUnitsToFull)
-            : 50;
+            : 5;
+        float autoFeedThreshold = production.CareSettings != null
+            ? production.CareSettings.autoFeedAtSatiety
+            : 20f;
+        float stageThreshold = Mathf.Min(99f, autoFeedThreshold + 5f);
 
         for (int s = 0; s < unlockedSlots; s++)
         {
@@ -1836,14 +1840,15 @@ public class AutoFeedUI : MonoBehaviour
                     if (pref == CreatureFoodPreference.Disliked || pref != targetPref) continue;
 
                     var care = production.GetCareState(indivId);
+                    if (care == null) continue;
+                    // Avoid draining warehouse & budget while the creature is still well-fed and working
+                    if (care.Status == CreatureHungerStatus.Healthy && care.Satiety > stageThreshold + 0.001)
+                        continue;
+
                     double satietyPerUnit = choice != null && choice.SatietyPerUnit > 0 ? choice.SatietyPerUnit : (100.0 / seedUnits);
 
-                    int neededUnits = 0;
-                    if (care != null)
-                    {
-                        float satietyDeficit = Mathf.Clamp(100f - (float)care.Satiety, 0f, 100f);
-                        neededUnits = Mathf.CeilToInt(satietyDeficit / (float)satietyPerUnit);
-                    }
+                    float satietyDeficit = Mathf.Clamp(100f - (float)care.Satiety, 0f, 100f);
+                    int neededUnits = Mathf.CeilToInt(satietyDeficit / (float)satietyPerUnit);
 
                     long currentPantry = production.GetCreatureFoodAmount(indivId, foodId);
                     int hungerDeficit = Mathf.Max(0, neededUnits - (int)currentPantry);

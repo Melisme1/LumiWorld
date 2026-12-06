@@ -168,5 +168,122 @@ namespace LumiWorld.Tests.EditMode
             Assert.Contains("starter:ACH_FIRST_NATURE", restored.claimedAchievementIds);
             Assert.AreEqual("op-1", restored.pendingMarketOps[0].opKey);
         }
+
+        [Test]
+        public void TC_CareBalance_SettingsDefaultsAndAntiWasteRules()
+        {
+            var settings = new LumiWorld.Acs.CreatureCareSettings();
+            Assert.AreEqual(600f, settings.rankIHungerSeconds, 0.01f);
+            Assert.AreEqual(750f, settings.rankIIHungerSeconds, 0.01f);
+            Assert.AreEqual(950f, settings.rankIIIHungerSeconds, 0.01f);
+            Assert.AreEqual(1200f, settings.rankIVHungerSeconds, 0.01f);
+            Assert.AreEqual(1500f, settings.rankVHungerSeconds, 0.01f);
+            Assert.AreEqual(20f, settings.autoFeedAtSatiety, 0.01f);
+            Assert.AreEqual(5, settings.seedFoodUnitsToFull);
+
+            Assert.IsTrue(settings.TryGetRules(out var rules, out _));
+            Assert.AreEqual(600d, rules.Threshold(LumiWorld.Acs.CreatureQualityRank.RankI), 0.01d);
+            Assert.AreEqual(1500d, rules.Threshold(LumiWorld.Acs.CreatureQualityRank.RankV), 0.01d);
+            Assert.AreEqual(20d, rules.AutoFeedAtSatiety, 0.01d);
+
+            Assert.IsTrue(settings.TryGetFoodRules(out var foodRules, out _));
+            var rawChoice = foodRules.EvaluateFood("bramblet", "resource.leafwood.raspberries");
+            Assert.IsNotNull(rawChoice);
+            Assert.AreEqual(40d, rawChoice.SatietyPerUnit, 0.01d); // 20 base * 2x favorite
+
+            var cakeChoice = foodRules.EvaluateFood("petaluff", "resource.food.wild_berry_nut_cake");
+            Assert.IsNotNull(cakeChoice);
+            Assert.AreEqual(100d, cakeChoice.SatietyPerUnit, 0.01d); // 50 base * 2x favorite fits 0..100 cleanly
+
+            // Verify feeding caps strictly at 100 max and partial feeding immediately resumes work
+            var care = new LumiWorld.Acs.CreatureCareService(0);
+            care.Register("pet_cap", LumiWorld.Acs.CreatureQualityRank.RankI, rules);
+            var workers = new HashSet<string> { "pet_cap" };
+
+            // Work 120s out of 600s -> 80% satiety
+            care.AdvanceTo(120, workers);
+            Assert.AreEqual(80d, care.Read("pet_cap").Satiety, 0.01d);
+
+            // Feed +40% at 80% -> caps at 100% max (no reserve stored)
+            Assert.IsTrue(care.ApplyFoodNutrition("pet_cap", 40d));
+            var afterCap = care.Read("pet_cap");
+            Assert.AreEqual(100d, afterCap.Satiety, 0.01d);
+            Assert.AreEqual(LumiWorld.Acs.CreatureHungerStatus.Healthy, afterCap.Status);
+
+            // Work 600s from 100% -> drops completely to 0% -> Hungry (stopped)
+            care.AdvanceTo(720, workers);
+            Assert.AreEqual(0d, care.Read("pet_cap").Satiety, 0.01d);
+            Assert.AreEqual(LumiWorld.Acs.CreatureHungerStatus.Hungry, care.Read("pet_cap").Status);
+            Assert.IsFalse(care.CanProduce("pet_cap"));
+
+            // Feed +20% -> immediately Healthy (resumes work)
+            Assert.IsTrue(care.ApplyFoodNutrition("pet_cap", 20d));
+            Assert.AreEqual(20d, care.Read("pet_cap").Satiety, 0.01d);
+            Assert.AreEqual(LumiWorld.Acs.CreatureHungerStatus.Healthy, care.Read("pet_cap").Status);
+            Assert.IsTrue(care.CanProduce("pet_cap"));
+        }
+
+        [Test]
+        public void TC_Enhancement_RankProgressionCareAndOdds()
+        {
+            var prodSettings = new LumiWorld.Acs.ProductionRuntimeSettings();
+            Assert.IsTrue(prodSettings.TryValidate(out _));
+            Assert.AreEqual(1.0f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankI), 0.001f);
+            Assert.AreEqual(1.25f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankII), 0.001f);
+            Assert.AreEqual(1.55f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankIII), 0.001f);
+            Assert.AreEqual(1.9f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankIV), 0.001f);
+            Assert.AreEqual(2.3f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankV), 0.001f);
+
+            // Care from food: Normal raw & Disliked = 0; Favorite raw & Crafted = positive; hybrids scale slower
+            Assert.AreEqual(0, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
+                "caterpillar", "resource.leafwood.acorns", LumiWorld.Acs.CreatureFoodPreference.Normal, 1));
+            Assert.AreEqual(0, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
+                "caterpillar", "resource.windheath.mountain_blueberries", LumiWorld.Acs.CreatureFoodPreference.Disliked, 1));
+            Assert.AreEqual(8, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
+                "caterpillar", "resource.leafwood.raspberries", LumiWorld.Acs.CreatureFoodPreference.Favorite, 1));
+            Assert.AreEqual(18, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
+                "caterpillar", "resource.leafwood.dried_raspberries", LumiWorld.Acs.CreatureFoodPreference.Favorite, 1));
+            Assert.AreEqual(25, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
+                "peacock", "resource.food.wild_berry_nut_cake", LumiWorld.Acs.CreatureFoodPreference.Normal, 1));
+
+            // Legendary hybrid gets 0.55x multiplier on Care gain (e.g. Herbal Syrup 60 * 0.55 = 33)
+            Assert.IsTrue(LumiWorld.Acs.CreatureEnhancementRules.TryGetHerbalCareGain(
+                LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "caterpillar", out int commonSyrupCare, out _));
+            Assert.AreEqual(60, commonSyrupCare);
+            Assert.IsTrue(LumiWorld.Acs.CreatureEnhancementRules.TryGetHerbalCareGain(
+                LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "briarfox", out int legendSyrupCare, out _));
+            Assert.AreEqual(33, legendSyrupCare);
+
+            // Fodder % scales by lineage/rarity & target Rank difficulty (Rank II..V)
+            float exactRankII = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
+                "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
+            float exactRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
+                "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "caterpillar");
+            float parentForHybridRankII = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
+                "petalwolf", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
+            float diffCommonRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
+                "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "cow");
+            Assert.AreEqual(50f, exactRankII, 0.01f);
+            Assert.AreEqual(20f, exactRankV, 0.01f);
+            Assert.AreEqual(38f, parentForHybridRankII, 0.01f);
+            Assert.AreEqual(6f, diffCommonRankV, 0.01f);
+
+            // 5 exact duplicates reach 100% even at Rank IV -> V
+            var fiveFodders = new LumiWorld.Acs.FodderCardInput[5];
+            for (int i = 0; i < 5; i++)
+                fiveFodders[i] = new LumiWorld.Acs.FodderCardInput("creature_caterpillar", "caterpillar", CardRarity.Common);
+            var evalRankV = LumiWorld.Acs.CreatureEnhancementRules.EvaluateEnhancement(
+                "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankIV, 100, fiveFodders);
+            Assert.IsTrue(evalRankV.CanAttempt);
+            Assert.AreEqual(LumiWorld.Acs.CreatureQualityRank.RankV, evalRankV.TargetRank);
+            Assert.AreEqual(100f, evalRankV.SuccessChancePct, 0.01f);
+
+            // Hybrid Legendary costs significantly more Coins & Materials than Common
+            var commonCost = LumiWorld.Acs.CreatureEnhancementRules.GetEnhancementCost(
+                "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankIV);
+            var legendCost = LumiWorld.Acs.CreatureEnhancementRules.GetEnhancementCost(
+                "briarfox", LumiWorld.Acs.CreatureQualityRank.RankIV);
+            Assert.Greater(legendCost.coinsCost, commonCost.coinsCost * 2);
+        }
     }
 }

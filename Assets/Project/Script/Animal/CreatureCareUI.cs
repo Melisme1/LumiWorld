@@ -270,10 +270,10 @@ public class CreatureCareUI : MonoBehaviour
         careProgressLabel.text = $"Care Progress: {care}/100 ({care}%)";
 
         // Cập nhật trạng thái nút Nâng Rank
-        if (currentRank >= CreatureQualityRank.RankIII)
+        if (currentRank >= CreatureQualityRank.RankV)
         {
             rankUpButton.interactable = false;
-            rankUpButtonText.text = "MAX RANK (III)";
+            rankUpButtonText.text = "MAX RANK (V)";
             feedButton.interactable = false;
         }
         else
@@ -282,8 +282,16 @@ public class CreatureCareUI : MonoBehaviour
             bool canRankUp = care >= 100;
             rankUpButton.interactable = canRankUp;
 
-            int cost = currentRank == CreatureQualityRank.RankI ? 15 : 30;
-            string nextRankStr = currentRank == CreatureQualityRank.RankI ? "Rank II" : "Rank III";
+            var nextRank = (CreatureQualityRank)((int)currentRank + 1);
+            int cost = nextRank switch
+            {
+                CreatureQualityRank.RankII => 15,
+                CreatureQualityRank.RankIII => 30,
+                CreatureQualityRank.RankIV => 60,
+                CreatureQualityRank.RankV => 120,
+                _ => 15,
+            };
+            string nextRankStr = $"Rank {CreatureEnhancementRules.GetRankRoman(nextRank)}";
             rankUpButtonText.text = canRankUp ? $"UPGRADE {nextRankStr} (-{cost}C)" : $"NEED 100% CARE\n<size=10>(Cost: {cost}C)</size>";
         }
     }
@@ -305,8 +313,17 @@ public class CreatureCareUI : MonoBehaviour
     private void OnRankUpClicked()
     {
         CreatureQualityRank currentRank = currentIdentity != null ? currentIdentity.QualityRank : CreatureQualityRank.RankI;
-        int cost = currentRank == CreatureQualityRank.RankI ? 15 : 30;
-        string nextRankStr = currentRank == CreatureQualityRank.RankI ? "Rank II" : "Rank III";
+        if (currentRank >= CreatureQualityRank.RankV) return;
+        var nextRank = (CreatureQualityRank)((int)currentRank + 1);
+        int cost = nextRank switch
+        {
+            CreatureQualityRank.RankII => 15,
+            CreatureQualityRank.RankIII => 30,
+            CreatureQualityRank.RankIV => 60,
+            CreatureQualityRank.RankV => 120,
+            _ => 15,
+        };
+        string nextRankStr = $"Rank {CreatureEnhancementRules.GetRankRoman(nextRank)}";
 
         GameDialogUI.ShowConfirm(
             $"Do you want to upgrade this creature to {nextRankStr} for {cost} coins?",

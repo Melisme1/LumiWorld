@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace LumiWorld.Acs
 {
-    public enum CreatureQualityRank { RankI = 1, RankII = 2, RankIII = 3 }
+    public enum CreatureQualityRank { RankI = 1, RankII = 2, RankIII = 3, RankIV = 4, RankV = 5 }
 
     [Serializable]
     public sealed class ResourceProductionBuffer

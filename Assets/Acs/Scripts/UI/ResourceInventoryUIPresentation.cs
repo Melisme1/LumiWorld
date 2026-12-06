@@ -228,8 +228,7 @@ namespace LumiWorld.Acs
             {
                 string name = catalog.speciesRegistry.TryGetActiveBySpeciesId(resident.speciesId, out var mapping) ? mapping.displayName : resident.speciesId;
                 var care = readCare?.Invoke(resident.individualId);
-                string condition = care == null ? "" : care.Status == CreatureHungerStatus.Hungry ? " · Hungry" :
-                    care.Status == CreatureHungerStatus.Eating ? care.WaitingForFood ? " · Waiting for Food" : " · Eating" : " · Healthy";
+                string condition = care == null ? "" : care.Status == CreatureHungerStatus.Hungry ? " · Hungry (Stopped)" : " · Working";
                 names.Add(name + " · " + (resident.role == AffinityRole.Primary ? "Primary" : "Secondary") + " · " + resident.qualityRank.ToString().Replace("Rank", "") + condition);
             }
             model.residents = names.Count == 0 ? "No residents." : string.Join("\n", names);

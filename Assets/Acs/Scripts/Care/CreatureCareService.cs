@@ -24,16 +24,17 @@ namespace LumiWorld.Acs
 
     public sealed class CreatureCareRules
     {
-        private readonly double rankI, rankII, rankIII;
+        private readonly double rankI, rankII, rankIII, rankIV, rankV;
         public double AutoFeedAtSatiety { get; }
         public double FoodUnitsPerSecond { get; }
-        public CreatureCareRules(double rankI = 60, double rankII = 90, double rankIII = 120,
-            double autoFeedAtSatiety = 50, double foodUnitsPerSecond = 10)
+        public CreatureCareRules(double rankI = 600, double rankII = 750, double rankIII = 950,
+            double autoFeedAtSatiety = 20, double foodUnitsPerSecond = 10,
+            double rankIV = 1200, double rankV = 1500)
         {
-            Positive(rankI); Positive(rankII); Positive(rankIII); Positive(foodUnitsPerSecond);
+            Positive(rankI); Positive(rankII); Positive(rankIII); Positive(rankIV); Positive(rankV); Positive(foodUnitsPerSecond);
             if (double.IsNaN(autoFeedAtSatiety) || autoFeedAtSatiety < 0 || autoFeedAtSatiety >= 100)
                 throw new ArgumentOutOfRangeException(nameof(autoFeedAtSatiety), "Auto-feed threshold must be in [0, 100).");
-            this.rankI = rankI; this.rankII = rankII; this.rankIII = rankIII;
+            this.rankI = rankI; this.rankII = rankII; this.rankIII = rankIII; this.rankIV = rankIV; this.rankV = rankV;
             AutoFeedAtSatiety = autoFeedAtSatiety; FoodUnitsPerSecond = foodUnitsPerSecond;
         }
         public double Threshold(CreatureQualityRank rank)
@@ -43,6 +44,8 @@ namespace LumiWorld.Acs
                 case CreatureQualityRank.RankI: return rankI;
                 case CreatureQualityRank.RankII: return rankII;
                 case CreatureQualityRank.RankIII: return rankIII;
+                case CreatureQualityRank.RankIV: return rankIV;
+                case CreatureQualityRank.RankV: return rankV;
                 default: throw new ArgumentOutOfRangeException(nameof(rank));
             }
         }
@@ -121,9 +124,10 @@ namespace LumiWorld.Acs
             {
                 threshold *= HybridCreatureTraitService.GetHungerWorkThresholdMultiplier(speciesId);
             }
+            double clampedSatiety = Math.Max(0, Math.Min(100, satiety));
+            var normalizedStatus = clampedSatiety > 0 ? CreatureHungerStatus.Healthy : CreatureHungerStatus.Hungry;
             var state = new Individual { id = id, rank = rank, threshold = threshold,
-                satiety = Math.Max(0, Math.Min(100, satiety)), status = status };
-            if (state.satiety <= 0 && state.status == CreatureHungerStatus.Healthy) state.status = CreatureHungerStatus.Hungry;
+                satiety = clampedSatiety, status = normalizedStatus };
             individuals.Add(id, state);
             ResetWork(state);
             Revision++;
@@ -190,6 +194,21 @@ namespace LumiWorld.Acs
                     ResetWork(state); Revision++;
                 }
             }
+        }
+        /// <summary>
+        /// Cộng trực tiếp độ no từ thức ăn (tối đa 100, không giữ phần dư) và thú làm việc lại ngay khi Satiety > 0.
+        /// </summary>
+        public bool ApplyFoodNutrition(string id, double nutrition)
+        {
+            CreatureCareRules.Positive(nutrition);
+            if (id == null || !individuals.TryGetValue(id, out var state)) return false;
+            state.satiety = Math.Min(100.0, state.satiety + nutrition);
+            state.biting = false;
+            timers.Cancel(BiteId(id));
+            if (state.satiety > 0) state.status = CreatureHungerStatus.Healthy;
+            ResetWork(state);
+            Revision++;
+            return true;
         }
         public bool TryStartEating(string id)
         {

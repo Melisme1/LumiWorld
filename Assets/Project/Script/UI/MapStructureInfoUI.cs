@@ -727,7 +727,7 @@ public class MapStructureInfoUI : MonoBehaviour
                 : 0;
             int threshold = ResourceProductionRuntime.Instance?.CareSettings != null
                 ? Mathf.RoundToInt(ResourceProductionRuntime.Instance.CareSettings.autoFeedAtSatiety)
-                : 50;
+                : 20;
             slotsHeaderText.text = $"Auto-Feed ({configuredSlots}/{unlockedSlots})";
             slotsHintText.text = isUnderConst
                 ? $"Building · {BuildingRules.FormatDurationCompact(buildRem)}"

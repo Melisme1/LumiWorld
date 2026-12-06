@@ -60,6 +60,8 @@ namespace LumiWorld.Acs
         public event Action ResidentsChanged;
         public ResourceCollectionReceipt LastCollection { get; private set; }
         public event Action<ResourceCollectionReceipt> ResourcesCollected;
+        public int LastFeedCareGained { get; private set; }
+        private bool trackingManualFeedCare;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetInstance() => instance = null;
@@ -89,6 +91,8 @@ namespace LumiWorld.Acs
             worldGenerator = FindAnyObjectByType<HexWorldGenerator>();
             if (ledger == null) ledger = new ProductionLedger();
             if (simulation == null) simulation = new CareProductionSimulation(ledger, ProductionSeconds);
+            simulation.FoodConsumed -= OnFoodConsumed;
+            simulation.FoodConsumed += OnFoodConsumed;
             simulation.AutoFeedingEnabled = !clock.IsPaused;
             if (habitatManager == null) return;
             habitatManager.BeforeStateChanged += BeforeHabitatChange;
@@ -596,6 +600,13 @@ namespace LumiWorld.Acs
         public CreatureFoodChoice EvaluateFoodForSpecies(string speciesId, string foodId)
             => simulation?.FoodRules?.EvaluateFood(speciesId, foodId);
 
+        public float FeedWarningThreshold => creatureCare != null ? creatureCare.autoFeedAtSatiety : 20f;
+
+        public bool CanManualFeedState(CreatureCareView careState)
+        {
+            return careState != null && careState.Satiety < 99.99;
+        }
+
         public bool TryManualFeed(string habitatId, string individualId, string foodId, out int unitsUsed, out CreatureFoodChoice choice, out string reason)
         {
             unitsUsed = 0;
@@ -652,24 +663,35 @@ namespace LumiWorld.Acs
                     {
                         return false;
                     }
-                    unitsUsed = depositAmount;
+                    unitsUsed = (int)Math.Min(requiredUnits, existingPantry + depositAmount);
                 }
                 else
                 {
                     unitsUsed = (int)Math.Min(existingPantry, requiredUnits);
                 }
 
-                bool started = simulation.TryFeed(habitatId, individualId, out _, foodId, allowDisliked: true);
+                LastFeedCareGained = 0;
+                trackingManualFeedCare = true;
+                bool started;
+                try
+                {
+                    started = simulation.TryFeed(habitatId, individualId, out _, foodId, allowDisliked: true);
+                }
+                finally
+                {
+                    trackingManualFeedCare = false;
+                }
                 if (started)
                 {
                     PublishState();
                 }
 
+                string careSuffix = LastFeedCareGained > 0 ? $" (+{LastFeedCareGained} Care)" : string.Empty;
                 reason = choice.Preference == CreatureFoodPreference.Favorite
-                    ? $"Loves it! Fed {unitsUsed}"
+                    ? $"Loves it! Fed {unitsUsed}{careSuffix}"
                     : choice.Preference == CreatureFoodPreference.Disliked
                         ? $"Dislikes it (0.5x). Fed {unitsUsed}"
-                        : $"Fed {unitsUsed}";
+                        : $"Fed {unitsUsed}{careSuffix}";
                 return true;
             }
             finally { feeding = false; }
@@ -767,8 +789,21 @@ namespace LumiWorld.Acs
             }
         }
 
+        private void OnFoodConsumed(string individualId, string speciesId, string foodId, int unitsConsumed)
+        {
+            if (!Application.isPlaying || WorldLaunch.IsVisit || unitsConsumed <= 0) return;
+            if (!CreatureCareManager.HasInstance && CreatureCareManager.Instance == null) return;
+
+            var choice = simulation?.FoodRules?.EvaluateFood(speciesId, foodId);
+            CreatureFoodPreference preference = choice != null ? choice.Preference : CreatureFoodPreference.Normal;
+            int gained = CreatureCareManager.Instance.GrantCareFromFeeding(individualId, speciesId, foodId, preference, unitsConsumed);
+            if (trackingManualFeedCare && gained > 0)
+                LastFeedCareGained += gained;
+        }
+
         private void OnDisable()
         {
+            if (simulation != null) simulation.FoodConsumed -= OnFoodConsumed;
             if (Application.isPlaying && clock != null) simulation?.Stop(ProductionSeconds);
             if (timeRuntime != null) timeRuntime.PauseChanged -= OnPauseChanged;
             if (subscribed && habitatManager != null)

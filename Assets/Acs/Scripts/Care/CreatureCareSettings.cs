@@ -30,15 +30,17 @@ namespace LumiWorld.Acs
     [Serializable]
     public sealed class CreatureCareSettings
     {
-        [Min(.01f)] public float rankIHungerSeconds = 180;
-        [Min(.01f)] public float rankIIHungerSeconds = 270;
-        [Min(.01f)] public float rankIIIHungerSeconds = 360;
-        [Range(0, 99)] public float autoFeedAtSatiety = 50;
+        [Min(.01f)] public float rankIHungerSeconds = 600;
+        [Min(.01f)] public float rankIIHungerSeconds = 750;
+        [Min(.01f)] public float rankIIIHungerSeconds = 950;
+        [Min(.01f)] public float rankIVHungerSeconds = 1200;
+        [Min(.01f)] public float rankVHungerSeconds = 1500;
+        [Range(0, 99)] public float autoFeedAtSatiety = 20;
         [Min(.01f)] public float foodUnitsPerSecond = 10;
         [Tooltip("Seed để test, giữ reference cũ nếu đã gán. Bổ sung thực phẩm khác ở Additional Foods.")]
         public ResourceData food;
         public string fallbackFoodResourceId = "resource.leafwood.raspberries";
-        [Min(1)] public int seedFoodUnitsToFull = 2;
+        [Min(1)] public int seedFoodUnitsToFull = 5;
         public List<CreatureFoodSettings> additionalFoods = new List<CreatureFoodSettings>();
         public bool useDefaultSpeciesDiets = true;
         public List<SpeciesDietSettings> speciesDiets = new List<SpeciesDietSettings>();
@@ -108,7 +110,8 @@ namespace LumiWorld.Acs
             try
             {
                 rules = new CreatureCareRules(rankIHungerSeconds, rankIIHungerSeconds,
-                    rankIIIHungerSeconds, autoFeedAtSatiety, foodUnitsPerSecond);
+                    rankIIIHungerSeconds, autoFeedAtSatiety, foodUnitsPerSecond,
+                    rankIVHungerSeconds, rankVHungerSeconds);
             }
             catch (ArgumentException exception) { reason = exception.Message; return false; }
             reason = "Độ no giảm theo work; tự ăn từ ngăn riêng từng cá thể. Chưa nối world save.";

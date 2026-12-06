@@ -294,21 +294,25 @@ MonoBehaviour:
     tier2UnitsPerInterval: 1
     tier2IntervalSeconds: 20
     rankIContribution: 1
-    rankIIContribution: 1.5
-    rankIIIContribution: 2
+    rankIIContribution: 1.25
+    rankIIIContribution: 1.55
+    rankIVContribution: 1.9
+    rankVContribution: 2.3
     sharingPolicy: 1
     comboPolicy: 1
     tier1BufferCap: 40
     tier2BufferCap: 20
   creatureCare:
-    rankIHungerSeconds: 180
-    rankIIHungerSeconds: 270
-    rankIIIHungerSeconds: 360
-    autoFeedAtSatiety: 50
+    rankIHungerSeconds: 600
+    rankIIHungerSeconds: 750
+    rankIIIHungerSeconds: 950
+    rankIVHungerSeconds: 1200
+    rankVHungerSeconds: 1500
+    autoFeedAtSatiety: 20
     foodUnitsPerSecond: 10
     food: {fileID: 0}
     fallbackFoodResourceId: resource.leafwood.raspberries
-    seedFoodUnitsToFull: 2
+    seedFoodUnitsToFull: 5
     additionalFoods: []
     useDefaultSpeciesDiets: 1
     speciesDiets: []
