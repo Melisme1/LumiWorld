@@ -489,7 +489,8 @@ namespace LumiWorld.Acs
                     fx.Configure(balance != null ? balance.smokeParticlePrefab : null,
                                  balance != null ? balance.fireParticlePrefab : null,
                                  balance != null ? balance.cycloneParticlePrefab : null,
-                                 balance != null ? balance.cycloneRainParticlePrefab : null);
+                                 balance != null ? balance.cycloneRainParticlePrefab : null,
+                                 balance != null ? balance.cycloneLightningParticlePrefab : null);
                     tileParticles[pair.Key] = fx;
                 }
             }
@@ -1133,7 +1134,8 @@ namespace LumiWorld.Acs
                 fx.Configure(balance != null ? balance.smokeParticlePrefab : null,
                              balance != null ? balance.fireParticlePrefab : null,
                              balance != null ? balance.cycloneParticlePrefab : null,
-                             balance != null ? balance.cycloneRainParticlePrefab : null);
+                             balance != null ? balance.cycloneRainParticlePrefab : null,
+                                 balance != null ? balance.cycloneLightningParticlePrefab : null);
                 tileParticles[hex] = fx;
             }
             return fx;
