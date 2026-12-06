@@ -109,7 +109,9 @@ public class MainMenuController : MonoBehaviour
         if (accountButton != null) Destroy(accountButton.gameObject);
         // Rời đảo người khác bằng đường khác ngoài Back home (về menu) thì vẫn vào đảo của mình
         if (VisitSession.Active) VisitSession.End();
-        StartCoroutine(SaveSync.PullBeforePlay(() => SceneManager.LoadScene(gameSceneName)));
+        // Loading screen covers the cloud sync and the scene load until the island is built.
+        LoadingScreen.Show("Syncing your island...");
+        StartCoroutine(SaveSync.PullBeforePlay(() => LoadingScreen.LoadScene(gameSceneName)));
     }
 
     public void OnNewGame()
@@ -133,10 +135,12 @@ public class MainMenuController : MonoBehaviour
         if (VisitSession.Active) VisitSession.End();
         bool created = false;
         string error = null;
+        LoadingScreen.Show("Creating a new world...");
         yield return SaveSync.StartNewGame((success, message) => { created = success; error = message; });
         if (!created)
         {
             startingGame = false;
+            LoadingScreen.Hide();
             GameDialogUI.ShowNotice(error ?? "Failed to create new world.");
             yield break;
         }
@@ -144,7 +148,7 @@ public class MainMenuController : MonoBehaviour
         yield return null;
         if (accountText != null) Destroy(accountText.gameObject);
         if (accountButton != null) Destroy(accountButton.gameObject);
-        SceneManager.LoadScene(gameSceneName);
+        LoadingScreen.LoadScene(gameSceneName, "Loading your new island...");
     }
 
     public void OnContinue() => OnPlay();
