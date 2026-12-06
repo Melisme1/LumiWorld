@@ -32,7 +32,7 @@ MonoBehaviour:
     affectedBiomes: 02000000010000000300000004000000
     spreadRadius: 1
     spreadIntervalSeconds: 8
-    maxTiles: 7
+    maxTiles: 3
     durationSeconds: 50
     rainToCure: 1
     harvestSpeedMultiplier: 0
@@ -45,7 +45,7 @@ MonoBehaviour:
     affectedBiomes: 01000000020000000300000004000000060000000700000005000000
     spreadRadius: 2
     spreadIntervalSeconds: 1
-    maxTiles: 6
+    maxTiles: 5
     durationSeconds: 30
     rainToCure: 1
     harvestSpeedMultiplier: 0.469
