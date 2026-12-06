@@ -169,56 +169,90 @@ public sealed class LoadingScreen : MonoBehaviour
         screen.tipIndex = Random.Range(0, Tips.Length);
         RectTransform rt = (RectTransform)root.transform;
 
-        // Background: deep leaf green with a lighter glow in the middle.
+        // Background: the LumiWorld panorama scaled to cover the screen (deep green if it is missing),
+        // darkened toward the bottom so the title, bar and tips stay readable.
         Image background = NewImage("Background", rt, new Color32(32, 58, 46, 255));
         LumiWorldUITheme.Stretch(background.rectTransform);
         background.raycastTarget = true;
-        Image glow = NewImage("Glow", rt, new Color32(83, 134, 95, 90));
-        glow.sprite = LumiWorldUITheme.GetCircleSprite();
-        glow.rectTransform.sizeDelta = new Vector2(1500f, 1500f);
+        Sprite art = LoadingScreenArt.Background;
+        if (art != null)
+        {
+            Image picture = NewImage("Art", background.rectTransform, Color.white);
+            picture.sprite = art;
+            RectTransform pictureRt = picture.rectTransform;
+            pictureRt.anchorMin = pictureRt.anchorMax = pictureRt.pivot = new Vector2(0.5f, 0.5f);
+            var cover = picture.gameObject.AddComponent<AspectRatioFitter>();
+            cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            cover.aspectRatio = art.rect.width / Mathf.Max(1f, art.rect.height);
+        }
+        // The artwork already carries the LumiWorld logo, so no title text is drawn over it.
+        // A soft dark gradient at the bottom keeps the progress bar and tips readable.
+        Image bottomShade = NewImage("BottomShade", rt, new Color(0.04f, 0.08f, 0.06f, 0.78f));
+        bottomShade.sprite = VerticalFadeSprite();
+        RectTransform bottomRt = bottomShade.rectTransform;
+        bottomRt.anchorMin = Vector2.zero;
+        bottomRt.anchorMax = new Vector2(1f, 0.38f);
+        bottomRt.offsetMin = bottomRt.offsetMax = Vector2.zero;
 
-        // Spinning hexagon above the title.
-        Image hex = NewImage("Spinner", rt, new Color32(229, 182, 87, 255));
-        hex.sprite = HexRingSprite();
-        hex.rectTransform.sizeDelta = new Vector2(96f, 96f);
-        hex.rectTransform.anchoredPosition = new Vector2(0f, 190f);
-        screen.spinner = hex.rectTransform;
-
-        TextMeshProUGUI title = LumiWorldUITheme.CreateLabel(rt, "Title", "LumiWorld", 84f, Color.white,
-            headingFont: true, align: TextAlignmentOptions.Center);
-        Center(title.rectTransform, new Vector2(900f, 110f), new Vector2(0f, 70f));
-
-        TextMeshProUGUI subtitle = LumiWorldUITheme.CreateLabel(rt, "Subtitle", "Every island is a story of its own",
-            22f, new Color32(217, 232, 200, 255), align: TextAlignmentOptions.Center);
-        Center(subtitle.rectTransform, new Vector2(900f, 34f), new Vector2(0f, 0f));
+        const float barWidth = 760f, barY = 118f, labelY = 140f;
 
         // Progress bar.
-        Image track = LumiWorldUITheme.CreateRoundedSurface(rt, "BarTrack", new Color(1f, 1f, 1f, 0.16f), Color.clear,
-            radius: 9, borderThickness: 0f, shadowDepth: 0f);
-        Center(track.rectTransform, new Vector2(620f, 18f), new Vector2(0f, -110f));
-        Image fill = LumiWorldUITheme.CreateRoundedSurface(track.transform, "BarFill", new Color32(229, 182, 87, 255), Color.clear,
-            radius: 9, borderThickness: 0f, shadowDepth: 0f);
+        Image track = LumiWorldUITheme.CreateRoundedSurface(rt, "BarTrack", new Color(1f, 1f, 1f, 0.22f), Color.clear,
+            radius: 8, borderThickness: 0f, shadowDepth: 0f);
+        BottomCenter(track.rectTransform, new Vector2(barWidth, 14f), new Vector2(0f, barY));
+        Image fill = LumiWorldUITheme.CreateRoundedSurface(track.transform, "BarFill", new Color32(244, 196, 92, 255), Color.clear,
+            radius: 8, borderThickness: 0f, shadowDepth: 0f);
         RectTransform fillRt = fill.rectTransform;
         fillRt.anchorMin = Vector2.zero;
         fillRt.anchorMax = new Vector2(0f, 1f);
         fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
         screen.barFill = fillRt;
 
+        // Spinning hexagon + status on the left, percent on the right, just above the bar.
+        Image hex = NewImage("Spinner", rt, new Color32(244, 196, 92, 255));
+        hex.sprite = HexRingSprite();
+        BottomCenter(hex.rectTransform, new Vector2(30f, 30f), new Vector2(-barWidth / 2f + 15f, labelY));
+        hex.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        hex.rectTransform.anchoredPosition += new Vector2(0f, 15f);
+        screen.spinner = hex.rectTransform;
+
         screen.statusText = LumiWorldUITheme.CreateLabel(rt, "Status", "Loading...", 22f, Color.white,
-            align: TextAlignmentOptions.MidlineLeft);
-        Center(screen.statusText.rectTransform, new Vector2(520f, 32f), new Vector2(-50f, -150f));
-        screen.percentText = LumiWorldUITheme.CreateLabel(rt, "Percent", "0%", 22f, new Color32(229, 182, 87, 255),
+            headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        BottomCenter(screen.statusText.rectTransform, new Vector2(560f, 32f), new Vector2(-barWidth / 2f + 42f + 280f, labelY));
+        screen.percentText = LumiWorldUITheme.CreateLabel(rt, "Percent", "0%", 22f, new Color32(244, 196, 92, 255),
             headingFont: true, align: TextAlignmentOptions.MidlineRight);
-        Center(screen.percentText.rectTransform, new Vector2(100f, 32f), new Vector2(260f, -150f));
+        BottomCenter(screen.percentText.rectTransform, new Vector2(120f, 32f), new Vector2(barWidth / 2f - 60f, labelY));
 
         screen.tipText = LumiWorldUITheme.CreateLabel(rt, "Tip", "Tip: " + Tips[screen.tipIndex], 19f,
-            new Color32(217, 232, 200, 230), align: TextAlignmentOptions.Center, wrap: true);
-        RectTransform tipRt = screen.tipText.rectTransform;
-        tipRt.anchorMin = tipRt.anchorMax = new Vector2(0.5f, 0f);
-        tipRt.pivot = new Vector2(0.5f, 0f);
-        tipRt.sizeDelta = new Vector2(1100f, 60f);
-        tipRt.anchoredPosition = new Vector2(0f, 60f);
+            new Color32(232, 240, 222, 240), align: TextAlignmentOptions.Center, wrap: true);
+        BottomCenter(screen.tipText.rectTransform, new Vector2(1100f, 52f), new Vector2(0f, 44f));
         return screen;
+    }
+
+    private static void BottomCenter(RectTransform rt, Vector2 size, Vector2 position)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = position;
+    }
+
+    private static Sprite verticalFade;
+
+    /// <summary>White texture fading from transparent at the top to opaque at the bottom.</summary>
+    private static Sprite VerticalFadeSprite()
+    {
+        if (verticalFade != null) return verticalFade;
+        const int height = 64;
+        var texture = new Texture2D(1, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < height; y++)
+        {
+            float t = 1f - y / (height - 1f);          // y = 0 is the bottom row
+            texture.SetPixel(0, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, t)));
+        }
+        texture.Apply();
+        verticalFade = Sprite.Create(texture, new Rect(0, 0, 1, height), new Vector2(0.5f, 0.5f), 100f);
+        return verticalFade;
     }
 
     private static Image NewImage(string name, Transform parent, Color color)
