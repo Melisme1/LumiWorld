@@ -40,6 +40,7 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     private readonly List<VisitObstacleCardView> cards = new List<VisitObstacleCardView>();
     private Canvas rootCanvas;
     private RectTransform handRoot;
+    private CanvasGroup handGroup;
     private RectTransform dropBlocker;
     private Image statusPill;
     private TextMeshProUGUI statusText;
@@ -98,6 +99,7 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     private void Update()
     {
         FitToScreen();
+        HideWhileWindowOpen();
         if (dragged != null && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             CancelDrag();
@@ -116,6 +118,9 @@ public sealed class VisitObstacleHandController : MonoBehaviour
         handRoot.pivot = new Vector2(0.5f, 0f);
         handRoot.anchoredPosition = Vector2.zero;
         handRoot.sizeDelta = new Vector2(900f, 340f);
+        // Drawn under the visit windows (Listings, Trade cards) and hidden while one is open.
+        handRoot.SetAsFirstSibling();
+        handGroup = handRoot.gameObject.AddComponent<CanvasGroup>();
 
         // Area of the hand itself: releasing a card here puts it back instead of sending it.
         dropBlocker = EconomyHUD.CreateRect("DropBlocker", handRoot);
@@ -146,6 +151,16 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             align: TextAlignmentOptions.Center);
         statusText.overflowMode = TextOverflowModes.Overflow;
         statusText.margin = Vector4.zero;
+    }
+
+    /// <summary>Fades the hand out while a window (Trade cards, Listings, a dialog) covers the island.</summary>
+    private void HideWhileWindowOpen()
+    {
+        if (handGroup == null) return;
+        bool blocked = EconomyHUD.IsWindowOpen;
+        if (blocked && dragged != null) CancelDrag();
+        handGroup.blocksRaycasts = !blocked;
+        handGroup.alpha = Mathf.MoveTowards(handGroup.alpha, blocked ? 0f : 1f, Time.unscaledDeltaTime * 8f);
     }
 
     /// <summary>The visit canvas uses constant pixel size, so the hand scales itself to the screen height.</summary>

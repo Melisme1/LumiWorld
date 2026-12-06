@@ -39,6 +39,8 @@ public class TradeOffersWindow : MonoBehaviour
         TradeOffersWindow window = existing != null ? existing : Build(parent);
         window.status.text = string.Empty;
         window.gameObject.SetActive(true);
+        // Lets the camera ignore input behind the window while it is open.
+        EconomyHUD.RegisterWindow(window.gameObject);
         window.transform.SetAsLastSibling();
         window.Refresh();
         return window;
