@@ -408,7 +408,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         topRightContainer.anchorMax = new Vector2(1f, 1f);
         topRightContainer.pivot = new Vector2(1f, 1f);
         topRightContainer.anchoredPosition = new Vector2(-20f, -14f);
-        topRightContainer.sizeDelta = new Vector2(480f, 50f);
+        topRightContainer.sizeDelta = new Vector2(540f, 50f);
 
         // 1. Settings Gear (rightmost: -20 .. -68)
         BuildTopRightIconButton("Btn_Settings", "G-09", "Settings", new Vector2(0f, 0f), () =>
@@ -427,6 +427,16 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         // 3. Notifications Bell (left of Gems: -428 .. -476)
         BuildEventsNotificationButton(new Vector2(-408f, 0f));
         RefreshEventsBadgeCount(forceRebuildIfOpen: false);
+
+        // 4. Trade offers (left of the bell), own island only: badge = offers waiting for your answer.
+        if (!VisitSession.Active)
+        {
+            BuildTopRightIconButton("Btn_Trades", "G-27", "Trade offers", new Vector2(-466f, 0f), null);
+            Transform tradesTf = topRightContainer.Find("Btn_Trades");
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (tradesTf != null)
+                TradeOffersButton.Attach(tradesTf.gameObject, canvas != null ? canvas.rootCanvas.transform : transform);
+        }
     }
 
     private void BuildEventsNotificationButton(Vector2 topRightOffset)
