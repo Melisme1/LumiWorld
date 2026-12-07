@@ -25,21 +25,8 @@ public class CardCatalog : ScriptableObject
         if (byId == null) Build();
         if (byId.TryGetValue(cardId, out CardData card) && card != null)
         {
-            if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                BreedingManager.EnsureBraluffCardConfigured(card);
-            }
+            BreedingManager.EnsureCardFullyConfigured(card);
             return card;
-        }
-
-        if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            CardData braluff = BreedingManager.GetOrCreateBraluffCard();
-            if (braluff != null)
-            {
-                byId[cardId] = braluff;
-                return braluff;
-            }
         }
 
         // Fallback for hybrid creatures or any cards loaded in Resources/Cards

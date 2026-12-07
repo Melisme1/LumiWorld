@@ -216,9 +216,9 @@ public class HexSinglePlacementController : MonoBehaviour
         SetupModularComponents();
         SyncSettingsToSubComponents();
 
-        if (cardData != null && (string.Equals(cardData.cardID, "creature_braluff", System.StringComparison.OrdinalIgnoreCase) || string.Equals(cardData.cardName, "Braluff", System.StringComparison.OrdinalIgnoreCase)))
+        if (cardData != null && cardData.cardType == CardType.Creature)
         {
-            BreedingManager.EnsureBraluffCardConfigured(cardData);
+            BreedingManager.EnsureCardFullyConfigured(cardData);
         }
         currentCardData = cardData;
         isPreviewing = true;
@@ -391,9 +391,9 @@ public class HexSinglePlacementController : MonoBehaviour
             return false;
         }
 
-        if (cardData != null && (string.Equals(cardData.cardID, "creature_braluff", System.StringComparison.OrdinalIgnoreCase) || string.Equals(cardData.cardName, "Braluff", System.StringComparison.OrdinalIgnoreCase)))
+        if (cardData != null && cardData.cardType == CardType.Creature)
         {
-            BreedingManager.EnsureBraluffCardConfigured(cardData);
+            BreedingManager.EnsureCardFullyConfigured(cardData);
         }
 
         bool isTriangle = cardData != null && cardData.isTriangleRain;

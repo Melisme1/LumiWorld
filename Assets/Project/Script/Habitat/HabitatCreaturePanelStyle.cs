@@ -79,7 +79,21 @@ public static class HabitatCreaturePanelStyle
         { "craggle", ("Craggle", "Craggle", "mossycrab_anm") },
         { "lotelle", ("Lotelle", "Lotelle", "thiennga_anm") },
         { "lotusswan", ("Lotelle", "Lotelle", "thiennga_anm") },
-        { "thiennga", ("Lotelle", "Lotelle", "thiennga_anm") }
+        { "thiennga", ("Lotelle", "Lotelle", "thiennga_anm") },
+
+        // 12 Hybrids (Starter + Wet)
+        { "florawisp",    ("Florawisp",    "Florawisp",    "Florawisp_anm") },
+        { "breezehorn",   ("Breezehorn",   "Breezehorn",   "Breezehorn_anm") },
+        { "silenepuff",   ("Silenepuff",   "Silenepuff",   "Silenepuff_anm") },
+        { "prismagale",   ("Prismagale",   "Prismagale",   "Prismagale_anm") },
+        { "pinepang",     ("Pinepang",     "Pinepang",     "Pinepang_anm") },
+        { "sylvaegis",    ("Sylvaegis",    "Sylvaegis",    "Sylvaegis_anm") },
+        { "rilljay",      ("Rilljay",      "Rilljay",      "Rilljay_anm") },
+        { "karstshell",   ("Karstshell",   "Karstshell",   "Karstshell_anm") },
+        { "koipetal",     ("Koipetal",     "Koipetal",     "Koipetal_anm") },
+        { "seraphin",     ("Seraphin",     "Seraphin",     "Seraphin_anm") },
+        { "quetzalcroak", ("Quetzalcroak", "Quetzalcroak", "Quetzalcroak_anm") },
+        { "tropiflora",   ("Tropiflora",   "Tropiflora",   "Tropiflora_anm") }
     };
 
     public static void ClearCache()
@@ -153,7 +167,8 @@ public static class HabitatCreaturePanelStyle
         }
 
         // Official close-up Non-background portrait for P-05 Resident cards
-        Sprite officialPortrait = LumiWorldUITheme.CreaturePortrait(canonicalName);
+        Sprite officialPortrait = LumiWorldUITheme.CreaturePortrait(canonicalName)
+                               ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName);
         if (officialPortrait != null)
         {
             creatureAvatarCache[cacheKey] = officialPortrait;
@@ -181,7 +196,9 @@ public static class HabitatCreaturePanelStyle
         }
 
         // Full Non-background official creature artwork for P-06 Detail preview
-        Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName) ?? LumiWorldUITheme.CreaturePortrait(canonicalName);
+        Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
+                        ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName);
         if (detailArt != null)
         {
             creatureAvatarCache[cacheKey] = detailArt;

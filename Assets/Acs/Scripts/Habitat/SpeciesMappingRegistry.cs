@@ -34,19 +34,23 @@ namespace LumiWorld.Acs
     {
         public List<SpeciesMappingEntry> entries = new List<SpeciesMappingEntry>();
 
-        private static readonly (string key, string name, BiomeAffinity pri, BiomeAffinity sec, BiomeAffinity ter)[] s_HybridDefs = new[]
+        private static readonly (string key, string name, BiomeAffinity pri, BiomeAffinity sec, AnimalLocomotionType loco)[] s_HybridDefs = new[]
         {
-            ("braluff",      "Braluff",      BiomeAffinity.Leafwood,    BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath),
-            ("bloomhorn",    "Bloomhorn",    BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath,   BiomeAffinity.Leafwood),
-            ("breezehorn",   "Breezehorn",   BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath,   BiomeAffinity.Leafwood),
-            ("featherglide", "Featherglide", BiomeAffinity.Windheath,   BiomeAffinity.Leafwood,    BiomeAffinity.Bloomfield),
-            ("prismagale",   "Prismagale",   BiomeAffinity.Windheath,   BiomeAffinity.Leafwood,    BiomeAffinity.Bloomfield),
-            ("fernbara",     "Fernbara",     BiomeAffinity.Rainleaf,    BiomeAffinity.Streamstone, BiomeAffinity.Reedmarsh),
-            ("mossgarg",     "Mossgarg",     BiomeAffinity.Rainleaf,    BiomeAffinity.Streamstone, BiomeAffinity.Reedmarsh),
-            ("lotriv",       "Lotriv",       BiomeAffinity.Lilywater,   BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone),
-            ("seraphin",     "Seraphin",     BiomeAffinity.Lilywater,   BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone),
-            ("raincroak",    "Raincroak",    BiomeAffinity.Rainleaf,    BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone),
-            ("quetzalcroak", "Quetzalcroak", BiomeAffinity.Rainleaf,    BiomeAffinity.Reedmarsh,   BiomeAffinity.Streamstone)
+            // Starter Island (6): 3 Common (1 Affinity only), 1 Epic, 2 Legend
+            ("florawisp",    "Florawisp",    BiomeAffinity.Bloomfield,  BiomeAffinity.None,        AnimalLocomotionType.Flying),
+            ("breezehorn",   "Breezehorn",   BiomeAffinity.Bloomfield,  BiomeAffinity.Windheath,   AnimalLocomotionType.Ground),
+            ("silenepuff",   "Silenepuff",   BiomeAffinity.Windheath,   BiomeAffinity.None,        AnimalLocomotionType.Ground),
+            ("prismagale",   "Prismagale",   BiomeAffinity.Windheath,   BiomeAffinity.Bloomfield,  AnimalLocomotionType.Flying),
+            ("pinepang",     "Pinepang",     BiomeAffinity.Leafwood,    BiomeAffinity.None,        AnimalLocomotionType.Ground),
+            ("sylvaegis",    "Sylvaegis",    BiomeAffinity.Leafwood,    BiomeAffinity.Windheath,   AnimalLocomotionType.Ground),
+
+            // Wet Island (6): 3 Common (1 Affinity only), 1 Epic, 2 Legend
+            ("rilljay",      "Rilljay",      BiomeAffinity.Streamstone, BiomeAffinity.None,        AnimalLocomotionType.Flying),
+            ("karstshell",   "Karstshell",   BiomeAffinity.Streamstone, BiomeAffinity.Reedmarsh,   AnimalLocomotionType.Amphibian),
+            ("koipetal",     "Koipetal",     BiomeAffinity.Lilywater,   BiomeAffinity.None,        AnimalLocomotionType.Swimming),
+            ("seraphin",     "Seraphin",     BiomeAffinity.Lilywater,   BiomeAffinity.Streamstone, AnimalLocomotionType.Amphibian),
+            ("quetzalcroak", "Quetzalcroak", BiomeAffinity.Rainleaf,    BiomeAffinity.None,        AnimalLocomotionType.Flying),
+            ("tropiflora",   "Tropiflora",   BiomeAffinity.Rainleaf,    BiomeAffinity.Streamstone, AnimalLocomotionType.Ground),
         };
 
         private SpeciesMappingEntry EnsureHybridEntry(string key)
@@ -57,7 +61,9 @@ namespace LumiWorld.Acs
             string lk = key.ToLowerInvariant().Replace("creature_", "").Trim();
             foreach (var def in s_HybridDefs)
             {
-                if (lk.Contains(def.key) || def.key.Contains(lk))
+                if (string.Equals(lk, def.key, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(lk, def.name, StringComparison.OrdinalIgnoreCase) ||
+                    (lk.Length >= 5 && (lk.Contains(def.key) || def.key.Contains(lk))))
                 {
                     foreach (var e in entries)
                     {
@@ -66,9 +72,9 @@ namespace LumiWorld.Acs
                         {
                             e.primaryAffinity = def.pri;
                             e.secondaryAffinity = def.sec;
-                            e.tertiaryAffinity = def.ter;
+                            e.tertiaryAffinity = BiomeAffinity.None;
                             e.integrationStatus = SpeciesIntegrationStatus.Active;
-                            if (e.species == null) e.species = BreedingManager.GetOrCreateHybridSpecies(def.key, def.name);
+                            if (e.species == null) e.species = BreedingManager.GetOrCreateHybridSpecies(def.key, def.name, def.loco);
                             if (e.creatureCard == null) e.creatureCard = BreedingManager.ResolveCardSafe(def.name, def.key);
                             return e;
                         }
@@ -78,11 +84,11 @@ namespace LumiWorld.Acs
                     {
                         gddKey = def.key,
                         displayName = def.name,
-                        species = BreedingManager.GetOrCreateHybridSpecies(def.key, def.name),
+                        species = BreedingManager.GetOrCreateHybridSpecies(def.key, def.name, def.loco),
                         creatureCard = BreedingManager.ResolveCardSafe(def.name, def.key),
                         primaryAffinity = def.pri,
                         secondaryAffinity = def.sec,
-                        tertiaryAffinity = def.ter,
+                        tertiaryAffinity = BiomeAffinity.None,
                         integrationStatus = SpeciesIntegrationStatus.Active
                     };
                     entries.Add(newEntry);
@@ -92,27 +98,31 @@ namespace LumiWorld.Acs
             return null;
         }
 
-        // Resolve only explicit GDD keys/names. Runtime species IDs use a separate lookup.
+        // Resolve serialized entries first; auto-synthesize hybrid entry when missing.
         public bool TryGetByGddKey(string key, out SpeciesMappingEntry entry)
         {
             entry = null;
             if (string.IsNullOrWhiteSpace(key)) return false;
+
+            if (entries != null)
+            {
+                foreach (SpeciesMappingEntry candidate in entries)
+                {
+                    if (candidate != null &&
+                        (string.Equals(candidate.gddKey, key, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(candidate.displayName, key, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        entry = candidate;
+                        return true;
+                    }
+                }
+            }
+
             var h = EnsureHybridEntry(key);
             if (h != null)
             {
                 entry = h;
                 return true;
-            }
-            if (entries == null) return false;
-            foreach (SpeciesMappingEntry candidate in entries)
-            {
-                if (candidate != null &&
-                    (string.Equals(candidate.gddKey, key, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(candidate.displayName, key, StringComparison.OrdinalIgnoreCase)))
-                {
-                    entry = candidate;
-                    return true;
-                }
             }
             return false;
         }
@@ -121,20 +131,25 @@ namespace LumiWorld.Acs
         {
             entry = null;
             if (string.IsNullOrEmpty(speciesId)) return false;
+
+            if (entries != null)
+            {
+                foreach (SpeciesMappingEntry candidate in entries)
+                {
+                    if (candidate != null && candidate.IsActive &&
+                        string.Equals(candidate.SpeciesId, speciesId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        entry = candidate;
+                        return true;
+                    }
+                }
+            }
+
             var h = EnsureHybridEntry(speciesId);
             if (h != null)
             {
                 entry = h;
                 return true;
-            }
-            if (entries == null) return false;
-            foreach (SpeciesMappingEntry candidate in entries)
-            {
-                if (candidate != null && candidate.IsActive && candidate.SpeciesId == speciesId)
-                {
-                    entry = candidate;
-                    return true;
-                }
             }
             return false;
         }

@@ -389,8 +389,7 @@ public class CreatureModelPreviewer : MonoBehaviour
             {
                 string pNameLower = prefabOrInstance.name != null ? prefabOrInstance.name.ToLowerInvariant() : "";
                 bool isCaterpillar = pNameLower.Contains("saubuom") || pNameLower.Contains("petaluff") || pNameLower.Contains("caterpillar");
-                bool isBraluff = pNameLower.Contains("braluff");
-                float targetSize = isCaterpillar ? 0.60f : (isBraluff ? 0.52f : 0.74f);
+                float targetSize = isCaterpillar ? 0.60f : 0.74f;
                 scaleFactor = targetSize / maxDim;
                 inst.transform.localScale *= scaleFactor;
             }
