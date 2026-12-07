@@ -31,6 +31,7 @@ public class CardCatalog : ScriptableObject
         CardData card = FindIndexed(cardId);
         if (card != null)
         {
+            BreedingManager.SanitizeNonHybridCardIfCorrupted(card);
             if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 BreedingManager.EnsureBraluffCardConfigured(card);

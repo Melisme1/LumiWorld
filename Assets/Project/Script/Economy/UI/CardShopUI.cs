@@ -357,6 +357,8 @@ public class CardShopUI : MonoBehaviour
 
     private void SelectCurrency(PaymentCurrency currency)
     {
+        if (selectedCard != null && CardShop.IsGemCard(selectedCard) && currency == PaymentCurrency.Coins)
+            return;
         if (selectedCurrency == currency) return;
         selectedCurrency = currency;
         Refresh();
@@ -479,20 +481,26 @@ public class CardShopUI : MonoBehaviour
         Dictionary<string, int> hand = CardShop.CountHand();
         int coinBalance = wallet != null ? wallet.Balance : 0;
         long gemBalance = GemWallet.Balance;
-        bool useGems = selectedCurrency == PaymentCurrency.Gems;
 
         foreach (TileView tile in visibleTiles)
         {
             bool isSelected = tile.card == selectedCard;
             if (tile.selectionBorder != null) tile.selectionBorder.enabled = isSelected;
 
-            int coinPrice = CardShop.GetPrice(tile.card);
-            int minCoinReq = CardShop.GetRequiredCoins(tile.card, 1);
-            if (tile.coinPriceIcon != null) tile.coinPriceIcon.sprite = EconomyHUD.CoinSprite;
-            if (tile.coinPriceText != null)
+            bool isGemCard = CardShop.IsGemCard(tile.card);
+            if (tile.coinPriceIcon != null) tile.coinPriceIcon.gameObject.SetActive(!isGemCard);
+            if (tile.coinPriceText != null) tile.coinPriceText.gameObject.SetActive(!isGemCard);
+
+            if (!isGemCard)
             {
-                tile.coinPriceText.text = FormatNumber(coinPrice);
-                tile.coinPriceText.color = coinBalance >= minCoinReq ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+                int coinPrice = CardShop.GetPrice(tile.card);
+                int minCoinReq = CardShop.GetRequiredCoins(tile.card, 1);
+                if (tile.coinPriceIcon != null) tile.coinPriceIcon.sprite = EconomyHUD.CoinSprite;
+                if (tile.coinPriceText != null)
+                {
+                    tile.coinPriceText.text = FormatNumber(coinPrice);
+                    tile.coinPriceText.color = coinBalance >= minCoinReq ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+                }
             }
 
             int gemPrice = CardShop.GetGemPrice(tile.card);
@@ -512,14 +520,16 @@ public class CardShopUI : MonoBehaviour
 
     private void UpdateCurrencyToggleStyles()
     {
-        bool useGems = selectedCurrency == PaymentCurrency.Gems;
+        bool gemOnlyCard = selectedCard != null && CardShop.IsGemCard(selectedCard);
+        bool useGems = gemOnlyCard || selectedCurrency == PaymentCurrency.Gems;
+        if (coinCurrencyBtn != null) coinCurrencyBtn.interactable = !gemOnlyCard;
         if (coinCurrencyBg != null && coinCurrencyLabel != null)
         {
             coinCurrencyBg.ConfigurePill(
                 !useGems ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot,
                 !useGems ? LumiWorldUITheme.Primary : LumiWorldUITheme.Edge,
                 radius: 14f, fullCapsule: true, borderWidth: !useGems ? 1.5f : 1.3f, shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f);
-            coinCurrencyLabel.color = !useGems ? Color.white : LumiWorldUITheme.Text;
+            coinCurrencyLabel.color = !useGems ? Color.white : (gemOnlyCard ? LumiWorldUITheme.Muted : LumiWorldUITheme.Text);
             coinCurrencyLabel.fontStyle = !useGems ? FontStyles.Bold : FontStyles.Normal;
         }
         if (gemCurrencyBg != null && gemCurrencyLabel != null)
@@ -607,10 +617,13 @@ public class CardShopUI : MonoBehaviour
             }
         }
 
-        bool useGems = selectedCurrency == PaymentCurrency.Gems;
+        bool gemOnlyCard = CardShop.IsGemCard(selectedCard);
+        bool useGems = gemOnlyCard || selectedCurrency == PaymentCurrency.Gems;
         int fee = Mathf.Max(0, selectedCard.placementFee);
         bool cappedOnePerIsland = selectedCard.onePerIsland && CardShop.GetRemainingPerIslandShopAllowance(selectedCard) < selectedQuantity;
 
+        if (detailFeeValue != null && detailFeeValue.transform.parent != null)
+            detailFeeValue.transform.parent.gameObject.SetActive(!gemOnlyCard);
         detailFeeValue.text = FormatNumber(fee) + " coins";
 
         if (useGems)
@@ -705,9 +718,10 @@ public class CardShopUI : MonoBehaviour
         if (selectedCard == null || pendingGemPurchase) return;
         CardData cardToBuy = selectedCard;
         int qty = Mathf.Clamp(selectedQuantity, 1, 99);
+        bool isGemOnly = CardShop.IsGemCard(cardToBuy);
         string cardName = CardShop.CardName(cardToBuy);
 
-        if (selectedCurrency == PaymentCurrency.Gems)
+        if (isGemOnly || selectedCurrency == PaymentCurrency.Gems)
         {
             int unitGems = CardShop.GetGemPrice(cardToBuy);
             int totalGems = unitGems * qty;
