@@ -444,46 +444,62 @@ public static class RunnerProceduralSprites
 
     private static Sprite CreateJetpackGearSprite(int w, int h)
     {
+        // Cozy feathered forest wing (hinged near right edge so rotation looks like real flapping)
         Texture2D tex = NewTex(w, h);
         Color[] cols = new Color[w * h];
-        Color outline = new Color(0.24f, 0.16f, 0.10f, 1f);
-        Color brass = new Color(0.88f, 0.66f, 0.26f, 1f);
-        Color brassHi = new Color(1f, 0.88f, 0.52f, 1f);
-        Color leafTank = new Color(0.26f, 0.68f, 0.44f, 1f);
-        Color leafTankHi = new Color(0.48f, 0.88f, 0.62f, 1f);
-        Color nozzle = new Color(0.36f, 0.38f, 0.44f, 1f);
+        Color outline = new Color(0.28f, 0.20f, 0.13f, 1f);
+        Color featherTop = new Color(0.99f, 0.96f, 0.86f, 1f);
+        Color featherMid = new Color(0.95f, 0.85f, 0.56f, 1f);
+        Color featherTip = new Color(0.42f, 0.78f, 0.54f, 1f);
+        Color ridgeGold = new Color(0.88f, 0.65f, 0.24f, 1f);
 
         for (int y = 0; y < h; y++)
         {
             for (int x = 0; x < w; x++)
             {
                 Color c = Color.clear;
-                // Bình đẩy chính bo tròn
-                float dBody = SdfRoundedBox(x - w * 0.50f, y - h * 0.56f, w * 0.24f, h * 0.30f, 12f);
-                if (dBody < 2.2f)
+                float nx = (float)x / w; // 0 = wingtip (left), 1 = root (right)
+                float ny = (float)y / h;
+
+                // Swept wing silhouette + 3 layered scalloped primary feathers
+                float upperEdge = 0.74f - Mathf.Pow(1f - nx, 1.35f) * 0.22f + Mathf.Sin(nx * Mathf.PI) * 0.14f;
+                float scallop = Mathf.Sin(nx * Mathf.PI * 3.5f) * 0.045f * (1f - nx * 0.6f);
+                float lowerEdge = Mathf.Lerp(0.18f, 0.36f, nx) + scallop;
+
+                if (nx >= 0.06f && nx <= 0.92f && ny >= lowerEdge && ny <= upperEdge)
                 {
-                    if (dBody > -2.5f) c = outline;
+                    float distToEdge = Mathf.Min(
+                        Mathf.Min(ny - lowerEdge, upperEdge - ny),
+                        Mathf.Min(nx - 0.06f, 0.92f - nx) * 0.8f);
+
+                    float alpha = Mathf.Clamp01(distToEdge * 28f);
+                    if (distToEdge < 0.042f)
+                    {
+                        c = outline;
+                    }
                     else
                     {
-                        bool strap = Mathf.Abs(y - h * 0.54f) < 5f;
-                        c = strap ? (x < w * 0.46f ? brassHi : brass) : (x < w * 0.46f ? leafTankHi : leafTank);
-                    }
-                    c.a = Mathf.Clamp01(2.2f - dBody);
-                }
+                        float t = Mathf.Clamp01((ny - lowerEdge) / Mathf.Max(0.05f, upperEdge - lowerEdge));
+                        c = nx < 0.34f
+                            ? Color.Lerp(featherTip, featherMid, nx / 0.34f)
+                            : Color.Lerp(featherMid, featherTop, t);
+                        if (t > 0.72f && nx > 0.42f)
+                            c = Color.Lerp(c, ridgeGold, 0.35f);
 
-                // Ống xả dưới đáy
-                float dNoz = SdfRoundedBox(x - w * 0.50f, y - h * 0.21f, w * 0.14f, h * 0.10f, 3f);
-                if (dNoz < 1.5f)
-                {
-                    Color nc = dNoz > -2.0f ? outline : nozzle;
-                    nc.a = Mathf.Clamp01(1.5f - dNoz);
-                    c = AlphaBlend(c, nc);
+                        // Subtle feather vein lines
+                        float vein = Mathf.Abs(Mathf.Sin((nx * 10f + ny * 3f) * Mathf.PI));
+                        if (vein < 0.08f && t < 0.65f)
+                            c = Color.Lerp(c, outline, 0.22f);
+                    }
+                    c.a = alpha;
                 }
 
                 cols[y * w + x] = c;
             }
         }
-        return FinalizeSprite(tex, cols, w, h);
+        tex.SetPixels(cols);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.86f, 0.46f));
     }
 
     private static Sprite CreateSoftGlowSprite(int w, int h)
@@ -1094,17 +1110,19 @@ public static class RunnerProceduralSprites
 
     private static Sprite CreateZapperBeamSprite(int w, int h)
     {
+        // Floating thorny forest bramble vine with mossy wood knots & amber pollen buds
         Texture2D tex = NewTex(w, h);
         Color[] cols = new Color[w * h];
-        Color capOuter = new Color(0.32f, 0.18f, 0.09f, 1f);
-        Color capBrass = new Color(0.86f, 0.62f, 0.20f, 1f);
-        Color capCore = new Color(1f, 0.96f, 0.74f, 1f);
-        Color arcOuter = new Color(1f, 0.42f, 0.08f, 1f);
-        Color arcMid = new Color(1f, 0.76f, 0.20f, 1f);
-        Color arcCore = new Color(1f, 0.98f, 0.86f, 1f);
+        Color barkDark = new Color(0.26f, 0.16f, 0.09f, 1f);
+        Color barkMid = new Color(0.48f, 0.30f, 0.17f, 1f);
+        Color vineGreen = new Color(0.26f, 0.56f, 0.28f, 1f);
+        Color vineHi = new Color(0.48f, 0.78f, 0.38f, 1f);
+        Color thornCol = new Color(0.68f, 0.22f, 0.18f, 1f);
+        Color mossCore = new Color(0.44f, 0.76f, 0.36f, 1f);
+        Color pollenGold = new Color(0.99f, 0.84f, 0.32f, 1f);
 
         float cy = h * 0.5f;
-        float capR = h * 0.44f;
+        float capR = h * 0.43f;
         float leftCapX = capR + 3f;
         float rightCapX = w - capR - 3f;
 
@@ -1116,28 +1134,69 @@ public static class RunnerProceduralSprites
 
                 if (x >= leftCapX && x <= rightCapX)
                 {
-                    float wave1 = Mathf.Sin((x - leftCapX) * 0.20f) * (h * 0.13f);
-                    float wave2 = Mathf.Sin((x - leftCapX) * 0.43f + 1.4f) * (h * 0.06f);
+                    float tSpan = (x - leftCapX) / Mathf.Max(1f, rightCapX - leftCapX);
+                    float wave1 = Mathf.Sin(tSpan * Mathf.PI * 5f) * (h * 0.14f);
+                    float wave2 = Mathf.Sin(tSpan * Mathf.PI * 5f + 2.6f) * (h * 0.10f);
                     float d1 = Mathf.Abs(y - (cy + wave1));
-                    float d2 = Mathf.Abs(y - (cy - wave2));
-                    float d = Mathf.Min(d1, d2 * 1.15f);
-                    if (d < h * 0.36f)
+                    float d2 = Mathf.Abs(y - (cy + wave2));
+
+                    // Main woody vine strand
+                    if (d1 < h * 0.18f)
                     {
-                        float t = 1f - d / (h * 0.36f);
-                        c = t > 0.65f
-                            ? Color.Lerp(arcMid, arcCore, (t - 0.65f) / 0.35f)
-                            : Color.Lerp(arcOuter, arcMid, t / 0.65f);
-                        c.a = Mathf.Clamp01(t * 1.75f);
+                        float t = 1f - d1 / (h * 0.18f);
+                        c = d1 > h * 0.13f ? barkDark : Color.Lerp(barkMid, vineGreen, t);
+                        c.a = Mathf.Clamp01(t * 2.2f);
+                    }
+
+                    // Intertwined leafy vine strand
+                    if (d2 < h * 0.14f)
+                    {
+                        float t2 = 1f - d2 / (h * 0.14f);
+                        Color vc = d2 > h * 0.10f ? barkDark : Color.Lerp(vineGreen, vineHi, t2);
+                        vc.a = Mathf.Clamp01(t2 * 2.1f);
+                        c = AlphaBlend(c, vc);
+                    }
+
+                    // Alternating sharp thorns sticking up & down along the vine
+                    float thornPhase = (x - leftCapX) % 28f;
+                    if (thornPhase < 10f)
+                    {
+                        int idx = Mathf.FloorToInt((x - leftCapX) / 28f);
+                        float dir = (idx % 2 == 0) ? 1f : -1f;
+                        float baseVineY = cy + wave1;
+                        float tipY = baseVineY + dir * (h * 0.34f);
+                        float localT = (y - baseVineY) / Mathf.Max(0.01f, tipY - baseVineY);
+                        if (localT >= 0.15f && localT <= 1f)
+                        {
+                            float halfThornW = Mathf.Lerp(5.5f, 0.6f, localT);
+                            if (Mathf.Abs(thornPhase - 5f) <= halfThornW)
+                            {
+                                Color tc = Color.Lerp(barkDark, thornCol, localT);
+                                tc.a = 1f;
+                                c = AlphaBlend(c, tc);
+                            }
+                        }
+                    }
+
+                    // Glowing amber pollen berries every ~44px
+                    float berryMod = (x - leftCapX + 12f) % 44f - 22f;
+                    float bd = Vector2.Distance(new Vector2(berryMod, y - cy), Vector2.zero);
+                    if (bd < 5.5f)
+                    {
+                        Color bc = bd > 4.0f ? barkDark : pollenGold;
+                        bc.a = Mathf.Clamp01((5.5f - bd) * 1.4f);
+                        c = AlphaBlend(c, bc);
                     }
                 }
 
+                // Floating mossy bark knots at both ends
                 float dL = Vector2.Distance(new Vector2(x, y), new Vector2(leftCapX, cy));
                 float dR = Vector2.Distance(new Vector2(x, y), new Vector2(rightCapX, cy));
                 float dCap = Mathf.Min(dL, dR);
                 if (dCap <= capR + 1.5f)
                 {
                     float aa = Mathf.Clamp01(capR + 1.5f - dCap);
-                    Color capC = dCap > capR * 0.76f ? capOuter : (dCap > capR * 0.36f ? capBrass : capCore);
+                    Color capC = dCap > capR * 0.78f ? barkDark : (dCap > capR * 0.44f ? barkMid : (y > cy ? mossCore : pollenGold));
                     capC.a = aa;
                     c = AlphaBlend(c, capC);
                 }
@@ -1160,8 +1219,8 @@ public static class RunnerProceduralSprites
                 float nx = (float)x / w;
                 float endFade = Mathf.Clamp01(Mathf.Min(nx, 1f - nx) * 8f);
                 float dy = Mathf.Abs(y - cy) / (h * 0.5f);
-                float a = dy < 1f ? Mathf.Pow(1f - dy, 1.8f) * endFade * 0.55f : 0f;
-                cols[y * w + x] = new Color(1f, 0.78f, 0.24f, a);
+                float a = dy < 1f ? Mathf.Pow(1f - dy, 2.0f) * endFade * 0.40f : 0f;
+                cols[y * w + x] = new Color(0.62f, 0.88f, 0.42f, a);
             }
         }
         return FinalizeSprite(tex, cols, w, h);
@@ -1169,14 +1228,15 @@ public static class RunnerProceduralSprites
 
     private static Sprite CreateSkyMissileSprite(int w, int h)
     {
+        // Swooping Storm Falcon / Gale Hawk facing left (replaces mechanical missile)
         Texture2D tex = NewTex(w, h);
         Color[] cols = new Color[w * h];
-        Color bodyRim = new Color(0.36f, 0.08f, 0.06f, 1f);
-        Color bodyRed = new Color(0.90f, 0.22f, 0.18f, 1f);
-        Color bodyHi = new Color(1f, 0.48f, 0.36f, 1f);
-        Color noseGold = new Color(1f, 0.88f, 0.34f, 1f);
-        Color flameCore = new Color(1f, 0.96f, 0.72f, 1f);
-        Color flameEdge = new Color(1f, 0.54f, 0.14f, 1f);
+        Color outline = new Color(0.24f, 0.16f, 0.11f, 1f);
+        Color wingBrown = new Color(0.56f, 0.36f, 0.22f, 1f);
+        Color backSlate = new Color(0.36f, 0.46f, 0.56f, 1f);
+        Color bellyCream = new Color(0.95f, 0.89f, 0.74f, 1f);
+        Color beakGold = new Color(0.96f, 0.72f, 0.20f, 1f);
+        Color galeTeal = new Color(0.45f, 0.88f, 0.78f, 1f);
 
         float cy = h * 0.5f;
         for (int y = 0; y < h; y++)
@@ -1188,37 +1248,73 @@ public static class RunnerProceduralSprites
                 float ny = (y - cy) / (h * 0.5f);
                 float dy = Mathf.Abs(ny);
 
-                if (nx >= 0.04f && nx < 0.29f)
+                // Hooked beak on left (nx 0.04..0.16)
+                if (nx >= 0.04f && nx < 0.17f)
                 {
-                    float maxDy = Mathf.Lerp(0.05f, 0.52f, (nx - 0.04f) / 0.25f);
+                    float t = (nx - 0.04f) / 0.13f;
+                    float topY = Mathf.Lerp(-0.08f, 0.18f, t);
+                    float botY = Mathf.Lerp(-0.18f, -0.10f, t);
+                    if (ny >= botY && ny <= topY)
+                    {
+                        bool rim = ny > topY - 0.08f || ny < botY + 0.08f || nx < 0.06f;
+                        c = rim ? outline : beakGold;
+                    }
+                }
+
+                // Sleek bird head & aerodynamic body (nx 0.15..0.68)
+                if (nx >= 0.14f && nx <= 0.70f)
+                {
+                    float bodyT = (nx - 0.14f) / 0.56f;
+                    float maxDy = Mathf.Sin(bodyT * Mathf.PI * 0.88f + 0.25f) * 0.42f;
                     if (dy <= maxDy + 0.04f)
                     {
                         float aa = Mathf.Clamp01((maxDy + 0.04f - dy) * 20f);
-                        c = dy > maxDy - 0.12f ? bodyRim : (nx < 0.18f ? noseGold : (ny > 0.1f ? bodyHi : bodyRed));
-                        c.a = aa;
+                        bool rim = dy > maxDy - 0.10f;
+                        Color bc = rim ? outline : (ny > 0.04f ? backSlate : bellyCream);
+                        bc.a = aa;
+                        c = AlphaBlend(c, bc);
                     }
                 }
-                else if (nx >= 0.29f && nx <= 0.70f)
+
+                // Fierce eye spot
+                float eyeD = Vector2.Distance(new Vector2(nx, ny), new Vector2(0.22f, 0.10f));
+                if (eyeD < 0.07f)
                 {
-                    float finBoost = nx > 0.52f ? (nx - 0.52f) * 2.2f : 0f;
-                    float maxDy = Mathf.Min(0.88f, 0.52f + finBoost);
-                    if (dy <= maxDy + 0.04f)
+                    Color ec = eyeD < 0.032f ? new Color(1f, 0.92f, 0.35f, 1f) : outline;
+                    c = AlphaBlend(c, ec);
+                }
+
+                // Swept falcon wing arcing upward-back (nx 0.28..0.66)
+                if (nx >= 0.28f && nx <= 0.68f)
+                {
+                    float wt = (nx - 0.28f) / 0.40f;
+                    float wingTop = Mathf.Lerp(0.18f, 0.92f, Mathf.Sin(wt * Mathf.PI * 0.65f));
+                    float wingBot = Mathf.Lerp(0.06f, 0.48f, wt);
+                    if (ny >= wingBot && ny <= wingTop)
                     {
-                        float aa = Mathf.Clamp01((maxDy + 0.04f - dy) * 20f);
-                        bool stripe = (nx > 0.37f && nx < 0.44f) || (nx > 0.48f && nx < 0.53f);
-                        c = dy > maxDy - 0.11f ? bodyRim : (stripe ? noseGold : (ny > 0.15f ? bodyHi : bodyRed));
-                        c.a = aa;
+                        bool rim = ny > wingTop - 0.09f || ny < wingBot + 0.08f || nx > 0.64f;
+                        Color wc = rim ? outline : Color.Lerp(wingBrown, backSlate, wt * 0.5f);
+                        c = AlphaBlend(c, wc);
                     }
                 }
-                else if (nx > 0.70f && nx <= 0.98f)
+
+                // Sweeping tail & gale wind ribbons (nx 0.66..0.97)
+                if (nx > 0.64f && nx <= 0.97f)
                 {
-                    float t = (nx - 0.70f) / 0.28f;
-                    float maxDy = Mathf.Lerp(0.42f, 0.04f, t);
-                    if (dy <= maxDy)
+                    float tt = (nx - 0.64f) / 0.33f;
+                    float tailMax = Mathf.Lerp(0.26f, 0.46f, tt);
+                    float ribbon1 = Mathf.Abs(ny - Mathf.Sin(tt * 4f) * 0.12f);
+                    if (dy <= tailMax && tt < 0.52f)
                     {
-                        float core = 1f - dy / Mathf.Max(0.05f, maxDy);
-                        c = Color.Lerp(flameEdge, flameCore, core * (1f - t * 0.5f));
-                        c.a = Mathf.Clamp01((1f - t) * core * 1.9f);
+                        Color tc = dy > tailMax - 0.09f ? outline : wingBrown;
+                        tc.a = 1f - tt * 0.6f;
+                        c = AlphaBlend(c, tc);
+                    }
+                    else if (ribbon1 < 0.14f)
+                    {
+                        Color rc = galeTeal;
+                        rc.a = Mathf.Clamp01((1f - tt) * (1f - ribbon1 / 0.14f) * 1.4f);
+                        c = AlphaBlend(c, rc);
                     }
                 }
 

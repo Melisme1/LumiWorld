@@ -91,6 +91,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
     private Image playerShadowImg;
     private CanvasGroup playerCanvasGroup;
     private RectTransform jetpackGearRect;
+    private RectTransform rightWingRect;
     private Image jetpackFlameGlowImg;
     private readonly List<RectTransform> playerTrailDots = new List<RectTransform>();
     private readonly List<Image> playerTrailImgs = new List<Image>();
@@ -273,7 +274,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
     private IEnumerator IntroAndCountdownRoutine(RunnerEnvironmentMode mode)
     {
         yield return AnimateIntroRoutine();
-        string readyText = mode == RunnerEnvironmentMode.Sky ? "HOLD TO JETPACK!" : "DODGE THE OBSTACLES!";
+        string readyText = mode == RunnerEnvironmentMode.Sky ? "HOLD TO FLY!" : "DODGE THE OBSTACLES!";
         yield return MinigameCountdownOverlay.Run(
             panelRect,
             fontAsset,
@@ -350,15 +351,15 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         Image auraImg = null;
         if (obs.Kind == RunnerObstacleKind.ZapperBeam)
         {
-            GameObject auraObj = new GameObject("ZapperAura", typeof(RectTransform), typeof(Image));
+            GameObject auraObj = new GameObject("VineAura", typeof(RectTransform), typeof(Image));
             auraObj.transform.SetParent(obsObj.transform, false);
             auraRt = auraObj.GetComponent<RectTransform>();
             EconomyHUD.Stretch(auraRt);
-            auraRt.offsetMin = new Vector2(-8f, -14f);
-            auraRt.offsetMax = new Vector2(8f, 14f);
+            auraRt.offsetMin = new Vector2(-8f, -12f);
+            auraRt.offsetMax = new Vector2(8f, 12f);
             auraImg = auraObj.GetComponent<Image>();
             auraImg.sprite = RunnerProceduralSprites.ZapperAura;
-            auraImg.color = new Color(1f, 0.76f, 0.24f, 0.65f);
+            auraImg.color = new Color(0.62f, 0.88f, 0.42f, 0.42f);
             auraImg.raycastTarget = false;
         }
         else if (obs.Kind == RunnerObstacleKind.StormCloud)
@@ -668,14 +669,40 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
             if (jetpackGearRect != null)
             {
-                float thrustBounce = engine.IsHoldingThrust ? Mathf.Sin(Time.unscaledTime * 38f) * 1.2f : 0f;
-                jetpackGearRect.anchoredPosition = new Vector2(-3f, 18f + thrustBounce);
+                float targetAngle;
+                if (engine.IsHoldingThrust)
+                {
+                    targetAngle = -10f + Mathf.Sin(Time.unscaledTime * 28f) * 34f;
+                }
+                else if (engine.IsGrounded)
+                {
+                    targetAngle = -14f + Mathf.Sin(animClock * 9f) * 4f;
+                }
+                else
+                {
+                    // Glide / dive posture responding smoothly to vertical velocity
+                    float velNorm = Mathf.Clamp(engine.VelocityY / 415f, -1f, 1f);
+                    targetAngle = Mathf.Lerp(32f, 14f, (velNorm + 1f) * 0.5f);
+                }
+
+                float curZ = jetpackGearRect.localEulerAngles.z;
+                float nextZ = Mathf.LerpAngle(curZ, targetAngle, dt * 16f);
+                jetpackGearRect.localEulerAngles = new Vector3(0f, 0f, nextZ);
+
+                if (rightWingRect != null)
+                {
+                    float mirrorAngle = engine.IsHoldingThrust
+                        ? -(-10f + Mathf.Sin(Time.unscaledTime * 28f - 0.35f) * 34f)
+                        : -targetAngle;
+                    float curRZ = rightWingRect.localEulerAngles.z;
+                    rightWingRect.localEulerAngles = new Vector3(0f, 0f, Mathf.LerpAngle(curRZ, mirrorAngle, dt * 16f));
+                }
             }
             if (jetpackFlameGlowImg != null)
             {
-                float targetGlowA = engine.IsHoldingThrust ? (0.72f + 0.25f * Mathf.Sin(Time.unscaledTime * 42f)) : 0f;
+                float targetGlowA = engine.IsHoldingThrust ? (0.45f + 0.18f * Mathf.Sin(Time.unscaledTime * 28f)) : 0f;
                 Color gc = jetpackFlameGlowImg.color;
-                gc.a = Mathf.Lerp(gc.a, targetGlowA, dt * 18f);
+                gc.a = Mathf.Lerp(gc.a, targetGlowA, dt * 14f);
                 jetpackFlameGlowImg.color = gc;
             }
         }
@@ -798,15 +825,15 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
                     RunnerObstacleState obs = list[i];
                     if (obs.Kind == RunnerObstacleKind.SkyMissile)
                     {
-                        bool ember = UnityEngine.Random.value < 0.4f;
+                        bool sparkle = UnityEngine.Random.value < 0.38f;
                         SpawnParticle(
-                            ember ? RhythmProceduralSprites.SparkleStar : RunnerProceduralSprites.DustPuff,
+                            sparkle ? RhythmProceduralSprites.SparkleStar : RunnerProceduralSprites.DustPuff,
                             new Vector2(obs.X + obs.Width - 6f, baseOffset + obs.Y + obs.Height * 0.5f + UnityEngine.Random.Range(-4f, 4f)),
-                            new Vector2(UnityEngine.Random.Range(40f, 110f), UnityEngine.Random.Range(-24f, 24f)),
-                            startSize: ember ? 14f : 18f,
+                            new Vector2(UnityEngine.Random.Range(45f, 115f), UnityEngine.Random.Range(-22f, 22f)),
+                            startSize: sparkle ? 12f : 16f,
                             endSize: 4f,
                             lifetime: 0.26f,
-                            ember ? new Color(1f, 0.78f, 0.24f, 0.90f) : new Color(0.95f, 0.94f, 0.92f, 0.72f),
+                            sparkle ? new Color(0.54f, 0.90f, 0.78f, 0.88f) : new Color(0.92f, 0.97f, 0.96f, 0.65f),
                             gravity: 0f,
                             spinDeg: 180f);
                     }
@@ -841,21 +868,21 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
     private void SpawnJetpackFlameParticle()
     {
-        bool isSpark = UnityEngine.Random.value < 0.42f;
-        Vector2 nozzlePos = new Vector2(
-            RunnerMinigameEngine.PlayerX + UnityEngine.Random.Range(2f, 12f),
-            GetBaseOffset() + engine.PlayerY + UnityEngine.Random.Range(6f, 16f));
+        bool isSpark = UnityEngine.Random.value < 0.45f;
+        Vector2 wingPos = new Vector2(
+            RunnerMinigameEngine.PlayerX + UnityEngine.Random.Range(-2f, 16f),
+            GetBaseOffset() + engine.PlayerY + UnityEngine.Random.Range(14f, 34f));
 
         SpawnParticle(
             isSpark ? RhythmProceduralSprites.SparkleStar : RunnerProceduralSprites.DustPuff,
-            nozzlePos,
-            new Vector2(UnityEngine.Random.Range(-290f, -170f), UnityEngine.Random.Range(-260f, -130f)),
-            startSize: isSpark ? UnityEngine.Random.Range(14f, 20f) : UnityEngine.Random.Range(18f, 26f),
+            wingPos,
+            new Vector2(UnityEngine.Random.Range(-240f, -140f), UnityEngine.Random.Range(-180f, -80f)),
+            startSize: isSpark ? UnityEngine.Random.Range(12f, 18f) : UnityEngine.Random.Range(14f, 22f),
             endSize: 4f,
-            lifetime: UnityEngine.Random.Range(0.20f, 0.32f),
-            isSpark ? new Color(1f, 0.88f, 0.28f, 0.95f) : new Color(0.92f, 0.97f, 1f, 0.85f),
-            gravity: -120f,
-            spinDeg: isSpark ? 260f : 90f);
+            lifetime: UnityEngine.Random.Range(0.22f, 0.34f),
+            isSpark ? new Color(0.98f, 0.92f, 0.52f, 0.90f) : new Color(0.94f, 0.98f, 1f, 0.76f),
+            gravity: -90f,
+            spinDeg: isSpark ? 220f : 70f);
     }
 
     private void SpawnDustBurst(Vector2 origin, int count, Color color, float upBias)
@@ -1003,12 +1030,12 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
             {
                 case RunnerObstacleKind.ZapperBeam:
                 {
-                    float pulse = 1f + 0.08f * Mathf.Sin(t * 22f + obs.Id);
-                    rt.localScale = new Vector3(1f, pulse, 1f);
+                    float sway = 1f + 0.03f * Mathf.Sin(t * 9f + obs.Id);
+                    rt.localScale = new Vector3(1f, sway, 1f);
                     if (entry.AuraImg != null)
                     {
                         Color ac = entry.AuraImg.color;
-                        ac.a = 0.42f + 0.34f * Mathf.Abs(Mathf.Sin(t * 26f + obs.Id));
+                        ac.a = 0.24f + 0.18f * Mathf.Abs(Mathf.Sin(t * 7f + obs.Id));
                         entry.AuraImg.color = ac;
                     }
                     break;
@@ -1199,7 +1226,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
     private void BuildHeader(Transform parent, RunnerEnvironmentMode mode)
     {
         string species = !string.IsNullOrEmpty(currentContext.SpeciesName) ? currentContext.SpeciesName : "Wild Creature";
-        string envLabel = mode == RunnerEnvironmentMode.Sky ? "JETPACK CHASE" : "WILD CHASE";
+        string envLabel = mode == RunnerEnvironmentMode.Sky ? "SKY GLIDE" : "WILD CHASE";
 
         var timePill = LumiWorldUITheme.CreateVectorSurface(
             parent, "TimePill", new Color(0.98f, 0.95f, 0.88f, 1f), new Color(0.76f, 0.62f, 0.36f, 1f),
@@ -1571,32 +1598,46 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         playerCanvasGroup = tokenObj.GetComponent<CanvasGroup>();
 
         jetpackGearRect = null;
+        rightWingRect = null;
         jetpackFlameGlowImg = null;
         if (mode == RunnerEnvironmentMode.Sky)
         {
-            // Gắn balo Jetpack & quầng sáng ống xả phía sau thú bay
-            GameObject jpObj = new GameObject("JetpackGear", typeof(RectTransform), typeof(Image));
-            jpObj.transform.SetParent(tokenObj.transform, false);
-            jetpackGearRect = jpObj.GetComponent<RectTransform>();
+            // Đôi cánh thiên nhiên gắn 2 bên biểu tượng thú bay (tương tác theo nhịp vỗ cánh & lượn)
+            GameObject rwObj = new GameObject("RightWing", typeof(RectTransform), typeof(Image));
+            rwObj.transform.SetParent(tokenObj.transform, false);
+            rightWingRect = rwObj.GetComponent<RectTransform>();
+            rightWingRect.anchorMin = Vector2.zero;
+            rightWingRect.anchorMax = Vector2.zero;
+            rightWingRect.pivot = new Vector2(0.86f, 0.46f);
+            rightWingRect.sizeDelta = new Vector2(54f, 44f);
+            rightWingRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerSize - 6f, 36f);
+            rightWingRect.localScale = new Vector3(-0.88f, 0.90f, 1f);
+            Image rwImg = rwObj.GetComponent<Image>();
+            rwImg.sprite = RunnerProceduralSprites.JetpackGear;
+            rwImg.color = new Color(0.95f, 0.92f, 0.85f, 0.92f);
+            rwImg.raycastTarget = false;
+
+            GameObject lwObj = new GameObject("LeftWing", typeof(RectTransform), typeof(Image));
+            lwObj.transform.SetParent(tokenObj.transform, false);
+            jetpackGearRect = lwObj.GetComponent<RectTransform>();
             jetpackGearRect.anchorMin = Vector2.zero;
             jetpackGearRect.anchorMax = Vector2.zero;
-            jetpackGearRect.pivot = new Vector2(0.5f, 0.5f);
-            jetpackGearRect.sizeDelta = new Vector2(36f, 36f);
-            jetpackGearRect.anchoredPosition = new Vector2(-3f, 18f);
-            Image jpImg = jpObj.GetComponent<Image>();
-            jpImg.sprite = RunnerProceduralSprites.JetpackGear;
-            jpImg.raycastTarget = false;
+            jetpackGearRect.pivot = new Vector2(0.86f, 0.46f);
+            jetpackGearRect.sizeDelta = new Vector2(58f, 48f);
+            jetpackGearRect.anchoredPosition = new Vector2(6f, 36f);
+            Image lwImg = lwObj.GetComponent<Image>();
+            lwImg.sprite = RunnerProceduralSprites.JetpackGear;
+            lwImg.raycastTarget = false;
 
-            GameObject fgObj = new GameObject("JetpackFlameGlow", typeof(RectTransform), typeof(Image));
+            GameObject fgObj = new GameObject("WingWindGlow", typeof(RectTransform), typeof(Image));
             fgObj.transform.SetParent(jetpackGearRect, false);
             RectTransform fgRt = fgObj.GetComponent<RectTransform>();
-            fgRt.anchorMin = fgRt.anchorMax = new Vector2(0.5f, 0f);
-            fgRt.pivot = new Vector2(0.5f, 0.8f);
-            fgRt.sizeDelta = new Vector2(30f, 30f);
-            fgRt.anchoredPosition = new Vector2(0f, 2f);
+            fgRt.anchorMin = fgRt.anchorMax = new Vector2(0.45f, 0.45f);
+            fgRt.pivot = new Vector2(0.5f, 0.5f);
+            fgRt.sizeDelta = new Vector2(46f, 46f);
             jetpackFlameGlowImg = fgObj.GetComponent<Image>();
             jetpackFlameGlowImg.sprite = RunnerProceduralSprites.SoftGlow;
-            jetpackFlameGlowImg.color = new Color(1f, 0.72f, 0.18f, 0f);
+            jetpackFlameGlowImg.color = new Color(0.92f, 0.98f, 0.84f, 0f);
             jetpackFlameGlowImg.raycastTarget = false;
         }
 
@@ -1604,6 +1645,30 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         bgImg.sprite = RhythmProceduralSprites.PearlOrb;
         bgImg.color = new Color(1f, 0.97f, 0.90f, 1f);
         bgImg.raycastTarget = false;
+
+        GameObject clipObj = new GameObject("AvatarClip", typeof(RectTransform), typeof(Image), typeof(Mask));
+        clipObj.transform.SetParent(tokenObj.transform, false);
+        RectTransform clipRt = clipObj.GetComponent<RectTransform>();
+        clipRt.anchorMin = new Vector2(0.06f, 0.06f);
+        clipRt.anchorMax = new Vector2(0.94f, 0.94f);
+        clipRt.sizeDelta = Vector2.zero;
+        Image clipImg = clipObj.GetComponent<Image>();
+        clipImg.sprite = RhythmProceduralSprites.PearlOrb;
+        clipImg.color = Color.white;
+        clipImg.raycastTarget = false;
+        Mask clipMask = clipObj.GetComponent<Mask>();
+        clipMask.showMaskGraphic = false;
+
+        GameObject avtObj = new GameObject("CreatureAvatar", typeof(RectTransform), typeof(Image));
+        avtObj.transform.SetParent(clipObj.transform, false);
+        RectTransform avtRt = avtObj.GetComponent<RectTransform>();
+        avtRt.anchorMin = Vector2.zero;
+        avtRt.anchorMax = Vector2.one;
+        avtRt.sizeDelta = Vector2.zero;
+        Image avtImg = avtObj.GetComponent<Image>();
+        avtImg.preserveAspect = true;
+        avtImg.sprite = ResolveCreatureSprite();
+        avtImg.raycastTarget = false;
 
         GameObject ringObj = new GameObject("WarmAuraRing", typeof(RectTransform), typeof(Image));
         ringObj.transform.SetParent(tokenObj.transform, false);
@@ -1617,17 +1682,6 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
             ? new Color(0.24f, 0.72f, 0.96f, 0.96f)
             : new Color(0.96f, 0.56f, 0.22f, 0.96f);
         ringImg.raycastTarget = false;
-
-        GameObject avtObj = new GameObject("CreatureAvatar", typeof(RectTransform), typeof(Image));
-        avtObj.transform.SetParent(tokenObj.transform, false);
-        RectTransform avtRt = avtObj.GetComponent<RectTransform>();
-        avtRt.anchorMin = new Vector2(0.08f, 0.08f);
-        avtRt.anchorMax = new Vector2(0.92f, 0.92f);
-        avtRt.sizeDelta = Vector2.zero;
-        Image avtImg = avtObj.GetComponent<Image>();
-        avtImg.preserveAspect = true;
-        avtImg.sprite = ResolveCreatureSprite();
-        avtImg.raycastTarget = false;
     }
 
     private Sprite ResolveCreatureSprite()
@@ -1672,7 +1726,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         keyTxt.raycastTarget = false;
 
         string hint = mode == RunnerEnvironmentMode.Sky
-            ? "Hold to jetpack — weave zappers & ! missiles!"
+            ? "Hold to fly — dodge thorny vines & storm hawks!"
             : "Space/Click to jump — S/Down to drop fast!";
         actionHintText = LumiWorldUITheme.CreateLabel(
             parent, "HintText", hint, 15f, new Color(0.34f, 0.22f, 0.12f, 1f), headingFont: true, align: TextAlignmentOptions.MidlineLeft);
@@ -1682,7 +1736,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         Button jumpBtn = LumiWorldUITheme.CreateVectorPillButton(
             parent,
             "JumpActionButton",
-            mode == RunnerEnvironmentMode.Sky ? "JETPACK!" : "JUMP!",
+            mode == RunnerEnvironmentMode.Sky ? "FLY!" : "JUMP!",
             null,
             primary: true,
             fontSize: 18.5f,

@@ -94,6 +94,7 @@ namespace LumiWorld.Acs
 
         private System.Random rng;
         private double nextSpawnAt;
+        private double lastUpdateClockSeconds = double.NaN;
         private int instanceCounter;
         private bool runtimeReady;
         private readonly HashSet<string> appliedInboxObstacleIds = new HashSet<string>();
@@ -529,7 +530,15 @@ namespace LumiWorld.Acs
         private void TickSpawn(double now)
         {
             if (!balance.enableAutoSpawn) return;
+            if (!EconomyHUD.IsPlayerOnMainScreen) return;
             if (now < nextSpawnAt) return;
+
+            // Đã có đàn thú hoang đang hoạt động -> không spawn thiên tai mới
+            if (WildPackIncidentManager.HasActiveIncident)
+            {
+                ScheduleNextSpawn();
+                return;
+            }
 
             if (!balance.TryPickRandomKind(BiomeAffinity.None, rng, out DisasterKind kind))
             {
@@ -587,10 +596,13 @@ namespace LumiWorld.Acs
                 return false;
 
             // Gom ô hợp lệ rồi bốc ngẫu nhiên (phân bố đều, không thiên vị ô đầu).
+            // Thiên tai CHỈ áp dụng cho các ô Biome (loại trừ Building, sông/nước và đất trống chưa đặt Biome).
             var candidates = new List<KeyValuePair<HexCoordinates, GameObject>>();
             foreach (var pair in worldGenerator.MapTiles)
             {
                 if (pair.Value == null) continue;
+                if (!IsBiomeTile(pair.Key, pair.Value)) continue;
+
                 var state = pair.Value.GetComponent<TileDisasterState>();
                 // Đã có thiên tai, đã là vật cản, hoặc đã bị cháy thì bỏ qua để tránh chồng đè.
                 if (state != null && (state.hasObstacle || state.HasAnyDisaster || state.isBurned)) continue;
@@ -683,6 +695,7 @@ namespace LumiWorld.Acs
         {
             if (tileObj == null) return false;
             if (tileObj.GetComponentInChildren<SettlementTile>(true) != null) return true;
+            if (tileObj.GetComponentInChildren<BuildingUnderConstructionVisual>(true) != null) return true;
             foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
             {
                 if (placed == null) continue;
@@ -690,6 +703,41 @@ namespace LumiWorld.Acs
                 if (placed.cardData != null && (placed.cardData.cardType == CardType.Building || placed.cardData.IsSettlementCard()))
                     return true;
             }
+            return false;
+        }
+
+        /// <summary>
+        /// Chỉ trả về true nếu ô thuộc một Biome thực sự (đã đặt thẻ Terrain/Habitat) và KHÔNG phải Building hay sông suối.
+        /// </summary>
+        public static bool IsBiomeTile(HexCoordinates hex, GameObject tileObj)
+        {
+            if (tileObj == null || HasBuilding(tileObj)) return false;
+            if (tileObj.GetComponentInChildren<RiverTileSegment>(true) != null) return false;
+
+            foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
+            {
+                if (placed == null || placed.cardData == null) continue;
+                if (placed.CardType == CardType.Terrain && !placed.cardData.isRiverCard && !placed.cardData.IsSettlementCard())
+                    return true;
+            }
+
+            Transform tr = tileObj.transform;
+            for (int i = 0; i < tr.childCount; i++)
+            {
+                Transform child = tr.GetChild(i);
+                if (child != null && child.name.StartsWith("Habitat_", StringComparison.Ordinal))
+                    return true;
+            }
+
+            if (HabitatRuntimeManager.TryGetActive(out var hm) && hm.Habitats != null)
+            {
+                for (int i = 0; i < hm.Habitats.Count; i++)
+                {
+                    var hab = hm.Habitats[i];
+                    if (hab != null && hab.ContainsHex(hex)) return true;
+                }
+            }
+
             return false;
         }
 
@@ -742,13 +790,31 @@ namespace LumiWorld.Acs
             return false;
         }
 
-        /// <summary>Suy ra môi trường của ô từ state, tên tile hoặc terrainTypeIndex.</summary>
+        /// <summary>Suy ra môi trường của ô từ state, thẻ Terrain đặt trên ô, tên tile hoặc terrainTypeIndex.</summary>
         public static BiomeAffinity ResolveAffinity(GameObject tileObj)
         {
-            if (tileObj == null) return BiomeAffinity.None;
+            if (tileObj == null || HasBuilding(tileObj)) return BiomeAffinity.None;
 
             var state = tileObj.GetComponent<TileDisasterState>();
             if (state != null && state.affinity != BiomeAffinity.None) return state.affinity;
+
+            foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
+            {
+                if (placed == null || placed.cardData == null || placed.CardType != CardType.Terrain) continue;
+                if (HabitatRuntimeManager.TryGetActive(out var hm) && hm.Catalog != null &&
+                    hm.Catalog.TryGetHabitat(placed.CardID, out var def) && def != null && def.affinity != BiomeAffinity.None)
+                {
+                    return def.affinity;
+                }
+                string cid = placed.CardID ?? string.Empty;
+                if (cid.IndexOf("Bloomfield", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Bloomfield;
+                if (cid.IndexOf("Leafwood", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Leafwood;
+                if (cid.IndexOf("Windheath", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Windheath;
+                if (cid.IndexOf("Reedmarsh", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Reedmarsh;
+                if (cid.IndexOf("Lilywater", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Lilywater;
+                if (cid.IndexOf("Streamstone", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Streamstone;
+                if (cid.IndexOf("Rainleaf", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Rainleaf;
+            }
 
             string name = tileObj.name;
             if (name.IndexOf("Bloomfield", StringComparison.OrdinalIgnoreCase) >= 0) return BiomeAffinity.Bloomfield;
@@ -778,6 +844,7 @@ namespace LumiWorld.Acs
             {
                 return null;
             }
+            if (!IsBiomeTile(origin, originTile)) return null;
             if (kind == DisasterKind.ForestFire && IsFireProofTile(origin, originTile)) return null;
 
             var instance = new DisasterInstance
@@ -1005,6 +1072,8 @@ namespace LumiWorld.Acs
 
                     HexCoordinates neighbor = hex.GetNeighbor(dir);
                     if (!worldGenerator.MapTiles.TryGetValue(neighbor, out var neighborTile) || neighborTile == null) continue;
+                    // Thiên tai chỉ lan sang các ô Biome; không bao giờ lan sang ô Building hay đất trống.
+                    if (!IsBiomeTile(neighbor, neighborTile)) continue;
 
                     var neighborState = neighborTile.GetComponent<TileDisasterState>();
                     if (neighborState != null && neighborState.Has(instance.kind)) continue;
@@ -1754,6 +1823,8 @@ namespace LumiWorld.Acs
                 rainTriggeredCyclonePending = true;
             }
             if (!rainTriggeredCyclonePending) return;
+            if (!EconomyHUD.IsPlayerOnMainScreen) return;
+            if (WildPackIncidentManager.HasActiveIncident) return;
             if (disasters.Count >= Mathf.Max(0, balance.maxConcurrentDisasters)) return;
 
             // Giữ yêu cầu đã kích hoạt cho tới khi còn slot và tìm được ô hợp lệ.
@@ -1984,6 +2055,18 @@ namespace LumiWorld.Acs
             if (balance == null || WorldLaunch.IsVisit) return;
             double now = clock.NowSeconds;
 
+            // Chỉ chạy đồng hồ sinh mới và lan thiên tai khi người chơi đang ở trên màn hình chính
+            if (!EconomyHUD.IsPlayerOnMainScreen)
+            {
+                if (!double.IsNaN(lastUpdateClockSeconds))
+                {
+                    ShiftClocksDuringPause(Math.Max(0, now - lastUpdateClockSeconds));
+                }
+                lastUpdateClockSeconds = now;
+                return;
+            }
+            lastUpdateClockSeconds = now;
+
             TickSpawn(now);
             TickLifecycle(now);
             TickRainWindow(now);
@@ -1992,6 +2075,38 @@ namespace LumiWorld.Acs
 #if UNITY_EDITOR
             if (enableTestHotkeys) HandleTestHotkeys();
 #endif
+        }
+
+        private void ShiftClocksDuringPause(double pausedDelta)
+        {
+            if (pausedDelta <= 0) return;
+
+            if (nextSpawnAt < double.MaxValue / 2)
+                nextSpawnAt += pausedDelta;
+
+            for (int i = 0; i < activeList.Count; i++)
+            {
+                string id = activeList[i].instanceId;
+                if (lastTick.TryGetValue(id, out double lt))
+                    lastTick[id] = lt + pausedDelta;
+                if (nextSpreadAt.TryGetValue(id, out double ns) && ns < double.MaxValue / 2)
+                    nextSpreadAt[id] = ns + pausedDelta;
+            }
+
+            foreach (var queue in pendingFire.Values)
+            {
+                if (queue == null || queue.Count == 0) continue;
+                var keys = new List<HexCoordinates>(queue.Keys);
+                for (int i = 0; i < keys.Count; i++)
+                {
+                    queue[keys[i]] += pausedDelta;
+                }
+            }
+
+            for (int i = 0; i < rainTimestamps.Count; i++)
+            {
+                rainTimestamps[i] += pausedDelta;
+            }
         }
 
         private void HandleTestHotkeys()

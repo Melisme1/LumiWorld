@@ -60,6 +60,10 @@ public class CardData : ScriptableObject
     [Min(0)]
     public int shopPrice = 0;
 
+    [Tooltip("Giá mua lá bài này bằng Gem trong Shop. 0 = tự tính theo tỷ giá Coins (mặc định 6 Coins = 1 Gem).")]
+    [Min(0)]
+    public int shopGemPrice = 0;
+
     [Tooltip("Phí trả mỗi lần đặt lá bài này lên bản đồ (Coins). Chỉ trừ khi đặt thành công. 0 = miễn phí.")]
     [Min(0)]
     public int placementFee = 0;

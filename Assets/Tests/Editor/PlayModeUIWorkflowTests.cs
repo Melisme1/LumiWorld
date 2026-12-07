@@ -1560,7 +1560,7 @@ namespace LumiWorld.Tests.Editor
                 rollProvider: () => 0.0);
             Assert.IsFalse(blockedThree, "Must refuse using a recalled creature as enhancement fodder.");
 
-            // 5. Enhancement FAILURE at 50% (1 exact fodder card, forced roll 0.95):
+            // 5. Enhancement FAILURE at 70% (1 exact fodder 50% + 100 Care bonus 20%, forced roll 0.95):
             // Main creature & Rank stay safe, Care resets to 0, fodder & coins & material consumed
             int coinsBeforeFail = wallet.Balance;
             int essenceBeforeFail = inventory.GetAmount("resource.bloomfield.nectar_essence");
@@ -1575,7 +1575,7 @@ namespace LumiWorld.Tests.Editor
                 rollProvider: () => 0.95);
             Assert.IsTrue(attemptedFail);
             Assert.IsFalse(succeededFail);
-            Assert.AreEqual(50f, evalFail.SuccessChancePct, 0.01f);
+            Assert.AreEqual(70f, evalFail.SuccessChancePct, 0.01f);
             Assert.AreEqual(CreatureQualityRank.RankI, identity.QualityRank, "Failed enhancement must NEVER downgrade or destroy main creature.");
             Assert.AreEqual(0, careMgr.GetCareProgress(residentId), "Failed enhancement must reset Care to 0.");
             Assert.AreEqual(1, CreatureCareManager.GetAvailableFodderCount(fodderKey), "Fodder card must be consumed on fail.");

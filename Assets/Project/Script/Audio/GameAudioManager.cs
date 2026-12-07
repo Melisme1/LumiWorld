@@ -441,6 +441,15 @@ public class GameAudioManager : MonoBehaviour
         sfxSource.PlayOneShot(cardClip, MasterVolume * SFXVolume);
     }
 
+    /// <summary>
+    /// Phát một AudioClip UI theo đúng âm lượng SFX và trạng thái mute hiện tại.
+    /// </summary>
+    public void PlayOneShotClip(AudioClip clip, float volumeScale = 1f)
+    {
+        if (IsMuted || clip == null || sfxSource == null) return;
+        sfxSource.PlayOneShot(clip, MasterVolume * SFXVolume * Mathf.Clamp01(volumeScale));
+    }
+
     // =========================================================
     // TẠO SFX BẰNG CODE (PROCEDURAL AUDIO)
     // =========================================================

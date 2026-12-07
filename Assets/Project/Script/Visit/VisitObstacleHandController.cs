@@ -337,6 +337,8 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             HexTileInfo info = hit.collider.GetComponentInParent<HexTileInfo>();
             if (info == null || !visitedWorld.MapTiles.TryGetValue(info.coordinates, out GameObject found) || found == null)
                 continue;
+            if (!LumiWorld.Acs.DisasterRuntimeManager.IsBiomeTile(info.coordinates, found))
+                continue;
             closest = hit.distance;
             target = info.coordinates;
             tile = found;

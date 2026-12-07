@@ -78,12 +78,22 @@ public static class CardShop
         }
     }
 
+    public const int CoinsPerGemRate = 6;
+
     public static int GetPrice(CardData card)
     {
         if (card == null) return 0;
         if (cards == null) Load();
         return testPrices.TryGetValue(CardKey(card), out int temporaryPrice) ?
             temporaryPrice : Mathf.Max(0, card.shopPrice);
+    }
+
+    public static int GetGemPrice(CardData card)
+    {
+        if (card == null) return 0;
+        if (card.shopGemPrice > 0) return card.shopGemPrice;
+        int coinPrice = GetPrice(card);
+        return coinPrice > 0 ? Mathf.Max(1, Mathf.CeilToInt(coinPrice / (float)CoinsPerGemRate)) : 0;
     }
 
     /// <summary>
@@ -96,9 +106,15 @@ public static class CardShop
     }
 
     /// <summary>
-    /// Mua được khi thẻ có giá, màn chơi có bài trên tay và đủ Coins trả giá mua thẻ.
+    /// Số Gems cần để mua thẻ.
     /// </summary>
-    public static bool CanBuy(CardData card, int quantity = 1)
+    public static int GetRequiredGems(CardData card, int quantity = 1)
+    {
+        quantity = Mathf.Max(1, quantity);
+        return card != null ? GetGemPrice(card) * quantity : 0;
+    }
+
+    private static bool CanPurchaseCardBase(CardData card, int quantity)
     {
         if (!IsAvailable(card) || GetPrice(card) <= 0 || CardDeskController.Instance == null)
             return false;
@@ -106,7 +122,26 @@ public static class CardShop
             return false;
         if (card.onePerIsland && quantity > GetRemainingPerIslandShopAllowance(card))
             return false;
-        return CurrencyWallet.Instance.CanAfford(GetRequiredCoins(card, quantity));
+        return true;
+    }
+
+    /// <summary>
+    /// Mua được khi thẻ có giá, màn chơi có bài trên tay và đủ Coins trả giá mua thẻ.
+    /// </summary>
+    public static bool CanBuy(CardData card, int quantity = 1)
+    {
+        return CanPurchaseCardBase(card, quantity) &&
+               CurrencyWallet.Instance.CanAfford(GetRequiredCoins(card, quantity));
+    }
+
+    /// <summary>
+    /// Mua được bằng Gems khi đủ điều kiện sở hữu và số dư Gem đủ trả.
+    /// </summary>
+    public static bool CanBuyWithGems(CardData card, int quantity = 1)
+    {
+        return CanPurchaseCardBase(card, quantity) &&
+               GetGemPrice(card) > 0 &&
+               GemWallet.CanAfford(GetRequiredGems(card, quantity));
     }
 
     /// <summary>
@@ -136,6 +171,60 @@ public static class CardShop
         }
         Debug.Log($"<color=#A78BFA>🛒 [LumiWorld Cửa hàng] Đã mua {quantity} lá {CardName(card)}, tổng {totalCost} Coins.</color>");
         return true;
+    }
+
+    /// <summary>
+    /// Mua thẻ bằng Gem (trừ Gem qua server trước rồi mới thêm thẻ vào tay).
+    /// </summary>
+    public static void TryBuyWithGems(CardData card, int quantity, Action<bool, string> onComplete)
+    {
+        quantity = Mathf.Max(1, quantity);
+        if (!CanPurchaseCardBase(card, quantity))
+        {
+            onComplete?.Invoke(false, "This card cannot be purchased right now.");
+            return;
+        }
+
+        int gemPrice = GetGemPrice(card);
+        if (gemPrice <= 0)
+        {
+            onComplete?.Invoke(false, "Gem price is not configured for this card.");
+            return;
+        }
+
+        int totalGems = gemPrice * quantity;
+        if (!GemWallet.CanAfford(totalGems))
+        {
+            string msg = GemWallet.Balance < 0
+                ? "Gems are not loaded yet. Check your connection."
+                : $"Not enough Gems! Need {totalGems} Gems.";
+            onComplete?.Invoke(false, msg);
+            return;
+        }
+
+        GemWallet.Spend(totalGems, "card_shop_purchase", (ok, message) =>
+        {
+            if (!ok)
+            {
+                onComplete?.Invoke(false, string.IsNullOrEmpty(message) ? "Not enough Gems to buy this card!" : message);
+                return;
+            }
+
+            CardDeskController hand = CardDeskController.Instance;
+            if (hand == null)
+            {
+                Debug.LogWarning("[LumiWorld Cửa hàng] Màn này chưa có bài trên tay (CardDeskController) sau khi trừ Gem.");
+                onComplete?.Invoke(false, "Hand is unavailable.");
+                return;
+            }
+
+            for (int i = 0; i < quantity; i++)
+            {
+                hand.AddRewardCard(card);
+            }
+            Debug.Log($"<color=#A78BFA>💎 [LumiWorld Cửa hàng] Đã mua {quantity} lá {CardName(card)}, tổng {totalGems} Gems.</color>");
+            onComplete?.Invoke(true, null);
+        });
     }
 
     /// <summary>

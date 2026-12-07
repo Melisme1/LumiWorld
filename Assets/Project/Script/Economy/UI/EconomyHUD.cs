@@ -203,6 +203,25 @@ public class EconomyHUD : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// True only when the player is on the main island screen (no modal window, dialog, minigame, loading, visit, or unlock sequence active).
+    /// </summary>
+    public static bool IsPlayerOnMainScreen
+    {
+        get
+        {
+            if (WorldLaunch.IsVisit || LoadingScreen.IsShowing || IsWindowOpen || GameDialogUI.IsAnyOpen)
+                return false;
+            if (MinigameManager.HasActiveSession)
+                return false;
+            if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive)
+                return false;
+            if (Time.timeScale <= 0f)
+                return false;
+            return FindAnyObjectByType<HexWorldGenerator>() != null;
+        }
+    }
+
     internal static void RegisterWindow(GameObject window, System.Action close = null)
     {
         if (window != null && !windows.Contains(window)) windows.Add(window);

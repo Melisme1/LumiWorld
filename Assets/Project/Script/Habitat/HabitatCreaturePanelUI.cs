@@ -66,23 +66,31 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     // Panel 2 (P-06): Centered Creature Care Popup
     private const float P06PanelWidth = 376f;
-    private const float P06PanelHeight = 538f;
+    private const float P06PanelHeight = 614f;
 
     private GameObject detailPopupOverlay;
     private RectTransform panelDetailRect;
+    private RoundedCapsuleGraphic portraitStageBg;
+    private Image stageGradientBg;
+    private Image portraitAuraRaysImg;
+    private Image portraitGlowImg;
+    private Image portraitPedestalGlowImg;
+    private Image portraitPedestalRingImg;
+    private readonly List<Image> portraitSparkles = new List<Image>();
+    private Image rarityAccentBar;
+    private TextMeshProUGUI rarityChipText;
     private Image creatureArtImg;
     private TextMeshProUGUI creatureNameText;
     private TextMeshProUGUI creatureMetaText;
     private Button renameButton;
+    private RectTransform renameButtonRect;
     private Button returnToDeckButton;
 
-    // Status Pill, Rank Pill & Rank Popover
+    // Status Pill, Header Star Crest & Direct Enhance Button
     private RoundedCapsuleGraphic statusBadgeGraphic;
     private TextMeshProUGUI statusBadgeText;
     private Button rankPillButton;
-    private RoundedCapsuleGraphic rankPillGraphic;
-    private TextMeshProUGUI rankPillText;
-    private Image rankPillChevronImg;
+    private readonly List<Image> rankStarIcons = new List<Image>();
     private GameObject rankPopoverObj;
     private TextMeshProUGUI rankPopoverTitleText;
     private TextMeshProUGUI rankPopoverCareText;
@@ -104,6 +112,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private RectTransform hungerThresholdMarkerRect;
     private TextMeshProUGUI hungerHintLabel;
     private TextMeshProUGUI hungerTimerLabel;
+    private RectTransform careCardRect;
+    private RoundedCapsuleGraphic careCardBg;
+    private TextMeshProUGUI careProgressLabel;
+    private Image careFillImg;
     private RectTransform foodHeaderRect;
     private RectTransform foodPrefSummaryRect;
     private RectTransform foodSelectorRect;
@@ -140,15 +152,28 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private RectTransform enhancePanelRect;
     private TextMeshProUGUI enhanceTitleText;
     private TextMeshProUGUI enhanceSubtitleText;
+    private RoundedCapsuleGraphic enhanceOldRankPill;
+    private readonly List<Image> enhanceOldStarIcons = new List<Image>();
+    private Image enhanceArrowImg;
+    private RoundedCapsuleGraphic enhanceNewRankPill;
+    private readonly List<Image> enhanceNewStarIcons = new List<Image>();
     private TextMeshProUGUI enhanceChanceLabel;
+    private RectTransform enhanceChanceFillRect;
     private Image enhanceChanceFill;
-    private TextMeshProUGUI enhanceCareBannerText;
+    private RoundedCapsuleGraphic enhanceCareBonusBg;
+    private TextMeshProUGUI enhanceChanceBreakdownText;
+    private TextMeshProUGUI enhanceSlotsCountText;
     private RectTransform enhanceSlotsRow;
+    private RectTransform enhanceWellRect;
     private RectTransform enhanceFodderListContent;
-    private TextMeshProUGUI enhanceCostSummaryText;
+    private RectTransform enhanceMatHeaderRect;
+    private RectTransform enhanceCoinChipRoot;
+    private RectTransform enhanceCostRow;
     private Button enhanceClearBtn;
     private Button enhanceConfirmBtn;
     private TextMeshProUGUI enhanceConfirmBtnText;
+    private RankEnhancementEffectOverlay enhanceCeremonyOverlay;
+    private Coroutine rankPillPulseRoutine;
     private readonly List<CardData> selectedEnhanceFodders = new List<CardData>();
 
     // Side-by-side Feed & Treat buttons
@@ -270,6 +295,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     public void ClosePanels()
     {
+        if (enhanceCeremonyOverlay != null) enhanceCeremonyOverlay.DismissImmediate();
+        if (panelDetailRect != null) panelDetailRect.gameObject.SetActive(true);
         CloseFoodPickerModal();
         CloseRenameModal();
         CloseRankPopover();
@@ -286,6 +313,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private void CloseDetailPanelOnly()
     {
+        if (enhanceCeremonyOverlay != null) enhanceCeremonyOverlay.DismissImmediate();
+        if (panelDetailRect != null) panelDetailRect.gameObject.SetActive(true);
         CloseFoodPickerModal();
         CloseRenameModal();
         CloseRankPopover();
@@ -717,14 +746,27 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         float contentW = P06PanelWidth - 40f; // 336 du (20px margins left & right)
 
-        // --- 1. HEADER: Creature Name (Ellipsis protected) + Subtitle + [Pencil] + [Close] ---
+        // --- 1. HEADER: Boxless 5-Star Row Above Ink Creature Name + Inline [Pencil] + Subtitle + [Return] [Close] ---
+        GameObject rankHitObj = new GameObject("RankPill", typeof(RectTransform), typeof(Image), typeof(Button), typeof(DialogButtonJuice));
+        rankHitObj.transform.SetParent(panelDetailRect, false);
+        SetTopLeft(rankHitObj.GetComponent<RectTransform>(), new Vector2(20f, -13f), new Vector2(106f, 18f));
+        Image rankHitImg = rankHitObj.GetComponent<Image>();
+        rankHitImg.color = new Color(1f, 1f, 1f, 0f);
+        rankHitImg.raycastTarget = true;
+
+        CreateStarRow(rankHitObj.transform, "Stars", 5, 16f, 3f, rankStarIcons, addOutline: true, padLeft: 0);
+
+        rankPillButton = rankHitObj.GetComponent<Button>();
+        rankPillButton.targetGraphic = rankHitImg;
+        rankPillButton.transition = Selectable.Transition.None;
+        rankPillButton.onClick.AddListener(OnRankUpClicked);
+
         creatureNameText = LumiWorldUITheme.CreateLabel(panelDetailRect, "CreatureName", "Petaluff", 21f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
         creatureNameText.enableAutoSizing = true;
         creatureNameText.fontSizeMin = 15f;
-        creatureNameText.fontSizeMax = 21.5f;
+        creatureNameText.fontSizeMax = 21f;
         creatureNameText.overflowMode = TextOverflowModes.Ellipsis;
-        // Rộng 182 để chừa chỗ cho nút Return ở góc phải
-        SetTopLeft(creatureNameText.rectTransform, new Vector2(20f, -12f), new Vector2(182f, 24f));
+        SetTopLeft(creatureNameText.rectTransform, new Vector2(20f, -32f), new Vector2(186f, 26f));
 
         Button nameClickBtn = creatureNameText.gameObject.AddComponent<Button>();
         nameClickBtn.transition = Selectable.Transition.None;
@@ -732,33 +774,31 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         creatureMetaText = LumiWorldUITheme.CreateLabel(panelDetailRect, "CreatureMeta", "Bloomfield · Primary", 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
         creatureMetaText.fontStyle = FontStyles.Normal;
-        SetTopLeft(creatureMetaText.rectTransform, new Vector2(20f, -35f), new Vector2(182f, 16f));
+        SetTopLeft(creatureMetaText.rectTransform, new Vector2(20f, -59f), new Vector2(220f, 16f));
 
         var ebBg = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
             "EditBtn",
             LumiWorldUITheme.Surface,
             LumiWorldUITheme.Edge,
-            radius: 15f,
-            borderThickness: 1.3f,
-            shadowDepth: 1.5f,
-            shadowAlpha: 0.12f,
+            radius: 11f,
+            borderThickness: 1.2f,
+            shadowDepth: 1f,
+            shadowAlpha: 0.10f,
             fullCapsule: true,
             raycastTarget: true);
-        RectTransform ebRect = ebBg.rectTransform;
-        ebRect.anchorMin = ebRect.anchorMax = ebRect.pivot = new Vector2(1f, 1f);
-        ebRect.anchoredPosition = new Vector2(-56f, -16f);
-        ebRect.sizeDelta = new Vector2(30f, 30f);
+        renameButtonRect = ebBg.rectTransform;
+        SetTopLeft(renameButtonRect, new Vector2(120f, -34f), new Vector2(22f, 22f));
 
         GameObject ebIcObj = new GameObject("Glyph", typeof(RectTransform), typeof(Image));
-        ebIcObj.transform.SetParent(ebRect, false);
+        ebIcObj.transform.SetParent(renameButtonRect, false);
         RectTransform ebIcRect = ebIcObj.GetComponent<RectTransform>();
         ebIcRect.anchorMin = ebIcRect.anchorMax = ebIcRect.pivot = new Vector2(0.5f, 0.5f);
-        ebIcRect.sizeDelta = new Vector2(14f, 14f);
+        ebIcRect.sizeDelta = new Vector2(11f, 11f);
         Image ebIcImg = ebIcObj.GetComponent<Image>();
         ebIcImg.sprite = LumiWorldUITheme.Glyph("Pencil");
         ebIcImg.preserveAspect = true;
-        ebIcImg.color = LumiWorldUITheme.Text;
+        ebIcImg.color = LumiWorldUITheme.Muted;
         ebIcImg.raycastTarget = false;
 
         renameButton = ebBg.gameObject.AddComponent<Button>();
@@ -767,7 +807,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         renameButton.onClick.AddListener(OnRenameClicked);
         ebBg.gameObject.AddComponent<DialogButtonJuice>();
 
-        // Nút đưa con thú về bộ bài (giữ nguyên chỉ số và thức ăn), đứng trái nút đổi tên
+        // Nút đưa con thú về bộ bài (giữ nguyên chỉ số và thức ăn), đứng trái nút đóng
         var rtBg = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
             "ReturnToDeckBtn",
@@ -781,8 +821,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             raycastTarget: true);
         RectTransform rtRect = rtBg.rectTransform;
         rtRect.anchorMin = rtRect.anchorMax = rtRect.pivot = new Vector2(1f, 1f);
-        rtRect.anchoredPosition = new Vector2(-94f, -16f);
-        rtRect.sizeDelta = new Vector2(74f, 30f);
+        rtRect.anchoredPosition = new Vector2(-56f, -20f);
+        rtRect.sizeDelta = new Vector2(72f, 30f);
 
         TextMeshProUGUI rtLabel = LumiWorldUITheme.CreateLabel(rtRect, "Label", "Return", 12f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
         LumiWorldUITheme.StretchHorizontal(rtLabel.rectTransform, 4f);
@@ -794,35 +834,126 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         returnToDeckButton.onClick.AddListener(OnReturnToDeckClicked);
         rtBg.gameObject.AddComponent<DialogButtonJuice>();
 
-        CreateCloseButton(panelDetailRect, new Vector2(-18f, -16f), CloseDetailPanelOnly, 30f);
+        CreateCloseButton(panelDetailRect, new Vector2(-18f, -20f), CloseDetailPanelOnly, 30f);
 
-        // --- 2. CREATURE PORTRAIT STAGE (336 x 124) ---
-        var stageBg = LumiWorldUITheme.CreateVectorSurface(
+        // --- 2. CREATURE PORTRAIT STAGE (336 x 120) with Rounded Clipping Mask, Rarity Gradient, Rays, Pedestal, Sparkles & Editorial Rarity ---
+        portraitStageBg = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
             "CreatureDisplayStage",
             LumiWorldUITheme.Surface,
             LumiWorldUITheme.Edge,
             radius: 16f,
-            borderThickness: 1.2f,
+            borderThickness: 1.6f,
             shadowDepth: 2.5f,
             shadowAlpha: 0.12f,
             fullCapsule: false,
             raycastTarget: false);
-        RectTransform mRect = stageBg.rectTransform;
-        SetTopLeft(mRect, new Vector2(20f, -58f), new Vector2(contentW, 124f));
+        RectTransform mRect = portraitStageBg.rectTransform;
+        SetTopLeft(mRect, new Vector2(20f, -79f), new Vector2(contentW, 120f));
+
+        GameObject fxClipObj = new GameObject("StageFXClip", typeof(RectTransform), typeof(Image), typeof(Mask));
+        fxClipObj.transform.SetParent(portraitStageBg.transform, false);
+        RectTransform fxClipRt = fxClipObj.GetComponent<RectTransform>();
+        fxClipRt.anchorMin = Vector2.zero;
+        fxClipRt.anchorMax = Vector2.one;
+        fxClipRt.offsetMin = new Vector2(1.5f, 1.5f);
+        fxClipRt.offsetMax = new Vector2(-1.5f, -1.5f);
+        Image fxMaskImg = fxClipObj.GetComponent<Image>();
+        fxMaskImg.sprite = LumiWorldUITheme.GetBorderedSurfaceSprite("StageClip_R15", Color.white, Color.clear, 15, 0f);
+        fxMaskImg.type = Image.Type.Sliced;
+        fxMaskImg.color = Color.white;
+        fxMaskImg.raycastTarget = false;
+        Mask fxMask = fxClipObj.GetComponent<Mask>();
+        fxMask.showMaskGraphic = false;
+        Transform fxParent = fxClipObj.transform;
+
+        GameObject gradObj = new GameObject("StageGradientBg", typeof(RectTransform), typeof(Image));
+        gradObj.transform.SetParent(fxParent, false);
+        EconomyHUD.Stretch(gradObj.GetComponent<RectTransform>());
+        stageGradientBg = gradObj.GetComponent<Image>();
+        stageGradientBg.sprite = GetOrCreateStageGradientSprite();
+        stageGradientBg.color = Color.clear;
+        stageGradientBg.raycastTarget = false;
+
+        GameObject raysObj = new GameObject("AuraRays", typeof(RectTransform), typeof(Image));
+        raysObj.transform.SetParent(fxParent, false);
+        RectTransform raysRt = raysObj.GetComponent<RectTransform>();
+        raysRt.anchorMin = raysRt.anchorMax = raysRt.pivot = new Vector2(0.5f, 0.44f);
+        raysRt.sizeDelta = new Vector2(236f, 236f);
+        portraitAuraRaysImg = raysObj.GetComponent<Image>();
+        portraitAuraRaysImg.sprite = GetOrCreateSunburstRaysSprite();
+        portraitAuraRaysImg.color = Color.clear;
+        portraitAuraRaysImg.raycastTarget = false;
+
+        GameObject glowObj = new GameObject("PortraitGlow", typeof(RectTransform), typeof(Image));
+        glowObj.transform.SetParent(fxParent, false);
+        RectTransform glowRt = glowObj.GetComponent<RectTransform>();
+        glowRt.anchorMin = glowRt.anchorMax = glowRt.pivot = new Vector2(0.5f, 0.45f);
+        glowRt.sizeDelta = new Vector2(220f, 114f);
+        portraitGlowImg = glowObj.GetComponent<Image>();
+        portraitGlowImg.sprite = GetOrCreateGlowSprite();
+        portraitGlowImg.color = Color.clear;
+        portraitGlowImg.raycastTarget = false;
+
+        GameObject pedGlowObj = new GameObject("PedestalGlow", typeof(RectTransform), typeof(Image));
+        pedGlowObj.transform.SetParent(fxParent, false);
+        RectTransform pgRt = pedGlowObj.GetComponent<RectTransform>();
+        pgRt.anchorMin = pgRt.anchorMax = pgRt.pivot = new Vector2(0.5f, 0.16f);
+        pgRt.sizeDelta = new Vector2(168f, 36f);
+        portraitPedestalGlowImg = pedGlowObj.GetComponent<Image>();
+        portraitPedestalGlowImg.sprite = GetOrCreateGlowSprite();
+        portraitPedestalGlowImg.color = Color.clear;
+        portraitPedestalGlowImg.raycastTarget = false;
+
+        GameObject pedRingObj = new GameObject("PedestalRing", typeof(RectTransform), typeof(Image));
+        pedRingObj.transform.SetParent(fxParent, false);
+        RectTransform prRt = pedRingObj.GetComponent<RectTransform>();
+        prRt.anchorMin = prRt.anchorMax = prRt.pivot = new Vector2(0.5f, 0.15f);
+        prRt.sizeDelta = new Vector2(142f, 26f);
+        portraitPedestalRingImg = pedRingObj.GetComponent<Image>();
+        portraitPedestalRingImg.sprite = GetOrCreatePedestalRingSprite();
+        portraitPedestalRingImg.color = Color.clear;
+        portraitPedestalRingImg.raycastTarget = false;
 
         GameObject artObj = new GameObject("CreatureArtwork", typeof(RectTransform), typeof(Image));
-        artObj.transform.SetParent(stageBg.transform, false);
+        artObj.transform.SetParent(portraitStageBg.transform, false);
         RectTransform artRect = artObj.GetComponent<RectTransform>();
         artRect.anchorMin = Vector2.zero;
         artRect.anchorMax = Vector2.one;
-        artRect.offsetMin = new Vector2(14f, 10f);
-        artRect.offsetMax = new Vector2(-14f, -10f);
+        artRect.offsetMin = new Vector2(14f, 13f);
+        artRect.offsetMax = new Vector2(-14f, -9f);
         creatureArtImg = artObj.GetComponent<Image>();
         creatureArtImg.preserveAspect = true;
         creatureArtImg.raycastTarget = false;
 
-        // --- 3A. PRIMARY IDENTITY BAND: Status Pill (left) + Clickable Rank Pill (right) ---
+        portraitSparkles.Clear();
+        portraitSparkles.Add(CreateCornerSparkle(fxParent, "Sparkle_0", new Vector2(0.68f, 0.78f), Vector2.zero, 18f));
+        portraitSparkles.Add(CreateCornerSparkle(fxParent, "Sparkle_1", new Vector2(0.30f, 0.70f), Vector2.zero, 14f));
+        portraitSparkles.Add(CreateCornerSparkle(fxParent, "Sparkle_2", new Vector2(0.75f, 0.34f), Vector2.zero, 15f));
+        portraitSparkles.Add(CreateCornerSparkle(fxParent, "Sparkle_3", new Vector2(0.24f, 0.32f), Vector2.zero, 12f));
+        portraitSparkles.Add(CreateCornerSparkle(fxParent, "Sparkle_4", new Vector2(0.60f, 0.86f), Vector2.zero, 11f));
+
+        // Style A Boxless Editorial Rarity: Clean Vertical Accent Bar + Letter-spaced Uppercase Typography (no box, no icon)
+        GameObject rarRoot = new GameObject("RarityChip", typeof(RectTransform));
+        rarRoot.transform.SetParent(portraitStageBg.transform, false);
+        SetTopLeft(rarRoot.GetComponent<RectTransform>(), new Vector2(12f, -10f), new Vector2(130f, 18f));
+
+        GameObject barObj = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
+        barObj.transform.SetParent(rarRoot.transform, false);
+        RectTransform barRt = barObj.GetComponent<RectTransform>();
+        barRt.anchorMin = barRt.anchorMax = barRt.pivot = new Vector2(0f, 0.5f);
+        barRt.anchoredPosition = Vector2.zero;
+        barRt.sizeDelta = new Vector2(3f, 11f);
+        rarityAccentBar = barObj.GetComponent<Image>();
+        rarityAccentBar.color = new Color(0.56f, 0.49f, 0.40f, 1f);
+        rarityAccentBar.raycastTarget = false;
+
+        rarityChipText = LumiWorldUITheme.CreateLabel(rarRoot.transform, "Label", "COMMON", 10.5f, new Color(0.42f, 0.36f, 0.29f, 1f), headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        rarityChipText.characterSpacing = 12f;
+        SetTopLeft(rarityChipText.rectTransform, new Vector2(8f, 0f), new Vector2(120f, 18f));
+        rarityChipText.raycastTarget = false;
+
+        // --- 3A. PRIMARY IDENTITY BAND: Status Pill (left) + Clean "Enhance" Button (right) ---
         statusBadgeGraphic = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
             "StatusBadge",
@@ -834,70 +965,31 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             shadowAlpha: 0f,
             fullCapsule: true,
             raycastTarget: true);
-        SetTopLeft(statusBadgeGraphic.rectTransform, new Vector2(20f, -192f), new Vector2(100f, 28f));
+        SetTopLeft(statusBadgeGraphic.rectTransform, new Vector2(20f, -208f), new Vector2(96f, 28f));
 
         statusBadgeText = LumiWorldUITheme.CreateLabel(statusBadgeGraphic.transform, "Label", "Healthy", 12f, new Color(0.16f, 0.33f, 0.11f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
         EconomyHUD.Stretch(statusBadgeText.rectTransform);
         statusBadgeText.rectTransform.offsetMin = new Vector2(10f, 0f);
         statusBadgeText.rectTransform.offsetMax = new Vector2(-10f, 0f);
 
-        rankPillGraphic = LumiWorldUITheme.CreateVectorSurface(
+        // Direct 1-click "Enhance" button right on P-06 Creature UI (clean text, no star icon)
+        rankUpButton = LumiWorldUITheme.CreatePillButton(
             panelDetailRect,
-            "RankPillBtn",
-            LumiWorldUITheme.Surface,
-            LumiWorldUITheme.Edge,
-            radius: 14f,
-            borderThickness: 1.4f,
-            shadowDepth: 2f,
-            shadowAlpha: 0.12f,
-            fullCapsule: true,
-            raycastTarget: true);
-        RectTransform rpRect = rankPillGraphic.rectTransform;
-        rpRect.anchorMin = rpRect.anchorMax = rpRect.pivot = new Vector2(1f, 1f);
-        rpRect.anchoredPosition = new Vector2(-20f, -192f);
-        rpRect.sizeDelta = new Vector2(100f, 28f);
-
-        GameObject rpInner = new GameObject("Content", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-        rpInner.transform.SetParent(rpRect, false);
-        EconomyHUD.Stretch(rpInner.GetComponent<RectTransform>());
-        var rpHlg = rpInner.GetComponent<HorizontalLayoutGroup>();
-        rpHlg.padding = new RectOffset(11, 9, 0, 0);
-        rpHlg.childAlignment = TextAnchor.MiddleCenter;
-        rpHlg.spacing = 5f;
-        rpHlg.childControlWidth = true;
-        rpHlg.childControlHeight = false;
-        rpHlg.childForceExpandWidth = false;
-        rpHlg.childForceExpandHeight = false;
-
-        rankPillText = LumiWorldUITheme.CreateLabel(rpInner.transform, "RankLabel", "Rank I", 12f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Midline);
-        rankPillText.rectTransform.sizeDelta = new Vector2(0f, 20f);
-
-        GameObject chvSlot = new GameObject("ChevronSlot", typeof(RectTransform), typeof(LayoutElement));
-        chvSlot.transform.SetParent(rpInner.transform, false);
-        var chvSlotRt = chvSlot.GetComponent<RectTransform>();
-        chvSlotRt.sizeDelta = new Vector2(9f, 20f);
-        var chvLe = chvSlot.GetComponent<LayoutElement>();
-        chvLe.preferredWidth = 9f;
-        chvLe.preferredHeight = 20f;
-
-        GameObject chvObj = new GameObject("Chevron", typeof(RectTransform), typeof(Image));
-        chvObj.transform.SetParent(chvSlot.transform, false);
-        var chvRt = chvObj.GetComponent<RectTransform>();
-        chvRt.anchorMin = chvRt.anchorMax = chvRt.pivot = new Vector2(0.5f, 0.5f);
-        chvRt.anchoredPosition = new Vector2(0f, -0.5f);
-        chvRt.sizeDelta = new Vector2(9f, 9f);
-        chvRt.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        rankPillChevronImg = chvObj.GetComponent<Image>();
-        rankPillChevronImg.sprite = LumiWorldUITheme.Glyph("ChevronDown");
-        rankPillChevronImg.preserveAspect = true;
-        rankPillChevronImg.color = LumiWorldUITheme.Muted;
-        rankPillChevronImg.raycastTarget = false;
-
-        rankPillButton = rankPillGraphic.gameObject.AddComponent<Button>();
-        rankPillButton.targetGraphic = rankPillGraphic;
-        LumiWorldUITheme.ApplyButtonDisabledNeutral(rankPillButton);
-        rankPillButton.onClick.AddListener(ToggleRankPopover);
-        rankPillGraphic.gameObject.AddComponent<DialogButtonJuice>();
+            "RankUpBtn",
+            "Enhance",
+            null,
+            primary: true,
+            fontSize: 12.5f,
+            onClick: OnRankUpClicked,
+            out _,
+            out _,
+            out rankUpButtonText,
+            radius: 14);
+        RectTransform enhBtnRt = rankUpButton.GetComponent<RectTransform>();
+        enhBtnRt.anchorMin = enhBtnRt.anchorMax = enhBtnRt.pivot = new Vector2(1f, 1f);
+        enhBtnRt.anchoredPosition = new Vector2(-20f, -208f);
+        enhBtnRt.sizeDelta = new Vector2(106f, 28f);
+        rankUpButton.gameObject.AddComponent<DialogButtonJuice>();
 
         // --- 3B. GROUPED TRAITS & ACTIVE EFFECTS CARD (Dynamic wrapped chips + hover tooltip) ---
         var traitsCardBg = LumiWorldUITheme.CreateVectorSurface(
@@ -912,7 +1004,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             fullCapsule: false,
             raycastTarget: false);
         traitsCardRect = traitsCardBg.rectTransform;
-        SetTopLeft(traitsCardRect, new Vector2(20f, -228f), new Vector2(contentW, 64f));
+        SetTopLeft(traitsCardRect, new Vector2(20f, -244f), new Vector2(contentW, 64f));
 
         TextMeshProUGUI teHdr = LumiWorldUITheme.CreateLabel(traitsCardRect, "Header", "Traits & Effects", 11.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
         SetTopLeft(teHdr.rectTransform, new Vector2(12f, -6f), new Vector2(160f, 16f));
@@ -942,7 +1034,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             fullCapsule: false,
             raycastTarget: false);
         fullnessCardRect = fullnessCardBg.rectTransform;
-        SetTopLeft(fullnessCardRect, new Vector2(20f, -300f), new Vector2(contentW, 78f));
+        SetTopLeft(fullnessCardRect, new Vector2(20f, -314f), new Vector2(contentW, 78f));
 
         TextMeshProUGUI fullTitle = LumiWorldUITheme.CreateLabel(fullnessCardRect, "FullnessLabel", "Fullness", 14f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
         SetTopLeft(fullTitle.rectTransform, new Vector2(14f, -8f), new Vector2(88f, 20f));
@@ -990,14 +1082,57 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         hungerTimerLabel = LumiWorldUITheme.CreateLabel(fullnessCardRect, "FullnessTimer", "", 11.2f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineRight);
         SetTopLeft(hungerTimerLabel.rectTransform, new Vector2(14f + trackW - 104f, -52f), new Vector2(104f, 18f));
 
+        // --- 4B. CARE PROGRESS CARD (336 x 44: clean Care gauge without noisy hint text) ---
+        careCardBg = LumiWorldUITheme.CreateVectorSurface(
+            panelDetailRect,
+            "CareCard",
+            LumiWorldUITheme.Surface,
+            LumiWorldUITheme.Edge,
+            radius: 14f,
+            borderThickness: 1.2f,
+            shadowDepth: 1.5f,
+            shadowAlpha: 0.08f,
+            fullCapsule: false,
+            raycastTarget: false);
+        careCardRect = careCardBg.rectTransform;
+        SetTopLeft(careCardRect, new Vector2(20f, -398f), new Vector2(contentW, 44f));
+
+        TextMeshProUGUI careTitle = LumiWorldUITheme.CreateLabel(careCardRect, "CareLabel", "Care", 13.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(careTitle.rectTransform, new Vector2(14f, -4f), new Vector2(88f, 18f));
+
+        careProgressLabel = LumiWorldUITheme.CreateLabel(careCardRect, "CareValue", "0 / 100", 13f, new Color(0.76f, 0.42f, 0.10f, 1f), headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        SetTopLeft(careProgressLabel.rectTransform, new Vector2(contentW - 104f, -4f), new Vector2(90f, 18f));
+
+        GameObject cBarTrack = new GameObject("CareTrack", typeof(RectTransform), typeof(Image), typeof(Mask));
+        cBarTrack.transform.SetParent(careCardRect, false);
+        RectTransform cbtRect = cBarTrack.GetComponent<RectTransform>();
+        SetTopLeft(cbtRect, new Vector2(14f, -26f), new Vector2(trackW, 10f));
+        Image cbtImg = cBarTrack.GetComponent<Image>();
+        cbtImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        cbtImg.type = Image.Type.Sliced;
+        cbtImg.color = LumiWorldUITheme.Inset;
+        Mask cbtMask = cBarTrack.GetComponent<Mask>();
+        cbtMask.showMaskGraphic = true;
+
+        GameObject cBarFill = new GameObject("CareFill", typeof(RectTransform), typeof(Image));
+        cBarFill.transform.SetParent(cbtRect, false);
+        EconomyHUD.Stretch(cBarFill.GetComponent<RectTransform>());
+        careFillImg = cBarFill.GetComponent<Image>();
+        careFillImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
+        careFillImg.type = Image.Type.Filled;
+        careFillImg.fillMethod = Image.FillMethod.Horizontal;
+        careFillImg.fillOrigin = 0;
+        careFillImg.fillAmount = 0f;
+        careFillImg.color = new Color(0.88f, 0.54f, 0.16f, 1f);
+
         // --- 5. COMPACT FOOD SELECTOR CARD (Tap to open full Food Picker popup, matching P-07 Assign Food) ---
         TextMeshProUGUI foodHdr = LumiWorldUITheme.CreateLabel(panelDetailRect, "FoodHeader", "Feeding", 14.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
         foodHeaderRect = foodHdr.rectTransform;
-        SetTopLeft(foodHeaderRect, new Vector2(20f, -388f), new Vector2(96f, 20f));
+        SetTopLeft(foodHeaderRect, new Vector2(20f, -452f), new Vector2(96f, 20f));
 
         foodPrefSummaryText = LumiWorldUITheme.CreateLabel(panelDetailRect, "FoodPrefSummary", "", 12f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineRight);
         foodPrefSummaryRect = foodPrefSummaryText.rectTransform;
-        SetTopLeft(foodPrefSummaryRect, new Vector2(120f, -388f), new Vector2(contentW - 100f, 20f));
+        SetTopLeft(foodPrefSummaryRect, new Vector2(120f, -452f), new Vector2(contentW - 100f, 20f));
 
         var foodCardBg = LumiWorldUITheme.CreateVectorSurface(
             panelDetailRect,
@@ -1011,7 +1146,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             fullCapsule: false,
             raycastTarget: true);
         foodSelectorRect = foodCardBg.rectTransform;
-        SetTopLeft(foodSelectorRect, new Vector2(20f, -412f), new Vector2(contentW, 62f));
+        SetTopLeft(foodSelectorRect, new Vector2(20f, -476f), new Vector2(contentW, 62f));
 
         foodSelectorBtn = foodCardBg.gameObject.AddComponent<Button>();
         foodSelectorBtn.targetGraphic = foodCardBg;
@@ -1126,9 +1261,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             out medicineButtonText);
         medicineButton.onClick.AddListener(OnMedicineClicked);
 
-        // --- 8. RANK POPOVER & RENAME MODAL & FOOD PICKER MODAL & HOVER TOOLTIP ---
-        BuildRankPopover(panelDetailRect);
-
+        // --- 8. RENAME MODAL & FOOD PICKER MODAL & HOVER TOOLTIP (RankPopover removed — Enhance opens directly!) ---
         BuildRenameModal(panelDetailRect);
 
         BuildFoodPickerModal(detailPopupOverlay.transform);
@@ -1144,96 +1277,12 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private void BuildRankPopover(RectTransform parent)
     {
-        rankPopoverObj = new GameObject("RankPopover", typeof(RectTransform), typeof(Image), typeof(Button));
-        rankPopoverObj.transform.SetParent(parent, false);
-        RectTransform overlayRect = rankPopoverObj.GetComponent<RectTransform>();
-        EconomyHUD.Stretch(overlayRect);
-
-        Image overlayImg = rankPopoverObj.GetComponent<Image>();
-        overlayImg.color = new Color(0.14f, 0.12f, 0.10f, 0.24f);
-        overlayImg.raycastTarget = true;
-
-        Button dismissBtn = rankPopoverObj.GetComponent<Button>();
-        dismissBtn.transition = Selectable.Transition.None;
-        dismissBtn.onClick.AddListener(CloseRankPopover);
-
-        GameObject cardObj = new GameObject("PopoverCard", typeof(RectTransform), typeof(Image));
-        cardObj.transform.SetParent(rankPopoverObj.transform, false);
-        RectTransform cardRect = cardObj.GetComponent<RectTransform>();
-        cardRect.anchorMin = cardRect.anchorMax = cardRect.pivot = new Vector2(0.5f, 0.5f);
-        cardRect.anchoredPosition = Vector2.zero;
-        cardRect.sizeDelta = new Vector2(260f, 148f);
-
-        Image cardBg = cardObj.GetComponent<Image>();
-        cardBg.sprite = LumiWorldUITheme.SurfaceSprite;
-        cardBg.type = Image.Type.Sliced;
-        cardBg.color = LumiWorldUITheme.Surface;
-        cardBg.raycastTarget = true;
-        cardObj.AddComponent<ResourceUIInputBlocker>();
-        LumiWorldUITheme.AddSoftElevation(cardObj, 5f, 0.24f);
-
-        rankPopoverTitleText = LumiWorldUITheme.CreateLabel(cardRect, "Title", "Rank I", 15f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        rankPopoverTitleText.overflowMode = TextOverflowModes.Overflow;
-        SetTopLeft(rankPopoverTitleText.rectTransform, new Vector2(16f, -12f), new Vector2(160f, 24f));
-
-        CreateCloseButton(cardRect, new Vector2(-12f, -12f), CloseRankPopover, 26f);
-
-        rankPopoverCareText = LumiWorldUITheme.CreateLabel(cardRect, "CareLabel", "Care progress: 100 / 100", 12.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(rankPopoverCareText.rectTransform, new Vector2(16f, -44f), new Vector2(228f, 18f));
-
-        GameObject careTrack = new GameObject("CareTrack", typeof(RectTransform), typeof(Image));
-        careTrack.transform.SetParent(cardRect, false);
-        RectTransform ctRect = careTrack.GetComponent<RectTransform>();
-        SetTopLeft(ctRect, new Vector2(16f, -68f), new Vector2(228f, 10f));
-        Image ctImg = careTrack.GetComponent<Image>();
-        ctImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
-        ctImg.type = Image.Type.Sliced;
-        ctImg.color = LumiWorldUITheme.Inset;
-
-        GameObject careFill = new GameObject("CareFill", typeof(RectTransform), typeof(Image));
-        careFill.transform.SetParent(ctRect, false);
-        RectTransform cfRect = careFill.GetComponent<RectTransform>();
-        EconomyHUD.Stretch(cfRect);
-        rankPopoverCareFill = careFill.GetComponent<Image>();
-        rankPopoverCareFill.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
-        rankPopoverCareFill.type = Image.Type.Filled;
-        rankPopoverCareFill.fillMethod = Image.FillMethod.Horizontal;
-        rankPopoverCareFill.fillOrigin = 0;
-        rankPopoverCareFill.fillAmount = 1f;
-        rankPopoverCareFill.color = LumiWorldUITheme.Success;
-
-        rankUpButton = LumiWorldUITheme.CreatePillButton(
-            cardRect,
-            "RankUpBtn",
-            "Rank Up",
-            null,
-            primary: true,
-            fontSize: 13.5f,
-            onClick: OnRankUpClicked,
-            out _,
-            out _,
-            out rankUpButtonText,
-            radius: 19);
-        RectTransform rbRect = rankUpButton.GetComponent<RectTransform>();
-        rbRect.anchorMin = rbRect.anchorMax = rbRect.pivot = new Vector2(0.5f, 0f);
-        rbRect.anchoredPosition = new Vector2(0f, 14f);
-        rbRect.sizeDelta = new Vector2(228f, 38f);
-        rankUpButton.gameObject.AddComponent<DialogButtonJuice>();
-
-        rankPopoverObj.SetActive(false);
+        // Legacy popover removed; Enhance button & Rank crest on P-06 open Enhance modal directly.
     }
 
     private void ToggleRankPopover()
     {
-        if (rankPopoverObj == null) return;
-        bool next = !rankPopoverObj.activeSelf;
-        rankPopoverObj.SetActive(next);
-        if (next)
-        {
-            rankPopoverObj.transform.SetAsLastSibling();
-            RefreshPanel2(false);
-        }
-        GameAudioManager.Instance?.PlayClick();
+        OpenEnhanceRankModal();
     }
 
     private void CloseRankPopover()
@@ -1463,10 +1512,332 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private string lastPanelStructureKey;
     private string lastPanel1CareSignature;
 
+    private static Sprite s_GlowSprite;
+    private static Sprite s_StarSprite;
+    private static Sprite s_FivePointStarSprite;
+    private static Sprite s_SunburstRaysSprite;
+    private static Sprite s_PedestalRingSprite;
+    private static Sprite s_StageGradientSprite;
+
+    private static Sprite GetOrCreateGlowSprite()
+    {
+        if (s_GlowSprite != null) return s_GlowSprite;
+        const int sz = 64;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        float half = sz * 0.5f;
+        for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half, half)) / half;
+                float a = d >= 1f ? 0f : Mathf.Pow(1f - d, 2f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        tex.Apply(false, true);
+        s_GlowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+        return s_GlowSprite;
+    }
+
+    private static Sprite GetOrCreateStarSprite()
+    {
+        if (s_StarSprite != null) return s_StarSprite;
+        const int sz = 40;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        float half = sz * 0.5f;
+        for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = Mathf.Abs((x + 0.5f - half) / half);
+                float dy = Mathf.Abs((y + 0.5f - half) / half);
+                float spike = Mathf.Max(0f, 1f - (Mathf.Sqrt(dx) + Mathf.Sqrt(dy)));
+                float core = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) * 2.2f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(spike * 1.6f + core * 0.6f)));
+            }
+        tex.Apply(false, true);
+        s_StarSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+        return s_StarSprite;
+    }
+
+    private static Sprite GetOrCreateFivePointStarSprite()
+    {
+        if (s_FivePointStarSprite != null) return s_FivePointStarSprite;
+        const int sz = 64;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        float half = sz * 0.5f;
+        const float outerR = 0.88f;
+        const float innerR = 0.40f;
+        float sector = Mathf.PI * 2f / 5f;
+        float halfSector = sector * 0.5f;
+        Vector2 A = new Vector2(outerR, 0f);
+        Vector2 B = new Vector2(innerR * Mathf.Cos(halfSector), innerR * Mathf.Sin(halfSector));
+        Vector2 AB = B - A;
+        float abLen = AB.magnitude;
+
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float u = (x + 0.5f - half) / half;
+                float v = (y + 0.5f - half) / half;
+                float ang = Mathf.Atan2(u, v);
+                float modAng = Mathf.Repeat(ang + halfSector, sector) - halfSector;
+                float r = Mathf.Sqrt(u * u + v * v);
+                Vector2 p = new Vector2(r * Mathf.Cos(modAng), Mathf.Abs(r * Mathf.Sin(modAng)));
+                Vector2 ap = p - A;
+                float cross = ap.x * AB.y - ap.y * AB.x;
+                float signedDist = -cross / abLen;
+                float a = Mathf.Clamp01((signedDist + 0.045f) / 0.09f);
+                float facet = Mathf.Clamp01(0.84f + (-u * 0.14f + v * 0.22f));
+                float rimShade = signedDist < 0.095f ? 0.58f : facet;
+                tex.SetPixel(x, y, new Color(rimShade, rimShade, rimShade, a));
+            }
+        }
+        tex.Apply(false, true);
+        s_FivePointStarSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+        return s_FivePointStarSprite;
+    }
+
+    private static Sprite GetOrCreateSunburstRaysSprite()
+    {
+        if (s_SunburstRaysSprite != null) return s_SunburstRaysSprite;
+        const int sz = 128;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        float half = sz * 0.5f;
+        for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                float u = (x + 0.5f - half) / half;
+                float v = (y + 0.5f - half) / half;
+                float r = Mathf.Sqrt(u * u + v * v);
+                if (r >= 1f) { tex.SetPixel(x, y, Color.clear); continue; }
+                float ang = Mathf.Atan2(v, u);
+                float beam = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(ang * 12f), 2.4f);
+                float radFade = Mathf.Pow(1f - r, 1.45f) * Mathf.Clamp01(r * 3.5f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, beam * radFade));
+            }
+        tex.Apply(false, true);
+        s_SunburstRaysSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+        return s_SunburstRaysSprite;
+    }
+
+    private static Sprite GetOrCreatePedestalRingSprite()
+    {
+        if (s_PedestalRingSprite != null) return s_PedestalRingSprite;
+        const int w = 128, h = 48;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f - w * 0.5f) / (w * 0.5f);
+                float v = (y + 0.5f - h * 0.5f) / (h * 0.5f);
+                float r = Mathf.Sqrt(u * u + v * v);
+                float ring = Mathf.Exp(-Mathf.Pow((r - 0.72f) / 0.14f, 2f));
+                float fill = r < 0.76f ? (1f - r / 0.76f) * 0.35f : 0f;
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(ring * 0.9f + fill)));
+            }
+        tex.Apply(false, true);
+        s_PedestalRingSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        return s_PedestalRingSprite;
+    }
+
+    private static Sprite GetOrCreateStageGradientSprite()
+    {
+        if (s_StageGradientSprite != null) return s_StageGradientSprite;
+        const int w = 4, h = 64;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < h; y++)
+        {
+            float t = 1f - (float)y / (h - 1); // 1 at bottom, 0 at top
+            float a = Mathf.Lerp(0.14f, 0.92f, Mathf.Pow(t, 1.25f));
+            for (int x = 0; x < w; x++) tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+        }
+        tex.Apply(false, true);
+        s_StageGradientSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        return s_StageGradientSprite;
+    }
+
+    private static void CreateStarRow(Transform parent, string name, int count, float starSize, float spacing, List<Image> outStars, bool addOutline = false, int padLeft = 8, TextAnchor? alignment = null)
+    {
+        outStars.Clear();
+        GameObject rowObj = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        rowObj.transform.SetParent(parent, false);
+        EconomyHUD.Stretch(rowObj.GetComponent<RectTransform>());
+        var hlg = rowObj.GetComponent<HorizontalLayoutGroup>();
+        hlg.padding = new RectOffset(padLeft, padLeft == 0 && alignment == TextAnchor.MiddleCenter ? 0 : 4, 0, 0);
+        hlg.childAlignment = alignment ?? (padLeft < 6 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+        hlg.spacing = spacing;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+
+        Sprite starSprite = GetOrCreateFivePointStarSprite();
+        float fxScale = starSize < 13f ? 0.68f : 1f;
+        for (int i = 0; i < count; i++)
+        {
+            GameObject sObj = new GameObject($"Star_{i}", typeof(RectTransform), typeof(Image));
+            sObj.transform.SetParent(rowObj.transform, false);
+            sObj.GetComponent<RectTransform>().sizeDelta = new Vector2(starSize, starSize);
+            Image img = sObj.GetComponent<Image>();
+            img.sprite = starSprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            if (addOutline)
+            {
+                Outline ol = sObj.AddComponent<Outline>();
+                ol.effectColor = new Color(0.44f, 0.25f, 0.03f, 0.92f);
+                ol.effectDistance = new Vector2(0.85f * fxScale, -0.85f * fxScale);
+
+                Shadow sh = sObj.AddComponent<Shadow>();
+                sh.effectColor = new Color(0.38f, 0.20f, 0.02f, 0.36f);
+                sh.effectDistance = new Vector2(0f, -1.35f * fxScale);
+            }
+            outStars.Add(img);
+        }
+    }
+
+    private static void ApplyStarFillState(List<Image> stars, int activeCount, Color litColor, Color unlitColor, bool hideUnlit = false)
+    {
+        for (int i = 0; i < stars.Count; i++)
+        {
+            Image star = stars[i];
+            if (star == null) continue;
+            bool lit = i < activeCount;
+            if (hideUnlit)
+            {
+                star.gameObject.SetActive(lit);
+                if (!lit) continue;
+            }
+            else
+            {
+                star.gameObject.SetActive(true);
+            }
+            star.color = lit ? litColor : unlitColor;
+            float sc = lit ? 1.06f : 0.78f;
+            star.rectTransform.localScale = new Vector3(sc, sc, 1f);
+            var ol = star.GetComponent<Outline>();
+            if (ol != null) ol.enabled = lit;
+            var shadows = star.GetComponents<Shadow>();
+            for (int s = 0; s < shadows.Length; s++)
+            {
+                if (shadows[s] != null && shadows[s].GetType() == typeof(Shadow))
+                    shadows[s].enabled = lit;
+            }
+        }
+    }
+
+    private static void GetRarityTheme(HybridTier tier, out Color accentCol, out Color stageBorder, out Color stageBaseFill, out Color stageGradWash, out Color stageFxGlow)
+    {
+        switch (tier)
+        {
+            case HybridTier.Good:
+                accentCol = new Color(0.13f, 0.54f, 0.30f, 1f);
+                stageBorder = new Color(0.24f, 0.66f, 0.40f, 1f);
+                stageBaseFill = new Color(0.95f, 0.99f, 0.96f, 1f);
+                stageGradWash = new Color(0.70f, 0.92f, 0.76f, 1f);
+                stageFxGlow = new Color(0.22f, 0.78f, 0.46f, 1f);
+                break;
+            case HybridTier.Epic:
+                accentCol = new Color(0.45f, 0.21f, 0.75f, 1f);
+                stageBorder = new Color(0.56f, 0.34f, 0.84f, 1f);
+                stageBaseFill = new Color(0.97f, 0.95f, 1f, 1f);
+                stageGradWash = new Color(0.84f, 0.72f, 0.98f, 1f);
+                stageFxGlow = new Color(0.62f, 0.36f, 0.94f, 1f);
+                break;
+            case HybridTier.Legendary:
+                accentCol = new Color(0.72f, 0.38f, 0.02f, 1f);
+                stageBorder = new Color(0.88f, 0.56f, 0.12f, 1f);
+                stageBaseFill = new Color(1f, 0.98f, 0.92f, 1f);
+                stageGradWash = new Color(0.99f, 0.84f, 0.48f, 1f);
+                stageFxGlow = new Color(0.96f, 0.68f, 0.14f, 1f);
+                break;
+            default:
+                // Common: Warm Honey-Sage Earth Palette (subtle amber-olive wash & visible warm glow)
+                accentCol = new Color(0.46f, 0.40f, 0.32f, 1f);
+                stageBorder = new Color(0.68f, 0.61f, 0.51f, 1f);
+                stageBaseFill = new Color(0.99f, 0.98f, 0.95f, 1f);
+                stageGradWash = new Color(0.92f, 0.85f, 0.71f, 1f);
+                stageFxGlow = new Color(0.82f, 0.60f, 0.24f, 1f);
+                break;
+        }
+    }
+
+    private static Image CreateCornerSparkle(Transform parent, string name, Vector2 anchor, Vector2 pos, float size)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(size, size);
+        Image img = go.GetComponent<Image>();
+        img.sprite = GetOrCreateStarSprite();
+        img.color = Color.clear;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    private static void GetRankBadgeTheme(int rankNum, out Color fill, out Color border, out Color fg, out Color glowAccent)
+    {
+        if (rankNum <= 1)
+        {
+            fill = LumiWorldUITheme.Surface;
+            border = new Color(0.76f, 0.72f, 0.66f, 1f);
+            fg = LumiWorldUITheme.Text;
+            glowAccent = new Color(0.86f, 0.80f, 0.70f, 1f);
+        }
+        else if (rankNum == 2)
+        {
+            fill = new Color(0.90f, 0.95f, 0.99f, 1f);
+            border = new Color(0.32f, 0.58f, 0.82f, 1f);
+            fg = new Color(0.14f, 0.28f, 0.44f, 1f);
+            glowAccent = new Color(0.45f, 0.78f, 0.98f, 1f);
+        }
+        else if (rankNum == 3)
+        {
+            fill = new Color(0.99f, 0.94f, 0.80f, 1f);
+            border = new Color(0.84f, 0.60f, 0.16f, 1f);
+            fg = new Color(0.42f, 0.24f, 0.04f, 1f);
+            glowAccent = new Color(1f, 0.82f, 0.30f, 1f);
+        }
+        else if (rankNum == 4)
+        {
+            fill = new Color(0.95f, 0.90f, 0.99f, 1f);
+            border = new Color(0.58f, 0.34f, 0.82f, 1f);
+            fg = new Color(0.30f, 0.12f, 0.48f, 1f);
+            glowAccent = new Color(0.76f, 0.52f, 0.98f, 1f);
+        }
+        else
+        {
+            fill = new Color(1f, 0.93f, 0.76f, 1f);
+            border = new Color(0.88f, 0.44f, 0.12f, 1f);
+            fg = new Color(0.48f, 0.16f, 0.02f, 1f);
+            glowAccent = new Color(1f, 0.66f, 0.22f, 1f);
+        }
+    }
+
     private void Update()
     {
         if (!IsOpen) return;
         SyncPanelsStageScale();
+
+        if (detailPopupOverlay != null && detailPopupOverlay.activeSelf && currentSelectedResident != null)
+        {
+            float t = Time.unscaledTime;
+            if (portraitAuraRaysImg != null && portraitAuraRaysImg.gameObject.activeSelf)
+            {
+                portraitAuraRaysImg.rectTransform.localEulerAngles = new Vector3(0f, 0f, -t * 14f);
+            }
+            for (int i = 0; i < portraitSparkles.Count; i++)
+            {
+                Image sp = portraitSparkles[i];
+                if (sp == null || !sp.gameObject.activeSelf) continue;
+                float phase = i * 1.35f;
+                float s = 0.72f + 0.36f * Mathf.Sin(t * 2.9f + phase);
+                sp.rectTransform.localScale = new Vector3(s, s, 1f);
+                sp.rectTransform.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(t * 1.4f + phase) * 20f);
+            }
+        }
+
         if (currentHabitat == null) return;
         if (Time.unscaledTime >= nextResourceRefresh)
         {
@@ -1745,6 +2116,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         cardBg.color = LumiWorldUITheme.Slot;
         LumiWorldUITheme.AddSoftElevation(cardObj, 3f, 0.16f);
 
+        bool compact = cardH < 112f;
+        float portraitSize = compact ? 52f : 56f;
+        float portraitY = compact ? -4f : -5f;
+
         // Official zoomed portrait from Creatures/Portraits/
         Sprite portrait = HabitatCreaturePanelStyle.GetCreatureAvatar(resident.speciesId, resident.qualityRank);
         if (portrait != null)
@@ -1752,22 +2127,39 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             GameObject avtObj = new GameObject("Portrait", typeof(RectTransform), typeof(Image));
             avtObj.transform.SetParent(rt, false);
             RectTransform avtRect = avtObj.GetComponent<RectTransform>();
-            SetTopLeft(avtRect, new Vector2((cardW - 62f) * 0.5f, -6f), new Vector2(62f, 62f));
+            SetTopLeft(avtRect, new Vector2((cardW - portraitSize) * 0.5f, portraitY), new Vector2(portraitSize, portraitSize));
             Image avtImg = avtObj.GetComponent<Image>();
             avtImg.sprite = portrait;
             avtImg.preserveAspect = true;
             avtImg.raycastTarget = false;
         }
 
+        // Boxless 5-star row directly above creature name (matching P-06 header)
+        float starsY = compact ? -57f : -63f;
+        float starSize = compact ? 10.5f : 11.5f;
+        GameObject starsContainer = new GameObject("RankStarsRow", typeof(RectTransform));
+        starsContainer.transform.SetParent(rt, false);
+        SetTopLeft(starsContainer.GetComponent<RectTransform>(), new Vector2(4f, starsY), new Vector2(cardW - 8f, 13f));
+        var cardStars = new List<Image>(5);
+        CreateStarRow(starsContainer.transform, "Stars", 5, starSize, 2f, cardStars, addOutline: true, padLeft: 0, alignment: TextAnchor.MiddleCenter);
+        int cardRankNum = Mathf.Clamp((int)resident.qualityRank, 1, 5);
+        ApplyStarFillState(
+            cardStars,
+            cardRankNum,
+            new Color(1f, 0.80f, 0.20f, 1f),
+            new Color(0.78f, 0.75f, 0.70f, 0.78f),
+            hideUnlit: false);
+
         var resData = HabitatCreaturePanelStyle.ResolveCreatureData(resident.speciesId);
         string defaultName = !string.IsNullOrEmpty(resData.displayName) ? resData.displayName : resData.canonicalAvt;
         string cName = GetCreatureName(resident, defaultName);
 
-        TextMeshProUGUI nameLbl = CreateLabel(rt, "Name", cName, 13f, LumiWorldUITheme.Text, true, TextAlignmentOptions.Center);
+        float nameY = compact ? -70f : -76f;
+        TextMeshProUGUI nameLbl = CreateLabel(rt, "Name", cName, compact ? 12.5f : 13f, LumiWorldUITheme.Text, true, TextAlignmentOptions.Center);
         nameLbl.enableAutoSizing = true;
-        nameLbl.fontSizeMin = 10.5f;
-        nameLbl.fontSizeMax = 13f;
-        SetTopLeft(nameLbl.rectTransform, new Vector2(5f, -70f), new Vector2(cardW - 10f, 19f));
+        nameLbl.fontSizeMin = 10f;
+        nameLbl.fontSizeMax = compact ? 12.5f : 13f;
+        SetTopLeft(nameLbl.rectTransform, new Vector2(5f, nameY), new Vector2(cardW - 10f, 17f));
 
         // Status ("Working · X%" / "Low · X%" / "Hungry · 0%")
         var runtime = ResourceProductionRuntime.Instance;
@@ -1799,10 +2191,11 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             showAlertBadge = false;
         }
 
+        float statusY = compact ? -88f : -94f;
         GameObject statusRow = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         statusRow.transform.SetParent(rt, false);
         RectTransform srRt = statusRow.GetComponent<RectTransform>();
-        SetTopLeft(srRt, new Vector2(4f, -89f), new Vector2(cardW - 8f, 18f));
+        SetTopLeft(srRt, new Vector2(4f, statusY), new Vector2(cardW - 8f, 16f));
         var hlg = statusRow.GetComponent<HorizontalLayoutGroup>();
         hlg.childAlignment = TextAnchor.MiddleCenter;
         hlg.spacing = 4f;
@@ -2052,6 +2445,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         if (creatureNameText != null)
         {
             creatureNameText.text = GetCreatureName(currentSelectedResident, defaultName);
+            LayoutCreatureNameAndEditButton();
         }
         if (creatureMetaText != null)
         {
@@ -2074,54 +2468,72 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             creatureArtImg.color = Color.white;
         }
 
-        // Cohesive Rank Badge (I - V)
+        // Rarity determines Stage Color Palette (Border, Gradient Wash, Rays, Pedestal, Editorial Label);
+        // Boxless 5-Star Rank (1..5) sits cleanly above CreatureName and scales Aura/Sparkle intensity.
         int rankNum = Mathf.Clamp((int)currentSelectedResident.qualityRank, 1, 5);
-        string rankLabel = $"Rank {CreatureEnhancementRules.GetRankRoman(currentSelectedResident.qualityRank)}";
+        HybridTier speciesTier = CreatureEnhancementRules.ResolveRarityTier(currentSelectedResident.speciesId);
 
-        if (rankPillText != null)
+        GetRarityTheme(speciesTier, out Color accentCol, out Color stBorder, out Color stBaseFill, out Color stGradWash, out Color stFxGlow);
+
+        if (portraitStageBg != null)
         {
-            rankPillText.text = rankLabel;
+            float stBorderThick = speciesTier >= HybridTier.Legendary ? 2.2f : (speciesTier >= HybridTier.Good ? 1.9f : 1.6f);
+            portraitStageBg.SetStyleColors(stBaseFill, stBorder, stBorderThick);
         }
-        if (rankPillGraphic != null)
+        if (stageGradientBg != null)
         {
-            Color rFill, rBorder, rFg;
-            if (rankNum == 1)
-            {
-                rFill = LumiWorldUITheme.Surface;
-                rBorder = new Color(0.79f, 0.75f, 0.69f, 1f);
-                rFg = LumiWorldUITheme.Text;
-            }
-            else if (rankNum == 2)
-            {
-                rFill = new Color(0.93f, 0.95f, 0.96f, 1f);
-                rBorder = new Color(0.55f, 0.62f, 0.67f, 1f);
-                rFg = new Color(0.20f, 0.25f, 0.30f, 1f);
-            }
-            else if (rankNum == 3)
-            {
-                rFill = new Color(0.97f, 0.94f, 0.87f, 1f);
-                rBorder = new Color(0.73f, 0.61f, 0.38f, 1f);
-                rFg = new Color(0.36f, 0.27f, 0.11f, 1f);
-            }
-            else if (rankNum == 4)
-            {
-                rFill = new Color(0.95f, 0.92f, 0.98f, 1f);
-                rBorder = new Color(0.54f, 0.39f, 0.72f, 1f);
-                rFg = new Color(0.27f, 0.14f, 0.43f, 1f);
-            }
-            else
-            {
-                rFill = new Color(0.99f, 0.95f, 0.86f, 1f);
-                rBorder = new Color(0.84f, 0.49f, 0.17f, 1f);
-                rFg = new Color(0.46f, 0.20f, 0.03f, 1f);
-            }
-            rankPillGraphic.SetStyleColors(rFill, rBorder, 1.4f);
-            rankPillGraphic.color = Color.white;
-            if (rankPillText != null) rankPillText.color = rFg;
-            if (rankPillChevronImg != null) rankPillChevronImg.color = LumiWorldUITheme.Muted;
-            if (rankPillGraphic.transform.Find("Content") is RectTransform rpContent)
-                LayoutRebuilder.ForceRebuildLayoutImmediate(rpContent);
+            float gradAlpha = 0.62f + (rankNum - 1) * 0.08f;
+            stageGradientBg.color = new Color(stGradWash.r, stGradWash.g, stGradWash.b, Mathf.Clamp01(gradAlpha));
         }
+        if (portraitAuraRaysImg != null)
+        {
+            bool showRays = rankNum >= 2 || speciesTier >= HybridTier.Good;
+            portraitAuraRaysImg.gameObject.SetActive(showRays);
+            float rayAlpha = speciesTier >= HybridTier.Good
+                ? 0.28f + (rankNum - 1) * 0.07f
+                : 0.22f + Mathf.Max(0, rankNum - 2) * 0.08f;
+            portraitAuraRaysImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01(rayAlpha));
+        }
+        if (portraitGlowImg != null)
+        {
+            float glowA = 0.34f + (rankNum - 1) * 0.10f;
+            portraitGlowImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01(glowA));
+        }
+        if (portraitPedestalGlowImg != null)
+        {
+            portraitPedestalGlowImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, 0.44f + (rankNum - 1) * 0.09f);
+        }
+        if (portraitPedestalRingImg != null)
+        {
+            portraitPedestalRingImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, 0.56f + (rankNum - 1) * 0.10f);
+        }
+
+        int visibleSparkles = speciesTier >= HybridTier.Epic ? 5 : (rankNum >= 2 ? Mathf.Min(5, 2 + rankNum) : (speciesTier >= HybridTier.Good ? 3 : 2));
+        for (int i = 0; i < portraitSparkles.Count; i++)
+        {
+            Image sp = portraitSparkles[i];
+            if (sp == null) continue;
+            bool active = i < visibleSparkles;
+            sp.gameObject.SetActive(active);
+            if (active)
+            {
+                float spAlpha = (i < 2 ? 0.94f : 0.80f);
+                sp.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, spAlpha);
+            }
+        }
+
+        if (rarityChipText != null)
+        {
+            string rarityLabel = CreatureEnhancementRules.GetRarityLabel(speciesTier).ToUpperInvariant();
+            rarityChipText.text = rarityLabel;
+            rarityChipText.color = accentCol;
+            if (rarityAccentBar != null)
+                rarityAccentBar.color = accentCol;
+        }
+
+        Color litStarColor = new Color(1f, 0.80f, 0.20f, 1f);
+        Color unlitStarColor = new Color(0.78f, 0.75f, 0.70f, 0.78f);
+        ApplyStarFillState(rankStarIcons, rankNum, litStarColor, unlitStarColor, hideUnlit: false);
 
         string indId = currentSelectedResident.individualId;
         int care = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(indId) : 100;
@@ -2202,28 +2614,37 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         RefreshCreatureFoodSelector(hunger, feedThreshold);
 
-        // Rank Popover refresh
-        if (rankPopoverTitleText != null) rankPopoverTitleText.text = rankLabel;
-        if (rankPopoverCareText != null) rankPopoverCareText.text = $"Care progress: {care} / 100";
-        if (rankPopoverCareFill != null) rankPopoverCareFill.fillAmount = Mathf.Clamp01(care / 100f);
+        // Care Card & direct Enhance button refresh
+        bool careMaxed = care >= CreatureEnhancementRules.CareRequiredForEnhancement;
+        if (careProgressLabel != null)
+        {
+            careProgressLabel.text = $"{care} / 100";
+            careProgressLabel.color = careMaxed ? LumiWorldUITheme.Success : (care > 0 ? new Color(0.76f, 0.42f, 0.10f, 1f) : LumiWorldUITheme.Muted);
+        }
+        if (careFillImg != null)
+        {
+            careFillImg.fillAmount = Mathf.Clamp01(care / 100f);
+            careFillImg.color = careMaxed ? LumiWorldUITheme.Success : new Color(0.88f, 0.54f, 0.16f, 1f);
+        }
+        if (careCardBg != null)
+        {
+            Color cBorder = careMaxed ? new Color(0.50f, 0.68f, 0.44f, 1f) : LumiWorldUITheme.Edge;
+            careCardBg.SetStyleColors(LumiWorldUITheme.Surface, cBorder, careMaxed ? 1.4f : 1.2f);
+        }
 
         if (rankUpButton != null && rankUpButtonText != null)
         {
             bool isMaxRank = currentSelectedResident.qualityRank >= CreatureQualityRank.RankV;
-            bool careFull = care >= CreatureEnhancementRules.CareRequiredForEnhancement;
             rankUpButton.interactable = !isMaxRank;
-            Color btnFill = isMaxRank
-                ? LumiWorldUITheme.Disabled
-                : (careFull ? LumiWorldUITheme.Primary : new Color(0.64f, 0.60f, 0.55f, 1f));
+            Color btnFill = isMaxRank ? LumiWorldUITheme.Disabled : LumiWorldUITheme.Primary;
+            Color btnTxtCol = isMaxRank ? LumiWorldUITheme.Text : Color.white;
             LumiWorldUITheme.SetPillButtonColors(
                 rankUpButton,
                 btnFill,
                 Color.clear,
-                Color.white,
-                19);
-            rankUpButtonText.text = isMaxRank
-                ? "Max Rank (V)"
-                : (careFull ? "Enhance Rank" : "Preview Enhance");
+                btnTxtCol,
+                14);
+            rankUpButtonText.text = isMaxRank ? "Max V" : "Enhance";
         }
 
         if (treatOverlay != null && treatOverlay.activeSelf)
@@ -2321,7 +2742,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 specs.Add(new CreatureBadgeSpec
                 {
                     Key = "Trait",
-                    Text = $"Trait: {traitName}",
+                    Text = traitName,
                     TooltipTitle = $"Trait · {traitName}",
                     TooltipDesc = GetTraitDescription(currentSelectedAnimal.Trait),
                     Fill = LumiWorldUITheme.Surface,
@@ -2396,8 +2817,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 specs.Add(new CreatureBadgeSpec
                 {
                     Key = "DebuffWildPack",
-                    Text = "Wild Pack · 0% Prod",
-                    TooltipTitle = "Debuff · Wild Pack",
+                    Text = "Wild Pack",
+                    TooltipTitle = "Wild Pack",
                     TooltipDesc = "Wild Pack occupies this biome. Production is halted (-100%) until tamed.",
                     Fill = new Color(0.99f, 0.90f, 0.88f, 1f),
                     Border = new Color(0.79f, 0.30f, 0.24f, 1f),
@@ -2485,14 +2906,15 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         float traitsCardH = 27f + rowsH + 9f;
         if (traitsCardRect != null) traitsCardRect.sizeDelta = new Vector2(contentW, traitsCardH);
 
-        float fullnessY = -(228f + traitsCardH + 8f);
-        float baselineFullnessY = -(228f + 62f + 8f);
+        float fullnessY = -(244f + traitsCardH + 8f);
+        float baselineFullnessY = -(244f + 62f + 8f);
         float extraPanelH = Mathf.Max(0f, baselineFullnessY - fullnessY);
 
         if (fullnessCardRect != null) fullnessCardRect.anchoredPosition = new Vector2(20f, fullnessY);
-        if (foodHeaderRect != null) foodHeaderRect.anchoredPosition = new Vector2(20f, fullnessY - 88f);
-        if (foodPrefSummaryRect != null) foodPrefSummaryRect.anchoredPosition = new Vector2(120f, fullnessY - 88f);
-        if (foodSelectorRect != null) foodSelectorRect.anchoredPosition = new Vector2(20f, fullnessY - 112f);
+        if (careCardRect != null) careCardRect.anchoredPosition = new Vector2(20f, fullnessY - 84f);
+        if (foodHeaderRect != null) foodHeaderRect.anchoredPosition = new Vector2(20f, fullnessY - 138f);
+        if (foodPrefSummaryRect != null) foodPrefSummaryRect.anchoredPosition = new Vector2(120f, fullnessY - 138f);
+        if (foodSelectorRect != null) foodSelectorRect.anchoredPosition = new Vector2(20f, fullnessY - 162f);
         if (panelDetailRect != null) panelDetailRect.sizeDelta = new Vector2(P06PanelWidth, P06PanelHeight + extraPanelH);
     }
 
@@ -2513,7 +2935,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             int st = care != null ? (int)care.Status : 0;
             bool wait = care != null && care.WaitingForFood;
             bool low = care != null && care.Status == CreatureHungerStatus.Healthy && care.Satiety <= threshold + 1e-4;
-            sb.Append(r.individualId).Append(':').Append(st).Append(':').Append(pct).Append(':').Append(wait ? '1' : '0').Append(low ? 'L' : 'N').Append('|');
+            sb.Append(r.individualId).Append(':').Append((int)r.qualityRank).Append(':').Append(st).Append(':').Append(pct).Append(':').Append(wait ? '1' : '0').Append(low ? 'L' : 'N').Append('|');
         }
         return sb.ToString();
     }
@@ -3137,8 +3559,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         dimBtn.navigation = new Navigation { mode = Navigation.Mode.None };
         dimBtn.onClick.AddListener(CloseEnhanceRankModal);
 
-        const float modalW = 540f;
-        const float modalH = 610f;
+        const float modalW = 568f;
+        const float modalH = 626f;
         var modalBg = LumiWorldUITheme.CreateVectorSurface(
             enhanceOverlay.transform,
             "EnhanceRankDialog",
@@ -3156,83 +3578,135 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         enhancePanelRect.sizeDelta = new Vector2(modalW, modalH);
         modalBg.gameObject.AddComponent<ResourceUIInputBlocker>();
 
-        enhanceTitleText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "Title", "Enhance Rank", 21f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(enhanceTitleText.rectTransform, new Vector2(24f, -12f), new Vector2(420f, 32f));
+        enhanceTitleText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "Title", "Enhance", 20f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(enhanceTitleText.rectTransform, new Vector2(24f, -12f), new Vector2(440f, 28f));
 
-        enhanceSubtitleText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "Subtitle", "Rank I -> Rank II", 12.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(enhanceSubtitleText.rectTransform, new Vector2(24f, -44f), new Vector2(440f, 18f));
+        // Highlighted 5-Star Upgrade Transition (stars only, no Roman numerals)
+        enhanceOldRankPill = LumiWorldUITheme.CreateVectorSurface(
+            enhancePanelRect, "OldRankPill", LumiWorldUITheme.Surface, LumiWorldUITheme.Edge,
+            radius: 13f, borderThickness: 1.4f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: true, raycastTarget: false);
+        SetTopLeft(enhanceOldRankPill.rectTransform, new Vector2(24f, -44f), new Vector2(106f, 26f));
+        CreateStarRow(enhanceOldRankPill.transform, "Stars", 5, 13f, 3.5f, enhanceOldStarIcons);
+
+        GameObject arrowObj = new GameObject("RankArrow", typeof(RectTransform), typeof(Image));
+        arrowObj.transform.SetParent(enhancePanelRect, false);
+        SetTopLeft(arrowObj.GetComponent<RectTransform>(), new Vector2(138f, -48f), new Vector2(18f, 18f));
+        enhanceArrowImg = arrowObj.GetComponent<Image>();
+        enhanceArrowImg.sprite = LumiWorldUITheme.GetRightArrowSprite();
+        enhanceArrowImg.preserveAspect = true;
+        enhanceArrowImg.color = LumiWorldUITheme.Warning;
+        enhanceArrowImg.raycastTarget = false;
+
+        enhanceNewRankPill = LumiWorldUITheme.CreateVectorSurface(
+            enhancePanelRect, "NewRankPill", new Color(1f, 0.98f, 0.92f, 1f), new Color(0.86f, 0.62f, 0.20f, 1f),
+            radius: 13f, borderThickness: 1.8f, shadowDepth: 2f, shadowAlpha: 0.14f, fullCapsule: true, raycastTarget: false);
+        SetTopLeft(enhanceNewRankPill.rectTransform, new Vector2(164f, -44f), new Vector2(114f, 26f));
+        CreateStarRow(enhanceNewRankPill.transform, "Stars", 5, 14f, 3.5f, enhanceNewStarIcons);
+
+        enhanceSubtitleText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "Subtitle", "", 13f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(enhanceSubtitleText.rectTransform, new Vector2(24f, -46f), new Vector2(400f, 20f));
+        enhanceSubtitleText.gameObject.SetActive(false);
 
         CreateCloseButton(enhancePanelRect, new Vector2(-18f, -14f), CloseEnhanceRankModal, 32f);
 
-        // Chance + Safety Banner Card
+        // Success Rate Card (fixed rounded Mask clipping + concise Care Bonus pill)
         var chanceCard = LumiWorldUITheme.CreateVectorSurface(
             enhancePanelRect,
             "ChanceCard",
             LumiWorldUITheme.Inset,
             LumiWorldUITheme.Edge,
-            radius: 16f,
+            radius: 15f,
             borderThickness: 1.2f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
             fullCapsule: false,
             raycastTarget: false);
-        SetTopLeft(chanceCard.rectTransform, new Vector2(24f, -72f), new Vector2(modalW - 48f, 92f));
+        SetTopLeft(chanceCard.rectTransform, new Vector2(24f, -78f), new Vector2(modalW - 48f, 78f));
 
-        TextMeshProUGUI chanceCaption = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "ChanceCaption", "Enhancement Success Rate", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(chanceCaption.rectTransform, new Vector2(14f, -10f), new Vector2(250f, 20f));
+        TextMeshProUGUI chanceCaption = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "ChanceCaption", "Success Rate", 13.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(chanceCaption.rectTransform, new Vector2(14f, -7f), new Vector2(220f, 22f));
 
-        enhanceChanceLabel = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "ChancePct", "0%", 20f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        enhanceChanceLabel = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "ChancePct", "0%", 21f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineRight);
         enhanceChanceLabel.rectTransform.anchorMin = enhanceChanceLabel.rectTransform.anchorMax = enhanceChanceLabel.rectTransform.pivot = new Vector2(1f, 1f);
-        enhanceChanceLabel.rectTransform.anchoredPosition = new Vector2(-14f, -6f);
+        enhanceChanceLabel.rectTransform.anchoredPosition = new Vector2(-14f, -5f);
         enhanceChanceLabel.rectTransform.sizeDelta = new Vector2(140f, 26f);
 
-        GameObject cTrack = new GameObject("ChanceTrack", typeof(RectTransform), typeof(Image));
+        GameObject cTrack = new GameObject("ChanceTrack", typeof(RectTransform), typeof(Image), typeof(Mask));
         cTrack.transform.SetParent(chanceCard.rectTransform, false);
-        SetTopLeft(cTrack.GetComponent<RectTransform>(), new Vector2(14f, -36f), new Vector2(modalW - 76f, 12f));
+        SetTopLeft(cTrack.GetComponent<RectTransform>(), new Vector2(14f, -34f), new Vector2(modalW - 76f, 12f));
         Image cTrackImg = cTrack.GetComponent<Image>();
         cTrackImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
         cTrackImg.type = Image.Type.Sliced;
         cTrackImg.color = LumiWorldUITheme.Surface;
+        Mask cTrackMask = cTrack.GetComponent<Mask>();
+        cTrackMask.showMaskGraphic = true;
 
         GameObject cFill = new GameObject("ChanceFill", typeof(RectTransform), typeof(Image));
         cFill.transform.SetParent(cTrack.transform, false);
-        EconomyHUD.Stretch(cFill.GetComponent<RectTransform>());
+        enhanceChanceFillRect = cFill.GetComponent<RectTransform>();
+        enhanceChanceFillRect.anchorMin = Vector2.zero;
+        enhanceChanceFillRect.anchorMax = new Vector2(0f, 1f);
+        enhanceChanceFillRect.offsetMin = Vector2.zero;
+        enhanceChanceFillRect.offsetMax = Vector2.zero;
         enhanceChanceFill = cFill.GetComponent<Image>();
         enhanceChanceFill.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
-        enhanceChanceFill.type = Image.Type.Filled;
-        enhanceChanceFill.fillMethod = Image.FillMethod.Horizontal;
-        enhanceChanceFill.fillOrigin = 0;
+        enhanceChanceFill.type = Image.Type.Sliced;
         enhanceChanceFill.color = LumiWorldUITheme.Success;
 
-        enhanceCareBannerText = LumiWorldUITheme.CreateLabel(chanceCard.rectTransform, "SafetyBanner", "Safe on fail: Creature & Rank stay safe · Fodder/Costs lost & Care resets to 0%", 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
-        enhanceCareBannerText.textWrappingMode = TextWrappingModes.Normal;
-        SetTopLeft(enhanceCareBannerText.rectTransform, new Vector2(14f, -54f), new Vector2(modalW - 76f, 32f));
+        enhanceCareBonusBg = LumiWorldUITheme.CreateVectorSurface(
+            chanceCard.rectTransform,
+            "CareBonusPill",
+            LumiWorldUITheme.Surface,
+            LumiWorldUITheme.Edge,
+            radius: 10f,
+            borderThickness: 1f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: true,
+            raycastTarget: false);
+        SetTopLeft(enhanceCareBonusBg.rectTransform, new Vector2(14f, -52f), new Vector2(160f, 20f));
+
+        enhanceChanceBreakdownText = LumiWorldUITheme.CreateLabel(
+            enhanceCareBonusBg.rectTransform,
+            "ChanceBreakdown",
+            "Care Bonus: +0%",
+            11f,
+            LumiWorldUITheme.Muted,
+            headingFont: true,
+            align: TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(enhanceChanceBreakdownText.rectTransform);
 
         // 5 Fodder Slots Row
-        TextMeshProUGUI slotsHeader = LumiWorldUITheme.CreateLabel(enhancePanelRect, "SlotsHeader", "Fodder Slots (tap filled slot to remove · max 5)", 12.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(slotsHeader.rectTransform, new Vector2(24f, -172f), new Vector2(modalW - 48f, 20f));
+        TextMeshProUGUI slotsHeader = LumiWorldUITheme.CreateLabel(enhancePanelRect, "SlotsHeader", "Fodder", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(slotsHeader.rectTransform, new Vector2(24f, -166f), new Vector2(220f, 20f));
+
+        enhanceSlotsCountText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "SlotsCount", "0/5", 12.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        enhanceSlotsCountText.rectTransform.anchorMin = enhanceSlotsCountText.rectTransform.anchorMax = enhanceSlotsCountText.rectTransform.pivot = new Vector2(1f, 1f);
+        enhanceSlotsCountText.rectTransform.anchoredPosition = new Vector2(-24f, -166f);
+        enhanceSlotsCountText.rectTransform.sizeDelta = new Vector2(100f, 20f);
 
         GameObject slotsRowObj = new GameObject("FodderSlotsRow", typeof(RectTransform));
         slotsRowObj.transform.SetParent(enhancePanelRect, false);
         enhanceSlotsRow = slotsRowObj.GetComponent<RectTransform>();
-        SetTopLeft(enhanceSlotsRow, new Vector2(24f, -196f), new Vector2(modalW - 48f, 88f));
+        SetTopLeft(enhanceSlotsRow, new Vector2(24f, -189f), new Vector2(modalW - 48f, 86f));
 
-        // Available Fodder Cards Scroll Well
-        TextMeshProUGUI handHeader = LumiWorldUITheme.CreateLabel(enhancePanelRect, "HandHeader", "Available Fresh Creature Cards in Hand", 12.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(handHeader.rectTransform, new Vector2(24f, -292f), new Vector2(modalW - 48f, 20f));
+        // Hand Cards Scroll Well
+        TextMeshProUGUI handHeader = LumiWorldUITheme.CreateLabel(enhancePanelRect, "HandHeader", "Hand Cards", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(handHeader.rectTransform, new Vector2(24f, -284f), new Vector2(modalW - 48f, 20f));
 
         var wellBg = LumiWorldUITheme.CreateVectorSurface(
             enhancePanelRect,
             "FodderWell",
             LumiWorldUITheme.Well,
             LumiWorldUITheme.Edge,
-            radius: 16f,
+            radius: 15f,
             borderThickness: 1.2f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
             fullCapsule: false,
             raycastTarget: true);
-        SetTopLeft(wellBg.rectTransform, new Vector2(24f, -316f), new Vector2(modalW - 48f, 186f));
+        SetTopLeft(wellBg.rectTransform, new Vector2(24f, -308f), new Vector2(modalW - 48f, 148f));
+        enhanceWellRect = wellBg.rectTransform;
 
         GameObject scrollObj = new GameObject("Scroll", typeof(RectTransform), typeof(RectMask2D), typeof(ScrollRect));
         scrollObj.transform.SetParent(wellBg.transform, false);
@@ -3245,7 +3719,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         enhanceFodderListContent.anchorMax = new Vector2(1f, 1f);
         enhanceFodderListContent.pivot = new Vector2(0.5f, 1f);
         enhanceFodderListContent.anchoredPosition = Vector2.zero;
-        enhanceFodderListContent.sizeDelta = new Vector2(0f, 170f);
+        enhanceFodderListContent.sizeDelta = new Vector2(0f, 138f);
 
         ScrollRect sr = scrollObj.GetComponent<ScrollRect>();
         sr.viewport = scrollObj.GetComponent<RectTransform>();
@@ -3255,10 +3729,33 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         sr.movementType = ScrollRect.MovementType.Clamped;
         sr.scrollSensitivity = 28f;
 
-        // Required Costs + Footer Actions
-        enhanceCostSummaryText = LumiWorldUITheme.CreateLabel(enhancePanelRect, "CostSummary", "Cost: ...", 12f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        enhanceCostSummaryText.textWrappingMode = TextWrappingModes.Normal;
-        SetTopLeft(enhanceCostSummaryText.rectTransform, new Vector2(24f, -508f), new Vector2(modalW - 48f, 40f));
+        // Materials Header + Coins Pill + Structured Material Grid
+        GameObject matHeaderObj = new GameObject("EnhanceMatHeader", typeof(RectTransform));
+        matHeaderObj.transform.SetParent(enhancePanelRect, false);
+        enhanceMatHeaderRect = matHeaderObj.GetComponent<RectTransform>();
+        SetTopLeft(enhanceMatHeaderRect, new Vector2(24f, -444f), new Vector2(modalW - 48f, 24f));
+
+        TextMeshProUGUI matHeaderLbl = LumiWorldUITheme.CreateLabel(
+            enhanceMatHeaderRect,
+            "MaterialsHeader",
+            "Required Materials",
+            13f,
+            LumiWorldUITheme.Text,
+            headingFont: true,
+            align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(matHeaderLbl.rectTransform, Vector2.zero, new Vector2(240f, 24f));
+
+        GameObject coinRootObj = new GameObject("CoinChipRoot", typeof(RectTransform));
+        coinRootObj.transform.SetParent(enhanceMatHeaderRect, false);
+        enhanceCoinChipRoot = coinRootObj.GetComponent<RectTransform>();
+        enhanceCoinChipRoot.anchorMin = enhanceCoinChipRoot.anchorMax = enhanceCoinChipRoot.pivot = new Vector2(1f, 0.5f);
+        enhanceCoinChipRoot.anchoredPosition = Vector2.zero;
+        enhanceCoinChipRoot.sizeDelta = new Vector2(200f, 26f);
+
+        GameObject costRowObj = new GameObject("EnhanceCostRow", typeof(RectTransform));
+        costRowObj.transform.SetParent(enhancePanelRect, false);
+        enhanceCostRow = costRowObj.GetComponent<RectTransform>();
+        SetTopLeft(enhanceCostRow, new Vector2(24f, -472f), new Vector2(modalW - 48f, 50f));
 
         enhanceClearBtn = LumiWorldUITheme.CreatePillButton(
             enhancePanelRect,
@@ -3279,7 +3776,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         RectTransform clrRect = enhanceClearBtn.GetComponent<RectTransform>();
         clrRect.anchorMin = clrRect.anchorMax = clrRect.pivot = new Vector2(0f, 0f);
         clrRect.anchoredPosition = new Vector2(24f, 14f);
-        clrRect.sizeDelta = new Vector2(104f, 42f);
+        clrRect.sizeDelta = new Vector2(100f, 42f);
         LumiWorldUITheme.SetPillButtonColors(enhanceClearBtn, LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, LumiWorldUITheme.Text, 20);
 
         enhanceConfirmBtn = LumiWorldUITheme.CreatePillButton(
@@ -3297,10 +3794,15 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         RectTransform cnfRect = enhanceConfirmBtn.GetComponent<RectTransform>();
         cnfRect.anchorMin = cnfRect.anchorMax = cnfRect.pivot = new Vector2(1f, 0f);
         cnfRect.anchoredPosition = new Vector2(-24f, 14f);
-        cnfRect.sizeDelta = new Vector2(modalW - 164f, 42f);
+        cnfRect.sizeDelta = new Vector2(modalW - 158f, 42f);
         enhanceConfirmBtn.gameObject.AddComponent<DialogButtonJuice>();
 
         enhanceOverlay.SetActive(false);
+
+        if (overlayParent is RectTransform overlayRect)
+        {
+            enhanceCeremonyOverlay = RankEnhancementEffectOverlay.Create(overlayRect);
+        }
     }
 
     private void OpenEnhanceRankModal()
@@ -3373,86 +3875,153 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         string cName = creatureNameText != null ? creatureNameText.text : speciesId;
 
         if (enhanceTitleText != null)
-            enhanceTitleText.text = $"Enhance Rank · {cName}";
+            enhanceTitleText.text = $"Enhance · {cName}";
+
+        bool isMaxModal = currentRank >= CreatureQualityRank.RankV;
+        if (enhanceOldRankPill != null) enhanceOldRankPill.gameObject.SetActive(!isMaxModal);
+        if (enhanceArrowImg != null) enhanceArrowImg.gameObject.SetActive(!isMaxModal);
+        if (enhanceNewRankPill != null) enhanceNewRankPill.gameObject.SetActive(!isMaxModal);
         if (enhanceSubtitleText != null)
         {
-            if (currentRank >= CreatureQualityRank.RankV)
-                enhanceSubtitleText.text = $"{cName} is already at Maximum Rank (Rank V).";
-            else
-                enhanceSubtitleText.text = $"Rank {CreatureEnhancementRules.GetRankRoman(eval.CurrentRank)} -> Rank {CreatureEnhancementRules.GetRankRoman(eval.TargetRank)} · {CreatureEnhancementRules.GetRarityLabel(eval.TargetRarityTier)} (Difficulty ×{CreatureEnhancementRules.GetRankChanceMultiplier(eval.TargetRank):0.00})";
+            enhanceSubtitleText.gameObject.SetActive(isMaxModal);
+            if (isMaxModal) enhanceSubtitleText.text = "Maximum Level (5 Stars)";
+        }
+        if (!isMaxModal)
+        {
+            int curIdx = Mathf.Clamp((int)eval.CurrentRank, 1, 5);
+            int tgtIdx = Mathf.Clamp((int)eval.TargetRank, 1, 5);
+            Color starGold = new Color(0.94f, 0.68f, 0.14f, 1f);
+            Color targetGold = tgtIdx >= 4 ? new Color(0.88f, 0.52f, 0.06f, 1f) : new Color(0.96f, 0.66f, 0.10f, 1f);
+            Color starDim = new Color(0.76f, 0.72f, 0.66f, 0.45f);
+            if (enhanceOldRankPill != null)
+            {
+                enhanceOldRankPill.SetStyleColors(LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 1.4f);
+                ApplyStarFillState(enhanceOldStarIcons, curIdx, starGold, starDim);
+            }
+            if (enhanceNewRankPill != null)
+            {
+                enhanceNewRankPill.SetStyleColors(new Color(1f, 0.98f, 0.92f, 1f), new Color(0.86f, 0.62f, 0.20f, 1f), 1.9f);
+                ApplyStarFillState(enhanceNewStarIcons, tgtIdx, targetGold, starDim);
+            }
         }
 
         if (enhanceChanceLabel != null)
         {
             enhanceChanceLabel.text = $"{eval.SuccessChancePct:0.#}%";
-            enhanceChanceLabel.color = eval.SuccessChancePct >= 99.99f
+            enhanceChanceLabel.color = eval.SuccessChancePct >= 75f
                 ? LumiWorldUITheme.Success
-                : (eval.SuccessChancePct >= 50f ? LumiWorldUITheme.Primary : (eval.SuccessChancePct > 0f ? LumiWorldUITheme.Warning : LumiWorldUITheme.Muted));
+                : (eval.SuccessChancePct >= 40f ? LumiWorldUITheme.Primary : (eval.SuccessChancePct > 0f ? LumiWorldUITheme.Warning : LumiWorldUITheme.Muted));
         }
-        if (enhanceChanceFill != null)
+        if (enhanceChanceFill != null && enhanceChanceFillRect != null)
         {
-            enhanceChanceFill.fillAmount = Mathf.Clamp01(eval.SuccessChancePct / 100f);
+            float pct01 = Mathf.Clamp01(eval.SuccessChancePct / 100f);
+            enhanceChanceFill.enabled = pct01 > 0.001f;
+            enhanceChanceFillRect.anchorMin = Vector2.zero;
+            enhanceChanceFillRect.anchorMax = new Vector2(pct01 > 0.001f ? Mathf.Max(0.035f, pct01) : 0f, 1f);
+            enhanceChanceFillRect.offsetMin = Vector2.zero;
+            enhanceChanceFillRect.offsetMax = Vector2.zero;
             enhanceChanceFill.color = enhanceChanceLabel != null ? enhanceChanceLabel.color : LumiWorldUITheme.Success;
         }
-        if (enhanceCareBannerText != null)
+        if (enhanceChanceBreakdownText != null && enhanceCareBonusBg != null)
         {
-            if (currentCare < CreatureEnhancementRules.CareRequiredForEnhancement)
-            {
-                enhanceCareBannerText.text = $"<color=#B8473D>Care {currentCare}/100 required first!</color> Raise Care to 100 via Herbal Treat or Favorite/Crafted Food.";
-                enhanceCareBannerText.color = LumiWorldUITheme.Text;
-            }
-            else
-            {
-                enhanceCareBannerText.text = "Safe on fail: Creature & Rank stay 100% safe · Used fodder, Coins & materials are lost & Care resets to 0%.";
-                enhanceCareBannerText.color = LumiWorldUITheme.Muted;
-            }
+            bool hasCareBonus = eval.CareBonusPct > 0f;
+            string careStr = $"Care Bonus: +{eval.CareBonusPct:0.#}%";
+            enhanceChanceBreakdownText.text = careStr;
+            enhanceChanceBreakdownText.color = hasCareBonus ? new Color(0.68f, 0.34f, 0.05f, 1f) : LumiWorldUITheme.Muted;
+            enhanceCareBonusBg.SetStyleColors(
+                hasCareBonus ? new Color(1f, 0.94f, 0.84f, 1f) : LumiWorldUITheme.Surface,
+                hasCareBonus ? new Color(0.88f, 0.56f, 0.18f, 1f) : LumiWorldUITheme.Edge,
+                1.1f);
+            float cbW = Mathf.Clamp(Mathf.Ceil(enhanceChanceBreakdownText.GetPreferredValues(careStr).x) + 22f, 118f, 200f);
+            SetTopLeft(enhanceCareBonusBg.rectTransform, new Vector2(14f, -52f), new Vector2(cbW, 20f));
+        }
+        if (enhanceSlotsCountText != null)
+        {
+            enhanceSlotsCountText.text = $"{selectedEnhanceFodders.Count}/{CreatureEnhancementRules.MaxFodderSlots}";
         }
 
-        // Render 5 Fodder Slots
+        // Render 5 Portrait Card-Proportioned Fodder Slots (centered, tight card frame + clean corner remove badge)
         if (enhanceSlotsRow != null)
         {
             ResourceUIGraphics.Clear(enhanceSlotsRow);
-            const float slotW = 88f;
+            const float slotW = 64f;
             const float slotH = 86f;
-            const float slotGap = 13f;
+            const float slotGap = 24f;
+            float totalRowW = CreatureEnhancementRules.MaxFodderSlots * slotW
+                            + (CreatureEnhancementRules.MaxFodderSlots - 1) * slotGap;
+            float startX = ((enhanceSlotsRow.sizeDelta.x > 0f ? enhanceSlotsRow.sizeDelta.x : 520f) - totalRowW) * 0.5f;
 
             for (int i = 0; i < CreatureEnhancementRules.MaxFodderSlots; i++)
             {
                 bool filled = i < selectedEnhanceFodders.Count;
                 CardData slotCard = filled ? selectedEnhanceFodders[i] : null;
-                float slotPct = filled && i < eval.PerFodderChancePct.Count ? eval.PerFodderChancePct[i] : 0f;
 
                 var slotBg = LumiWorldUITheme.CreateVectorSurface(
                     enhanceSlotsRow,
                     $"Slot_{i}",
                     filled ? LumiWorldUITheme.Surface : LumiWorldUITheme.Well,
                     filled ? LumiWorldUITheme.Primary : LumiWorldUITheme.Edge,
-                    radius: 14f,
-                    borderThickness: filled ? 1.8f : 1.1f,
+                    radius: 12f,
+                    borderThickness: filled ? 1.6f : 1.1f,
                     shadowDepth: filled ? 2f : 0f,
-                    shadowAlpha: 0.12f,
+                    shadowAlpha: 0.14f,
                     fullCapsule: false,
                     raycastTarget: true);
-                SetTopLeft(slotBg.rectTransform, new Vector2(i * (slotW + slotGap), 0f), new Vector2(slotW, slotH));
+                SetTopLeft(slotBg.rectTransform, new Vector2(startX + i * (slotW + slotGap), 0f), new Vector2(slotW, slotH));
 
                 if (filled && slotCard != null)
                 {
                     if (slotCard.cardImage != null)
                     {
+                        GameObject maskObj = new GameObject("CardMask", typeof(RectTransform), typeof(Image), typeof(Mask));
+                        maskObj.transform.SetParent(slotBg.rectTransform, false);
+                        RectTransform maskRt = maskObj.GetComponent<RectTransform>();
+                        maskRt.anchorMin = Vector2.zero;
+                        maskRt.anchorMax = Vector2.one;
+                        maskRt.offsetMin = new Vector2(3.5f, 3.5f);
+                        maskRt.offsetMax = new Vector2(-3.5f, -3.5f);
+                        Image maskImg = maskObj.GetComponent<Image>();
+                        maskImg.sprite = CardRarityFrameUtility.GetRoundedMaskSprite(9);
+                        maskImg.type = Image.Type.Sliced;
+                        maskImg.color = Color.white;
+                        maskImg.raycastTarget = false;
+                        maskObj.GetComponent<Mask>().showMaskGraphic = false;
+
                         GameObject artObj = new GameObject("Art", typeof(RectTransform), typeof(Image));
-                        artObj.transform.SetParent(slotBg.rectTransform, false);
-                        SetTopLeft(artObj.GetComponent<RectTransform>(), new Vector2(22f, -6f), new Vector2(44f, 44f));
+                        artObj.transform.SetParent(maskRt, false);
+                        EconomyHUD.Stretch(artObj.GetComponent<RectTransform>());
                         Image artImg = artObj.GetComponent<Image>();
                         artImg.sprite = slotCard.cardImage;
-                        artImg.preserveAspect = true;
+                        artImg.preserveAspect = false;
                         artImg.raycastTarget = false;
                     }
 
-                    TextMeshProUGUI nameTxt = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "CardName", slotCard.cardName, 10f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.Center);
-                    SetTopLeft(nameTxt.rectTransform, new Vector2(4f, -50f), new Vector2(slotW - 8f, 15f));
+                    var rmBadge = LumiWorldUITheme.CreateVectorSurface(
+                        slotBg.rectTransform,
+                        "RemoveBadge",
+                        LumiWorldUITheme.Primary,
+                        LumiWorldUITheme.Surface,
+                        radius: 9f,
+                        borderThickness: 1.3f,
+                        shadowDepth: 1f,
+                        shadowAlpha: 0.18f,
+                        fullCapsule: true,
+                        raycastTarget: false);
+                    RectTransform rmRt = rmBadge.rectTransform;
+                    rmRt.anchorMin = rmRt.anchorMax = rmRt.pivot = new Vector2(1f, 1f);
+                    rmRt.anchoredPosition = new Vector2(4f, 4f);
+                    rmRt.sizeDelta = new Vector2(18f, 18f);
 
-                    TextMeshProUGUI pctTxt = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "Pct", $"+{slotPct:0.#}%", 11f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.Center);
-                    SetTopLeft(pctTxt.rectTransform, new Vector2(4f, -66f), new Vector2(slotW - 8f, 16f));
+                    GameObject rmIcObj = new GameObject("CloseGlyph", typeof(RectTransform), typeof(Image));
+                    rmIcObj.transform.SetParent(rmRt, false);
+                    RectTransform rmIcRt = rmIcObj.GetComponent<RectTransform>();
+                    rmIcRt.anchorMin = rmIcRt.anchorMax = rmIcRt.pivot = new Vector2(0.5f, 0.5f);
+                    rmIcRt.sizeDelta = new Vector2(8f, 8f);
+                    Image rmIcImg = rmIcObj.GetComponent<Image>();
+                    rmIcImg.sprite = LumiWorldUITheme.Glyph("Close");
+                    rmIcImg.preserveAspect = true;
+                    rmIcImg.color = Color.white;
+                    rmIcImg.raycastTarget = false;
 
                     int capturedIndex = i;
                     Button removeBtn = slotBg.gameObject.AddComponent<Button>();
@@ -3469,22 +4038,19 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 }
                 else
                 {
-                    TextMeshProUGUI plusTxt = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "EmptyPlus", "+", 22f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.Center);
-                    SetTopLeft(plusTxt.rectTransform, new Vector2(0f, -14f), new Vector2(slotW, 32f));
-
-                    TextMeshProUGUI emptyLabel = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "EmptyLabel", $"Slot {i + 1}", 10.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.Center);
-                    SetTopLeft(emptyLabel.rectTransform, new Vector2(4f, -52f), new Vector2(slotW - 8f, 18f));
+                    TextMeshProUGUI plusTxt = LumiWorldUITheme.CreateLabel(slotBg.rectTransform, "EmptyPlus", "+", 21f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.Center);
+                    EconomyHUD.Stretch(plusTxt.rectTransform);
+                    plusTxt.raycastTarget = false;
                 }
             }
         }
 
-        // Render Available Fresh Fodder Cards in Hand
+        // Render Hand Cards
         if (enhanceFodderListContent != null)
         {
             ResourceUIGraphics.Clear(enhanceFodderListContent);
             var available = CreatureCareManager.GetAvailableFodderCards();
 
-            // Sort by contribution % descending, then name
             available.Sort((a, b) =>
             {
                 string spA = CreatureCareManager.ResolveCardSpeciesId(a.card);
@@ -3500,24 +4066,23 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 TextMeshProUGUI emptyTxt = LumiWorldUITheme.CreateLabel(
                     enhanceFodderListContent,
                     "NoFodderMsg",
-                    "No fresh creature cards in Hand.\n(Recalled island creatures cannot be used as fodder.)",
-                    12.5f,
+                    "No creature cards available in Hand.",
+                    13f,
                     LumiWorldUITheme.Muted,
                     headingFont: false,
                     align: TextAlignmentOptions.Center);
-                emptyTxt.textWrappingMode = TextWrappingModes.Normal;
                 emptyTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
                 emptyTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
                 emptyTxt.rectTransform.pivot = new Vector2(0.5f, 1f);
-                emptyTxt.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-                emptyTxt.rectTransform.sizeDelta = new Vector2(0f, 80f);
-                enhanceFodderListContent.sizeDelta = new Vector2(0f, 150f);
+                emptyTxt.rectTransform.anchoredPosition = new Vector2(0f, -44f);
+                emptyTxt.rectTransform.sizeDelta = new Vector2(0f, 40f);
+                enhanceFodderListContent.sizeDelta = new Vector2(0f, 148f);
             }
             else
             {
-                const float rowH = 54f;
+                const float rowH = 50f;
                 const float rowGap = 6f;
-                float rowW = 472f;
+                float rowW = 500f;
 
                 for (int i = 0; i < available.Count; i++)
                 {
@@ -3530,6 +4095,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                     string fSpecies = CreatureCareManager.ResolveCardSpeciesId(card);
                     float addPct = CreatureEnhancementRules.GetFodderContributionPct(speciesId, eval.TargetRank, fSpecies, card.rarity);
                     string relTag = CreatureEnhancementRules.DescribeFodderRelation(speciesId, fSpecies, card.rarity);
+                    bool showRel = relTag == "Same Species" || relTag == "Parent / Lineage";
                     bool canAdd = remaining > 0 && selectedEnhanceFodders.Count < CreatureEnhancementRules.MaxFodderSlots && currentRank < CreatureQualityRank.RankV;
 
                     var rowBg = LumiWorldUITheme.CreateVectorSurface(
@@ -3549,25 +4115,25 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                     {
                         GameObject artObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
                         artObj.transform.SetParent(rowBg.rectTransform, false);
-                        SetTopLeft(artObj.GetComponent<RectTransform>(), new Vector2(10f, -7f), new Vector2(40f, 40f));
+                        SetTopLeft(artObj.GetComponent<RectTransform>(), new Vector2(10f, -6f), new Vector2(38f, 38f));
                         Image artImg = artObj.GetComponent<Image>();
                         artImg.sprite = card.cardImage;
                         artImg.preserveAspect = true;
                         artImg.raycastTarget = false;
                     }
 
-                    TextMeshProUGUI nameTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Name", $"{card.cardName}  <color=#6F685F>(×{remaining})</color>", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-                    SetTopLeft(nameTmp.rectTransform, new Vector2(58f, -6f), new Vector2(280f, 20f));
+                    TextMeshProUGUI nameTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Name", $"{card.cardName}  <color=#6F685F>×{remaining}</color>", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+                    SetTopLeft(nameTmp.rectTransform, new Vector2(56f, -5f), new Vector2(270f, 20f));
 
-                    string infoLine = $"<color=#2C7A4B>+{addPct:0.#}%</color> · {relTag}";
-                    TextMeshProUGUI infoTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Info", infoLine, 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
-                    SetTopLeft(infoTmp.rectTransform, new Vector2(58f, -27f), new Vector2(280f, 18f));
+                    string infoLine = showRel ? $"<color=#2C7A4B>+{addPct:0.#}%</color> · {relTag}" : $"<color=#2C7A4B>+{addPct:0.#}%</color>";
+                    TextMeshProUGUI infoTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Info", infoLine, 11.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+                    SetTopLeft(infoTmp.rectTransform, new Vector2(56f, -25f), new Vector2(270f, 18f));
 
                     CardData capturedCard = card;
                     Button addBtn = LumiWorldUITheme.CreatePillButton(
                         rowBg.rectTransform,
                         "AddFodderBtn",
-                        remaining > 0 ? "+ Slot" : "Used",
+                        remaining > 0 ? "+ Add" : "Used",
                         null,
                         primary: canAdd,
                         fontSize: 12f,
@@ -3587,43 +4153,98 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                     RectTransform aRect = addBtn.GetComponent<RectTransform>();
                     aRect.anchorMin = aRect.anchorMax = aRect.pivot = new Vector2(1f, 0.5f);
                     aRect.anchoredPosition = new Vector2(-10f, 0f);
-                    aRect.sizeDelta = new Vector2(78f, 30f);
+                    aRect.sizeDelta = new Vector2(72f, 30f);
                     addBtn.interactable = canAdd;
                     LumiWorldUITheme.SetPillButtonColors(
                         addBtn,
                         canAdd ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled,
                         Color.clear,
-                        Color.white,
+                        canAdd ? Color.white : LumiWorldUITheme.Text,
                         15);
                 }
 
-                enhanceFodderListContent.sizeDelta = new Vector2(0f, Mathf.Max(166f, available.Count * (rowH + rowGap)));
+                enhanceFodderListContent.sizeDelta = new Vector2(0f, Mathf.Max(154f, available.Count * (rowH + rowGap)));
             }
         }
 
-        // Check Coins & Materials affordability
+        // Check Coins & Materials affordability + render clear Materials Grid (1-2 cols, zero overflow)
         CurrencyWallet wallet = CurrencyWallet.Instance;
         ResourceInventory inv = ResourceInventory.Instance;
         int currentCoins = wallet != null ? wallet.Balance : 0;
         bool enoughCoins = wallet == null || wallet.CanAfford(eval.CoinsCost);
         bool enoughMaterials = true;
 
-        var costSb = new System.Text.StringBuilder();
-        string coinsCol = enoughCoins ? "#2C7A4B" : "#B8473D";
-        costSb.Append($"Coins: <color={coinsCol}>{currentCoins}/{eval.CoinsCost}</color>");
-        for (int i = 0; i < eval.Materials.Count; i++)
+        int matCount = eval.Materials != null ? eval.Materials.Count : 0;
+        int matRows = matCount > 2 ? 2 : 1;
+        float wellH = matRows > 1 ? 94f : 152f;
+        float matHeaderY = -308f - wellH - 12f;
+        float matGridY = matHeaderY - 28f;
+        float matGridH = matRows > 1 ? 124f : 58f;
+
+        if (enhanceWellRect != null)
+            SetTopLeft(enhanceWellRect, new Vector2(24f, -308f), new Vector2(520f, wellH));
+        if (enhanceMatHeaderRect != null)
+            SetTopLeft(enhanceMatHeaderRect, new Vector2(24f, matHeaderY), new Vector2(520f, 24f));
+        if (enhanceCostRow != null)
+            SetTopLeft(enhanceCostRow, new Vector2(24f, matGridY), new Vector2(520f, matGridH));
+
+        if (enhanceCoinChipRoot != null)
         {
-            ResourceStack st = eval.Materials[i];
-            int have = inv != null ? inv.GetAmount(st.resourceId) : 0;
-            bool ok = have >= st.amount;
-            if (!ok) enoughMaterials = false;
-            ResourceData rd = ResourceCatalog.Find(st.resourceId);
-            string rName = ResourceInventoryUIPresentation.LocalizeResourceName(st.resourceId, rd != null ? rd.resourceName : st.resourceId);
-            string col = ok ? "#2C7A4B" : "#B8473D";
-            costSb.Append($"   ·   {rName}: <color={col}>{have}/{st.amount}</color>");
+            ResourceUIGraphics.Clear(enhanceCoinChipRoot);
+            BuildEnhanceCoinPill(enhanceCoinChipRoot, EconomyHUD.CoinSprite, $"{currentCoins}/{eval.CoinsCost}", enoughCoins);
         }
-        if (enhanceCostSummaryText != null)
-            enhanceCostSummaryText.text = costSb.ToString();
+
+        if (enhanceCostRow != null)
+        {
+            ResourceUIGraphics.Clear(enhanceCostRow);
+
+            if (matCount == 0)
+            {
+                TextMeshProUGUI noMat = LumiWorldUITheme.CreateLabel(
+                    enhanceCostRow,
+                    "NoMatText",
+                    currentRank >= CreatureQualityRank.RankV ? "Maximum Rank reached." : "No extra materials required.",
+                    12f,
+                    LumiWorldUITheme.Muted,
+                    headingFont: false,
+                    align: TextAlignmentOptions.MidlineLeft);
+                EconomyHUD.Stretch(noMat.rectTransform);
+            }
+            else
+            {
+                const float colGap = 12f;
+                const float rowGap = 8f;
+                const float cardH = 58f;
+                float gridW = 520f;
+                int cols = matCount == 1 ? 1 : 2;
+                float cardW = cols == 1 ? gridW : (gridW - colGap) * 0.5f;
+
+                for (int i = 0; i < matCount; i++)
+                {
+                    ResourceStack st = eval.Materials[i];
+                    int have = inv != null ? inv.GetAmount(st.resourceId) : 0;
+                    bool ok = have >= st.amount;
+                    if (!ok) enoughMaterials = false;
+                    ResourceData rd = ResourceCatalog.Find(st.resourceId);
+                    string rName = ResourceInventoryUIPresentation.LocalizeResourceName(st.resourceId, rd != null ? rd.resourceName : st.resourceId);
+
+                    int col = i % cols;
+                    int row = i / cols;
+                    float x = col * (cardW + colGap);
+                    float y = -row * (cardH + rowGap);
+
+                    BuildEnhanceMaterialCard(
+                        enhanceCostRow,
+                        new Vector2(x, y),
+                        new Vector2(cardW, cardH),
+                        rd != null ? rd.icon : null,
+                        rName,
+                        have,
+                        st.amount,
+                        ok);
+                }
+            }
+        }
 
         bool canConfirm = eval.CanAttempt && enoughCoins && enoughMaterials && !WorldLaunch.IsVisit;
         if (enhanceClearBtn != null)
@@ -3636,20 +4257,148 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 enhanceConfirmBtn,
                 canConfirm ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled,
                 Color.clear,
-                Color.white,
+                canConfirm ? Color.white : LumiWorldUITheme.Text,
                 20);
 
             if (currentRank >= CreatureQualityRank.RankV)
                 enhanceConfirmBtnText.text = "Max Rank (V)";
-            else if (currentCare < CreatureEnhancementRules.CareRequiredForEnhancement)
-                enhanceConfirmBtnText.text = $"Need 100% Care ({currentCare}/100)";
             else if (selectedEnhanceFodders.Count == 0)
-                enhanceConfirmBtnText.text = "Add Fodder Card (1–5)";
-            else if (!enoughCoins || !enoughMaterials)
-                enhanceConfirmBtnText.text = "Insufficient Coins / Materials";
+                enhanceConfirmBtnText.text = "Select Fodder (1–5)";
+            else if (!enoughCoins)
+                enhanceConfirmBtnText.text = "Not Enough Coins";
+            else if (!enoughMaterials)
+                enhanceConfirmBtnText.text = "Need Materials";
             else
-                enhanceConfirmBtnText.text = $"Enhance -> Rank {CreatureEnhancementRules.GetRankRoman(eval.TargetRank)} ({eval.SuccessChancePct:0.#}%)";
+                enhanceConfirmBtnText.text = $"Enhance · {eval.SuccessChancePct:0.#}%";
         }
+    }
+
+    private void BuildEnhanceCoinPill(RectTransform parent, Sprite coinIcon, string text, bool affordable)
+    {
+        Color bg = affordable ? new Color(0.92f, 0.96f, 0.90f, 1f) : new Color(0.98f, 0.91f, 0.90f, 1f);
+        Color border = affordable ? new Color(0.55f, 0.74f, 0.50f, 1f) : new Color(0.84f, 0.48f, 0.44f, 1f);
+        Color textCol = affordable ? new Color(0.15f, 0.44f, 0.24f, 1f) : new Color(0.72f, 0.22f, 0.19f, 1f);
+
+        var pill = LumiWorldUITheme.CreateVectorSurface(
+            parent,
+            "CoinCostPill",
+            bg,
+            border,
+            radius: 13f,
+            borderThickness: 1.2f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: true,
+            raycastTarget: false);
+
+        float textLeft = coinIcon != null ? 26f : 10f;
+        TextMeshProUGUI lbl = LumiWorldUITheme.CreateLabel(pill.rectTransform, "Text", text, 12f, textCol, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        float textW = lbl.GetPreferredValues(text).x;
+        float pillW = Mathf.Ceil(textLeft + textW + 11f);
+
+        RectTransform pRt = pill.rectTransform;
+        pRt.anchorMin = pRt.anchorMax = pRt.pivot = new Vector2(1f, 0.5f);
+        pRt.anchoredPosition = Vector2.zero;
+        pRt.sizeDelta = new Vector2(pillW, 25f);
+
+        if (coinIcon != null)
+        {
+            GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icObj.transform.SetParent(pRt, false);
+            RectTransform icRt = icObj.GetComponent<RectTransform>();
+            icRt.anchorMin = icRt.anchorMax = icRt.pivot = new Vector2(0f, 0.5f);
+            icRt.anchoredPosition = new Vector2(7f, 0f);
+            icRt.sizeDelta = new Vector2(16f, 16f);
+            Image icImg = icObj.GetComponent<Image>();
+            icImg.sprite = coinIcon;
+            icImg.preserveAspect = true;
+            icImg.raycastTarget = false;
+        }
+
+        SetTopLeft(lbl.rectTransform, new Vector2(textLeft, 0f), new Vector2(textW + 6f, 25f));
+    }
+
+    private void BuildEnhanceMaterialCard(
+        RectTransform parent,
+        Vector2 topLeftPos,
+        Vector2 size,
+        Sprite icon,
+        string resourceName,
+        int have,
+        int need,
+        bool affordable)
+    {
+        Color cardFill = affordable ? LumiWorldUITheme.Surface : new Color(0.99f, 0.95f, 0.94f, 1f);
+        Color cardBorder = affordable ? new Color(0.55f, 0.74f, 0.50f, 1f) : new Color(0.84f, 0.50f, 0.46f, 1f);
+        Color qtyColor = affordable ? new Color(0.16f, 0.46f, 0.25f, 1f) : new Color(0.73f, 0.23f, 0.20f, 1f);
+
+        var card = LumiWorldUITheme.CreateVectorSurface(
+            parent,
+            "MatCard",
+            cardFill,
+            cardBorder,
+            radius: 12f,
+            borderThickness: 1.25f,
+            shadowDepth: 1f,
+            shadowAlpha: 0.05f,
+            fullCapsule: false,
+            raycastTarget: false);
+        SetTopLeft(card.rectTransform, topLeftPos, size);
+
+        var iconTile = LumiWorldUITheme.CreateVectorSurface(
+            card.rectTransform,
+            "IconWell",
+            LumiWorldUITheme.Well,
+            LumiWorldUITheme.Edge,
+            radius: 10f,
+            borderThickness: 0.9f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: false,
+            raycastTarget: false);
+        SetTopLeft(iconTile.rectTransform, new Vector2(9f, -9f), new Vector2(40f, 40f));
+
+        if (icon != null)
+        {
+            GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icObj.transform.SetParent(iconTile.rectTransform, false);
+            RectTransform icRt = icObj.GetComponent<RectTransform>();
+            icRt.anchorMin = new Vector2(0.12f, 0.12f);
+            icRt.anchorMax = new Vector2(0.88f, 0.88f);
+            icRt.offsetMin = Vector2.zero;
+            icRt.offsetMax = Vector2.zero;
+            Image icImg = icObj.GetComponent<Image>();
+            icImg.sprite = icon;
+            icImg.preserveAspect = true;
+            icImg.raycastTarget = false;
+        }
+
+        float textX = 58f;
+        float textW = Mathf.Max(60f, size.x - textX - 10f);
+        TextMeshProUGUI nameLbl = LumiWorldUITheme.CreateLabel(
+            card.rectTransform,
+            "Name",
+            resourceName,
+            12.2f,
+            LumiWorldUITheme.Text,
+            headingFont: true,
+            align: TextAlignmentOptions.MidlineLeft);
+        nameLbl.overflowMode = TextOverflowModes.Ellipsis;
+        nameLbl.textWrappingMode = TextWrappingModes.NoWrap;
+        SetTopLeft(nameLbl.rectTransform, new Vector2(textX, -8f), new Vector2(textW, 20f));
+
+        string statusStr = affordable ? $"{have} / {need} · Ready" : $"{have} / {need} · Missing";
+        TextMeshProUGUI qtyLbl = LumiWorldUITheme.CreateLabel(
+            card.rectTransform,
+            "Qty",
+            statusStr,
+            11.5f,
+            qtyColor,
+            headingFont: true,
+            align: TextAlignmentOptions.MidlineLeft);
+        qtyLbl.overflowMode = TextOverflowModes.Ellipsis;
+        qtyLbl.textWrappingMode = TextWrappingModes.NoWrap;
+        SetTopLeft(qtyLbl.rectTransform, new Vector2(textX, -31f), new Vector2(textW, 18f));
     }
 
     private HabitatPlacementIdentity FindIdentityForSelectedResident()
@@ -3674,11 +4423,23 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     {
         if (currentSelectedResident == null || CreatureCareManager.Instance == null) return;
 
+        CreatureQualityRank oldRank = currentSelectedResident.qualityRank;
+        string speciesId = currentSelectedResident.speciesId;
+        var resolved = HabitatCreaturePanelStyle.ResolveCreatureData(speciesId);
+        string defaultName = !string.IsNullOrEmpty(resolved.displayName) ? resolved.displayName : resolved.canonicalAvt;
+        string creatureName = GetCreatureName(currentSelectedResident, defaultName);
+        var fodderSprites = new List<Sprite>(selectedEnhanceFodders.Count);
+        for (int i = 0; i < selectedEnhanceFodders.Count; i++)
+        {
+            CardData fCard = selectedEnhanceFodders[i];
+            fodderSprites.Add(fCard != null ? fCard.cardImage : null);
+        }
+
         HabitatPlacementIdentity identity = FindIdentityForSelectedResident();
         if (CreatureCareManager.Instance.TryEnhanceRank(
                 currentSelectedAnimal,
                 identity,
-                currentSelectedResident.speciesId,
+                speciesId,
                 selectedEnhanceFodders,
                 out bool succeeded,
                 out EnhancementEvaluation eval,
@@ -3690,15 +4451,71 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             selectedEnhanceFodders.Clear();
             CloseEnhanceRankModal();
             CloseRankPopover();
-            ShowFeedback(resultInfo, succeeded ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning);
             RefreshPanel1();
             RefreshPanel2(false);
+
+            CreatureQualityRank finalRank = succeeded ? eval.TargetRank : oldRank;
+            Sprite cutoutSprite = HabitatCreaturePanelStyle.GetCreatureDetailSprite(speciesId)
+                ?? HabitatCreaturePanelStyle.GetCreatureAvatar(speciesId, finalRank);
+
+            if (enhanceCeremonyOverlay != null)
+            {
+                string capturedInfo = resultInfo;
+                bool capturedSucceeded = succeeded;
+                if (panelDetailRect != null) panelDetailRect.gameObject.SetActive(false);
+                enhanceCeremonyOverlay.Play(new RankEnhancementEffectOverlay.Request
+                {
+                    CreatureName = creatureName,
+                    SpeciesId = speciesId,
+                    OldRank = oldRank,
+                    NewRank = finalRank,
+                    SuccessChancePct = eval.SuccessChancePct,
+                    Succeeded = capturedSucceeded,
+                    CardSprite = resolved.cardSprite,
+                    CutoutSprite = cutoutSprite,
+                    FodderSprites = fodderSprites,
+                    OnDismissed = () =>
+                    {
+                        if (panelDetailRect != null) panelDetailRect.gameObject.SetActive(true);
+                        ShowFeedback(capturedInfo, capturedSucceeded ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning);
+                        if (capturedSucceeded)
+                            TriggerRankPillHighlight();
+                    }
+                });
+            }
+            else
+            {
+                ShowFeedback(resultInfo, succeeded ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning);
+            }
         }
         else
         {
             ShowFeedback(resultInfo, LumiWorldUITheme.Error);
             RefreshEnhanceRankModal();
         }
+    }
+
+    private void TriggerRankPillHighlight()
+    {
+        if (rankPillButton == null || !gameObject.activeInHierarchy) return;
+        if (rankPillPulseRoutine != null) StopCoroutine(rankPillPulseRoutine);
+        rankPillPulseRoutine = StartCoroutine(PulseRankPillRoutine());
+    }
+
+    private IEnumerator PulseRankPillRoutine()
+    {
+        Transform t = rankPillButton.transform;
+        float elapsed = 0f;
+        const float duration = 0.42f;
+        while (elapsed < duration && t != null)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float s = 1f + Mathf.Sin(Mathf.Clamp01(elapsed / duration) * Mathf.PI) * 0.16f;
+            t.localScale = Vector3.one * s;
+            yield return null;
+        }
+        if (t != null) t.localScale = Vector3.one;
+        rankPillPulseRoutine = null;
     }
 
     private void RefreshFoodPickerList(List<CreatureFoodOptionEntry> entries)
@@ -4147,12 +4964,34 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             if (creatureNameText != null)
             {
                 creatureNameText.text = newName;
+                LayoutCreatureNameAndEditButton();
             }
             RefreshPanel1();
             ShowFeedback($"Renamed to: {newName}", LumiWorldUITheme.Success);
         }
 
         CloseRenameModal();
+    }
+
+    private void LayoutCreatureNameAndEditButton()
+    {
+        if (creatureNameText == null) return;
+        const float leftX = 20f;
+        const float maxNameW = 186f;
+        bool prevAutoSize = creatureNameText.enableAutoSizing;
+        float prevFontSize = creatureNameText.fontSize;
+        creatureNameText.enableAutoSizing = false;
+        creatureNameText.fontSize = creatureNameText.fontSizeMax;
+        float prefW = creatureNameText.GetPreferredValues(creatureNameText.text).x;
+        creatureNameText.fontSize = prevFontSize;
+        creatureNameText.enableAutoSizing = prevAutoSize;
+
+        float clampedW = Mathf.Clamp(Mathf.Ceil(prefW) + 2f, 28f, maxNameW);
+        creatureNameText.rectTransform.sizeDelta = new Vector2(clampedW, 26f);
+        if (renameButtonRect != null)
+        {
+            renameButtonRect.anchoredPosition = new Vector2(leftX + clampedW + 6f, -34f);
+        }
     }
 
     private static string CapitalizeName(string str)

@@ -42,6 +42,8 @@ namespace LumiWorld.Acs
         public readonly bool CanAttempt;
         public readonly string BlockReason;
         public readonly float SuccessChancePct;
+        public readonly float FodderChancePct;
+        public readonly float CareBonusPct;
         public readonly int CoinsCost;
         public readonly IReadOnlyList<ResourceStack> Materials;
         public readonly IReadOnlyList<float> PerFodderChancePct;
@@ -55,7 +57,9 @@ namespace LumiWorld.Acs
             float successChancePct,
             int coinsCost,
             IReadOnlyList<ResourceStack> materials,
-            IReadOnlyList<float> perFodderChancePct)
+            IReadOnlyList<float> perFodderChancePct,
+            float fodderChancePct = 0f,
+            float careBonusPct = 0f)
         {
             CurrentRank = currentRank;
             TargetRank = targetRank;
@@ -63,6 +67,8 @@ namespace LumiWorld.Acs
             CanAttempt = canAttempt;
             BlockReason = blockReason ?? string.Empty;
             SuccessChancePct = successChancePct;
+            FodderChancePct = fodderChancePct;
+            CareBonusPct = careBonusPct;
             CoinsCost = coinsCost;
             Materials = materials ?? Array.Empty<ResourceStack>();
             PerFodderChancePct = perFodderChancePct ?? Array.Empty<float>();
@@ -78,6 +84,19 @@ namespace LumiWorld.Acs
     {
         public const int MaxFodderSlots = 5;
         public const int CareRequiredForEnhancement = 100;
+        public const float MaxCareBonusPct = 20f;
+
+        /// <summary>
+        /// Converts current Care (0..100) into an additive Enhancement Success Bonus (0..+20%).
+        /// Players can attempt enhancement at any Care level, while raising Care via Favorite/Crafted food
+        /// or Herbal Treats grants up to +20% bonus success rate.
+        /// </summary>
+        public static float GetCareBonusPct(int currentCare)
+        {
+            int clamped = Mathf.Clamp(currentCare, 0, CareRequiredForEnhancement);
+            if (clamped <= 0) return 0f;
+            return Mathf.Round((clamped / (float)CareRequiredForEnhancement) * MaxCareBonusPct * 100f) / 100f;
+        }
 
         public const string HerbalFlowerPowderId = "resource.bloomfield.herbal_flower_powder";
         public const string WildHerbalSyrupId = "resource.forest.wild_herbal_syrup";
@@ -406,7 +425,7 @@ namespace LumiWorld.Acs
             var (targetRank, coinsCost, materials) = GetEnhancementCost(targetSpeciesId, currentRank, fallbackTargetRarity);
 
             var perFodder = new List<float>();
-            float totalChance = 0f;
+            float totalFodderChance = 0f;
             if (fodders != null)
             {
                 int count = Mathf.Min(fodders.Count, MaxFodderSlots);
@@ -414,20 +433,17 @@ namespace LumiWorld.Acs
                 {
                     float pct = GetFodderContributionPct(targetSpeciesId, targetRank, fodders[i].SpeciesId, fodders[i].CardRarity);
                     perFodder.Add(pct);
-                    totalChance += pct;
+                    totalFodderChance += pct;
                 }
             }
 
-            totalChance = Mathf.Clamp(Mathf.Round(totalChance * 100f) / 100f, 0f, 100f);
+            float cappedFodderChance = Mathf.Clamp(Mathf.Round(totalFodderChance * 100f) / 100f, 0f, 100f);
+            float careBonusPct = GetCareBonusPct(currentCare);
+            float totalChance = Mathf.Clamp(Mathf.Round((cappedFodderChance + careBonusPct) * 100f) / 100f, 0f, 100f);
 
             string blockReason = string.Empty;
             bool canAttempt = true;
-            if (currentCare < CareRequiredForEnhancement)
-            {
-                canAttempt = false;
-                blockReason = $"Need {CareRequiredForEnhancement}% Care before enhancing ({currentCare}/{CareRequiredForEnhancement}%).";
-            }
-            else if (fodders == null || fodders.Count == 0)
+            if (fodders == null || fodders.Count == 0)
             {
                 canAttempt = false;
                 blockReason = "Select at least 1 fodder creature card from your Hand.";
@@ -452,7 +468,9 @@ namespace LumiWorld.Acs
                 totalChance,
                 coinsCost,
                 materials,
-                perFodder);
+                perFodder,
+                cappedFodderChance,
+                careBonusPct);
         }
     }
 }
