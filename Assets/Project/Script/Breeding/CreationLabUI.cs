@@ -184,6 +184,7 @@ public class CreationLabUI : MonoBehaviour
     };
     private const int MaxDailyAdViews = 2;
     private const float AdRequiredWatchSeconds = 20f;
+    private const string WebRewardedAdUrl = "https://lumiworld.vercel.app/watch-ad.html";
     private const string PrefDailyAdDateKey = "LumiWorld_BreedingAd_Date";
     private const string PrefDailyAdCountKey = "LumiWorld_BreedingAd_Count";
     private string lastPlayedSpotlightVideo = "";
@@ -3694,6 +3695,12 @@ public class CreationLabUI : MonoBehaviour
                 $"Daily video limit reached ({MaxDailyAdViews}/{MaxDailyAdViews} views per day). Come back tomorrow!",
                 title: "Daily Limit Reached");
             return;
+        }
+
+        // Mở cổng quảng cáo Web Monetag của LumiWorld trong trình duyệt đồng thời chạy bộ đếm 20s trong game
+        if (!string.IsNullOrEmpty(WebRewardedAdUrl))
+        {
+            Application.OpenURL(WebRewardedAdUrl);
         }
 
         StartAdSequence();
