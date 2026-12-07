@@ -2,42 +2,33 @@ Shader "Custom/StylizedWater"
 {
     Properties
     {
-        [Header(BrightTropicalOceanPalette)]
-        _ShallowColor("Shallow Lagoon Color", Color) = (0.32, 0.95, 0.98, 0.52)
-        _DeepColor("Mid Tropical Turquoise", Color) = (0.04, 0.72, 0.90, 0.99)
-        _TroughColor("Wave Trough Deep Blue (3D Depth)", Color) = (0.01, 0.44, 0.72, 1.0)
-        _CrestColor("Sunlit Subsurface Aqua", Color) = (0.26, 0.92, 0.98, 1.0)
-        _SkyReflectColor("Silky Wave Ridge Sky Highlight", Color) = (0.72, 0.96, 1.0, 1.0)
-        _DepthDistance("Shallow Depth Transition", Range(0.5, 10.0)) = 4.2
-        _WaterClarity("Shallow Water Clarity", Range(0.0, 1.0)) = 0.80
+        [Header(FreshSereneOceanPalette)]
+        _ShallowColor("Shallow Lagoon Color", Color) = (0.36, 0.94, 0.97, 0.50)
+        _DeepColor("Main Fresh Turquoise", Color) = (0.06, 0.75, 0.91, 0.99)
+        _TroughColor("Gentle Wave Trough Blue", Color) = (0.03, 0.61, 0.84, 1.0)
+        _CrestColor("Gentle Wave Swell Aqua", Color) = (0.20, 0.86, 0.96, 1.0)
+        _SkyReflectColor("Soft Sky Sheen Highlight", Color) = (0.68, 0.94, 1.0, 1.0)
+        _DepthDistance("Shallow Depth Transition", Range(0.5, 10.0)) = 4.0
+        _WaterClarity("Shallow Water Clarity", Range(0.0, 1.0)) = 0.82
 
-        [Header(Realistic3DWaveRelief)]
-        _NormalMap("Primary Wave Normal", 2D) = "bump" {}
-        _DetailNormalMap("Fine Ripple Normal", 2D) = "bump" {}
-        _WaveScale("Procedural Swell Frequency", Float) = 0.24
-        _WaveSpeed("Wave Motion Speed", Float) = 0.95
-        _WaveChoppiness("Wave Ridge Sharpness (Do gon song 3D)", Range(0.5, 3.0)) = 1.65
-        _NormalTiling("Fine Ripple Tiling", Float) = 0.13
-        _WaveStrength("Surface Normal Relief Strength", Range(0.2, 2.5)) = 1.30
+        [Header(CalmNaturalOceanWaves)]
+        _NormalMap("Water Ripple Normal", 2D) = "bump" {}
+        _WaveScale("Broad Swell Scale", Float) = 0.16
+        _WaveSpeed("Wave Drift Speed", Float) = 0.75
+        _NormalTiling("Soft Ripple Tiling", Float) = 0.052
+        _WaveStrength("Soft Ripple Strength", Range(0.1, 1.5)) = 0.48
 
-        [Header(CrystalCausticsAndLiquidGloss)]
-        _CausticsMap("Sunlit Caustics Texture", 2D) = "black" {}
-        _CausticsScale("Caustics Tiling", Float) = 0.11
-        _CausticsStrength("Open Water Caustics Glow", Range(0.0, 1.0)) = 0.26
-        _ShallowCausticsStrength("Shallow Caustics Glow", Range(0.0, 1.5)) = 0.62
-        _CausticsRefraction("Wave Lens Caustic Bending", Range(0.0, 2.0)) = 0.75
-
-        [Header(SilkySpecularAndShoreline)]
-        _FoamColor("Subtle Shore Contact Tint", Color) = (0.90, 0.99, 1.0, 0.65)
-        _FoamDistance("Shore Contact Width", Range(0.02, 0.6)) = 0.16
-        _ShadowColor("Island Shadow Tint", Color) = (0.02, 0.40, 0.62, 1.0)
-        _ShadowStrength("Shadow Darkness", Range(0.0, 1.0)) = 0.28
-        _HorizonColor("Horizon Blend Color", Color) = (0.14, 0.78, 0.94, 1.0)
-        _ReflectionStrength("Silky Ridge Reflection", Range(0.0, 1.0)) = 0.58
-        _FresnelPower("Fresnel Angle Falloff", Range(1.0, 8.0)) = 2.8
-        _GlossBroad("Silky Broad Wave Sheen", Range(0.0, 1.5)) = 0.42
-        _SunSheen("Crisp Sun Glint Intensity", Range(0.0, 2.0)) = 0.48
-        _SunGloss("Crisp Sun Glint Sharpness", Range(16.0, 512.0)) = 220.0
+        [Header(SoftLightingAndShoreline)]
+        _FoamColor("Subtle Shore Contact Rim", Color) = (0.94, 0.99, 1.0, 0.72)
+        _FoamDistance("Shore Contact Width", Range(0.02, 0.6)) = 0.18
+        _ShadowColor("Island Shadow Tint", Color) = (0.03, 0.46, 0.68, 1.0)
+        _ShadowStrength("Shadow Darkness", Range(0.0, 1.0)) = 0.26
+        _HorizonColor("Horizon Blend Color", Color) = (0.16, 0.80, 0.95, 1.0)
+        _ReflectionStrength("Soft Sky Reflection", Range(0.0, 1.0)) = 0.30
+        _FresnelPower("Fresnel Angle Falloff", Range(1.0, 8.0)) = 3.4
+        _GlossBroad("Silky Water Sheen", Range(0.0, 1.0)) = 0.22
+        _SunSheen("Soft Sun Glint", Range(0.0, 1.5)) = 0.25
+        _SunGloss("Sun Glint Smoothness", Range(16.0, 512.0)) = 160.0
 
         [Header(InfiniteHorizonBlend)]
         _FogStart("Fog Start Distance", Float) = 85.0
@@ -93,10 +84,6 @@ Shader "Custom/StylizedWater"
 
             TEXTURE2D(_NormalMap);
             SAMPLER(sampler_NormalMap);
-            TEXTURE2D(_DetailNormalMap);
-            SAMPLER(sampler_DetailNormalMap);
-            TEXTURE2D(_CausticsMap);
-            SAMPLER(sampler_CausticsMap);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
@@ -109,14 +96,8 @@ Shader "Custom/StylizedWater"
 
                 float _WaveScale;
                 float _WaveSpeed;
-                float _WaveChoppiness;
                 float _NormalTiling;
                 float _WaveStrength;
-
-                float _CausticsScale;
-                float _CausticsStrength;
-                float _ShallowCausticsStrength;
-                float _CausticsRefraction;
 
                 half4 _FoamColor;
                 float _FoamDistance;
@@ -133,59 +114,38 @@ Shader "Custom/StylizedWater"
                 float _FogEnd;
             CBUFFER_END
 
-            float Hash21(float2 p)
+            // 3 đợt sóng biển dài êm đềm theo hướng gió tự nhiên (1D directional swells — hoàn toàn KHÔNG có lưới caro X*Y)
+            void EvalCalmSwells(float2 worldXZ, float time, out float height01, out float2 swellSlope)
             {
-                p = frac(p * float2(123.34, 456.21));
-                p += dot(p, p + 45.32);
-                return frac(p.x * p.y);
-            }
+                float2 d1 = float2(0.84, 0.54);
+                float2 d2 = float2(0.62, 0.78);
+                float2 d3 = float2(0.95, 0.31);
 
-            float ValueNoise(float2 p)
-            {
-                float2 i = floor(p);
-                float2 f = frac(p);
-                float2 u = f * f * (3.0 - 2.0 * f);
-                float a = Hash21(i);
-                float b = Hash21(i + float2(1.0, 0.0));
-                float c = Hash21(i + float2(0.0, 1.0));
-                float d = Hash21(i + float2(1.0, 1.0));
-                return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
-            }
+                // Uốn nhẹ pha sóng theo chiều ngang để ngọn sóng lượn mềm tự nhiên chứ không thẳng băng như thước kẻ
+                float bend1 = sin(dot(worldXZ, float2(-d1.y, d1.x)) * (_WaveScale * 0.28)) * 1.35;
+                float bend2 = sin(dot(worldXZ, float2(-d2.y, d2.x)) * (_WaveScale * 0.36) + 1.7) * 1.10;
 
-            // Sóng biển trochoidal đan chéo tự nhiên (Seascape octave): lòng sóng tròn rộng, sống sóng nhô gợn mềm chân thực
-            float SeaOctave(float2 uv, float choppy)
-            {
-                uv += ValueNoise(uv) * 0.85;
-                float2 wv = 1.0 - abs(sin(uv));
-                float2 swv = abs(cos(uv));
-                wv = lerp(wv, swv, wv);
-                return pow(max(1e-4, 1.0 - pow(wv.x * wv.y, 0.65)), choppy);
-            }
+                float k1 = _WaveScale;
+                float k2 = _WaveScale * 1.58;
+                float k3 = _WaveScale * 2.35;
 
-            // Tổng hợp 5 tầng sóng đan nhau theo phổ sóng biển tự nhiên (từ sóng cồn 17m tới gợn nhỏ 0.9m)
-            float EvalSeaHeight(float2 worldXZ, float time)
-            {
-                float freq = _WaveScale;
-                float amp = 0.34;
-                float choppy = _WaveChoppiness;
-                float2 p = worldXZ * float2(0.88, 1.04);
+                float ph1 = dot(worldXZ, d1) * k1 + bend1 - time * 1.15;
+                float ph2 = dot(worldXZ, d2) * k2 + bend2 - time * 1.45;
+                float ph3 = dot(worldXZ, d3) * k3 - time * 1.85;
 
-                // Ma trận xoay giữa từng tầng sóng (x2 tần số) tạo các sườn sóng đan chéo tự nhiên như mặt biển thật
-                float2x2 octaveRot = float2x2(1.62, 1.18, -1.18, 1.62);
-                float h = 0.0;
+                float s1 = sin(ph1);
+                float s2 = sin(ph2);
+                float s3 = sin(ph3);
 
-                [unroll]
-                for (int i = 0; i < 5; i++)
-                {
-                    float d1 = SeaOctave((p + float2(time * 0.85, time * 0.45)) * freq, choppy);
-                    float d2 = SeaOctave((p - float2(time * 0.55, -time * 0.35)) * freq, choppy);
-                    h += (d1 + d2) * amp;
-                    p = mul(octaveRot, p);
-                    freq *= 1.04;
-                    amp *= 0.44;
-                    choppy = lerp(choppy, 1.05, 0.22);
-                }
-                return h;
+                // Tổng độ cao mượt êm [0..1]
+                float rawH = s1 * 0.52 + s2 * 0.32 + s3 * 0.16;
+                height01 = saturate(rawH * 0.5 + 0.5);
+
+                // Đạo hàm sườn sóng mượt, không gãy góc
+                float2 grad = d1 * (cos(ph1) * k1 * 0.52)
+                            + d2 * (cos(ph2) * k2 * 0.32)
+                            + d3 * (cos(ph3) * k3 * 0.16);
+                swellSlope = -grad * 1.45;
             }
 
             Varyings vert(Attributes input)
@@ -216,91 +176,63 @@ Shader "Custom/StylizedWater"
                 float waterDepth = max(0.0, sceneEyeDepth - waterEyeDepth);
                 bool hasSubmergedFloor = (waterDepth < 28.0);
 
-                // 1. ĐỊA HÌNH SÓNG NƯỚC 3D CHÂN THỰC + PHÁP TUYẾN MƯỢT (3D Trochoidal Swells + Dual Normal Maps)
+                // 1. SÓNG BIỂN ÊM ĐỀM TỰ NHIÊN (3 Calm Directional Swells + 2 Soft Broad Ripple Layers)
                 float t = _Time.y * _WaveSpeed;
-                float eps = lerp(0.14, 0.45, saturate(distToCam / 90.0));
-                float hCenter = EvalSeaHeight(worldXZ, t);
-                float hRight  = EvalSeaHeight(worldXZ + float2(eps, 0.0), t);
-                float hUp     = EvalSeaHeight(worldXZ + float2(0.0, eps), t);
+                float waveH;
+                float2 swellSlope;
+                EvalCalmSwells(worldXZ, t, waveH, swellSlope);
 
-                float2 procSlope = float2(hCenter - hRight, hCenter - hUp) / eps;
-
-                // Gợn lụa mịn từ 2 lớp Normal Map chuyển động chéo
-                float2 nUV1 = worldXZ * _NormalTiling + float2(t * 0.045, t * 0.032);
-                float2 nUV2 = worldXZ * (_NormalTiling * 1.78) + float2(-t * 0.036, t * 0.052);
-                float2 nUV3 = worldXZ * (_NormalTiling * 3.10) + float2(t * 0.062, -t * 0.041);
+                // Chỉ dùng 2 lớp normal mịn, khổ rộng, lệch góc 37 độ để triệt tiêu hoàn toàn vân caro và cảm giác rối mắt
+                float2 rotXZ = float2(worldXZ.x * 0.80 - worldXZ.y * 0.60, worldXZ.x * 0.60 + worldXZ.y * 0.80);
+                float2 nUV1 = worldXZ * _NormalTiling + float2(t * 0.032, t * 0.021);
+                float2 nUV2 = rotXZ * (_NormalTiling * 1.37) + float2(-t * 0.024, t * 0.029);
 
                 half3 texN1 = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, nUV1));
-                half3 texN2 = UnpackNormal(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, nUV2));
-                half3 texN3 = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, nUV3));
-                float2 microSlope = (texN1.xy * 0.50 + texN2.xy * 0.35 + texN3.xy * 0.22);
+                half3 texN2 = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, nUV2));
+                float2 rippleSlope = (texN1.xy + texN2.xy) * 0.5;
 
-                float2 totalSlope = (procSlope * 0.88 + microSlope * 0.52) * _WaveStrength * farFade;
+                float2 totalSlope = (swellSlope * 0.85 + rippleSlope * _WaveStrength) * farFade;
                 half3 waveNormalWS = (half3)normalize(float3(totalSlope.x, 1.0, totalSlope.y));
 
-                // Chuẩn hóa độ cao sóng (0 = đáy lòng sóng, 1 = sống sóng nhô cao)
-                half waveHeight01 = (half)saturate(hCenter * 0.85);
-
-                // 2. KHỐI SÁNG TỐI 3D CỦA LÒNG SÓNG & SƯỜN SÓNG (Sculpted Liquid Volume like Reference Photo 1)
+                // 2. CHUYỂN SẮC BIỂN TRONG LÀNH, DỊU MẮT (Không dùng vân điện caustics ngoài khơi)
                 half3 viewDirWS = (half3)normalize(camPosWS - input.positionWS);
+                half3 grazingSkyDir = normalize(half3(-0.52h, 0.45h, -0.72h));
+                half slopeLit = saturate(dot(waveNormalWS, grazingSkyDir));
 
-                // Hướng sáng xiên nhẹ ngang mặt biển giúp sườn trước sáng óng, sườn khuất sâu xanh thẫm dù đèn scene chiếu đứng
-                half3 grazingSkyDir = normalize(half3(-0.48h, 0.42h, -0.77h));
-                half3 backSlopeDir  = normalize(half3(0.48h, 0.35h, 0.80h));
-                half slopeLit  = saturate(dot(waveNormalWS, grazingSkyDir));
-                half slopeDark = saturate(dot(waveNormalWS, backSlopeDir));
-
-                // Lòng sóng & sườn khuất mang sắc xanh biển sâu; thân sóng xanh ngọc tươi; sống sóng ánh ngọc lam trong
-                half troughMask = saturate((1.0h - waveHeight01) * 0.65h + (slopeDark - 0.32h) * 1.15h) * farFade;
-                half crestSSS   = saturate(pow(waveHeight01, 1.45h) * 0.72h + (slopeLit - 0.38h) * 0.85h) * farFade;
-
-                half3 deepBodyColor = lerp(_DeepColor.rgb, _TroughColor.rgb, saturate(troughMask * 0.82h));
-                deepBodyColor = lerp(deepBodyColor, _CrestColor.rgb, saturate(crestSSS * 0.68h));
-
-                // 3. VÂN NẮNG CAUSTICS KHÚC XẠ THEO GỢN NƯỚC (Refracted Sunlit Caustic Ribbons like Reference Photo 2)
-                float2 lensOffset = waveNormalWS.xz * _CausticsRefraction;
-                float2 cUV1 = worldXZ * _CausticsScale + lensOffset * 0.42 + float2(t * 0.024, -t * 0.018);
-                float2 cUV2 = worldXZ * (_CausticsScale * 1.37) - lensOffset * 0.34 + float2(-t * 0.019, t * 0.026);
-                half3 caustA = SAMPLE_TEXTURE2D(_CausticsMap, sampler_CausticsMap, cUV1).rgb;
-                half3 caustB = SAMPLE_TEXTURE2D(_CausticsMap, sampler_CausticsMap, cUV2).rgb;
-                // Lấy giao thoa + gợn sáng hội tụ dưới sườn sóng cong
-                half causticPattern = saturate(min(caustA.r, caustB.r) * 1.45h + (caustA.g + caustB.g) * 0.24h);
-                causticPattern = smoothstep(0.18h, 0.86h, causticPattern);
-                half3 causticTint = half3(0.48h, 0.98h, 1.0h) * causticPattern;
-
-                // Vân nắng ánh nhẹ dưới làn nước xanh ngọc ngoài khơi giúp nước có chiều sâu trong vắt
-                half3 baseWaterColor = deepBodyColor + causticTint * ((half)_CausticsStrength * (0.45h + 0.55h * waveHeight01) * farFade);
+                half waveHeight01 = (half)waveH;
+                half3 baseWaterColor = lerp(_TroughColor.rgb, _DeepColor.rgb, smoothstep(0.15h, 0.65h, waveHeight01));
+                baseWaterColor = lerp(baseWaterColor, _CrestColor.rgb, smoothstep(0.52h, 0.96h, waveHeight01) * 0.65h * farFade);
                 half alpha = _DeepColor.a;
 
-                // 4. VÙNG NƯỚC NÔNG TRONG VẮT QUANH ĐẢO (Shallow Lagoon Refraction & Caustics)
+                // 3. VÙNG NƯỚC NÔNG TRONG VẮT QUANH CHÂN ĐẢO
                 if (hasSubmergedFloor && waterDepth < _DepthDistance)
                 {
-                    float2 refractUV = screenUV + waveNormalWS.xz * 0.022h * saturate(waterDepth / 1.4h);
+                    float2 refractUV = screenUV + waveNormalWS.xz * 0.014h * saturate(waterDepth / 1.5h);
                     float3 underwaterScene = SampleSceneColor(refractUV);
 
                     float depthFactor = saturate(waterDepth / max(0.2, _DepthDistance));
                     half shallowMask = 1.0h - (half)smoothstep(0.0, 1.0, depthFactor);
 
-                    half3 shallowFloor = (half3)underwaterScene * lerp(_ShallowColor.rgb * 1.16h, half3(1.0h, 1.0h, 1.0h), 0.25h);
-                    shallowFloor += causticTint * ((half)_ShallowCausticsStrength * shallowMask);
+                    half3 shallowFloor = (half3)underwaterScene * lerp(_ShallowColor.rgb * 1.15h, half3(1.0h, 1.0h, 1.0h), 0.25h);
+                    half3 shallowGrad = lerp(_ShallowColor.rgb, baseWaterColor, depthFactor);
 
-                    half3 shallowGrad = lerp(_ShallowColor.rgb + causticTint * ((half)_ShallowCausticsStrength * 0.45h), baseWaterColor, depthFactor);
                     baseWaterColor = lerp(shallowGrad, shallowFloor, shallowMask * (half)_WaterClarity);
                     alpha = lerp(_ShallowColor.a, _DeepColor.a, smoothstep(0.0, 0.55, depthFactor));
                 }
 
                 half4 finalColor = half4(baseWaterColor, alpha);
 
-                // Viền nước mơn man mảnh tự nhiên ngay sát mép chân đảo (không vẽ vệt trắng hoạt hình)
+                // Viền nước mơn man nhẹ nhàng sát mép đảo
                 if (hasSubmergedFloor && waterDepth < _FoamDistance)
                 {
-                    half rim = (half)saturate(1.0 - waterDepth / max(0.02, _FoamDistance));
-                    rim = smoothstep(0.25h, 0.92h, rim) * (0.75h + 0.25h * waveHeight01);
+                    float shorePulse = _FoamDistance * (0.88 + 0.15 * sin(_Time.y * 2.0 + waveH * 3.14));
+                    half rim = (half)saturate(1.0 - waterDepth / max(0.02, shorePulse));
+                    rim = smoothstep(0.20h, 0.88h, rim);
                     finalColor.rgb = lerp(finalColor.rgb, _FoamColor.rgb, rim * _FoamColor.a);
                     finalColor.a = max(finalColor.a, rim * _FoamColor.a);
                 }
 
-                // 5. BÓNG ĐỔ TỪ ĐẢO VÀ CÂY CỐI
+                // 4. BÓNG ĐỔ DỊU TỪ ĐẢO VÀ CÂY CỐI
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 half shadow = (half)mainLight.shadowAttenuation;
@@ -308,24 +240,22 @@ Shader "Custom/StylizedWater"
                 half3 shadowedWater = lerp(finalColor.rgb, _ShadowColor.rgb, (half)_ShadowStrength);
                 finalColor.rgb = lerp(shadowedWater, finalColor.rgb, shadow);
 
-                // 6. ĐỘ BÓNG LỤA MẶT NƯỚC & PHẢN CHIẾU BẦU TRỜI TRÊN SƯỜN SÓNG (Silky Liquid Fresnel + Dual Specular)
+                // 5. ÁNH LỤA BẦU TRỜI & NẮNG DỊU TRÊN SƯỜN SÓNG
                 half NdotV = saturate(dot(waveNormalWS, viewDirWS));
                 half fresnel = pow(1.0h - NdotV, (half)_FresnelPower);
-                // Sườn sóng nghiêng hướng về phía camera/bầu trời bắt ánh bạc xanh óng ả như mặt nước thật
-                half ridgeHighlight = saturate(fresnel + smoothstep(0.46h, 0.88h, slopeLit) * 0.42h);
-                finalColor.rgb = lerp(finalColor.rgb, _SkyReflectColor.rgb, saturate(ridgeHighlight * (half)_ReflectionStrength) * farFade);
+                half ridgeSheen = saturate(fresnel + smoothstep(0.50h, 0.88h, slopeLit) * 0.35h);
+                finalColor.rgb = lerp(finalColor.rgb, _SkyReflectColor.rgb, saturate(ridgeSheen * (half)_ReflectionStrength) * farFade);
 
-                // Lớp bóng mượt rộng (silky liquid sheen) + ánh nắng lấp lánh trên đỉnh gợn
-                half3 sheenLightDir = normalize((half3)mainLight.direction + grazingSkyDir * 0.65h);
+                half3 sheenLightDir = normalize((half3)mainLight.direction + grazingSkyDir * 0.55h);
                 half3 halfDirBroad = normalize(sheenLightDir + viewDirWS);
-                half broadSpec = pow(saturate(dot(waveNormalWS, halfDirBroad)), 26.0h) * (half)_GlossBroad * shadow * farFade;
+                half broadSpec = pow(saturate(dot(waveNormalWS, halfDirBroad)), 22.0h) * (half)_GlossBroad * shadow * farFade;
 
                 half3 halfDirSharp = normalize((half3)mainLight.direction + viewDirWS);
                 half sharpSpec = pow(saturate(dot(waveNormalWS, halfDirSharp)), (half)_SunGloss) * (half)_SunSheen * shadow * farFade;
 
-                finalColor.rgb += broadSpec * half3(0.68h, 0.96h, 1.0h) + sharpSpec * (half3)mainLight.color;
+                finalColor.rgb += broadSpec * half3(0.72h, 0.96h, 1.0h) + sharpSpec * (half3)mainLight.color;
 
-                // 7. HÒA TAN MƯỢT MÀ VÀO ĐƯỜNG CHÂN TRỜI
+                // 6. HÒA TAN MƯỢT MÀ VÀO ĐƯỜNG CHÂN TRỜI
                 half horizonFactor = (half)saturate((distToCam - _FogStart) / max(0.01, _FogEnd - _FogStart));
                 horizonFactor = smoothstep(0.0h, 1.0h, horizonFactor);
                 finalColor.rgb = lerp(finalColor.rgb, _HorizonColor.rgb, horizonFactor);
