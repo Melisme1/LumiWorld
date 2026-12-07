@@ -35,9 +35,12 @@ public class MainMenuController : MonoBehaviour
     private Coroutine saveCheck;
     private int saveCheckId;
 
-    // The player pressed New Game before logging in: once they are back with a brand-new account,
-    // the island is created straight away instead of asking them to press New Game again.
+    // The player pressed New Game before logging in. Kept only to be cleared; the menu no longer
+    // starts the game by itself after login.
     private static bool startNewGameAfterLogin;
+
+    /// <summary>The player left the login screen with Back: forget the pending New Game.</summary>
+    public static void CancelPendingNewGame() => startNewGameAfterLogin = false;
 
 
     private void OnEnable()
@@ -104,7 +107,7 @@ public class MainMenuController : MonoBehaviour
 
     /// <summary>
     /// Shows exactly one start button:
-    /// - not logged in: New Game (opens Register, or Log In for a player seen on this computer);
+    /// - not logged in: New Game (opens the Register tab);
     /// - logged in, account has no world yet: New Game, used once;
     /// - logged in, account has a world, or the server cannot be reached: Continue.
     /// </summary>
@@ -129,15 +132,9 @@ public class MainMenuController : MonoBehaviour
                 if (id != saveCheckId) return;
                 saveCheck = null;
                 saveState = state;
-                bool resumeNewGame = startNewGameAfterLogin;
+                // Never enter the game on its own: back from login the player always sees
+                // the right button (New Game for a new account, Continue otherwise) and chooses.
                 startNewGameAfterLogin = false;
-                if (resumeNewGame && state == SaveSync.CloudSaveState.Missing && !startingGame)
-                {
-                    // Just registered from New Game: no second click, no second confirmation.
-                    ShowPlayButtons(showContinue: false, showNewGame: true, interactable: false);
-                    StartCoroutine(CreateNewGame());
-                    return;
-                }
                 ApplySaveState();
             }));
             return;
@@ -211,11 +208,10 @@ public class MainMenuController : MonoBehaviour
     {
         if (!AuthSession.IsLoggedIn)
         {
-            // Not logged in: open Register for a first-time player, or Log In (username prefilled)
-            // for someone who has played on this computer. Back on the menu, a brand-new account
-            // gets its island straight away; an account with a world just shows Continue.
+            // Not logged in: open the Register tab (Log In is one tap away). Back on the menu,
+            // a brand-new account sees New Game, an account with a world sees Continue.
             startNewGameAfterLogin = true;
-            AuthScreen.OpenRegisterNext = string.IsNullOrEmpty(AuthSession.Username);
+            AuthScreen.OpenRegisterNext = true;
             SceneManager.LoadScene(LoginSceneName);
             return;
         }
@@ -230,9 +226,9 @@ public class MainMenuController : MonoBehaviour
         }
 
         GameDialogUI.ShowConfirm(
-            "Start your own island? You can only do this once per account; after that, use Continue.",
+            "A quiet little island is waiting just for you. Ready to plant your first seeds?",
             () => StartCoroutine(CreateNewGame()),
-            confirmText: "START", cancelText: "CANCEL", title: "NEW GAME");
+            confirmText: "LET'S GO", cancelText: "NOT YET", title: "A NEW ADVENTURE");
     }
 
     private System.Collections.IEnumerator CreateNewGame()

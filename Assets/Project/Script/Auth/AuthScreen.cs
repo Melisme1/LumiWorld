@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using LumiWorld.Acs;
 
 /// <summary>
 /// Login and registration screen.
@@ -32,6 +33,9 @@ public class AuthScreen : MonoBehaviour
              "tunnel URL that changes every session; hide it for release.")]
     [SerializeField] private bool showServerField = true;
 
+    [Tooltip("Scene opened by the Back button and the Esc key.")]
+    [SerializeField] private string backSceneName = "MainMenu";
+
     // Mirrors the backend's rules. Catching mistakes here matters more than it
     // looks: the auth endpoints allow only 5 requests per minute.
     private static readonly Regex UsernamePattern = new Regex("^[A-Za-z0-9_]{3,20}$");
@@ -40,12 +44,15 @@ public class AuthScreen : MonoBehaviour
 
     private const float PanelWidth = 600f;
 
+    // Warm parchment and wood tones, matching the Main Menu buttons and the island art.
     private static readonly Color BackgroundColor = new Color32(22, 48, 43, 255);
-    private static readonly Color PanelColor = new Color32(243, 246, 239, 255);
-    private static readonly Color FieldColor = new Color32(224, 233, 220, 255);
-    private static readonly Color InkColor = new Color32(31, 58, 51, 255);
-    private static readonly Color MutedColor = new Color32(104, 128, 119, 255);
-    private static readonly Color AccentColor = new Color32(63, 125, 90, 255);
+    private static readonly Color OverlayColor = new Color(0.07f, 0.11f, 0.08f, 0.42f);
+    private static readonly Color PanelColor = new Color32(251, 244, 230, 255);
+    private static readonly Color FrameColor = new Color32(196, 156, 98, 255);
+    private static readonly Color FieldColor = new Color32(240, 228, 204, 255);
+    private static readonly Color InkColor = new Color32(78, 53, 32, 255);
+    private static readonly Color MutedColor = new Color32(138, 117, 96, 255);
+    private static readonly Color AccentColor = new Color32(85, 139, 62, 255);
     private static readonly Color ErrorColor = new Color32(176, 72, 52, 255);
 
     /// <summary>
@@ -76,6 +83,9 @@ public class AuthScreen : MonoBehaviour
     private TMP_InputField confirmField;
     private GameObject confirmRow;
     private TMP_InputField serverField;
+    private GameObject serverRow;
+    private TMP_Text serverToggleLabel;
+    private Button backButton;
     private TMP_Text messageText;
     private Button submitButton;
     private TMP_Text submitLabel;
@@ -103,9 +113,11 @@ public class AuthScreen : MonoBehaviour
             return;
         }
 
-        usernameField.text = AuthSession.Username;
-        SetMode(OpenRegisterNext ? Mode.Register : Mode.Login);
+        bool register = OpenRegisterNext;
         OpenRegisterNext = false;
+        // A new account starts with an empty form; Log In keeps the last username for convenience.
+        usernameField.text = register ? "" : AuthSession.Username;
+        SetMode(register ? Mode.Register : Mode.Login);
 
         // Bị đưa về đây vì server từ chối phiên cũ (xem SessionGuard)
         string notice = SessionGuard.TakeMessage();
@@ -118,6 +130,12 @@ public class AuthScreen : MonoBehaviour
 
         if (keyboard == null || busy)
             return;
+
+        if (keyboard.escapeKey.wasPressedThisFrame)
+        {
+            GoBack();
+            return;
+        }
 
         if (keyboard.tabKey.wasPressedThisFrame)
             FocusNext(keyboard.shiftKey.isPressed ? -1 : 1);
@@ -266,7 +284,11 @@ public class AuthScreen : MonoBehaviour
 
         ShowMessage(Describe(error), true);
         SetBusy(false);
-        if (IsWrongServer(error) && serverField != null) Focus(serverField);
+        if (IsWrongServer(error) && serverField != null)
+        {
+            SetServerFieldVisible(true);
+            Focus(serverField);
+        }
 
         if (error.Code == "INVALID_CREDENTIALS")
         {
@@ -319,6 +341,25 @@ public class AuthScreen : MonoBehaviour
             : error.Detail;
     }
 
+    /// <summary>Back button and Esc: leave without logging in.</summary>
+    private void GoBack()
+    {
+        if (busy) return;
+        MainMenuController.CancelPendingNewGame();
+        if (Application.CanStreamedLevelBeLoaded(backSceneName))
+            SceneManager.LoadScene(backSceneName);
+        else
+            Debug.LogWarning("AuthScreen: scene '" + backSceneName + "' is not in Build Settings.", this);
+    }
+
+    private void SetServerFieldVisible(bool visible)
+    {
+        if (serverRow == null) return;
+        serverRow.SetActive(visible);
+        if (serverToggleLabel != null)
+            serverToggleLabel.text = visible ? Texts.HideServer : Texts.ShowServer;
+    }
+
     private bool CanLoadGameScene()
     {
         return Application.CanStreamedLevelBeLoaded(gameSceneName);
@@ -356,6 +397,7 @@ public class AuthScreen : MonoBehaviour
         submitButton.interactable = !value;
         loginTab.interactable = !value;
         registerTab.interactable = !value;
+        if (backButton != null) backButton.interactable = !value;
         usernameField.interactable = !value;
         passwordField.interactable = !value;
         confirmField.interactable = !value;
@@ -405,9 +447,9 @@ public class AuthScreen : MonoBehaviour
 
     private static void StyleTab(Button tab, TMP_Text label, bool active)
     {
-        // Inactive tabs match the panel, so they are invisible until hovered.
-        tab.GetComponent<Image>().color = active ? FieldColor : PanelColor;
-        label.color = active ? InkColor : MutedColor;
+        // The active tab is a filled green pill; the other sits flat on the tab track.
+        tab.GetComponent<Image>().color = active ? AccentColor : FieldColor;
+        label.color = active ? Color.white : MutedColor;
     }
 
     // ------------------------------------------------------------------
@@ -456,15 +498,47 @@ public class AuthScreen : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         Image background = CreateImage("Background", canvasObject.transform, BackgroundColor, null);
-        RectTransform backgroundRect = background.rectTransform;
-        backgroundRect.anchorMin = Vector2.zero;
-        backgroundRect.anchorMax = Vector2.one;
-        backgroundRect.offsetMin = Vector2.zero;
-        backgroundRect.offsetMax = Vector2.zero;
+        Stretch(background.rectTransform);
+
+        // Same island panorama as the loading screen, scaled to cover, under a soft dark veil.
+        Sprite art = LoadingScreenArt.Background;
+        if (art != null)
+        {
+            var clip = new GameObject("ArtClip", typeof(RectTransform), typeof(RectMask2D));
+            clip.transform.SetParent(canvasObject.transform, false);
+            Stretch((RectTransform)clip.transform);
+            Image artImage = CreateImage("Art", clip.transform, Color.white, art);
+            artImage.preserveAspect = false;
+            artImage.raycastTarget = false;
+            Stretch(artImage.rectTransform);
+            var fitter2 = artImage.gameObject.AddComponent<AspectRatioFitter>();
+            fitter2.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter2.aspectRatio = art.rect.width / Mathf.Max(1f, art.rect.height);
+        }
+        Image veil = CreateImage("Veil", canvasObject.transform, OverlayColor, null);
+        veil.raycastTarget = false;
+        Stretch(veil.rectTransform);
+
+        backButton = AddButton(canvasObject.transform, Texts.Back, PanelColor, InkColor, 60f, out TMP_Text backLabel);
+        backLabel.fontSize = 24f;
+        backButton.gameObject.AddComponent<Outline>().effectColor = FrameColor;
+        var backRect = (RectTransform)backButton.transform;
+        backRect.anchorMin = backRect.anchorMax = new Vector2(0f, 1f);
+        backRect.pivot = new Vector2(0f, 1f);
+        backRect.anchoredPosition = new Vector2(40f, -40f);
+        backRect.sizeDelta = new Vector2(170f, 60f);
+        backButton.onClick.AddListener(GoBack);
 
         Image panel = CreateImage("Panel", canvasObject.transform, PanelColor, roundedSprite);
         panel.type = Image.Type.Sliced;
         panel.pixelsPerUnitMultiplier = 0.55f;   // larger corners than the fields
+        // A wooden rim and a soft drop shadow, like the Main Menu signs.
+        var rim = panel.gameObject.AddComponent<Outline>();
+        rim.effectColor = FrameColor;
+        rim.effectDistance = new Vector2(3f, -3f);
+        var shadow = panel.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
+        shadow.effectDistance = new Vector2(0f, -10f);
 
         RectTransform panelRect = panel.rectTransform;
         panelRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -486,16 +560,16 @@ public class AuthScreen : MonoBehaviour
 
         Transform content = panel.transform;
 
-        TMP_Text title = AddText(content, "LumiWorld", 52f, InkColor, FontStyles.Bold);
-        title.alignment = TextAlignmentOptions.Center;
-
-        subtitleText = AddText(content, "", 22f, MutedColor, FontStyles.Normal);
+        // The art already carries the logo, so the card opens with its own heading instead.
+        subtitleText = AddText(content, "", 44f, InkColor, FontStyles.Bold);
         subtitleText.alignment = TextAlignmentOptions.Center;
+        if (LumiWorldUITheme.Display != null) subtitleText.font = LumiWorldUITheme.Display;
 
+        // Two pills side by side, no track behind them.
         var tabRow = new GameObject("Tabs", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         tabRow.transform.SetParent(content, false);
         var tabLayout = tabRow.GetComponent<HorizontalLayoutGroup>();
-        tabLayout.spacing = 8f;
+        tabLayout.spacing = 10f;
         tabLayout.childControlWidth = true;
         tabLayout.childControlHeight = true;
         tabLayout.childForceExpandWidth = true;
@@ -523,11 +597,19 @@ public class AuthScreen : MonoBehaviour
 
         if (showServerField)
         {
-            serverField = AddLabeledField(content, Texts.ServerLabel, "http://localhost:8080", false, out _);
+            // Players rarely need this, so it sits behind a small link and opens by itself
+            // when the server cannot be reached.
+            Button toggle = AddButton(content, Texts.ShowServer, PanelColor, MutedColor, 36f, out serverToggleLabel);
+            serverToggleLabel.fontSize = 19f;
+            serverToggleLabel.fontStyle = FontStyles.Underline;
+            toggle.onClick.AddListener(() => SetServerFieldVisible(!serverRow.activeSelf));
+
+            serverField = AddLabeledField(content, Texts.ServerLabel, "https://", false, out serverRow);
             serverField.pointSize = 18f;
             serverField.characterLimit = 200;
             serverField.text = ApiClient.BaseUrl;
             SetHeight(serverField.gameObject, 44f);
+            SetServerFieldVisible(string.IsNullOrEmpty(ApiClient.BaseUrl));
         }
     }
 
@@ -560,6 +642,9 @@ public class AuthScreen : MonoBehaviour
         image.type = Image.Type.Sliced;
 
         var field = fieldObject.GetComponent<TMP_InputField>();
+        ApplyFont(field.textComponent, false);
+        ApplyFont((TMP_Text)field.placeholder, false);
+        field.fontAsset = field.textComponent.font;
         field.pointSize = 25f;
         field.textComponent.color = InkColor;
         field.textComponent.alignment = TextAlignmentOptions.MidlineLeft;
@@ -626,6 +711,7 @@ public class AuthScreen : MonoBehaviour
         labelText.fontSize = 25f;
         labelText.fontStyle = FontStyles.Bold;
         labelText.color = textColor;
+        ApplyFont(labelText, true);
 
         return button;
     }
@@ -642,8 +728,25 @@ public class AuthScreen : MonoBehaviour
         text.fontStyle = style;
         text.alignment = TextAlignmentOptions.MidlineLeft;
         text.raycastTarget = false;
+        ApplyFont(text, style == FontStyles.Bold);
 
         return text;
+    }
+
+    /// <summary>The game's UI fonts (Nunito), falling back to TMP's default when not found.</summary>
+    private static void ApplyFont(TMP_Text text, bool heading)
+    {
+        if (text == null) return;
+        TMP_FontAsset font = heading ? LumiWorldUITheme.Heading : LumiWorldUITheme.Body;
+        if (font != null) text.font = font;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
     }
 
     private static Image CreateImage(string name, Transform parent, Color color, Sprite sprite)
@@ -735,15 +838,18 @@ public class AuthScreen : MonoBehaviour
         public const string LoginTab = "Log In";
         public const string RegisterTab = "Register";
         public const string LoginSubtitle = "Welcome back";
-        public const string RegisterSubtitle = "Create an account to begin your journey";
+        public const string RegisterSubtitle = "Create your account";
 
         public const string UsernameLabel = "Username";
-        public const string UsernamePlaceholder = "3–20 letters, numbers or _";
+        public const string UsernamePlaceholder = "3 to 20 letters, numbers or _";
         public const string PasswordLabel = "Password";
         public const string PasswordPlaceholder = "Enter your password";
         public const string ConfirmLabel = "Confirm password";
         public const string ConfirmPlaceholder = "Enter your password again";
         public const string ServerLabel = "Server";
+        public const string ShowServer = "Server settings";
+        public const string HideServer = "Hide server settings";
+        public const string Back = "Back";
 
         public const string LoginButton = "Log In";
         public const string RegisterButton = "Create Account";
@@ -760,8 +866,8 @@ public class AuthScreen : MonoBehaviour
         public const string InvalidCredentials = "Incorrect username or password.";
         public const string AccountSuspended = "This account can't be used right now.";
 
-        public const string CannotReachServer = "Could not reach the server. Check the server link below and try again.";
-        public const string ServerNoReply = "No reply from the server after 20 seconds. Check the server link below and try again.";
+        public const string CannotReachServer = "Could not reach the server. Check the server address below and try again.";
+        public const string ServerNoReply = "No reply from the server after 20 seconds. Check the server address below and try again.";
         public const string InsecureHttpBlocked = "Unity is blocking http:// connections. Use an https:// address instead.";
         public const string TooManyAttempts = "Too many attempts. Wait a minute, then try again.";
         public const string ServerError = "The server ran into a problem. Try again later.";
