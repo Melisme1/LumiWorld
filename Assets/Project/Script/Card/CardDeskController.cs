@@ -600,7 +600,7 @@ public class CardDeskController : MonoBehaviour
         {
             if (card == null) continue;
             CardUI ui = card.GetComponent<CardUI>();
-            if (ui == null || !BelongsToActiveIsland(ui.CardData)) continue;
+            if (ui == null || ui.CardData == null || ui.CardData.IsBreedingCatalyst() || !BelongsToActiveIsland(ui.CardData)) continue;
             TrayCategory cat = ClassifyCard(ui.CardData);
             countsByCat[cat] = countsByCat[cat] + Mathf.Max(1, ui.Count);
         }
@@ -777,7 +777,8 @@ public class CardDeskController : MonoBehaviour
         foreach (GameObject card in cards)
         {
             CardUI ui = card.GetComponent<CardUI>();
-            bool match = ui != null && BelongsToActiveIsland(ui.CardData) && ClassifyCard(ui.CardData) == activeCategory;
+            bool match = ui != null && ui.CardData != null && !ui.CardData.IsBreedingCatalyst() &&
+                         BelongsToActiveIsland(ui.CardData) && ClassifyCard(ui.CardData) == activeCategory;
             if (match)
             {
                 visibleCards.Add(card);

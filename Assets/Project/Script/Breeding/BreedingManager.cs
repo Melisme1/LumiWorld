@@ -18,6 +18,8 @@ public class BreedingChamberState
     public CardData parentB;
     public BreedingRecipe recipe;
     public CardData rolledOffspring;
+    public BreedingCatalystType catalystType = BreedingCatalystType.None;
+    public bool hasRerolled;
 
     // Incubation progress (0–1)
     public float progress;
@@ -27,12 +29,15 @@ public class BreedingChamberState
     public bool IsReady => status == Status.Done;
     public bool IsEmpty => status == Status.Empty;
     public bool IsBusy => status == Status.Incubating;
+    public float RemainingSeconds => Mathf.Max(0f, totalSeconds - elapsedSeconds);
 
-    public void StartIncubation(CardData a, CardData b, BreedingRecipe r, float durationMultiplier = 1f)
+    public void StartIncubation(CardData a, CardData b, BreedingRecipe r, float durationMultiplier = 1f, BreedingCatalystType catalyst = BreedingCatalystType.None)
     {
         parentA = a;
         parentB = b;
         recipe = r;
+        catalystType = catalyst;
+        hasRerolled = false;
         float mult = Mathf.Clamp(durationMultiplier, 0.25f, 1f);
         if (r != null)
         {
@@ -52,7 +57,7 @@ public class BreedingChamberState
         elapsedSeconds = 0f;
         progress = 0f;
         status = Status.Incubating;
-        rolledOffspring = r != null ? r.RollOffspring() : null;
+        rolledOffspring = r != null ? r.RollOffspring(catalyst) : null;
     }
 
     public void Tick(float deltaSeconds)
@@ -85,6 +90,8 @@ public class BreedingChamberState
         parentB = null;
         recipe = null;
         rolledOffspring = null;
+        catalystType = BreedingCatalystType.None;
+        hasRerolled = false;
         progress = 0f;
         totalSeconds = 0f;
         elapsedSeconds = 0f;
@@ -250,9 +257,72 @@ public class BreedingManager : MonoBehaviour
             card.allowedTilePrefabs = new List<GameObject>(src.allowedTilePrefabs);
     }
 
+    public static bool IsHybridCard(CardData card)
+    {
+        if (card == null) return false;
+        if (card.IsTileTransformCard() || card.IsRiverCard() || card.IsSettlementCard() || card.isTerraformTool || card.replacesTile)
+            return false;
+        string id = (card.cardID ?? "").ToLowerInvariant();
+        string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
+        return id.Contains("braluff") || nm.Contains("braluff") || HasKnownHybridName(id, nm);
+    }
+
+    /// <summary>
+    /// Khôi phục các thẻ không phải thú lai (như Rain, River, Terrain...) nếu từng bị ghi bẩn trên RAM.
+    /// </summary>
+    public static void SanitizeNonHybridCardIfCorrupted(CardData card)
+    {
+        if (card == null) return;
+        string id = (card.cardID ?? "").ToLowerInvariant();
+        string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
+        if (id.Contains("braluff") || nm.Contains("braluff") || HasKnownHybridName(id, nm))
+            return;
+
+        if (card.replacesTile || card.isTriangleRain || (card.transformRules != null && card.transformRules.Count > 0) ||
+            id == "rain" || id.StartsWith("rain.") || nm == "rain" || nm == "pouring rain")
+        {
+            card.cardType = CardType.Special;
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (card.isTerraformTool || id == "raise" || id == "lower")
+        {
+            card.cardType = CardType.Special;
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (card.isRiverCard || id == "river")
+        {
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (card.isSettlementCard || id == "medieval_village" || id == "breeding_tower")
+        {
+            card.cardType = CardType.Building;
+            card.animalSpeciesData = null;
+            return;
+        }
+
+        if (id.StartsWith("leafwood") || id.StartsWith("bloomfield") || id.StartsWith("windheath"))
+        {
+            card.cardType = CardType.Terrain;
+            card.occupiesTile = false;
+            card.animalSpeciesData = null;
+        }
+    }
+
     public static void EnsureCardFullyConfigured(CardData card)
     {
         if (card == null) return;
+        if (card.IsTileTransformCard() || card.IsRiverCard() || card.IsSettlementCard() || card.isTerraformTool || card.replacesTile)
+            return;
+
         string id = (card.cardID ?? "").ToLowerInvariant();
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
 
@@ -274,11 +344,8 @@ public class BreedingManager : MonoBehaviour
             return;
         }
 
-        // Catch-all chỉ dành cho thú lai: thẻ không phải Creature (Terrain / Building / Special / Restore,
-        // hoặc thẻ dùng hệ Habitat khác) phải giữ nguyên loại. Trước đây dòng này ép MỌI card thành
-        // Creature lúc runtime (Kphuc bị đổi thành Creature khi HabitatRuntimeManager quét world).
-        if (card.cardType != CardType.Creature && card.animalSpeciesData == null &&
-            card.prefabToPlace == null && !HasKnownHybridName(id, nm))
+        // Chỉ áp dụng cấu hình tự động cho 10 thú lai mới; giữ nguyên hoàn toàn các thẻ Terrain / Building / Special / Creature gốc.
+        if (!HasKnownHybridName(id, nm))
         {
             return;
         }
@@ -638,27 +705,27 @@ public class BreedingManager : MonoBehaviour
             existing.durationDisplay = dur;
         };
 
-        // Pair 1: Dandrift + Heathorn -> Bloomhorn (~95%/98%), Breezehorn (~0.5%/1.5% Legendary)
+        // Pair 1: Dandrift + Heathorn -> Bloomhorn (96%), Mossgarg (2% Epic), Breezehorn (2% Legendary)
         ensureRecipe("Recipe_Dandrift_Heathorn_Bloomhorn", dandriftCard, heathornCard,
-            bloomhornCard, mossgargCard, breezehornCard, 0.98f, 0.015f, 0.005f, 6300f, 55, "01h 45m");
+            bloomhornCard, mossgargCard, breezehornCard, 0.96f, 0.02f, 0.02f, 6300f, 55, "01h 45m");
 
-        // Pair 2: Galume + Spriglide -> Featherglide (~95%/98%), Quetzalcroak (Epic), Prismagale (~0.5%/1.5% Legendary)
+        // Pair 2: Galume + Spriglide -> Featherglide (96%), Quetzalcroak (2% Epic), Prismagale (2% Legendary)
         ensureRecipe("Recipe_Galume_Spriglide_Featherglide", galumeCard, spriglideCard,
-            featherglideCard, quetzalcroakCard, prismagaleCard, 0.98f, 0.015f, 0.005f, 4800f, 50, "01h 20m");
+            featherglideCard, quetzalcroakCard, prismagaleCard, 0.96f, 0.02f, 0.02f, 4800f, 50, "01h 20m");
 
-        // Pair 3: Fernkin + Pebbara -> Fernbara (~95%/98%), Mossgarg (~0.5%/1.5% Epic)
+        // Pair 3: Fernkin + Pebbara -> Fernbara (96%), Mossgarg (2% Epic), Prismagale (2% Legendary)
         ensureRecipe("Recipe_Fernkin_Pebbara_Fernbara", fernkinCard, pebbaraCard,
-            fernbaraCard, mossgargCard, prismagaleCard, 0.98f, 0.015f, 0.005f, 8100f, 65, "02h 15m");
+            fernbaraCard, mossgargCard, prismagaleCard, 0.96f, 0.02f, 0.02f, 8100f, 65, "02h 15m");
 
-        // Pair 4: Lotelle + Rivlet -> Lotriv (~95%/98%), Seraphin (~0.5%/1.5% Legendary)
+        // Pair 4: Lotelle + Rivlet -> Lotriv (96%), Mossgarg (2% Epic), Seraphin (2% Legendary)
         ensureRecipe("Recipe_Lotelle_Rivlet_Lotriv", lotelleCard, rivletCard,
-            lotrivCard, mossgargCard, seraphinCard, 0.98f, 0.015f, 0.005f, 9900f, 75, "02h 45m");
+            lotrivCard, mossgargCard, seraphinCard, 0.96f, 0.02f, 0.02f, 9900f, 75, "02h 45m");
 
-        // Pair 5: Puddleaf + Heliko -> Raincroak (~95%/98%), Quetzalcroak (~0.5%/1.5% Epic)
+        // Pair 5: Puddleaf + Heliko -> Raincroak (96%), Quetzalcroak (2% Epic), Seraphin (2% Legendary)
         ensureRecipe("Recipe_Puddleaf_Heliko_Raincroak", puddleafCard, helikoCard,
-            raincroakCard, quetzalcroakCard, seraphinCard, 0.98f, 0.015f, 0.005f, 7200f, 60, "02h 00m");
+            raincroakCard, quetzalcroakCard, seraphinCard, 0.96f, 0.02f, 0.02f, 7200f, 60, "02h 00m");
 
-        // Recipe 0: Starter (Bramblet + Petaluff -> 98% Braluff)
+        // Recipe 0: Starter (Bramblet + Petaluff -> 100% Braluff, single outcome)
         CardData deerCard = ResolveCardSafe("Bramblet", "creature_deer", "deer", "bramblet");
         CardData caterCard = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
         CardData targetOffspring = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
@@ -669,7 +736,7 @@ public class BreedingManager : MonoBehaviour
         if (deerCard != null && caterCard != null)
         {
             ensureRecipe("Recipe_Bramblet_Petaluff_Braluff", deerCard, caterCard,
-                targetOffspring, null, null, 0.98f, 0f, 0f, 3600f, 40, "01h 00m");
+                targetOffspring, null, null, 1f, 0f, 0f, 3600f, 40, "01h 00m");
         }
 
         // Ensure all hybrid cards and Braluff are fully configured
@@ -892,9 +959,114 @@ public class BreedingManager : MonoBehaviour
         return lv >= 1 ? BuildingRules.GetBreedingSpeedBonusPercent(lv) : 0;
     }
 
+    public const int UnlockChamber2GemCost = 150;
+    public const int UnlockChamber3GemCost = 300;
+    public const int RerollEggGemCost = 60;
+    public const int MinSpeedUpGemCost = 5;
+    public const float SecondsPerSpeedUpGem = 180f;
+
+    public static int GetDynamicSpeedUpGemCost(float remainingSeconds)
+    {
+        return Mathf.Max(MinSpeedUpGemCost, Mathf.CeilToInt(Mathf.Max(0f, remainingSeconds) / SecondsPerSpeedUpGem));
+    }
+
+    public static int GetChamberUnlockGemCost(int chamberIndex)
+    {
+        if (chamberIndex == 1) return UnlockChamber2GemCost;
+        if (chamberIndex == 2) return UnlockChamber3GemCost;
+        return 0;
+    }
+
+    public static string GetCatalystCardId(BreedingCatalystType catalyst)
+    {
+        if (catalyst == BreedingCatalystType.Silver) return "catalyst_silver";
+        if (catalyst == BreedingCatalystType.Gold) return "catalyst_gold";
+        return null;
+    }
+
+    public static int GetOwnedCatalystCount(BreedingCatalystType catalyst)
+    {
+        string targetId = GetCatalystCardId(catalyst);
+        if (string.IsNullOrEmpty(targetId)) return 0;
+
+        int total = 0;
+        var cardUIs = FindObjectsByType<CardUI>(FindObjectsInactive.Include);
+        if (cardUIs != null)
+        {
+            for (int i = 0; i < cardUIs.Length; i++)
+            {
+                var cui = cardUIs[i];
+                if (cui == null || cui.CardData == null || cui.Count <= 0) continue;
+                if (string.Equals(cui.CardData.cardID, targetId, StringComparison.OrdinalIgnoreCase))
+                {
+                    total += cui.Count;
+                }
+            }
+        }
+        return total;
+    }
+
     public BreedingChamberState GetChamber(int index) => (index >= 0 && index < chambers.Length) ? chambers[index] : null;
 
-    public bool IsChamberUnlocked(int index) => index >= 0 && index < UnlockedChambers;
+    public bool IsChamberUnlocked(int index)
+    {
+        if (index < 0 || index >= totalChambers) return false;
+        if (index < UnlockedChambers) return true;
+
+        var saveData = EconomySaveSystem.Instance != null ? EconomySaveSystem.Instance.Progress : null;
+        if (saveData != null)
+        {
+            if (index == 1 && saveData.unlockedLabChamber2) return true;
+            if (index == 2 && saveData.unlockedLabChamber3) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Mở khóa sớm vĩnh viễn ô ấp thứ 2 (150 Gem) hoặc thứ 3 (300 Gem).
+    /// </summary>
+    public void UnlockChamberWithGems(int chamberIndex, Action<bool, string> done = null)
+    {
+        if (IsChamberUnlocked(chamberIndex))
+        {
+            done?.Invoke(true, null);
+            return;
+        }
+
+        int cost = GetChamberUnlockGemCost(chamberIndex);
+        if (cost <= 0)
+        {
+            done?.Invoke(false, "Invalid chamber index.");
+            return;
+        }
+
+        if (!GemWallet.CanAfford(cost))
+        {
+            done?.Invoke(false, $"Need {cost} Gems to unlock Chamber {chamberIndex + 1}.");
+            return;
+        }
+
+        GemWallet.Spend(cost, "lab_chamber_unlock", (ok, err) =>
+        {
+            if (!ok)
+            {
+                done?.Invoke(false, string.IsNullOrEmpty(err) ? "Gem payment failed." : err);
+                return;
+            }
+
+            var saveSystem = EconomySaveSystem.Instance;
+            if (saveSystem != null && saveSystem.Progress != null)
+            {
+                if (chamberIndex == 1) saveSystem.Progress.unlockedLabChamber2 = true;
+                else if (chamberIndex == 2) saveSystem.Progress.unlockedLabChamber3 = true;
+                saveSystem.MarkDirty();
+                saveSystem.SaveNow();
+            }
+
+            OnChamberStateChanged?.Invoke(chamberIndex);
+            done?.Invoke(true, null);
+        });
+    }
 
     /// <summary>
     /// Looks up a recipe matching parentA + parentB.
@@ -932,7 +1104,7 @@ public class BreedingManager : MonoBehaviour
         // Create fallback recipe for canonical pair
         string recName = "";
         CardData goodOff = null, epicOff = null, legOff = null;
-        float gRate = 0.98f, eRate = 0.015f, lRate = 0.005f, sec = 3600f;
+        float gRate = 0.96f, eRate = 0.02f, lRate = 0.02f, sec = 3600f;
         int fee = 50;
         string dur = "01h 00m";
 
@@ -981,7 +1153,7 @@ public class BreedingManager : MonoBehaviour
             recName = "Recipe_Bramblet_Petaluff_Braluff";
             goodOff = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
             if (goodOff != null) EnsureBraluffCardConfigured(goodOff);
-            gRate = 0.98f; eRate = 0f; lRate = 0f;
+            gRate = 1f; eRate = 0f; lRate = 0f;
             sec = 3600f; fee = 40; dur = "01h 00m";
         }
 
@@ -1011,9 +1183,9 @@ public class BreedingManager : MonoBehaviour
 
     /// <summary>
     /// Starts incubation in the given chamber.
-    /// Returns false if the chamber is locked, busy, or no recipe found.
+    /// Returns false if the chamber is locked, busy, missing catalyst card, or no recipe found.
     /// </summary>
-    public bool StartBreeding(int chamberIndex, CardData parentA, CardData parentB, BreedingRecipe recipeOverride = null)
+    public bool StartBreeding(int chamberIndex, CardData parentA, CardData parentB, BreedingRecipe recipeOverride = null, BreedingCatalystType catalyst = BreedingCatalystType.None)
     {
         if (!IsChamberUnlocked(chamberIndex))
         {
@@ -1033,13 +1205,50 @@ public class BreedingManager : MonoBehaviour
             return false;
         }
 
+        if (!recipe.HasMultiTierOffspring)
+        {
+            catalyst = BreedingCatalystType.None;
+        }
+
+        if (catalyst != BreedingCatalystType.None && GetOwnedCatalystCount(catalyst) <= 0)
+        {
+            Debug.LogWarning($"[BreedingManager] Missing catalyst card for {catalyst}.");
+            return false;
+        }
+
         // Consume 1 copy of each parent card from player's hand upon starting breeding
         ConsumeCardFromHand(parentA);
         ConsumeCardFromHand(parentB);
+        if (catalyst != BreedingCatalystType.None)
+        {
+            ConsumeCatalystCardFromHand(catalyst);
+        }
 
-        ch.StartIncubation(parentA, parentB, recipe, GetDurationMultiplier());
+        ch.StartIncubation(parentA, parentB, recipe, GetDurationMultiplier(), catalyst);
         OnChamberStateChanged?.Invoke(chamberIndex);
         return true;
+    }
+
+    private static void ConsumeCatalystCardFromHand(BreedingCatalystType catalyst)
+    {
+        string targetId = GetCatalystCardId(catalyst);
+        if (string.IsNullOrEmpty(targetId) || CardDeskController.Instance == null) return;
+
+        var cardUIs = FindObjectsByType<CardUI>(FindObjectsInactive.Include);
+        if (cardUIs != null)
+        {
+            for (int i = 0; i < cardUIs.Length; i++)
+            {
+                var cui = cardUIs[i];
+                if (cui == null || cui.CardData == null || cui.Count <= 0) continue;
+                if (string.Equals(cui.CardData.cardID, targetId, StringComparison.OrdinalIgnoreCase))
+                {
+                    CardDeskController.Instance.RemoveCard(cui.gameObject);
+                    return;
+                }
+            }
+        }
+        CardDeskController.Instance.TakeCardsWithoutSaving(targetId, 1);
     }
 
     private static void ConsumeCardFromHand(CardData targetData)
@@ -1109,6 +1318,67 @@ public class BreedingManager : MonoBehaviour
         ch.SpeedUp(skip);
         OnChamberStateChanged?.Invoke(chamberIndex);
         if (ch.IsReady) NotifyComplete(chamberIndex);
+    }
+
+    /// <summary>
+    /// Xem kết quả trứng đã ấp xong mà chưa xóa ô ấp (để người chơi có thể chọn Reroll 1 lần bằng 60 Gem trước khi nhận).
+    /// </summary>
+    public CardData PeekOffspring(int chamberIndex)
+    {
+        var ch = GetChamber(chamberIndex);
+        if (ch == null || !ch.IsReady) return null;
+        CardData offspring = ch.rolledOffspring ?? ch.recipe?.offspring;
+        if (offspring != null) EnsureCardFullyConfigured(offspring);
+        return offspring;
+    }
+
+    public bool CanRerollChamber(int chamberIndex)
+    {
+        var ch = GetChamber(chamberIndex);
+        return ch != null && ch.IsReady && !ch.hasRerolled && ch.recipe != null && ch.recipe.HasMultiTierOffspring;
+    }
+
+    /// <summary>
+    /// Reroll kết quả trứng 1 lần duy nhất trước khi nhận (60 Gem, lý do "lab_reroll").
+    /// </summary>
+    public void RerollOffspringWithGems(int chamberIndex, Action<bool, CardData, string> done)
+    {
+        var ch = GetChamber(chamberIndex);
+        if (ch == null || !ch.IsReady || ch.recipe == null)
+        {
+            done?.Invoke(false, null, "No hatched egg ready to reroll.");
+            return;
+        }
+        if (ch.hasRerolled)
+        {
+            done?.Invoke(false, ch.rolledOffspring, "This egg has already been rerolled once.");
+            return;
+        }
+        if (!ch.recipe.HasMultiTierOffspring)
+        {
+            done?.Invoke(false, ch.rolledOffspring, "This recipe only has one possible outcome.");
+            return;
+        }
+        if (!GemWallet.CanAfford(RerollEggGemCost))
+        {
+            done?.Invoke(false, ch.rolledOffspring, $"Need {RerollEggGemCost} Gems to reroll this egg.");
+            return;
+        }
+
+        GemWallet.Spend(RerollEggGemCost, "lab_reroll", (ok, err) =>
+        {
+            if (!ok)
+            {
+                done?.Invoke(false, ch.rolledOffspring, string.IsNullOrEmpty(err) ? "Gem payment failed." : err);
+                return;
+            }
+
+            ch.hasRerolled = true;
+            ch.rolledOffspring = ch.recipe.RollOffspring(ch.catalystType);
+            if (ch.rolledOffspring != null) EnsureCardFullyConfigured(ch.rolledOffspring);
+            OnChamberStateChanged?.Invoke(chamberIndex);
+            done?.Invoke(true, ch.rolledOffspring, null);
+        });
     }
 
     /// <summary>

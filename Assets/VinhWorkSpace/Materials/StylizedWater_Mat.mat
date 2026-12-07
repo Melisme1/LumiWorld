@@ -27,30 +27,39 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _DetailNormalMap:
+        m_Texture: {fileID: 2800000, guid: 50c9b96bf58917c4e97fea677a8ff18d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _NormalMap:
-        m_Texture: {fileID: 2800000, guid: 8f4d9c72e3a14b588a91c2b5d4e6f7a8, type: 3}
+        m_Texture: {fileID: 2800000, guid: e54692e48508c304ca1fdc544a2efdd3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _DepthDistance: 4
-    - _FogEnd: 190
-    - _FogStart: 70
-    - _FoamDistance: 0.14
-    - _FresnelPower: 4.5
-    - _ReflectionStrength: 0.22
-    - _ShadowStrength: 0.4
-    - _SunGloss: 160
-    - _SunSheen: 0.35
-    - _WaterClarity: 0.88
-    - _WaveScale: 0.09
-    - _WaveSpeed: 0.35
-    - _WaveStrength: 0.45
+    - _DepthDistance: 3.2
+    - _FogEnd: 148
+    - _FogStart: 115
+    - _FoamDistance: 0.2
+    - _GlossBroad: 0.28
+    - _NormalTiling: 0.11
+    - _ReflectionStrength: 0.44
+    - _ShadowStrength: 0.14
+    - _SunGloss: 150
+    - _SunSheen: 0.24
+    - _WaterClarity: 0.72
+    - _WaveChoppiness: 1.5
+    - _WaveScale: 0.72
+    - _WaveSpeed: 0.95
+    - _WaveStrength: 1.25
     m_Colors:
-    - _DeepColor: {r: 0.1, g: 0.7, b: 0.84, a: 0.85}
-    - _FoamColor: {r: 1, g: 1, b: 1, a: 0.92}
-    - _HorizonColor: {r: 0.68, g: 0.88, b: 0.98, a: 1}
-    - _ShadowColor: {r: 0.05, g: 0.38, b: 0.5, a: 1}
-    - _ShallowColor: {r: 0.38, g: 0.92, b: 0.95, a: 0.45}
+    - _CrestColor: {r: 0.24, g: 0.88, b: 0.97, a: 1}
+    - _DeepColor: {r: 0.05, g: 0.77, b: 0.93, a: 0.99}
+    - _FoamColor: {r: 0.94, g: 0.99, b: 1, a: 0.78}
+    - _HorizonColor: {r: 0.05, g: 0.77, b: 0.93, a: 1}
+    - _ShadowColor: {r: 0.04, g: 0.66, b: 0.85, a: 1}
+    - _ShallowColor: {r: 0.28, g: 0.91, b: 0.96, a: 0.58}
+    - _SkyReflectColor: {r: 0.64, g: 0.95, b: 1, a: 1}
+    - _TroughColor: {r: 0.04, g: 0.7, b: 0.88, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

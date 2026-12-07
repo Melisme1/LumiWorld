@@ -216,9 +216,10 @@ public class HexSinglePlacementController : MonoBehaviour
         SetupModularComponents();
         SyncSettingsToSubComponents();
 
-        if (cardData != null && (string.Equals(cardData.cardID, "creature_braluff", System.StringComparison.OrdinalIgnoreCase) || string.Equals(cardData.cardName, "Braluff", System.StringComparison.OrdinalIgnoreCase)))
+        BreedingManager.SanitizeNonHybridCardIfCorrupted(cardData);
+        if (BreedingManager.IsHybridCard(cardData))
         {
-            BreedingManager.EnsureBraluffCardConfigured(cardData);
+            BreedingManager.EnsureCardFullyConfigured(cardData);
         }
         currentCardData = cardData;
         isPreviewing = true;
@@ -407,9 +408,10 @@ public class HexSinglePlacementController : MonoBehaviour
             return false;
         }
 
-        if (cardData != null && (string.Equals(cardData.cardID, "creature_braluff", System.StringComparison.OrdinalIgnoreCase) || string.Equals(cardData.cardName, "Braluff", System.StringComparison.OrdinalIgnoreCase)))
+        BreedingManager.SanitizeNonHybridCardIfCorrupted(cardData);
+        if (BreedingManager.IsHybridCard(cardData))
         {
-            BreedingManager.EnsureBraluffCardConfigured(cardData);
+            BreedingManager.EnsureCardFullyConfigured(cardData);
         }
 
         bool isTriangle = cardData != null && cardData.isTriangleRain;
@@ -1128,7 +1130,8 @@ public class HexSinglePlacementController : MonoBehaviour
         newTileInfo.terrainTypeIndex = -1;
         newTileInfo.hasLushEnvironment = true;
         newTileInfo.coordinates = coords;
-        newTileInfo.isOccupied = cardData.occupiesTile; // Rain: occupiesTile = false
+        // Ô đất sau khi tưới nước / biến đổi bằng Rain luôn trống để người chơi đặt Biome hoặc Building lên trên
+        newTileInfo.isOccupied = (cardData != null && cardData.IsTileTransformCard()) ? false : (cardData != null && cardData.occupiesTile);
 
         // 5. TÁI TẠO TileDisasterState cho ô mới.
         //

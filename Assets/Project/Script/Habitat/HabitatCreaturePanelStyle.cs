@@ -113,11 +113,13 @@ public static class HabitatCreaturePanelStyle
         string dispName = clean;
         string pName = "saubuom_anm";
 
+        bool hasMappedName = false;
         if (speciesMap.TryGetValue(clean, out var mapped))
         {
             canonical = mapped.canonicalName;
             dispName = mapped.englishName;
             pName = mapped.prefabName;
+            hasMappedName = !string.IsNullOrEmpty(mapped.englishName);
         }
 
         GameObject prefab = Resources.Load<GameObject>("CreatureModels/" + pName);
@@ -136,7 +138,7 @@ public static class HabitatCreaturePanelStyle
 
             if (match)
             {
-                if (!string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
+                if (!hasMappedName && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
                 if (prefab == null && c.prefabToPlace != null) prefab = c.prefabToPlace;
                 if (c.cardImage != null)
                 {

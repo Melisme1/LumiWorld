@@ -416,10 +416,6 @@ namespace LumiWorld.Tests.Editor
                 }
             });
 
-            // Logic guard: slot 0 Baseline cannot be discarded
-            Assert.IsFalse(board.Discard(OrderBoardSystem.BaselineSlot), "TC-20-05: OrderBoardSystem.Discard(0) must return false.");
-            Assert.IsNotNull(board.GetOrder(OrderBoardSystem.BaselineSlot), "TC-20-05: Baseline slot 0 order must remain intact.");
-
             ui.Open();
             yield return null;
 
@@ -431,17 +427,18 @@ namespace LumiWorld.Tests.Editor
                     cancelButtons.Add(b);
             }
             Assert.GreaterOrEqual(cancelButtons.Count, 2, "OrderBoardUI should build row Cancel buttons for each order slot.");
-            Assert.IsFalse(cancelButtons[0].gameObject.activeSelf, "TC-20-05: Row 0 (Basic order) Cancel button must be hidden.");
+            Assert.IsTrue(cancelButtons[0].gameObject.activeSelf, "Row 0 (Basic order) Cancel button must be visible.");
             Assert.IsTrue(cancelButtons[1].gameObject.activeSelf, "Row 1 (Regular order) Cancel button must be visible.");
 
             var discardBtn = FindChildComponent<Button>(ui.transform, "DiscardBtn");
             Assert.IsNotNull(discardBtn, "DiscardBtn must exist.");
-            Assert.IsFalse(discardBtn.gameObject.activeSelf, "TC-20-05: Detail DiscardBtn must be hidden when Baseline slot 0 is selected.");
+            Assert.IsTrue(discardBtn.gameObject.activeSelf, "Detail DiscardBtn must be visible when slot 0 is selected.");
 
-            // Cancelling regular slot 1 still works cleanly
+            // Cancelling regular slot 1 and baseline slot 0 both work cleanly
             cancelButtons[1].onClick.Invoke();
             Assert.IsNull(board.GetOrder(1), "Regular order in slot 1 should discard cleanly.");
-            Assert.IsNotNull(board.GetOrder(OrderBoardSystem.BaselineSlot), "Baseline order in slot 0 must stay untouched.");
+            cancelButtons[0].onClick.Invoke();
+            Assert.IsNull(board.GetOrder(OrderBoardSystem.BaselineSlot), "Basic order in slot 0 should discard cleanly.");
         }
 
         // =========================================================

@@ -56,6 +56,10 @@ public class OrderBoardUI : MonoBehaviour
         public TextMeshProUGUI skipButtonLabel;
         public GameObject emptyContent;
         public TextMeshProUGUI emptyText;
+        public GameObject lockedContent;
+        public Button unlockButton;
+        public Image unlockButtonBg;
+        public TextMeshProUGUI unlockButtonLabel;
         public RectTransform floatLayer;
         public Coroutine punch;
         public float deliverLockedUntil;
@@ -188,7 +192,7 @@ public class OrderBoardUI : MonoBehaviour
                 countdownTimer = 0.25f;
                 foreach (var row in orderRows)
                 {
-                    if (board.GetOrder(row.slot) == null) UpdateEmptyOrderRow(row);
+                    if (row.slot < board.SlotCount && board.GetOrder(row.slot) == null) UpdateEmptyOrderRow(row);
                 }
             }
         }
@@ -327,6 +331,25 @@ public class OrderBoardUI : MonoBehaviour
 
         foreach (OrderRowView row in orderRows)
         {
+            bool locked = row.slot >= board.SlotCount;
+            if (row.lockedContent != null) row.lockedContent.SetActive(locked);
+
+            if (locked)
+            {
+                row.activeContent.SetActive(false);
+                row.emptyContent.gameObject.SetActive(false);
+                if (row.selectionBorder != null) row.selectionBorder.enabled = false;
+                if (row.unlockButton != null && row.unlockButtonBg != null)
+                {
+                    bool canAfford = GemWallet.CanAfford(OrderBoardSystem.UnlockSlot4GemCost);
+                    row.unlockButton.interactable = true;
+                    row.unlockButtonBg.color = canAfford
+                        ? new Color(0.45f, 0.24f, 0.72f, 1f)
+                        : new Color(0.55f, 0.48f, 0.62f, 1f);
+                }
+                continue;
+            }
+
             ActiveOrder order = board.GetOrder(row.slot);
             row.activeContent.SetActive(order != null);
             row.emptyContent.gameObject.SetActive(order == null);
@@ -350,8 +373,8 @@ public class OrderBoardUI : MonoBehaviour
 
             if (row.skipButton != null)
             {
-                row.skipButton.gameObject.SetActive(!baseline);
-                if (!baseline && row.skipButtonLabel != null)
+                row.skipButton.gameObject.SetActive(true);
+                if (row.skipButtonLabel != null)
                 {
                     row.skipButtonLabel.text = "Cancel";
                 }
@@ -384,13 +407,24 @@ public class OrderBoardUI : MonoBehaviour
     {
         ActiveOrder order = board.GetOrder(selectedOrderSlot);
         bool hasOrder = order != null;
-        orderDetailEmptyLabel.gameObject.SetActive(!hasOrder);
-        detailPortrait.transform.parent.gameObject.SetActive(hasOrder);
+        // Ẩn dòng chữ placeholder để không bao giờ đè lên vùng hiển thị resource khi chưa có đơn
+        if (orderDetailEmptyLabel != null) orderDetailEmptyLabel.gameObject.SetActive(false);
+        if (detailPortrait != null && detailPortrait.transform.parent != null && detailPortrait.transform.parent.parent != null)
+            detailPortrait.transform.parent.parent.gameObject.SetActive(hasOrder);
         detailHeroArt.transform.parent.gameObject.SetActive(hasOrder);
+        if (detailRewardValue != null && detailRewardValue.transform.parent != null)
+            detailRewardValue.transform.parent.gameObject.SetActive(hasOrder);
         deliverButton.gameObject.SetActive(hasOrder);
-        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder && selectedOrderSlot != OrderBoardSystem.BaselineSlot);
+        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder);
 
-        if (!hasOrder) return;
+        if (!hasOrder)
+        {
+            for (int i = 0; i < detailReqs.Count; i++)
+            {
+                if (detailReqs[i].root != null) detailReqs[i].root.SetActive(false);
+            }
+            return;
+        }
 
         OrderTemplate tpl = board.FindTemplate(order.templateId);
         string customer = tpl != null && !string.IsNullOrEmpty(tpl.customerName) ? tpl.customerName : "Customer";
@@ -494,6 +528,46 @@ public class OrderBoardUI : MonoBehaviour
             OrderRowView row = orderRows.Find(r => r.slot == slot);
             if (row != null) Punch(ref row.punch, row.rect, 0.96f);
         }
+    }
+
+    private bool unlockingOrderSlot4;
+
+    private void OnUnlockSlot4Clicked(OrderRowView row)
+    {
+        if (board == null || board.IsSlot4Unlocked || unlockingOrderSlot4) return;
+
+        if (!GemWallet.CanAfford(OrderBoardSystem.UnlockSlot4GemCost))
+        {
+            var topup = FindAnyObjectByType<GemTopupUI>();
+            if (topup != null) topup.Open();
+            else GameDialogUI.ShowNotice($"You need {OrderBoardSystem.UnlockSlot4GemCost} Gems to permanently unlock the 4th Order Slot.");
+            return;
+        }
+
+        unlockingOrderSlot4 = true;
+        if (row?.unlockButton != null) row.unlockButton.interactable = false;
+        if (row?.unlockButtonLabel != null) row.unlockButtonLabel.text = "Unlocking...";
+
+        board.UnlockSlot4WithGems((ok, err) =>
+        {
+            unlockingOrderSlot4 = false;
+            if (!ok)
+            {
+                if (row?.unlockButton != null) row.unlockButton.interactable = true;
+                if (row?.unlockButtonLabel != null) row.unlockButtonLabel.text = $"Unlock  {OrderBoardSystem.UnlockSlot4GemCost}";
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(err) ? "Could not unlock 4th order slot." : err);
+                return;
+            }
+
+            selectedOrderSlot = 3;
+            RefreshOrdersTab();
+            if (row != null)
+            {
+                Punch(ref row.punch, row.rect, 1.04f);
+                StartCoroutine(EconomyHUD.FloatText(row.floatLayer, "Slot 4 Unlocked!", LumiWorldUITheme.Success, 18f,
+                    new Vector2(0f, 10f), new Vector2(0f, 44f), 1.1f));
+            }
+        });
     }
 
     // =========================================================
@@ -725,19 +799,41 @@ public class OrderBoardUI : MonoBehaviour
         ordersPane.transform.SetParent(panel, false);
         LumiWorldUITheme.Stretch(ordersPane.GetComponent<RectTransform>());
 
-        // Left scrollable list
+        // Left scrollable list (supports 3 default slots + 4th permanent Gem-unlockable slot)
         Image well = LumiWorldUITheme.CreateRoundedSurface(ordersPane.transform, "OrdersWell", LumiWorldUITheme.Well, new Color(0.84f, 0.80f, 0.75f, 1f), 18, 1.2f, 0f, 0f, true);
         LumiWorldUITheme.PlaceTopLeft(well.rectTransform, 24f, 102f, LeftPaneWidth, 434f);
 
-        int slots = board != null ? board.SlotCount : 3;
+        GameObject viewportObj = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+        viewportObj.transform.SetParent(well.rectTransform, false);
+        RectTransform viewportRt = viewportObj.GetComponent<RectTransform>();
+        LumiWorldUITheme.Stretch(viewportRt, 4f);
+
+        GameObject contentObj = new GameObject("Content", typeof(RectTransform));
+        contentObj.transform.SetParent(viewportRt, false);
+        RectTransform contentRt = contentObj.GetComponent<RectTransform>();
+        contentRt.anchorMin = new Vector2(0f, 1f);
+        contentRt.anchorMax = new Vector2(1f, 1f);
+        contentRt.pivot = new Vector2(0.5f, 1f);
+        contentRt.anchoredPosition = Vector2.zero;
+
+        ScrollRect orderScroll = well.gameObject.AddComponent<ScrollRect>();
+        orderScroll.viewport = viewportRt;
+        orderScroll.content = contentRt;
+        orderScroll.horizontal = false;
+        orderScroll.vertical = true;
+        orderScroll.movementType = ScrollRect.MovementType.Elastic;
+        orderScroll.scrollSensitivity = 28f;
+
+        int maxSlots = board != null ? board.MaxSlotCount : 4;
         const float rowH = 126f;
         const float rowGap = 12f;
 
         orderRows.Clear();
-        for (int i = 0; i < slots; i++)
+        for (int i = 0; i < maxSlots; i++)
         {
-            orderRows.Add(CreateOrderRow(well.rectTransform, i, 14f + i * (rowH + rowGap), LeftPaneWidth - 24f, rowH));
+            orderRows.Add(CreateOrderRow(contentRt, i, 10f + i * (rowH + rowGap), LeftPaneWidth - 28f, rowH));
         }
+        contentRt.sizeDelta = new Vector2(0f, 20f + maxSlots * rowH + Mathf.Max(0, maxSlots - 1) * rowGap);
 
         // Right Order Inspector
         Image inspImg = LumiWorldUITheme.CreateRoundedSurface(ordersPane.transform, "OrderInspector", LumiWorldUITheme.Surface, new Color(0.87f, 0.84f, 0.79f, 1f), 20, 1.4f, 4f, 0.16f, true);
@@ -925,6 +1021,56 @@ public class OrderBoardUI : MonoBehaviour
         row.emptyContent = emptyObj;
         row.emptyText = LumiWorldUITheme.CreateLabel(emptyObj.transform, "EmptyLabel", "Refilling...", 13.5f, LumiWorldUITheme.Muted, false, TextAlignmentOptions.Center, wrap: true);
         LumiWorldUITheme.Stretch(row.emptyText.rectTransform, 16f);
+
+        // Locked overlay for permanent 4th order slot unlock (200 Gems)
+        GameObject lockedObj = new GameObject("LockedSlot", typeof(RectTransform));
+        lockedObj.transform.SetParent(row.rect, false);
+        LumiWorldUITheme.Stretch(lockedObj.GetComponent<RectTransform>());
+        row.lockedContent = lockedObj;
+
+        Image lockBadge = LumiWorldUITheme.CreateRoundedSurface(lockedObj.transform, "GemBadge", new Color(0.94f, 0.90f, 0.98f, 1f), new Color(0.76f, 0.64f, 0.89f, 1f), 28, 1.2f, 0f, 0f);
+        LumiWorldUITheme.PlaceTopLeft(lockBadge.rectTransform, 16f, 35f, 56f, 56f);
+        GameObject lockGemIcObj = new GameObject("GemIcon", typeof(RectTransform), typeof(Image));
+        lockGemIcObj.transform.SetParent(lockBadge.rectTransform, false);
+        LumiWorldUITheme.Stretch(lockGemIcObj.GetComponent<RectTransform>(), 10f);
+        Image lockGemIc = lockGemIcObj.GetComponent<Image>();
+        lockGemIc.sprite = GemTopupUI.GemSprite;
+        lockGemIc.preserveAspect = true;
+        lockGemIc.raycastTarget = false;
+
+        TextMeshProUGUI lockTitle = LumiWorldUITheme.CreateLabel(lockedObj.transform, "LockTitle", "4th Order Slot (Permanent)", 15f, LumiWorldUITheme.Text, true);
+        LumiWorldUITheme.PlaceTopLeft(lockTitle.rectTransform, 86f, 26f, width - 250f, 26f);
+
+        TextMeshProUGUI lockDesc = LumiWorldUITheme.CreateLabel(lockedObj.transform, "LockDesc", "Permanently add a 4th customer slot to earn Coins faster.", 12f, LumiWorldUITheme.Muted, false, TextAlignmentOptions.TopLeft, wrap: true);
+        LumiWorldUITheme.PlaceTopLeft(lockDesc.rectTransform, 86f, 54f, width - 250f, 44f);
+
+        row.unlockButton = LumiWorldUITheme.CreatePillButton(
+            lockedObj.transform,
+            "UnlockSlot4Btn",
+            $"Unlock  {OrderBoardSystem.UnlockSlot4GemCost}",
+            null,
+            true,
+            13.5f,
+            () => OnUnlockSlot4Clicked(row),
+            out row.unlockButtonBg,
+            out _,
+            out row.unlockButtonLabel,
+            18);
+        LumiWorldUITheme.PlaceTopLeft((RectTransform)row.unlockButton.transform, width - 156f, 42f, 140f, 42f);
+        row.unlockButtonBg.color = new Color(0.45f, 0.24f, 0.72f, 1f);
+
+        GameObject btnGemObj = new GameObject("BtnGemIcon", typeof(RectTransform), typeof(Image));
+        btnGemObj.transform.SetParent(row.unlockButton.transform, false);
+        LumiWorldUITheme.PlaceTopLeft(btnGemObj.GetComponent<RectTransform>(), 12f, 12f, 18f, 18f);
+        Image btnGemImg = btnGemObj.GetComponent<Image>();
+        btnGemImg.sprite = GemTopupUI.GemSprite;
+        btnGemImg.preserveAspect = true;
+        btnGemImg.raycastTarget = false;
+        if (row.unlockButtonLabel != null)
+        {
+            row.unlockButtonLabel.margin = new Vector4(20f, 0f, 4f, 0f);
+        }
+        lockedObj.SetActive(false);
 
         row.selectionBorder = LumiWorldUITheme.CreateSelectionBorder(row.rect, 16, 2.5f);
         row.selectionBorder.enabled = false;

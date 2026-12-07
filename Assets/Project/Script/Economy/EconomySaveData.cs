@@ -64,6 +64,11 @@ public class EconomySaveData
     // nên mẻ phải nằm cùng file với kho. Mẻ đã nhận thành phẩm bị xóa khỏi danh sách.
     public List<CraftingJobRecord> craftingJobs = new List<CraftingJobRecord>();
 
+    // Mở rộng vĩnh viễn bằng Gem (Nhóm 1): ô ấp 2/3 trong Creation Lab và ô đơn hàng thứ 4 trên Order Board.
+    public bool unlockedLabChamber2;
+    public bool unlockedLabChamber3;
+    public bool unlockedOrderSlot4;
+
     // ISO 8601 (UTC), chỉ để dễ đọc file khi debug.
     public string savedAtUtc;
 

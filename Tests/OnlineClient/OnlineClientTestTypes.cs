@@ -341,7 +341,20 @@ public class CardDeskController : UnityEngine.MonoBehaviour
 }
 
 public static class SaveSync { public static bool SavesSuspended; }
-public static class GemWallet { public static int SyncCalls; public static void SyncAchievementRewards() { SyncCalls++; } }
+public static class GemWallet
+{
+    public static int SyncCalls;
+    public static long Balance = 1000;
+    public static void SyncAchievementRewards() { SyncCalls++; }
+    public static bool CanAfford(long amount) => amount <= 0 || Balance >= amount;
+    public static void Spend(long amount, string reason, Action<bool, string> done)
+    {
+        if (amount <= 0) { done?.Invoke(true, null); return; }
+        if (Balance < amount) { done?.Invoke(false, "Not enough gems."); return; }
+        Balance -= amount;
+        done?.Invoke(true, null);
+    }
+}
 public class PlacedCard { public CardData cardData; }
 public class EconomySaveSystem
 {
