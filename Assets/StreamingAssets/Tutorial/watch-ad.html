@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LumiWorld — Rewarded Ad</title>
 <style>
-:root{--bg:#041513;--glass:rgba(8,33,30,.86);--line:rgba(68,236,196,.34);--ink:#ecfdf8;--muted:#9bc8be;--emerald:#1be4b5;--aqua:#38d8ff;--gold:#f6c85f}
+:root{--bg:#041513;--glass:rgba(8,33,30,.88);--line:rgba(68,236,196,.34);--ink:#ecfdf8;--muted:#9bc8be;--emerald:#1be4b5;--aqua:#38d8ff}
 *{box-sizing:border-box}
 body{
   margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;
@@ -13,28 +13,38 @@ body{
   color:var(--ink);font:15.5px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 .card{
-  width:min(640px,100%);background:var(--glass);border:1px solid var(--line);
-  border-radius:26px;padding:30px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.55);
+  width:min(540px,100%);background:var(--glass);border:1px solid var(--line);
+  border-radius:26px;padding:34px 30px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.55);
 }
 .pill{
   display:inline-block;padding:5px 14px;border-radius:99px;font-size:12px;font-weight:700;
   letter-spacing:.1em;text-transform:uppercase;color:#9efce4;
   background:rgba(27,228,181,.14);border:1px solid rgba(27,228,181,.36);
 }
-h1{margin:14px 0 8px;font-size:28px}
-p{color:var(--muted);margin:0 0 20px}
-.player-wrap{
-  position:relative;border-radius:18px;overflow:hidden;aspect-ratio:16/9;
-  background:#020d0c;border:1px solid var(--line);margin-bottom:18px;display:grid;place-items:center;
+h1{margin:14px 0 8px;font-size:26px}
+p{color:var(--muted);margin:0 0 22px}
+.progress-box{
+  display:none;
+  margin:0 0 22px;
+  padding:18px 20px;
+  border-radius:18px;
+  background:rgba(2,15,14,.72);
+  border:1px solid var(--line);
 }
-.player-wrap video{width:100%;height:100%;object-fit:cover;display:none}
-.timer{
-  position:absolute;top:12px;right:12px;padding:6px 12px;border-radius:99px;
-  background:rgba(3,18,16,.84);border:1px solid var(--line);font-weight:700;font-size:13px;display:none;
+.countdown{
+  font-size:34px;font-weight:800;color:var(--emerald);letter-spacing:.02em;margin-bottom:10px;
+}
+.bar-track{
+  width:100%;height:10px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden;
+}
+.bar-fill{
+  width:0%;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--emerald),var(--aqua));
+  transition:width .35s linear;
 }
 .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn{
-  border:0;border-radius:99px;padding:13px 26px;font:700 15px/1 system-ui,sans-serif;cursor:pointer;
+  border:0;border-radius:99px;padding:14px 28px;font:700 15px/1 system-ui,sans-serif;cursor:pointer;
   background:linear-gradient(135deg,var(--emerald),var(--aqua));color:#04201c;text-decoration:none;
   display:inline-flex;align-items:center;gap:8px;
 }
@@ -42,7 +52,7 @@ p{color:var(--muted);margin:0 0 20px}
   background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);
 }
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.back{display:inline-block;margin-top:18px;color:var(--muted);font-size:13.5px;text-decoration:none}
+.back{display:inline-block;margin-top:20px;color:var(--muted);font-size:13.5px;text-decoration:none}
 .back:hover{color:var(--emerald)}
 </style>
 </head>
@@ -50,21 +60,15 @@ p{color:var(--muted);margin:0 0 20px}
   <main class="card">
     <span class="pill">LumiWorld · Creation Lab Speed Up</span>
     <h1>Xem Quảng Cáo Nhận Tăng Tốc</h1>
-    <p id="statusText">Nhấn nút bên dưới để mở quảng cáo tài trợ (Monetag) và chờ 20 giây để nhận thưởng tăng tốc ấp trứng trong LumiWorld.</p>
+    <p id="statusText">Nhấn nút bên dưới để mở trang quảng cáo tài trợ và hoàn tất 20 giây nhận tăng tốc ấp trứng trong game.</p>
 
-    <div class="player-wrap">
-      <span id="timerBadge" class="timer">20s</span>
-      <video id="sandboxVideo" muted playsinline>
-        <source src="media/LumiWorld_Intro.mp4" type="video/mp4">
-        <source src="../LumiWorld_Intro.mp4" type="video/mp4">
-      </video>
-      <div id="placeholderText" style="padding:20px;color:#8bbdb2">
-        Nhấn <strong>"Bắt đầu xem quảng cáo (20s)"</strong> để mở trang tài trợ và kích hoạt đếm ngược nhận thưởng.
-      </div>
+    <div id="progressBox" class="progress-box">
+      <div id="countdownLabel" class="countdown">20s</div>
+      <div class="bar-track"><div id="barFill" class="bar-fill"></div></div>
     </div>
 
     <div class="actions">
-      <button id="startBtn" class="btn" type="button" onclick="startRewardedAd()">▶ Bắt đầu xem quảng cáo (20s)</button>
+      <button id="startBtn" class="btn" type="button" onclick="startRewardedAd()">▶ Mở trang quảng cáo (20s)</button>
       <a id="directFallback" class="btn btn-secondary" href="https://uplcm.com/4/12443860" target="_blank" rel="noopener noreferrer" style="display:none">Mở lại trang quảng cáo ↗</a>
     </div>
     <div><a class="back" href="index.html">← Quay lại trang chủ LumiWorld</a></div>
@@ -84,35 +88,32 @@ function startRewardedAd(){
   const btn = document.getElementById("startBtn");
   const status = document.getElementById("statusText");
   const fallbackLink = document.getElementById("directFallback");
-  btn.disabled = true;
+  const progressBox = document.getElementById("progressBox");
+  const countdown = document.getElementById("countdownLabel");
+  const barFill = document.getElementById("barFill");
 
-  // Mở Direct Link Monetag thật ở tab mới để ghi nhận lượt xem/doanh thu quảng cáo
+  btn.disabled = true;
   if(AD_CONFIG.MONETAG_DIRECT_LINK){
     window.open(AD_CONFIG.MONETAG_DIRECT_LINK, "_blank", "noopener,noreferrer");
     fallbackLink.style.display = "inline-flex";
   }
 
-  const video = document.getElementById("sandboxVideo");
-  const timer = document.getElementById("timerBadge");
-  document.getElementById("placeholderText").style.display = "none";
-  video.style.display = "block";
-  timer.style.display = "inline-block";
-  video.currentTime = 0;
-  video.play().catch(() => {});
-
+  progressBox.style.display = "block";
   let left = AD_CONFIG.WATCH_SECONDS;
-  timer.textContent = `Còn ${left}s`;
-  status.textContent = "Trang quảng cáo Monetag đã được mở! Giữ nguyên 20 giây rồi quay lại cửa sổ game LumiWorld để nhận tăng tốc.";
+  countdown.textContent = `${left}s`;
+  barFill.style.width = "0%";
+  status.textContent = "Trang quảng cáo đã được mở! Chờ hết 20 giây rồi quay lại cửa sổ game LumiWorld để nhận tăng tốc.";
 
   const iv = setInterval(() => {
     left--;
+    const pct = Math.min(100, Math.round(((AD_CONFIG.WATCH_SECONDS - left) / AD_CONFIG.WATCH_SECONDS) * 100));
+    barFill.style.width = pct + "%";
     if(left <= 0){
       clearInterval(iv);
-      timer.textContent = "Hoàn tất ✓";
-      video.pause();
+      countdown.textContent = "Hoàn tất ✓";
       onAdCompleted();
     }else{
-      timer.textContent = `Còn ${left}s`;
+      countdown.textContent = `${left}s`;
     }
   }, 1000);
 }
@@ -129,7 +130,7 @@ async function onAdCompleted(){
     }catch(_){}
   }
   status.style.color = "#1be4b5";
-  status.textContent = "✓ Đã hoàn tất xem quảng cáo! Hãy quay lại cửa sổ game LumiWorld và bấm nhận tăng tốc ấp trứng.";
+  status.textContent = "✓ Đã hoàn tất! Hãy quay lại cửa sổ game LumiWorld và bấm nhận tăng tốc ấp trứng.";
 }
 </script>
 </body>
