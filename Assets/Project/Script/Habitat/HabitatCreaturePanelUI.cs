@@ -749,12 +749,12 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         // --- 1. HEADER: Boxless 5-Star Row Above Ink Creature Name + Inline [Pencil] + Subtitle + [Return] [Close] ---
         GameObject rankHitObj = new GameObject("RankPill", typeof(RectTransform), typeof(Image), typeof(Button), typeof(DialogButtonJuice));
         rankHitObj.transform.SetParent(panelDetailRect, false);
-        SetTopLeft(rankHitObj.GetComponent<RectTransform>(), new Vector2(20f, -13f), new Vector2(106f, 18f));
+        SetTopLeft(rankHitObj.GetComponent<RectTransform>(), new Vector2(20f, -12f), new Vector2(110f, 19f));
         Image rankHitImg = rankHitObj.GetComponent<Image>();
         rankHitImg.color = new Color(1f, 1f, 1f, 0f);
         rankHitImg.raycastTarget = true;
 
-        CreateStarRow(rankHitObj.transform, "Stars", 5, 16f, 3f, rankStarIcons, addOutline: true, padLeft: 0);
+        CreateStarRow(rankHitObj.transform, "Stars", 5, 17.5f, 3.5f, rankStarIcons, addOutline: false, padLeft: 0);
 
         rankPillButton = rankHitObj.GetComponent<Button>();
         rankPillButton.targetGraphic = rankHitImg;
@@ -1514,7 +1514,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private static Sprite s_GlowSprite;
     private static Sprite s_StarSprite;
-    private static Sprite s_FivePointStarSprite;
+    private static Sprite s_LitFivePointStarSprite;
+    private static Sprite s_UnlitFivePointStarSprite;
     private static Sprite s_SunburstRaysSprite;
     private static Sprite s_PedestalRingSprite;
     private static Sprite s_StageGradientSprite;
@@ -1557,14 +1558,52 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         return s_StarSprite;
     }
 
-    private static Sprite GetOrCreateFivePointStarSprite()
+    private static Sprite GetOrCreateLitFivePointStarSprite()
     {
-        if (s_FivePointStarSprite != null) return s_FivePointStarSprite;
-        const int sz = 64;
-        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        if (s_LitFivePointStarSprite != null) return s_LitFivePointStarSprite;
+        s_LitFivePointStarSprite = BuildFivePointStarSprite(
+            "LitFivePointStar_128",
+            rimWidth: 0.105f,
+            topColor: new Color(1f, 0.88f, 0.28f, 1f),
+            bottomColor: new Color(0.94f, 0.58f, 0.04f, 1f),
+            rimColor: new Color(0.42f, 0.22f, 0.02f, 1f));
+        return s_LitFivePointStarSprite;
+    }
+
+    private static Sprite GetOrCreateUnlitFivePointStarSprite()
+    {
+        if (s_UnlitFivePointStarSprite != null) return s_UnlitFivePointStarSprite;
+        s_UnlitFivePointStarSprite = BuildFivePointStarSprite(
+            "UnlitFivePointStar_128",
+            rimWidth: 0.068f,
+            topColor: new Color(0.76f, 0.72f, 0.67f, 1f),
+            bottomColor: new Color(0.70f, 0.66f, 0.61f, 1f),
+            rimColor: new Color(0.58f, 0.54f, 0.49f, 1f));
+        return s_UnlitFivePointStarSprite;
+    }
+
+    private static Sprite BuildFivePointStarSprite(
+        string spriteName,
+        float rimWidth,
+        Color topColor,
+        Color bottomColor,
+        Color rimColor)
+    {
+        const int sz = 128;
+        const int ss = 4;
+        const float invSsSq = 1f / (ss * ss);
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, mipChain: true)
+        {
+            name = spriteName,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+            mipMapBias = -0.35f,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+
         float half = sz * 0.5f;
-        const float outerR = 0.88f;
-        const float innerR = 0.40f;
+        const float outerR = 0.92f;
+        const float innerR = 0.45f;
         float sector = Mathf.PI * 2f / 5f;
         float halfSector = sector * 0.5f;
         Vector2 A = new Vector2(outerR, 0f);
@@ -1572,28 +1611,67 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         Vector2 AB = B - A;
         float abLen = AB.magnitude;
 
+        Color[] pixels = new Color[sz * sz];
         for (int y = 0; y < sz; y++)
         {
             for (int x = 0; x < sz; x++)
             {
-                float u = (x + 0.5f - half) / half;
-                float v = (y + 0.5f - half) / half;
-                float ang = Mathf.Atan2(u, v);
-                float modAng = Mathf.Repeat(ang + halfSector, sector) - halfSector;
-                float r = Mathf.Sqrt(u * u + v * v);
-                Vector2 p = new Vector2(r * Mathf.Cos(modAng), Mathf.Abs(r * Mathf.Sin(modAng)));
-                Vector2 ap = p - A;
-                float cross = ap.x * AB.y - ap.y * AB.x;
-                float signedDist = -cross / abLen;
-                float a = Mathf.Clamp01((signedDist + 0.045f) / 0.09f);
-                float facet = Mathf.Clamp01(0.84f + (-u * 0.14f + v * 0.22f));
-                float rimShade = signedDist < 0.095f ? 0.58f : facet;
-                tex.SetPixel(x, y, new Color(rimShade, rimShade, rimShade, a));
+                float covered = 0f;
+                float sumR = 0f;
+                float sumG = 0f;
+                float sumB = 0f;
+
+                for (int sy = 0; sy < ss; sy++)
+                {
+                    float py = y + (sy + 0.5f) / ss;
+                    float v = (py - half) / half;
+                    for (int sx = 0; sx < ss; sx++)
+                    {
+                        float px = x + (sx + 0.5f) / ss;
+                        float u = (px - half) / half;
+
+                        float ang = Mathf.Atan2(u, v);
+                        float modAng = Mathf.Repeat(ang + halfSector, sector) - halfSector;
+                        float r = Mathf.Sqrt(u * u + v * v);
+                        Vector2 p = new Vector2(r * Mathf.Cos(modAng), Mathf.Abs(r * Mathf.Sin(modAng)));
+                        Vector2 ap = p - A;
+                        float signedDist = -(ap.x * AB.y - ap.y * AB.x) / abLen;
+
+                        if (signedDist > 0f)
+                        {
+                            covered += 1f;
+                            Color c;
+                            if (signedDist < rimWidth)
+                            {
+                                c = rimColor;
+                            }
+                            else
+                            {
+                                float gradT = Mathf.Clamp01((v + 0.70f) / 1.40f);
+                                c = Color.Lerp(bottomColor, topColor, gradT);
+                            }
+                            sumR += c.r;
+                            sumG += c.g;
+                            sumB += c.b;
+                        }
+                    }
+                }
+
+                if (covered <= 0.001f)
+                {
+                    pixels[y * sz + x] = Color.clear;
+                }
+                else
+                {
+                    float invCov = 1f / covered;
+                    pixels[y * sz + x] = new Color(sumR * invCov, sumG * invCov, sumB * invCov, covered * invSsSq);
+                }
             }
         }
-        tex.Apply(false, true);
-        s_FivePointStarSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
-        return s_FivePointStarSprite;
+
+        tex.SetPixels(pixels);
+        tex.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+        return Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
     }
 
     private static Sprite GetOrCreateSunburstRaysSprite()
@@ -1670,8 +1748,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         hlg.childForceExpandWidth = false;
         hlg.childForceExpandHeight = false;
 
-        Sprite starSprite = GetOrCreateFivePointStarSprite();
-        float fxScale = starSize < 13f ? 0.68f : 1f;
+        Sprite starSprite = GetOrCreateLitFivePointStarSprite();
         for (int i = 0; i < count; i++)
         {
             GameObject sObj = new GameObject($"Star_{i}", typeof(RectTransform), typeof(Image));
@@ -1681,22 +1758,14 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             img.sprite = starSprite;
             img.preserveAspect = true;
             img.raycastTarget = false;
-            if (addOutline)
-            {
-                Outline ol = sObj.AddComponent<Outline>();
-                ol.effectColor = new Color(0.44f, 0.25f, 0.03f, 0.92f);
-                ol.effectDistance = new Vector2(0.85f * fxScale, -0.85f * fxScale);
-
-                Shadow sh = sObj.AddComponent<Shadow>();
-                sh.effectColor = new Color(0.38f, 0.20f, 0.02f, 0.36f);
-                sh.effectDistance = new Vector2(0f, -1.35f * fxScale);
-            }
             outStars.Add(img);
         }
     }
 
     private static void ApplyStarFillState(List<Image> stars, int activeCount, Color litColor, Color unlitColor, bool hideUnlit = false)
     {
+        Sprite litSp = GetOrCreateLitFivePointStarSprite();
+        Sprite unlitSp = GetOrCreateUnlitFivePointStarSprite();
         for (int i = 0; i < stars.Count; i++)
         {
             Image star = stars[i];
@@ -1711,17 +1780,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             {
                 star.gameObject.SetActive(true);
             }
-            star.color = lit ? litColor : unlitColor;
-            float sc = lit ? 1.06f : 0.78f;
+            star.sprite = lit ? litSp : unlitSp;
+            star.color = lit ? Color.white : new Color(1f, 1f, 1f, 0.92f);
+            float sc = lit ? 1.0f : 0.80f;
             star.rectTransform.localScale = new Vector3(sc, sc, 1f);
-            var ol = star.GetComponent<Outline>();
-            if (ol != null) ol.enabled = lit;
-            var shadows = star.GetComponents<Shadow>();
-            for (int s = 0; s < shadows.Length; s++)
-            {
-                if (shadows[s] != null && shadows[s].GetType() == typeof(Shadow))
-                    shadows[s].enabled = lit;
-            }
         }
     }
 
@@ -2117,8 +2179,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         LumiWorldUITheme.AddSoftElevation(cardObj, 3f, 0.16f);
 
         bool compact = cardH < 112f;
-        float portraitSize = compact ? 52f : 56f;
-        float portraitY = compact ? -4f : -5f;
+        float portraitSize = compact ? 50f : 54f;
+        float portraitY = compact ? -3f : -4f;
 
         // Official zoomed portrait from Creatures/Portraits/
         Sprite portrait = HabitatCreaturePanelStyle.GetCreatureAvatar(resident.speciesId, resident.qualityRank);
@@ -2134,21 +2196,21 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             avtImg.raycastTarget = false;
         }
 
-        // Boxless 5-star row directly above creature name (matching P-06 header)
-        float starsY = compact ? -57f : -63f;
-        float starSize = compact ? 10.5f : 11.5f;
+        // Bold earned gold stars directly above creature name (hide unlit dots on mini card so rank pops cleanly)
+        int cardRankNum = Mathf.Clamp((int)resident.qualityRank, 1, 5);
+        float starsY = compact ? -54f : -59f;
+        float starSize = compact ? 13.5f : (cardRankNum >= 5 ? 13.5f : 15f);
         GameObject starsContainer = new GameObject("RankStarsRow", typeof(RectTransform));
         starsContainer.transform.SetParent(rt, false);
-        SetTopLeft(starsContainer.GetComponent<RectTransform>(), new Vector2(4f, starsY), new Vector2(cardW - 8f, 13f));
+        SetTopLeft(starsContainer.GetComponent<RectTransform>(), new Vector2(4f, starsY), new Vector2(cardW - 8f, 16f));
         var cardStars = new List<Image>(5);
-        CreateStarRow(starsContainer.transform, "Stars", 5, starSize, 2f, cardStars, addOutline: true, padLeft: 0, alignment: TextAnchor.MiddleCenter);
-        int cardRankNum = Mathf.Clamp((int)resident.qualityRank, 1, 5);
+        CreateStarRow(starsContainer.transform, "Stars", 5, starSize, 2.5f, cardStars, addOutline: false, padLeft: 0, alignment: TextAnchor.MiddleCenter);
         ApplyStarFillState(
             cardStars,
             cardRankNum,
-            new Color(1f, 0.80f, 0.20f, 1f),
-            new Color(0.78f, 0.75f, 0.70f, 0.78f),
-            hideUnlit: false);
+            Color.white,
+            Color.white,
+            hideUnlit: true);
 
         var resData = HabitatCreaturePanelStyle.ResolveCreatureData(resident.speciesId);
         string defaultName = !string.IsNullOrEmpty(resData.displayName) ? resData.displayName : resData.canonicalAvt;
@@ -2191,7 +2253,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             showAlertBadge = false;
         }
 
-        float statusY = compact ? -88f : -94f;
+        float statusY = compact ? -87f : -94f;
         GameObject statusRow = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         statusRow.transform.SetParent(rt, false);
         RectTransform srRt = statusRow.GetComponent<RectTransform>();
@@ -3561,16 +3623,15 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         const float modalW = 568f;
         const float modalH = 626f;
-        var modalBg = LumiWorldUITheme.CreateVectorSurface(
+        Image modalBg = LumiWorldUITheme.CreateRoundedSurface(
             enhanceOverlay.transform,
             "EnhanceRankDialog",
             LumiWorldUITheme.Window,
             LumiWorldUITheme.Edge,
-            radius: 22f,
+            radius: 22,
             borderThickness: 1.5f,
             shadowDepth: 6f,
             shadowAlpha: 0.24f,
-            fullCapsule: false,
             raycastTarget: true);
         enhancePanelRect = modalBg.rectTransform;
         enhancePanelRect.anchorMin = enhancePanelRect.anchorMax = enhancePanelRect.pivot = new Vector2(0.5f, 0.5f);
@@ -3609,17 +3670,16 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         CreateCloseButton(enhancePanelRect, new Vector2(-18f, -14f), CloseEnhanceRankModal, 32f);
 
-        // Success Rate Card (fixed rounded Mask clipping + concise Care Bonus pill)
-        var chanceCard = LumiWorldUITheme.CreateVectorSurface(
+        // Success Rate Card (2x supersampled surface + clean rounded Mask track)
+        Image chanceCard = LumiWorldUITheme.CreateRoundedSurface(
             enhancePanelRect,
             "ChanceCard",
             LumiWorldUITheme.Inset,
             LumiWorldUITheme.Edge,
-            radius: 15f,
-            borderThickness: 1.2f,
+            radius: 15,
+            borderThickness: 1.4f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
-            fullCapsule: false,
             raycastTarget: false);
         SetTopLeft(chanceCard.rectTransform, new Vector2(24f, -78f), new Vector2(modalW - 48f, 78f));
 
@@ -3659,7 +3719,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             LumiWorldUITheme.Surface,
             LumiWorldUITheme.Edge,
             radius: 10f,
-            borderThickness: 1f,
+            borderThickness: 1.3f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
             fullCapsule: true,
@@ -3694,16 +3754,15 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         TextMeshProUGUI handHeader = LumiWorldUITheme.CreateLabel(enhancePanelRect, "HandHeader", "Hand Cards", 13f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
         SetTopLeft(handHeader.rectTransform, new Vector2(24f, -284f), new Vector2(modalW - 48f, 20f));
 
-        var wellBg = LumiWorldUITheme.CreateVectorSurface(
+        Image wellBg = LumiWorldUITheme.CreateRoundedSurface(
             enhancePanelRect,
             "FodderWell",
             LumiWorldUITheme.Well,
             LumiWorldUITheme.Edge,
-            radius: 15f,
-            borderThickness: 1.2f,
+            radius: 15,
+            borderThickness: 1.4f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
-            fullCapsule: false,
             raycastTarget: true);
         SetTopLeft(wellBg.rectTransform, new Vector2(24f, -308f), new Vector2(modalW - 48f, 148f));
         enhanceWellRect = wellBg.rectTransform;
@@ -3956,16 +4015,16 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 bool filled = i < selectedEnhanceFodders.Count;
                 CardData slotCard = filled ? selectedEnhanceFodders[i] : null;
 
-                var slotBg = LumiWorldUITheme.CreateVectorSurface(
+                Color emptySlotBorder = Color.Lerp(LumiWorldUITheme.Edge, LumiWorldUITheme.Muted, 0.28f);
+                Image slotBg = LumiWorldUITheme.CreateRoundedSurface(
                     enhanceSlotsRow,
                     $"Slot_{i}",
                     filled ? LumiWorldUITheme.Surface : LumiWorldUITheme.Well,
-                    filled ? LumiWorldUITheme.Primary : LumiWorldUITheme.Edge,
-                    radius: 12f,
-                    borderThickness: filled ? 1.6f : 1.1f,
+                    filled ? Color.clear : emptySlotBorder,
+                    radius: 12,
+                    borderThickness: filled ? 0f : 1.4f,
                     shadowDepth: filled ? 2f : 0f,
                     shadowAlpha: 0.14f,
-                    fullCapsule: false,
                     raycastTarget: true);
                 SetTopLeft(slotBg.rectTransform, new Vector2(startX + i * (slotW + slotGap), 0f), new Vector2(slotW, slotH));
 
@@ -3978,10 +4037,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                         RectTransform maskRt = maskObj.GetComponent<RectTransform>();
                         maskRt.anchorMin = Vector2.zero;
                         maskRt.anchorMax = Vector2.one;
-                        maskRt.offsetMin = new Vector2(3.5f, 3.5f);
-                        maskRt.offsetMax = new Vector2(-3.5f, -3.5f);
+                        maskRt.offsetMin = new Vector2(1.6f, 1.6f);
+                        maskRt.offsetMax = new Vector2(-1.6f, -1.6f);
                         Image maskImg = maskObj.GetComponent<Image>();
-                        maskImg.sprite = CardRarityFrameUtility.GetRoundedMaskSprite(9);
+                        maskImg.sprite = CardRarityFrameUtility.GetRoundedMaskSprite(10);
                         maskImg.type = Image.Type.Sliced;
                         maskImg.color = Color.white;
                         maskImg.raycastTarget = false;
@@ -3995,6 +4054,18 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                         artImg.preserveAspect = false;
                         artImg.raycastTarget = false;
                     }
+
+                    Image slotRimOverlay = LumiWorldUITheme.CreateRoundedSurface(
+                        slotBg.rectTransform,
+                        "CardFrameOverlay",
+                        Color.clear,
+                        LumiWorldUITheme.Primary,
+                        radius: 12,
+                        borderThickness: 1.8f,
+                        shadowDepth: 0f,
+                        shadowAlpha: 0f,
+                        raycastTarget: false);
+                    EconomyHUD.Stretch(slotRimOverlay.rectTransform);
 
                     var rmBadge = LumiWorldUITheme.CreateVectorSurface(
                         slotBg.rectTransform,
@@ -4098,16 +4169,18 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                     bool showRel = relTag == "Same Species" || relTag == "Parent / Lineage";
                     bool canAdd = remaining > 0 && selectedEnhanceFodders.Count < CreatureEnhancementRules.MaxFodderSlots && currentRank < CreatureQualityRank.RankV;
 
-                    var rowBg = LumiWorldUITheme.CreateVectorSurface(
+                    Color rowFill = remaining > 0
+                        ? LumiWorldUITheme.Surface
+                        : Color.Lerp(LumiWorldUITheme.Surface, LumiWorldUITheme.Well, 0.42f);
+                    Image rowBg = LumiWorldUITheme.CreateRoundedSurface(
                         enhanceFodderListContent,
                         "FodderOpt_" + key,
-                        remaining > 0 ? LumiWorldUITheme.Surface : LumiWorldUITheme.Inset,
+                        rowFill,
                         LumiWorldUITheme.Edge,
-                        radius: 13f,
-                        borderThickness: 1.1f,
-                        shadowDepth: 1f,
-                        shadowAlpha: 0.06f,
-                        fullCapsule: false,
+                        radius: 12,
+                        borderThickness: 1.3f,
+                        shadowDepth: remaining > 0 ? 1.5f : 0f,
+                        shadowAlpha: 0.08f,
                         raycastTarget: true);
                     SetTopLeft(rowBg.rectTransform, new Vector2(0f, -i * (rowH + rowGap)), new Vector2(rowW, rowH));
 
@@ -4285,7 +4358,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             bg,
             border,
             radius: 13f,
-            borderThickness: 1.2f,
+            borderThickness: 1.3f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
             fullCapsule: true,
@@ -4332,29 +4405,27 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         Color cardBorder = affordable ? new Color(0.55f, 0.74f, 0.50f, 1f) : new Color(0.84f, 0.50f, 0.46f, 1f);
         Color qtyColor = affordable ? new Color(0.16f, 0.46f, 0.25f, 1f) : new Color(0.73f, 0.23f, 0.20f, 1f);
 
-        var card = LumiWorldUITheme.CreateVectorSurface(
+        Image card = LumiWorldUITheme.CreateRoundedSurface(
             parent,
             "MatCard",
             cardFill,
             cardBorder,
-            radius: 12f,
-            borderThickness: 1.25f,
-            shadowDepth: 1f,
-            shadowAlpha: 0.05f,
-            fullCapsule: false,
+            radius: 12,
+            borderThickness: 1.4f,
+            shadowDepth: 1.5f,
+            shadowAlpha: 0.07f,
             raycastTarget: false);
         SetTopLeft(card.rectTransform, topLeftPos, size);
 
-        var iconTile = LumiWorldUITheme.CreateVectorSurface(
+        Image iconTile = LumiWorldUITheme.CreateRoundedSurface(
             card.rectTransform,
             "IconWell",
             LumiWorldUITheme.Well,
             LumiWorldUITheme.Edge,
-            radius: 10f,
-            borderThickness: 0.9f,
+            radius: 7,
+            borderThickness: 1.25f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
-            fullCapsule: false,
             raycastTarget: false);
         SetTopLeft(iconTile.rectTransform, new Vector2(9f, -9f), new Vector2(40f, 40f));
 
