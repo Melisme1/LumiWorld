@@ -135,80 +135,54 @@ public class BreedingManager : MonoBehaviour
 
     // ---- State ----
     private BreedingChamberState[] chambers;
-    private static AnimalSpeciesData s_BraluffSpecies;
-    private static CardData s_BraluffCard;
 
-    public static AnimalSpeciesData GetOrCreateBraluffSpecies()
+    private readonly struct HybridCardSpec
     {
-        if (s_BraluffSpecies != null) return s_BraluffSpecies;
-        s_BraluffSpecies = ScriptableObject.CreateInstance<AnimalSpeciesData>();
-        s_BraluffSpecies.name = "BraluffSpecies";
-        s_BraluffSpecies.speciesID = "braluff";
-        s_BraluffSpecies.speciesName = "Braluff";
-        s_BraluffSpecies.description = "Hybrid fairy deer creature thriving across Leafwood, Bloomfield, and Windheath.";
-        s_BraluffSpecies.locomotionType = AnimalLocomotionType.Ground;
-        s_BraluffSpecies.baseWalkSpeed = 0.52f;
-        s_BraluffSpecies.baseRunSpeed = 1.1f;
-        s_BraluffSpecies.personalRadius = 0.38f;
-        s_BraluffSpecies.yOffset = 0f;
-        s_BraluffSpecies.baseResourceAmount = 3;
-        s_BraluffSpecies.baseProductionInterval = 20f;
-        return s_BraluffSpecies;
+        public readonly string key;
+        public readonly string displayName;
+        public readonly CardRarity rarity;
+        public readonly string islandId;
+        public readonly int baseScore;
+        public readonly AnimalLocomotionType locomotion;
+
+        public HybridCardSpec(string key, string displayName, CardRarity rarity, string islandId, int baseScore, AnimalLocomotionType locomotion)
+        {
+            this.key = key;
+            this.displayName = displayName;
+            this.rarity = rarity;
+            this.islandId = islandId;
+            this.baseScore = baseScore;
+            this.locomotion = locomotion;
+        }
     }
 
-    public static CardData GetOrCreateBraluffCard()
+    private static readonly HybridCardSpec[] s_HybridSpecs = new[]
     {
-        if (s_BraluffCard == null)
-        {
-            s_BraluffCard = ScriptableObject.CreateInstance<CardData>();
-            s_BraluffCard.name = "Braluff";
-        }
-        EnsureBraluffCardConfigured(s_BraluffCard);
-        return s_BraluffCard;
-    }
+        // Starter Island (6)
+        new HybridCardSpec("florawisp",    "Florawisp",    CardRarity.Common, "starter",  8, AnimalLocomotionType.Flying),
+        new HybridCardSpec("breezehorn",   "Breezehorn",   CardRarity.Epic,   "starter", 16, AnimalLocomotionType.Ground),
+        new HybridCardSpec("silenepuff",   "Silenepuff",   CardRarity.Common, "starter",  8, AnimalLocomotionType.Ground),
+        new HybridCardSpec("prismagale",   "Prismagale",   CardRarity.Legend, "starter", 24, AnimalLocomotionType.Flying),
+        new HybridCardSpec("pinepang",     "Pinepang",     CardRarity.Common, "starter",  8, AnimalLocomotionType.Ground),
+        new HybridCardSpec("sylvaegis",    "Sylvaegis",    CardRarity.Legend, "starter", 24, AnimalLocomotionType.Ground),
+        // Wet Island (6)
+        new HybridCardSpec("rilljay",      "Rilljay",      CardRarity.Common, "wet",      8, AnimalLocomotionType.Flying),
+        new HybridCardSpec("karstshell",   "Karstshell",   CardRarity.Epic,   "wet",     16, AnimalLocomotionType.Amphibian),
+        new HybridCardSpec("koipetal",     "Koipetal",     CardRarity.Common, "wet",      8, AnimalLocomotionType.Swimming),
+        new HybridCardSpec("seraphin",     "Seraphin",     CardRarity.Legend, "wet",     24, AnimalLocomotionType.Amphibian),
+        new HybridCardSpec("quetzalcroak", "Quetzalcroak", CardRarity.Common, "wet",      8, AnimalLocomotionType.Flying),
+        new HybridCardSpec("tropiflora",   "Tropiflora",   CardRarity.Legend, "wet",     24, AnimalLocomotionType.Ground),
+    };
 
-    public static void EnsureBraluffCardConfigured(CardData card)
+    public static bool IsNewHybridKey(string rawNameOrId)
     {
-        if (card == null) return;
-        card.cardID = "creature_braluff";
-        card.cardName = "Braluff";
-        card.cardType = CardType.Creature;
-        card.islandId = "starter";
-        card.baseScore = 5;
-        card.occupiesTile = true;
-
-        if (card.animalSpeciesData == null)
+        if (string.IsNullOrEmpty(rawNameOrId)) return false;
+        string lower = rawNameOrId.ToLowerInvariant();
+        for (int i = 0; i < s_HybridSpecs.Length; i++)
         {
-            card.animalSpeciesData = GetOrCreateBraluffSpecies();
+            if (lower.Contains(s_HybridSpecs[i].key)) return true;
         }
-        else
-        {
-            card.animalSpeciesData.speciesID = "braluff";
-            card.animalSpeciesData.speciesName = "Braluff";
-        }
-
-        if (card.prefabToPlace == null)
-        {
-            GameObject prefab = Resources.Load<GameObject>("CreatureModels/Braluff");
-            // Bản build không có AssetDatabase: lấy model từ Resources/CreatureModelRegistry
-            if (prefab == null)
-                prefab = CreatureModelRegistry.Find("Braluff");
-#if UNITY_EDITOR
-            if (prefab == null)
-                prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/conlai_laithu/Braluff.glb");
-            if (prefab == null)
-                prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Project/Resources/CreatureModels/Braluff.glb");
-#endif
-            card.prefabToPlace = prefab;
-        }
-
-        Sprite braluffSprite = CreationLabUI.LoadSpriteSafe("Breeding/Braluff")
-                            ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/17_Braluff")
-                            ?? CreationLabUI.LoadSpriteSafe("UI_Cards/17_Braluff");
-        if (braluffSprite != null)
-        {
-            card.cardImage = braluffSprite;
-        }
+        return false;
     }
 
     public static GameObject LoadPrefabSafe(string path)
@@ -232,15 +206,26 @@ public class BreedingManager : MonoBehaviour
         if (s_HybridSpeciesCache.TryGetValue(lk, out var existing) && existing != null)
             return existing;
 
+#if UNITY_EDITOR
+        string assetSpecies = $"Assets/Data/Species/{displayName}Species.asset";
+        var loaded = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimalSpeciesData>(assetSpecies);
+        if (loaded != null)
+        {
+            s_HybridSpeciesCache[lk] = loaded;
+            return loaded;
+        }
+#endif
+
         var sp = ScriptableObject.CreateInstance<AnimalSpeciesData>();
-        sp.name = displayName ?? speciesKey;
+        sp.name = $"{displayName ?? speciesKey}Species";
         sp.speciesID = lk;
         sp.speciesName = displayName ?? speciesKey;
         sp.description = $"{displayName} hybrid creature.";
         sp.locomotionType = loco;
         sp.baseWalkSpeed = 0.52f;
         sp.baseRunSpeed = 1.1f;
-        sp.personalRadius = 0.38f;
+        sp.yOffset = 0f;
+        sp.personalRadius = 0.36f;
         s_HybridSpeciesCache[lk] = sp;
         return sp;
     }
@@ -264,7 +249,7 @@ public class BreedingManager : MonoBehaviour
             return false;
         string id = (card.cardID ?? "").ToLowerInvariant();
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
-        return id.Contains("braluff") || nm.Contains("braluff") || HasKnownHybridName(id, nm);
+        return HasKnownHybridName(id, nm);
     }
 
     /// <summary>
@@ -275,7 +260,7 @@ public class BreedingManager : MonoBehaviour
         if (card == null) return;
         string id = (card.cardID ?? "").ToLowerInvariant();
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
-        if (id.Contains("braluff") || nm.Contains("braluff") || HasKnownHybridName(id, nm))
+        if (HasKnownHybridName(id, nm))
             return;
 
         if (card.replacesTile || card.isTriangleRain || (card.transformRules != null && card.transformRules.Count > 0) ||
@@ -325,13 +310,7 @@ public class BreedingManager : MonoBehaviour
 
         string id = (card.cardID ?? "").ToLowerInvariant();
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
-
-        if (id.Contains("braluff") || nm.Contains("braluff"))
-        {
-            EnsureBraluffCardConfigured(card);
-            CopyMissingVisualsFromResourceCard(card, "Braluff");
-            return;
-        }
+        string an = (card.name ?? "").ToLowerInvariant();
 
         if (id.Contains("petaluff") || nm.Contains("petaluff") || id.Contains("caterpillar") || nm.Contains("caterpillar"))
         {
@@ -344,165 +323,48 @@ public class BreedingManager : MonoBehaviour
             return;
         }
 
-        // Chỉ áp dụng cấu hình tự động cho 10 thú lai mới; giữ nguyên hoàn toàn các thẻ Terrain / Building / Special / Creature gốc.
-        if (!HasKnownHybridName(id, nm))
+        for (int i = 0; i < s_HybridSpecs.Length; i++)
         {
+            HybridCardSpec spec = s_HybridSpecs[i];
+            if (!id.Contains(spec.key) && !nm.Contains(spec.key) && !an.Contains(spec.key))
+                continue;
+
+            CopyMissingVisualsFromResourceCard(card, spec.displayName);
+            card.cardID = $"creature_{spec.key}";
+            card.cardName = spec.displayName;
+            card.cardType = CardType.Creature;
+            card.rarity = spec.rarity;
+            card.islandId = spec.islandId;
+            if (card.baseScore < spec.baseScore) card.baseScore = spec.baseScore;
+            card.occupiesTile = true;
+            if (card.allowedTilePrefabs == null) card.allowedTilePrefabs = new List<GameObject>();
+
+            if (card.animalSpeciesData == null)
+                card.animalSpeciesData = GetOrCreateHybridSpecies(spec.key, spec.displayName, spec.locomotion);
+            if (card.cardImage == null)
+                card.cardImage = CreationLabUI.LoadSpriteSafe($"UI_Breeding/Cards/{spec.key}_card")
+                              ?? CreationLabUI.LoadSpriteSafe($"CreatureAvatars/Avatar_{spec.displayName}");
+            if (card.prefabToPlace == null)
+                card.prefabToPlace = LoadPrefabSafe($"CreatureModels/{spec.displayName}_anm")
+                                  ?? LoadPrefabSafe($"Assets/Project/Resources/CreatureModels/{spec.displayName}_anm.prefab")
+                                  ?? LoadPrefabSafe($"Assets/Zoo_model3d/animation/Hybrids/{spec.displayName}_anm.glb");
             return;
-        }
-
-        card.cardType = CardType.Creature;
-        card.occupiesTile = true;
-        if (card.allowedTilePrefabs == null) card.allowedTilePrefabs = new List<GameObject>();
-
-        if (id.Contains("fernbara") || nm.Contains("fernbara"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Fernbara");
-            card.cardID = "creature_fernbara";
-            card.cardName = "Fernbara";
-            card.rarity = CardRarity.Common;
-            card.islandId = "wet";
-            card.baseScore = 6;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("fernbara", "Fernbara");
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/fernbara_good_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Fernbara");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/thulai_thuong/Animated/Fernbara_anm.glb");
-        }
-        else if (id.Contains("lotriv") || nm.Contains("lotriv"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Lotriv");
-            card.cardID = "creature_lotriv";
-            card.cardName = "Lotriv";
-            card.rarity = CardRarity.Common;
-            card.islandId = "wet";
-            card.baseScore = 6;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("lotriv", "Lotriv");
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/lotriv_good_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Lotriv");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/thulai_thuong/Animated/Lotriv_anm.glb");
-        }
-        else if (id.Contains("bloomhorn") || nm.Contains("bloomhorn"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Bloomhorn");
-            card.cardID = "creature_bloomhorn";
-            card.cardName = "Bloomhorn";
-            card.rarity = CardRarity.Common;
-            card.islandId = "starter";
-            card.baseScore = 6;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("bloomhorn", "Bloomhorn");
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/bloomhorn_good_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Bloomhorn");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/thulai_thuong/Animated/Bloomhorn_anm.glb");
-        }
-        else if (id.Contains("raincroak") || nm.Contains("raincroak"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Raincroak");
-            card.cardID = "creature_raincroak";
-            card.cardName = "Raincroak";
-            card.rarity = CardRarity.Common;
-            card.islandId = "wet";
-            card.baseScore = 6;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("raincroak", "Raincroak", AnimalLocomotionType.Amphibian);
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/raincroak_good_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Raincroak");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/thulai_thuong/Animated/Raincroak_anm.glb");
-        }
-        else if (id.Contains("featherglide") || nm.Contains("featherglide"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Featherglide");
-            card.cardID = "creature_featherglide";
-            card.cardName = "Featherglide";
-            card.rarity = CardRarity.Common;
-            card.islandId = "starter";
-            card.baseScore = 6;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("featherglide", "Featherglide", AnimalLocomotionType.Flying);
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/featherglide_good_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Featherglide");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/thulai_thuong/Animated/Featherglide_anm.glb");
-        }
-        else if (id.Contains("mossgarg") || nm.Contains("mossgarg"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Mossgarg");
-            card.cardID = "creature_mossgarg";
-            card.cardName = "Mossgarg";
-            card.rarity = CardRarity.Epic;
-            card.islandId = "wet";
-            card.baseScore = 8;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("mossgarg", "Mossgarg");
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/mossgarg_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Mossgarg");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Mossgarg_anm.glb");
-        }
-        else if (id.Contains("seraphin") || nm.Contains("seraphin"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Seraphin");
-            card.cardID = "creature_seraphin";
-            card.cardName = "Seraphin";
-            card.rarity = CardRarity.Legend;
-            card.islandId = "wet";
-            card.baseScore = 10;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("seraphin", "Seraphin", AnimalLocomotionType.Flying);
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/seraphin_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Seraphin");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Seraphin_anm.glb");
-        }
-        else if (id.Contains("breezehorn") || nm.Contains("breezehorn"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Breezehorn");
-            card.cardID = "creature_breezehorn";
-            card.cardName = "Breezehorn";
-            card.rarity = CardRarity.Legend;
-            card.islandId = "starter";
-            card.baseScore = 10;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("breezehorn", "Breezehorn");
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/breezehorn_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Breezehorn");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Breezehorn_anm.glb");
-        }
-        else if (id.Contains("prismagale") || nm.Contains("prismagale"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Prismagale");
-            card.cardID = "creature_prismagale";
-            card.cardName = "Prismagale";
-            card.rarity = CardRarity.Legend;
-            card.islandId = "starter";
-            card.baseScore = 10;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("prismagale", "Prismagale", AnimalLocomotionType.Flying);
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/prismagale_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Prismagale");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Prismagale_anm.glb");
-        }
-        else if (id.Contains("quetzalcroak") || nm.Contains("quetzalcroak"))
-        {
-            CopyMissingVisualsFromResourceCard(card, "Quetzalcroak");
-            card.cardID = "creature_quetzalcroak";
-            card.cardName = "Quetzalcroak";
-            card.rarity = CardRarity.Epic;
-            card.islandId = "wet";
-            card.baseScore = 8;
-            if (card.animalSpeciesData == null) card.animalSpeciesData = GetOrCreateHybridSpecies("quetzalcroak", "Quetzalcroak", AnimalLocomotionType.Amphibian);
-            if (card.cardImage == null) card.cardImage = CreationLabUI.LoadSpriteSafe("UI_Breeding/Cards/quetzalcroak_card") ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_Quetzalcroak");
-            if (card.prefabToPlace == null) card.prefabToPlace = LoadPrefabSafe("Assets/model_thulai_caocap/Animated/Quetzalcroak_anm.glb");
-        }
-
-        if (card.animalSpeciesData == null && !string.IsNullOrEmpty(card.cardName))
-        {
-            card.animalSpeciesData = GetOrCreateHybridSpecies(card.cardName.ToLowerInvariant(), card.cardName);
         }
     }
 
     /// <summary>Tên các thú lai cần cấu hình tự động; tách khỏi hàm để dùng cho kiểm tra catch-all.</summary>
     private static bool HasKnownHybridName(string id, string nm)
     {
-        return ContainsSpeciesName(id, nm, "fernbara") || ContainsSpeciesName(id, nm, "lotriv") ||
-               ContainsSpeciesName(id, nm, "bloomhorn") || ContainsSpeciesName(id, nm, "raincroak") ||
-               ContainsSpeciesName(id, nm, "featherglide") || ContainsSpeciesName(id, nm, "mossgarg") ||
-               ContainsSpeciesName(id, nm, "seraphin") || ContainsSpeciesName(id, nm, "breezehorn") ||
-               ContainsSpeciesName(id, nm, "prismagale") || ContainsSpeciesName(id, nm, "quetzalcroak");
+        return IsNewHybridKey(id) || IsNewHybridKey(nm);
     }
 
-    private static bool ContainsSpeciesName(string id, string nm, string key)
-    {
-        return id.Contains(key) || nm.Contains(key);
-    }
-
-    /// <summary>true nếu thẻ là thú lai (kể cả Braluff) mà BreedingManager tự cấu hình được.</summary>
+    /// <summary>true nếu thẻ là thú lai mà BreedingManager tự cấu hình được.</summary>
     public static bool IsKnownHybridCard(CardData card)
     {
         if (card == null) return false;
         string id = (card.cardID ?? "").ToLowerInvariant();
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
-        return HasKnownHybridName(id, nm) || ContainsSpeciesName(id, nm, "braluff");
+        return HasKnownHybridName(id, nm);
     }
 
     // ---- Events ----
@@ -637,7 +499,7 @@ public class BreedingManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Guarantees that the 5 multi-tier hybrid recipes and classic Braluff recipe exist.
+    /// Guarantees that the 6 symmetric multi-tier hybrid recipes (3 Starter + 3 Wet) exist.
     /// </summary>
     public void EnsureDefaultRecipes()
     {
@@ -646,21 +508,29 @@ public class BreedingManager : MonoBehaviour
         // Assets/Data/Cards được ưu tiên cho thú lai; chỉ giữ một recipe cho mỗi cặp bố mẹ.
         RemoveDuplicateRecipes();
 
-        // Remove any obsolete or conflicting recipes
-        recipes.RemoveAll(r => r != null && (
+        // Remove any obsolete or legacy hybrid recipes
+        recipes.RemoveAll(r => r == null ||
             r.name.Contains("Capybara_Deer") ||
             r.name.Contains("BlossomFrog_HighlandCow") ||
             r.name.Contains("BlossomFrog_Caterpillar") ||
+            r.name.Contains("Bloomhorn") ||
+            r.name.Contains("Featherglide") ||
+            r.name.Contains("Fernbara") ||
+            r.name.Contains("Lotriv") ||
+            r.name.Contains("Mossgarg") ||
+            r.name.Contains("Raincroak") ||
+            r.name.Contains("Braluff") ||
             (r.name.Contains("Dandrift") && !r.name.Contains("Heathorn")) ||
             (r.name.Contains("Peacock") && !r.name.Contains("Squirrel") && !r.name.Contains("Spriglide")) ||
-            (r.name.Contains("Galume") && !r.name.Contains("Squirrel") && !r.name.Contains("Spriglide"))
-        ));
+            (r.name.Contains("Galume") && !r.name.Contains("Squirrel") && !r.name.Contains("Spriglide")));
 
-        // Resolve all 10 Parent Cards (Strict search keys, never include wild Fox!)
+        // Resolve all 12 Base Parent Cards (6 Starter + 6 Wet, strictly never match wild Fox)
         CardData dandriftCard   = ResolveCardSafe("Dandrift", "creature_flowerdog", "flowerdog", "dandrift");
         CardData heathornCard   = ResolveCardSafe("Heathorn", "creature_highlandcow", "highlandcow", "heathorn");
         CardData galumeCard     = ResolveCardSafe("Galume", "creature_peacock", "peacock", "galume");
         CardData spriglideCard  = ResolveCardSafe("Spriglide", "creature_flyingsquirrel", "flyingsquirrel", "spriglide");
+        CardData brambletCard   = ResolveCardSafe("Bramblet", "creature_deer", "deer", "bramblet");
+        CardData petaluffCard   = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
         CardData fernkinCard    = ResolveCardSafe("Fernkin", "creature_grassfox", "grassfox", "fernkin");
         CardData pebbaraCard    = ResolveCardSafe("Pebbara", "creature_capybara", "capybara", "pebbara");
         CardData lotelleCard    = ResolveCardSafe("Lotelle", "creature_lotelle", "creature_lotusswan", "creature_swan", "lotelle", "swan");
@@ -668,19 +538,20 @@ public class BreedingManager : MonoBehaviour
         CardData puddleafCard   = ResolveCardSafe("Puddleaf", "creature_blossomfrog", "puddleaf", "blossomfrog");
         CardData helikoCard     = ResolveCardSafe("Heliko", "creature_parrot", "heliko", "parrot");
 
-        // Resolve all 10 Offspring Cards
-        CardData bloomhornCard    = ResolveCardSafe("Bloomhorn", "bloomhorn");
+        // Resolve all 12 Hybrid Offspring Cards (6 Common + 2 Epic + 4 Legend)
+        CardData florawispCard    = ResolveCardSafe("Florawisp", "florawisp");
         CardData breezehornCard   = ResolveCardSafe("Breezehorn", "breezehorn");
-        CardData featherglideCard = ResolveCardSafe("Featherglide", "featherglide");
+        CardData silenepuffCard   = ResolveCardSafe("Silenepuff", "silenepuff");
         CardData prismagaleCard   = ResolveCardSafe("Prismagale", "prismagale");
-        CardData fernbaraCard     = ResolveCardSafe("Fernbara", "fernbara");
-        CardData mossgargCard     = ResolveCardSafe("Mossgarg", "mossgarg");
-        CardData lotrivCard       = ResolveCardSafe("Lotriv", "lotriv");
+        CardData pinepangCard     = ResolveCardSafe("Pinepang", "pinepang");
+        CardData sylvaegisCard    = ResolveCardSafe("Sylvaegis", "sylvaegis");
+        CardData rilljayCard      = ResolveCardSafe("Rilljay", "rilljay");
+        CardData karstshellCard   = ResolveCardSafe("Karstshell", "karstshell");
+        CardData koipetalCard     = ResolveCardSafe("Koipetal", "koipetal");
         CardData seraphinCard     = ResolveCardSafe("Seraphin", "seraphin");
-        CardData raincroakCard    = ResolveCardSafe("Raincroak", "raincroak");
         CardData quetzalcroakCard = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
+        CardData tropifloraCard   = ResolveCardSafe("Tropiflora", "tropiflora");
 
-        // Helper to check and add recipe
         System.Action<string, CardData, CardData, CardData, CardData, CardData, float, float, float, float, int, string> ensureRecipe =
             (recName, pA, pB, goodOff, epicOff, legOff, gRate, eRate, lRate, sec, fee, dur) =>
         {
@@ -705,41 +576,33 @@ public class BreedingManager : MonoBehaviour
             existing.durationDisplay = dur;
         };
 
-        // Pair 1: Dandrift + Heathorn -> Bloomhorn (96%), Mossgarg (2% Epic), Breezehorn (2% Legendary)
-        ensureRecipe("Recipe_Dandrift_Heathorn_Bloomhorn", dandriftCard, heathornCard,
-            bloomhornCard, mossgargCard, breezehornCard, 0.96f, 0.02f, 0.02f, 6300f, 55, "01h 45m");
+        // --- STARTER ISLAND (3 symmetric pairs) ---
+        // Pair 1: Dandrift + Heathorn -> Florawisp (Common 98.5%) / Breezehorn (Epic 1.5%)
+        ensureRecipe("Recipe_Dandrift_Heathorn_Florawisp", dandriftCard, heathornCard,
+            florawispCard, breezehornCard, null, 0.985f, 0.015f, 0f, 6300f, 55, "01h 45m");
 
-        // Pair 2: Galume + Spriglide -> Featherglide (96%), Quetzalcroak (2% Epic), Prismagale (2% Legendary)
-        ensureRecipe("Recipe_Galume_Spriglide_Featherglide", galumeCard, spriglideCard,
-            featherglideCard, quetzalcroakCard, prismagaleCard, 0.96f, 0.02f, 0.02f, 4800f, 50, "01h 20m");
+        // Pair 2: Galume + Spriglide -> Silenepuff (Common 99.5%) / Prismagale (Legend 0.5%)
+        ensureRecipe("Recipe_Galume_Spriglide_Silenepuff", galumeCard, spriglideCard,
+            silenepuffCard, null, prismagaleCard, 0.995f, 0f, 0.005f, 4800f, 50, "01h 20m");
 
-        // Pair 3: Fernkin + Pebbara -> Fernbara (96%), Mossgarg (2% Epic), Prismagale (2% Legendary)
-        ensureRecipe("Recipe_Fernkin_Pebbara_Fernbara", fernkinCard, pebbaraCard,
-            fernbaraCard, mossgargCard, prismagaleCard, 0.96f, 0.02f, 0.02f, 8100f, 65, "02h 15m");
+        // Pair 3: Bramblet + Petaluff -> Pinepang (Common 99.5%) / Sylvaegis (Legend 0.5%)
+        ensureRecipe("Recipe_Bramblet_Petaluff_Pinepang", brambletCard, petaluffCard,
+            pinepangCard, null, sylvaegisCard, 0.995f, 0f, 0.005f, 5400f, 55, "01h 30m");
 
-        // Pair 4: Lotelle + Rivlet -> Lotriv (96%), Mossgarg (2% Epic), Seraphin (2% Legendary)
-        ensureRecipe("Recipe_Lotelle_Rivlet_Lotriv", lotelleCard, rivletCard,
-            lotrivCard, mossgargCard, seraphinCard, 0.96f, 0.02f, 0.02f, 9900f, 75, "02h 45m");
+        // --- WET ISLAND (3 symmetric pairs) ---
+        // Pair 4: Fernkin + Pebbara -> Rilljay (Common 98.5%) / Karstshell (Epic 1.5%)
+        ensureRecipe("Recipe_Fernkin_Pebbara_Rilljay", fernkinCard, pebbaraCard,
+            rilljayCard, karstshellCard, null, 0.985f, 0.015f, 0f, 8100f, 65, "02h 15m");
 
-        // Pair 5: Puddleaf + Heliko -> Raincroak (96%), Quetzalcroak (2% Epic), Seraphin (2% Legendary)
-        ensureRecipe("Recipe_Puddleaf_Heliko_Raincroak", puddleafCard, helikoCard,
-            raincroakCard, quetzalcroakCard, seraphinCard, 0.96f, 0.02f, 0.02f, 7200f, 60, "02h 00m");
+        // Pair 5: Lotelle + Rivlet -> Koipetal (Common 99.5%) / Seraphin (Legend 0.5%)
+        ensureRecipe("Recipe_Lotelle_Rivlet_Koipetal", lotelleCard, rivletCard,
+            koipetalCard, null, seraphinCard, 0.995f, 0f, 0.005f, 9900f, 75, "02h 45m");
 
-        // Recipe 0: Starter (Bramblet + Petaluff -> 100% Braluff, single outcome)
-        CardData deerCard = ResolveCardSafe("Bramblet", "creature_deer", "deer", "bramblet");
-        CardData caterCard = ResolveCardSafe("Petaluff", "creature_caterpillar", "caterpillar", "petaluff");
-        CardData targetOffspring = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
-        if (targetOffspring != null)
-        {
-            EnsureBraluffCardConfigured(targetOffspring);
-        }
-        if (deerCard != null && caterCard != null)
-        {
-            ensureRecipe("Recipe_Bramblet_Petaluff_Braluff", deerCard, caterCard,
-                targetOffspring, null, null, 1f, 0f, 0f, 3600f, 40, "01h 00m");
-        }
+        // Pair 6: Puddleaf + Heliko -> Quetzalcroak (Common 99.5%) / Tropiflora (Legend 0.5%)
+        ensureRecipe("Recipe_Puddleaf_Heliko_Quetzalcroak", puddleafCard, helikoCard,
+            quetzalcroakCard, null, tropifloraCard, 0.995f, 0f, 0.005f, 7200f, 60, "02h 00m");
 
-        // Ensure all hybrid cards and Braluff are fully configured
+        // Ensure all hybrid cards are fully configured
         foreach (var r in recipes)
         {
             if (r != null)
@@ -749,7 +612,6 @@ public class BreedingManager : MonoBehaviour
                 if (r.legendOffspring != null) EnsureCardFullyConfigured(r.legendOffspring);
             }
         }
-        UpgradeExistingBraluffCardsInHand();
     }
 
     /// <summary>
@@ -863,24 +725,6 @@ public class BreedingManager : MonoBehaviour
             if (r != null && r.HasParent(card)) return true;
         }
         return false;
-    }
-
-    public static void UpgradeExistingBraluffCardsInHand()
-    {
-        var cardUIs = FindObjectsByType<CardUI>(FindObjectsInactive.Include);
-        if (cardUIs == null) return;
-        foreach (var cui in cardUIs)
-        {
-            if (cui == null || cui.CardData == null) continue;
-            string id = cui.CardData.cardID ?? "";
-            string nm = cui.CardData.cardName ?? "";
-            if (id.IndexOf("braluff", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                nm.IndexOf("braluff", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                EnsureBraluffCardConfigured(cui.CardData);
-                cui.Refresh();
-            }
-        }
     }
 
     /// <summary>
@@ -1110,51 +954,57 @@ public class BreedingManager : MonoBehaviour
 
         if ((nameA == "Dandrift" && nameB == "Heathorn") || (nameA == "Heathorn" && nameB == "Dandrift"))
         {
-            recName = "Recipe_Dandrift_Heathorn_Bloomhorn";
-            goodOff = ResolveCardSafe("Bloomhorn", "bloomhorn");
-            epicOff = ResolveCardSafe("Mossgarg", "mossgarg");
-            legOff  = ResolveCardSafe("Breezehorn", "breezehorn");
+            recName = "Recipe_Dandrift_Heathorn_Florawisp";
+            goodOff = ResolveCardSafe("Florawisp", "florawisp");
+            epicOff = ResolveCardSafe("Breezehorn", "breezehorn");
+            legOff  = null;
+            gRate = 0.985f; eRate = 0.015f; lRate = 0f;
             sec = 6300f; fee = 55; dur = "01h 45m";
         }
         else if ((nameA == "Galume" && nameB == "Spriglide") || (nameA == "Spriglide" && nameB == "Galume"))
         {
-            recName = "Recipe_Galume_Spriglide_Featherglide";
-            goodOff = ResolveCardSafe("Featherglide", "featherglide");
-            epicOff = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
+            recName = "Recipe_Galume_Spriglide_Silenepuff";
+            goodOff = ResolveCardSafe("Silenepuff", "silenepuff");
+            epicOff = null;
             legOff  = ResolveCardSafe("Prismagale", "prismagale");
+            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
             sec = 4800f; fee = 50; dur = "01h 20m";
+        }
+        else if ((nameA == "Bramblet" && nameB == "Petaluff") || (nameA == "Petaluff" && nameB == "Bramblet"))
+        {
+            recName = "Recipe_Bramblet_Petaluff_Pinepang";
+            goodOff = ResolveCardSafe("Pinepang", "pinepang");
+            epicOff = null;
+            legOff  = ResolveCardSafe("Sylvaegis", "sylvaegis");
+            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
+            sec = 5400f; fee = 55; dur = "01h 30m";
         }
         else if ((nameA == "Fernkin" && nameB == "Pebbara") || (nameA == "Pebbara" && nameB == "Fernkin"))
         {
-            recName = "Recipe_Fernkin_Pebbara_Fernbara";
-            goodOff = ResolveCardSafe("Fernbara", "fernbara");
-            epicOff = ResolveCardSafe("Mossgarg", "mossgarg");
-            legOff  = ResolveCardSafe("Prismagale", "prismagale");
+            recName = "Recipe_Fernkin_Pebbara_Rilljay";
+            goodOff = ResolveCardSafe("Rilljay", "rilljay");
+            epicOff = ResolveCardSafe("Karstshell", "karstshell");
+            legOff  = null;
+            gRate = 0.985f; eRate = 0.015f; lRate = 0f;
             sec = 8100f; fee = 65; dur = "02h 15m";
         }
         else if ((nameA == "Lotelle" && nameB == "Rivlet") || (nameA == "Rivlet" && nameB == "Lotelle"))
         {
-            recName = "Recipe_Lotelle_Rivlet_Lotriv";
-            goodOff = ResolveCardSafe("Lotriv", "lotriv");
-            epicOff = ResolveCardSafe("Mossgarg", "mossgarg");
+            recName = "Recipe_Lotelle_Rivlet_Koipetal";
+            goodOff = ResolveCardSafe("Koipetal", "koipetal");
+            epicOff = null;
             legOff  = ResolveCardSafe("Seraphin", "seraphin");
+            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
             sec = 9900f; fee = 75; dur = "02h 45m";
         }
         else if ((nameA == "Puddleaf" && nameB == "Heliko") || (nameA == "Heliko" && nameB == "Puddleaf"))
         {
-            recName = "Recipe_Puddleaf_Heliko_Raincroak";
-            goodOff = ResolveCardSafe("Raincroak", "raincroak");
-            epicOff = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
-            legOff  = ResolveCardSafe("Seraphin", "seraphin");
+            recName = "Recipe_Puddleaf_Heliko_Quetzalcroak";
+            goodOff = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
+            epicOff = null;
+            legOff  = ResolveCardSafe("Tropiflora", "tropiflora");
+            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
             sec = 7200f; fee = 60; dur = "02h 00m";
-        }
-        else if ((nameA == "Bramblet" && nameB == "Petaluff") || (nameA == "Petaluff" && nameB == "Bramblet"))
-        {
-            recName = "Recipe_Bramblet_Petaluff_Braluff";
-            goodOff = ResolveCardSafe("Braluff", "braluff", "creature_braluff") ?? GetOrCreateBraluffCard();
-            if (goodOff != null) EnsureBraluffCardConfigured(goodOff);
-            gRate = 1f; eRate = 0f; lRate = 0f;
-            sec = 3600f; fee = 40; dur = "01h 00m";
         }
 
         if (string.IsNullOrEmpty(recName)) return null;

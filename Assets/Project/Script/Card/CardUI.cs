@@ -201,8 +201,17 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             return Resources.Load<Sprite>("CreatureAvatars/19_Fox") ?? Resources.Load<Sprite>("CreatureAvatars/Fox");
         if (combined.Contains("canoc") || combined.Contains("puffer") || combined.Contains("cá nóc") || combined.Contains("ca noc"))
             return Resources.Load<Sprite>("CreatureAvatars/20_Pufferfish") ?? Resources.Load<Sprite>("CreatureAvatars/Pufferfish");
-        if (combined.Contains("braluff"))
-            return Resources.Load<Sprite>("CreatureAvatars/17_Braluff") ?? Resources.Load<Sprite>("CreatureAvatars/Braluff");
+
+        if (data.animalSpeciesData != null && !string.IsNullOrEmpty(data.animalSpeciesData.speciesName))
+        {
+            Sprite hybridAvt = Resources.Load<Sprite>($"CreatureAvatars/Avatar_{data.animalSpeciesData.speciesName}");
+            if (hybridAvt != null) return hybridAvt;
+        }
+        if (!string.IsNullOrEmpty(data.cardName))
+        {
+            Sprite cardAvt = Resources.Load<Sprite>($"CreatureAvatars/Avatar_{data.cardName}");
+            if (cardAvt != null) return cardAvt;
+        }
 
         return null;
     }

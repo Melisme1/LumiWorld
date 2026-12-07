@@ -217,7 +217,7 @@ public class HexSinglePlacementController : MonoBehaviour
         SyncSettingsToSubComponents();
 
         BreedingManager.SanitizeNonHybridCardIfCorrupted(cardData);
-        if (BreedingManager.IsHybridCard(cardData))
+        if (BreedingManager.IsHybridCard(cardData) || (cardData != null && cardData.cardType == CardType.Creature))
         {
             BreedingManager.EnsureCardFullyConfigured(cardData);
         }
@@ -409,7 +409,7 @@ public class HexSinglePlacementController : MonoBehaviour
         }
 
         BreedingManager.SanitizeNonHybridCardIfCorrupted(cardData);
-        if (BreedingManager.IsHybridCard(cardData))
+        if (BreedingManager.IsHybridCard(cardData) || (cardData != null && cardData.cardType == CardType.Creature))
         {
             BreedingManager.EnsureCardFullyConfigured(cardData);
         }

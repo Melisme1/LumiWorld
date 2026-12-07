@@ -53,7 +53,6 @@ public class CreationLabUI : MonoBehaviour
     private Sprite spBtnCloseX;
     private Sprite spProgressPanel;
     private Sprite spBtnSpeedUp;
-    private Sprite spBraluffCard;
     private Sprite spJarForeground;
     private Sprite spIncubatorDome;
     private Sprite spLabCreationBadge;
@@ -332,9 +331,6 @@ public class CreationLabUI : MonoBehaviour
         spLabCreationBadge  = LoadSpriteSafe("UI_Breeding/title_lab_creation");
         spBreedingEgg       = LoadSpriteSafe("UI_Breeding/breeding_egg");
         spBtnInfoHelp       = LoadSpriteSafe("UI_Breeding/btn_info_help");
-
-        CardData braluffCard = BreedingManager.GetOrCreateBraluffCard();
-        spBraluffCard = braluffCard?.cardImage ?? LoadSpriteSafe("UI Cards/UI Cards/17_Braluff") ?? LoadSpriteSafe("Breeding/Braluff");
     }
 
     private void Update()
@@ -2054,7 +2050,6 @@ public class CreationLabUI : MonoBehaviour
         cardRect.sizeDelta = new Vector2(160f, 240f);
         congratsCardImage = cardRect.gameObject.AddComponent<Image>();
         congratsCardImage.preserveAspect = true;
-        if (spBraluffCard != null) congratsCardImage.sprite = spBraluffCard;
 
         // Button "Reroll (60 Gems)" — 1-time reroll before claiming
         RectTransform rerollBtnRect = EconomyHUD.CreateRect("Btn_Reroll", box);
@@ -2131,7 +2126,7 @@ public class CreationLabUI : MonoBehaviour
                 if (jarOffspringIcons[i] != null)
                 {
                     jarOffspringIcons[i].gameObject.SetActive(true);
-                    jarOffspringIcons[i].sprite = spBreedingEgg != null ? spBreedingEgg : spBraluffCard;
+                    jarOffspringIcons[i].sprite = spBreedingEgg;
                 }
 
                 if (jarProgressSliders[i] != null)
@@ -2839,14 +2834,11 @@ public class CreationLabUI : MonoBehaviour
     public static bool IsOffspringOrHybrid(CardData card)
     {
         if (card == null) return false;
-        string id = (card.cardID ?? "").ToLowerInvariant();
-        string name = (card.cardName ?? "").ToLowerInvariant();
-        string assetName = (card.name ?? "").ToLowerInvariant();
-
-        if (id.Contains("braluff") || name.Contains("braluff") || assetName.Contains("braluff")) return true;
-        if (id.Contains("fernbara") || id.Contains("lotriv") || id.Contains("bloomhorn") || id.Contains("raincroak") || id.Contains("featherglide")) return true;
-        if (id.Contains("mossgarg") || id.Contains("prismagale") || id.Contains("seraphin") || id.Contains("breezehorn") || id.Contains("quetzalcroak")) return true;
-        return false;
+        string combined = $"{card.cardID} {card.cardName} {card.name}".ToLowerInvariant();
+        if (BreedingManager.IsNewHybridKey(combined)) return true;
+        return combined.Contains("braluff") || combined.Contains("fernbara") || combined.Contains("lotriv") ||
+               combined.Contains("bloomhorn") || combined.Contains("raincroak") || combined.Contains("featherglide") ||
+               combined.Contains("mossgarg");
     }
 
     public static bool IsKnownBreedingParent(CardData card)
@@ -3111,36 +3103,37 @@ public class CreationLabUI : MonoBehaviour
         string nm = (card.cardName ?? "").ToLowerInvariant();
         string an = (card.name ?? "").ToLowerInvariant();
 
-        // 10 Hybrids
-        if (id.Contains("fernbara") || nm.Contains("fernbara") || an.Contains("fernbara")) return "Fernbara";
-        if (id.Contains("lotriv") || nm.Contains("lotriv") || an.Contains("lotriv")) return "Lotriv";
-        if (id.Contains("bloomhorn") || nm.Contains("bloomhorn") || an.Contains("bloomhorn")) return "Bloomhorn";
-        if (id.Contains("raincroak") || nm.Contains("raincroak") || an.Contains("raincroak")) return "Raincroak";
-        if (id.Contains("featherglide") || nm.Contains("featherglide") || an.Contains("featherglide")) return "Featherglide";
-        if (id.Contains("mossgarg") || nm.Contains("mossgarg") || an.Contains("mossgarg")) return "Mossgarg";
-        if (id.Contains("seraphin") || nm.Contains("seraphin") || an.Contains("seraphin")) return "Seraphin";
+        // 12 Hybrids (Starter + Wet)
+        if (id.Contains("florawisp") || nm.Contains("florawisp") || an.Contains("florawisp")) return "Florawisp";
         if (id.Contains("breezehorn") || nm.Contains("breezehorn") || an.Contains("breezehorn")) return "Breezehorn";
+        if (id.Contains("silenepuff") || nm.Contains("silenepuff") || an.Contains("silenepuff")) return "Silenepuff";
         if (id.Contains("prismagale") || nm.Contains("prismagale") || an.Contains("prismagale")) return "Prismagale";
+        if (id.Contains("pinepang") || nm.Contains("pinepang") || an.Contains("pinepang")) return "Pinepang";
+        if (id.Contains("sylvaegis") || nm.Contains("sylvaegis") || an.Contains("sylvaegis")) return "Sylvaegis";
+        if (id.Contains("rilljay") || nm.Contains("rilljay") || an.Contains("rilljay")) return "Rilljay";
+        if (id.Contains("karstshell") || nm.Contains("karstshell") || an.Contains("karstshell")) return "Karstshell";
+        if (id.Contains("koipetal") || nm.Contains("koipetal") || an.Contains("koipetal")) return "Koipetal";
+        if (id.Contains("seraphin") || nm.Contains("seraphin") || an.Contains("seraphin")) return "Seraphin";
         if (id.Contains("quetzalcroak") || nm.Contains("quetzalcroak") || an.Contains("quetzalcroak")) return "Quetzalcroak";
+        if (id.Contains("tropiflora") || nm.Contains("tropiflora") || an.Contains("tropiflora")) return "Tropiflora";
 
         // Base Species (English Canonical Game Names)
         if (id.Contains("bramblet") || nm.Contains("bramblet") || an.Contains("bramblet") || nm.Contains("nai") || an.Contains("deer") || id.Contains("deer")) return "Bramblet";
         if (id.Contains("petaluff") || nm.Contains("petaluff") || an.Contains("petaluff") || nm.Contains("sâu") || nm.Contains("sau") || an.Contains("caterpillar") || id.Contains("caterpillar")) return "Petaluff";
-        if (id.Contains("braluff") || nm.Contains("braluff") || an.Contains("braluff")) return "Braluff";
         if (id.Contains("lotelle") || nm.Contains("lotelle") || an.Contains("lotelle") || nm.Contains("thiên nga") || nm.Contains("thien nga") || an.Contains("swan") || id.Contains("swan")) return "Lotelle";
-        if (id.Contains("rivlet") || nm.Contains("rivlet") || an.Contains("rivlet") || nm.Contains("thòi lòi") || nm.Contains("thoi loi") || an.Contains("mudskipper") || id.Contains("mudskipper")) return "Rivlet";
-        if (id.Contains("puddleaf") || nm.Contains("puddleaf") || an.Contains("puddleaf") || id.Contains("blossomfrog") || nm.Contains("blossomfrog") || an.Contains("blossomfrog") || nm.Contains("ếch hoa") || nm.Contains("ech hoa")) return "Puddleaf";
-        if (id.Contains("heliko") || nm.Contains("heliko") || an.Contains("heliko") || id.Contains("parrot") || nm.Contains("parrot")) return "Heliko";
-        if (id.Contains("reedle") || nm.Contains("reedle") || an.Contains("reedle") || (nm.Contains("ếch") && !nm.Contains("ếch hoa")) || (nm.Contains("ech") && !nm.Contains("ech hoa")) || (id.Contains("frog") && !id.Contains("blossomfrog") && !id.Contains("raincroak"))) return "Reedle";
+        if (id.Contains("rivlet") || nm.Contains("rivlet") || an.Contains("rivlet") || id.Contains("otter") || nm.Contains("rái cá") || nm.Contains("rai ca") || an.Contains("otter")) return "Rivlet";
+        if (id.Contains("reedle") || nm.Contains("reedle") || an.Contains("reedle") || id.Contains("mudskipper") || nm.Contains("thòi lòi") || nm.Contains("thoi loi") || an.Contains("mudskipper")) return "Reedle";
+        if (id.Contains("puddleaf") || nm.Contains("puddleaf") || an.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || nm.Contains("ếch") || nm.Contains("ech") || an.Contains("frog")) return "Puddleaf";
         if (id.Contains("heathorn") || nm.Contains("heathorn") || an.Contains("heathorn") || nm.Contains("bò lông") || nm.Contains("bo long") || an.Contains("highland") || id.Contains("highland") || id.Contains("cow_1") || (id.Contains("cow") && !id.Contains("croak"))) return "Heathorn";
         if (id.Contains("spriglide") || nm.Contains("spriglide") || an.Contains("spriglide") || nm.Contains("sóc") || nm.Contains("soc") || an.Contains("squirrel") || id.Contains("squirrel")) return "Spriglide";
         if (id.Contains("galume") || nm.Contains("galume") || an.Contains("galume") || nm.Contains("công") || nm.Contains("cong") || an.Contains("peacock") || id.Contains("peacock")) return "Galume";
         if (id.Contains("dandrift") || nm.Contains("dandrift") || an.Contains("dandrift") || id.Contains("flowerdog") || nm.Contains("chó hoa") || nm.Contains("cho hoa") || an.Contains("flowerdog")) return "Dandrift";
         if (id.Contains("pebbara") || nm.Contains("pebbara") || an.Contains("pebbara") || id.Contains("capybara") || nm.Contains("capybara") || an.Contains("capybara")) return "Pebbara";
-        if (id.Contains("craggle") || nm.Contains("craggle") || an.Contains("craggle") || nm.Contains("nóc") || nm.Contains("noc") || an.Contains("craggle") || id.Contains("puffer")) return "Craggle";
+        if (id.Contains("craggle") || nm.Contains("craggle") || an.Contains("craggle") || id.Contains("crab") || an.Contains("crab")) return "Craggle";
         if (id.Contains("iriwing") || nm.Contains("iriwing") || an.Contains("iriwing") || nm.Contains("chuồn") || nm.Contains("chuon") || an.Contains("dragonfly") || id.Contains("dragonfly")) return "Iriwing";
-        if (id.Contains("frondle") || nm.Contains("frondle") || an.Contains("frondle") || nm.Contains("châu chấu") || nm.Contains("chau chau") || an.Contains("frondle")) return "Frondle";
-        if (id.Contains("fernkin") || nm.Contains("fernkin") || an.Contains("fernkin")) return "Fernkin";
+        if (id.Contains("frondle") || nm.Contains("frondle") || an.Contains("frondle") || id.Contains("grasshopper") || nm.Contains("châu chấu") || nm.Contains("chau chau") || an.Contains("grasshopper")) return "Frondle";
+        if (id.Contains("fernkin") || nm.Contains("fernkin") || an.Contains("fernkin") || id.Contains("grassfox") || an.Contains("grassfox")) return "Fernkin";
+        if (id.Contains("heliko") || nm.Contains("heliko") || an.Contains("heliko") || id.Contains("parrot") || nm.Contains("vẹt") || an.Contains("parrot")) return "Heliko";
 
         return card.cardName ?? card.name;
     }
@@ -3433,7 +3426,7 @@ public class CreationLabUI : MonoBehaviour
 
         if (progressCardImage != null)
         {
-            progressCardImage.sprite = spBreedingEgg != null ? spBreedingEgg : spBraluffCard;
+            progressCardImage.sprite = spBreedingEgg;
         }
 
         if (progressSlider != null)
@@ -3715,14 +3708,13 @@ public class CreationLabUI : MonoBehaviour
         if (adSkipLabel != null) adSkipLabel.text = "<b>Skip Ad >></b>";
         if (adProgressBar != null) adProgressBar.fillAmount = 0f;
 
-        // Prepare fallback spotlight creature avatar
-        string[] featuredCreatures = new string[] { "Avatar_Fernbara", "Avatar_Bloomhorn", "Avatar_Lotriv", "Avatar_Featherglide", "Avatar_Raincroak" };
+        // Random spotlight creature avatar
+        string[] featuredCreatures = new string[] { "Avatar_Florawisp", "Avatar_Breezehorn", "Avatar_Prismagale", "Avatar_Karstshell", "Avatar_Seraphin", "Avatar_Tropiflora" };
         string chosen = featuredCreatures[UnityEngine.Random.Range(0, featuredCreatures.Length)];
         if (adCreatureSpotlight != null)
         {
             Sprite sp = LoadSpriteSafe("CreatureAvatars/" + chosen) ??
-                        LoadSpriteSafe("UI_Breeding/Cards/fernbara_good_card") ??
-                        LoadSpriteSafe("UI Cards/UI Cards/17_Braluff");
+                        LoadSpriteSafe("UI_Breeding/Cards/florawisp_card");
             if (sp != null)
             {
                 adCreatureSpotlight.sprite = sp;
@@ -3965,7 +3957,7 @@ public class CreationLabUI : MonoBehaviour
     {
         if (congratsPopup == null) return;
 
-        string creatureName = offspring != null ? GetCreatureDisplayName(offspring) : "Petaluff";
+        string creatureName = offspring != null ? GetCreatureDisplayName(offspring) : "Hybrid";
         CardRarity rarity = offspring != null ? offspring.rarity : CardRarity.Common;
 
         if (congratsTitle != null)
@@ -4011,7 +4003,7 @@ public class CreationLabUI : MonoBehaviour
         if (congratsCardImage != null && offspring != null)
         {
             congratsCardImage.color = Color.white;
-            congratsCardImage.sprite = offspring.cardImage ?? spBraluffCard;
+            congratsCardImage.sprite = offspring.cardImage ?? GetCreatureAvatar(offspring);
             CardRarityFrameUtility.ApplyCardOverlays(
                 congratsCardImage.rectTransform,
                 offspring,
@@ -4101,27 +4093,31 @@ public class CreationLabUI : MonoBehaviour
         string name = (card.cardName ?? "").ToLowerInvariant();
         string assetName = (card.name ?? "").ToLowerInvariant();
 
-        // 2. Hybrid Creatures (Good & Advanced)
-        if (id.Contains("fernbara") || name.Contains("fernbara") || assetName.Contains("fernbara"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Fernbara") ?? LoadSpriteSafe("UI_Breeding/Cards/fernbara_good_card");
-        if (id.Contains("lotriv") || name.Contains("lotriv") || assetName.Contains("lotriv"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Lotriv") ?? LoadSpriteSafe("UI_Breeding/Cards/lotriv_good_card");
-        if (id.Contains("bloomhorn") || name.Contains("bloomhorn") || assetName.Contains("bloomhorn"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Bloomhorn") ?? LoadSpriteSafe("UI_Breeding/Cards/bloomhorn_good_card");
-        if (id.Contains("raincroak") || name.Contains("raincroak") || assetName.Contains("raincroak"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Raincroak") ?? LoadSpriteSafe("UI_Breeding/Cards/raincroak_good_card");
-        if (id.Contains("featherglide") || name.Contains("featherglide") || assetName.Contains("featherglide"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Featherglide") ?? LoadSpriteSafe("UI_Breeding/Cards/featherglide_good_card");
-        if (id.Contains("mossgarg") || name.Contains("mossgarg") || assetName.Contains("mossgarg"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Mossgarg") ?? LoadSpriteSafe("UI_Breeding/Cards/mossgarg_card");
-        if (id.Contains("prismagale") || name.Contains("prismagale") || assetName.Contains("prismagale"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Prismagale") ?? LoadSpriteSafe("UI_Breeding/Cards/prismagale_card");
-        if (id.Contains("seraphin") || name.Contains("seraphin") || assetName.Contains("seraphin"))
-            return LoadSpriteSafe("CreatureAvatars/Avatar_Seraphin") ?? LoadSpriteSafe("UI_Breeding/Cards/seraphin_card");
+        // 2. Hybrid Creatures (12 Starter + Wet Hybrids)
+        if (id.Contains("florawisp") || name.Contains("florawisp") || assetName.Contains("florawisp"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Florawisp") ?? LoadSpriteSafe("UI_Breeding/Cards/florawisp_card");
         if (id.Contains("breezehorn") || name.Contains("breezehorn") || assetName.Contains("breezehorn"))
             return LoadSpriteSafe("CreatureAvatars/Avatar_Breezehorn") ?? LoadSpriteSafe("UI_Breeding/Cards/breezehorn_card");
+        if (id.Contains("silenepuff") || name.Contains("silenepuff") || assetName.Contains("silenepuff"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Silenepuff") ?? LoadSpriteSafe("UI_Breeding/Cards/silenepuff_card");
+        if (id.Contains("prismagale") || name.Contains("prismagale") || assetName.Contains("prismagale"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Prismagale") ?? LoadSpriteSafe("UI_Breeding/Cards/prismagale_card");
+        if (id.Contains("pinepang") || name.Contains("pinepang") || assetName.Contains("pinepang"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Pinepang") ?? LoadSpriteSafe("UI_Breeding/Cards/pinepang_card");
+        if (id.Contains("sylvaegis") || name.Contains("sylvaegis") || assetName.Contains("sylvaegis"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Sylvaegis") ?? LoadSpriteSafe("UI_Breeding/Cards/sylvaegis_card");
+        if (id.Contains("rilljay") || name.Contains("rilljay") || assetName.Contains("rilljay"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Rilljay") ?? LoadSpriteSafe("UI_Breeding/Cards/rilljay_card");
+        if (id.Contains("karstshell") || name.Contains("karstshell") || assetName.Contains("karstshell"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Karstshell") ?? LoadSpriteSafe("UI_Breeding/Cards/karstshell_card");
+        if (id.Contains("koipetal") || name.Contains("koipetal") || assetName.Contains("koipetal"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Koipetal") ?? LoadSpriteSafe("UI_Breeding/Cards/koipetal_card");
+        if (id.Contains("seraphin") || name.Contains("seraphin") || assetName.Contains("seraphin"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Seraphin") ?? LoadSpriteSafe("UI_Breeding/Cards/seraphin_card");
         if (id.Contains("quetzalcroak") || name.Contains("quetzalcroak") || assetName.Contains("quetzalcroak"))
             return LoadSpriteSafe("CreatureAvatars/Avatar_Quetzalcroak") ?? LoadSpriteSafe("UI_Breeding/Cards/quetzalcroak_card");
+        if (id.Contains("tropiflora") || name.Contains("tropiflora") || assetName.Contains("tropiflora"))
+            return LoadSpriteSafe("CreatureAvatars/Avatar_Tropiflora") ?? LoadSpriteSafe("UI_Breeding/Cards/tropiflora_card");
 
         // 3. Direct name match in CreatureAvatars folder
         Sprite directAvatar = LoadSpriteSafe($"CreatureAvatars/Avatar_{card.name}")
@@ -4134,8 +4130,6 @@ public class CreationLabUI : MonoBehaviour
             return LoadSpriteSafe("CreatureAvatars/02_Bramblet") ?? LumiWorldUITheme.CreatureDetailArt("Bramblet");
         if (id.Contains("petaluff") || id.Contains("caterpillar") || name.Contains("sâu") || name.Contains("sau") || assetName.Contains("caterpillar"))
             return LoadSpriteSafe("CreatureAvatars/04_Petaluff") ?? LumiWorldUITheme.CreatureDetailArt("Petaluff");
-        if (id.Contains("braluff") || name.Contains("braluff"))
-            return LoadSpriteSafe("CreatureAvatars/17_Braluff") ?? LumiWorldUITheme.CreatureDetailArt("Braluff");
         if (id.Contains("pebbara") || id.Contains("capybara") || name.Contains("capybara") || assetName.Contains("pebbara"))
             return LoadSpriteSafe("CreatureAvatars/13_Pebbara") ?? LoadSpriteSafe("CreatureAvatars/06_Capybara") ?? LumiWorldUITheme.CreatureDetailArt("Pebbara");
         if (id.Contains("lotelle") || id.Contains("swan") || name.Contains("thiên nga") || assetName.Contains("lotelle"))
@@ -4230,9 +4224,6 @@ public class CreationLabUI : MonoBehaviour
         if (n.Equals("Sâu Bướm", StringComparison.OrdinalIgnoreCase) || n.Equals("Sâu", StringComparison.OrdinalIgnoreCase) || i.Contains("caterpillar") || i.Contains("petaluff") || n.Equals("Petaluff", StringComparison.OrdinalIgnoreCase))
             return "Petaluff";
 
-        if (n.Equals("Braluff", StringComparison.OrdinalIgnoreCase) || i.Contains("braluff"))
-            return "Braluff";
-
         if (n.Equals("Chuồn Chuồn", StringComparison.OrdinalIgnoreCase) || i.Contains("dragonfly") || i.Contains("iriwing"))
             return "Iriwing";
 
@@ -4282,10 +4273,6 @@ public class CreationLabUI : MonoBehaviour
 
             string p2 = "Assets/AVT_ANM/" + System.IO.Path.GetFileName(clean) + ".png";
             s = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(p2);
-            if (s != null) return s;
-
-            string p3 = "Assets/conlai_laithu/" + System.IO.Path.GetFileName(clean) + ".png";
-            s = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(p3);
             if (s != null) return s;
 
             string p4 = "Assets/Project/Resources/" + clean + ".png";

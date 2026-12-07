@@ -81,22 +81,19 @@ public static class HabitatCreaturePanelStyle
         { "lotusswan", ("Lotelle", "Lotelle", "thiennga_anm") },
         { "thiennga", ("Lotelle", "Lotelle", "thiennga_anm") },
 
-        // Hybrids (Good)
-        { "bloomhorn", ("Bloomhorn", "Bloomhorn", "Bloomhorn_anm") },
-        { "featherglide", ("Featherglide", "Featherglide", "Featherglide_anm") },
-        { "fernbara", ("Fernbara", "Fernbara", "Fernbara_anm") },
-        { "lotriv", ("Lotriv", "Lotriv", "Lotriv_anm") },
-        { "raincroak", ("Raincroak", "Raincroak", "Raincroak_anm") },
-        { "braluff", ("Braluff", "Braluff", "Braluff") },
-
-        // Hybrids (Epic)
+        // 12 Hybrids (Starter + Wet)
+        { "florawisp",    ("Florawisp",    "Florawisp",    "Florawisp_anm") },
+        { "breezehorn",   ("Breezehorn",   "Breezehorn",   "Breezehorn_anm") },
+        { "silenepuff",   ("Silenepuff",   "Silenepuff",   "Silenepuff_anm") },
+        { "prismagale",   ("Prismagale",   "Prismagale",   "Prismagale_anm") },
+        { "pinepang",     ("Pinepang",     "Pinepang",     "Pinepang_anm") },
+        { "sylvaegis",    ("Sylvaegis",    "Sylvaegis",    "Sylvaegis_anm") },
+        { "rilljay",      ("Rilljay",      "Rilljay",      "Rilljay_anm") },
+        { "karstshell",   ("Karstshell",   "Karstshell",   "Karstshell_anm") },
+        { "koipetal",     ("Koipetal",     "Koipetal",     "Koipetal_anm") },
+        { "seraphin",     ("Seraphin",     "Seraphin",     "Seraphin_anm") },
         { "quetzalcroak", ("Quetzalcroak", "Quetzalcroak", "Quetzalcroak_anm") },
-        { "mossgarg", ("Mossgarg", "Mossgarg", "Mossgarg_anm") },
-
-        // Hybrids (Legendary)
-        { "breezehorn", ("Breezehorn", "Breezehorn", "Breezehorn_anm") },
-        { "seraphin", ("Seraphin", "Seraphin", "Seraphin_anm") },
-        { "prismagale", ("Prismagale", "Prismagale", "Prismagale_anm") }
+        { "tropiflora",   ("Tropiflora",   "Tropiflora",   "Tropiflora_anm") }
     };
 
     public static void ClearCache()
@@ -171,12 +168,12 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        // 1. Dedicated turnaround front-facing portraits (UI/Production/Creatures/Portraits, CreatureAvatars, etc.)
+        // Official close-up Non-background portrait for P-05 Resident cards (plus full fallback chain)
         Sprite avt = LumiWorldUITheme.CreaturePortrait(canonicalName)
+                  ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                   ?? Resources.Load<Sprite>("UI/Production/Creatures/Portraits/" + canonicalName)
                   ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
                   ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
-                  ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                   ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
                   ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
                   ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/Portraits/" + canonicalName)
@@ -212,16 +209,16 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
+        // Full Non-background official creature artwork for P-06 Detail preview
         Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
                         ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                         ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
                         ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
-                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                         ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
                         ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
                         ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/" + canonicalName)
                         ?? ResolveFromCreatureAvatarsFolder(canonicalName);
-
         if (detailArt != null)
         {
             creatureAvatarCache[cacheKey] = detailArt;

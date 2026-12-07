@@ -32,27 +32,11 @@ public class CardCatalog : ScriptableObject
         if (card != null)
         {
             BreedingManager.SanitizeNonHybridCardIfCorrupted(card);
-            if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (BreedingManager.IsKnownHybridCard(card) || card.cardType == CardType.Creature)
             {
-                BreedingManager.EnsureBraluffCardConfigured(card);
-            }
-            else if (card.prefabToPlace == null && BreedingManager.IsKnownHybridCard(card))
-            {
-                // Thẻ thú lai trong danh mục mất model (vd. tham chiếu .glb hỏng): nạp lại trước khi
-                // WorldSaveSystem kiểm tra, nếu không cả bản lưu bị chặn ghi vì thiếu prefab.
                 BreedingManager.EnsureCardFullyConfigured(card);
             }
             return card;
-        }
-
-        if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            CardData braluff = BreedingManager.GetOrCreateBraluffCard();
-            if (braluff != null)
-            {
-                byId[cardId] = braluff;
-                return braluff;
-            }
         }
 
         if (cardId.IndexOf("petaluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
@@ -83,7 +67,6 @@ public class CardCatalog : ScriptableObject
                 return fromShared;
             }
         }
-
         // Fallback for hybrid creatures or any cards loaded in Resources/Cards
         CardData hybrid = Resources.Load<CardData>($"Cards/{cardId}")
                        ?? BreedingManager.ResolveCardSafe(cardId, cardId);
