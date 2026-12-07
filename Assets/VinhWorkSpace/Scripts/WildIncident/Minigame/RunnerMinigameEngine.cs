@@ -14,20 +14,40 @@ public enum RunnerObstacleKind
     FallenLog = 2,
     StormCloud = 3,
     HighBranch = 4,
-    ZapperBeam = 5, // Thanh tia sét / dây leo năng lượng (ngang, dọc, chéo) — X,Y là TÂM thanh
-    SkyMissile = 6  // Mũi tên gió / tên lửa bão bay nhanh sau khi khóa mục tiêu cảnh báo (!)
+    ZapperBeam = 5,     // Thanh tia sét năng lượng (ngang, dọc, chéo, xoay, dao động) — X,Y là TÂM thanh
+    SkyMissile = 6,     // Mũi tên bão bay nhanh sau khi khóa mục tiêu cảnh báo (!)
+    TallSpire = 7,      // Cột đá rêu pha lê cao — buộc nhảy cao dứt khoát
+    RollingBoulder = 8, // Đá cuội lăn nhanh về phía người chơi
+    HoppingShroom = 9,  // Nấm nảy nhịp nhàng trên mặt đất
+    SkySwooper = 10     // Chim / ong gió bay ngang tầm thấp (nhảy qua) hoặc tầm cao (chui dưới)
+}
+
+public enum RunnerObstacleMotion
+{
+    None = 0,
+    OscillateY = 1, // Dao động hình sin theo phương dọc (Zapper bay lên xuống / Swooper lượn)
+    BounceY = 2,    // Nảy nhịp nhàng trên mặt đất (HoppingShroom)
+    SpinZ = 3,      // Xoay tròn quanh tâm (Spinning Zapper)
+    RollLeft = 4    // Lăn tròn về bên trái (RollingBoulder)
 }
 
 public class RunnerObstacleState
 {
     public int Id;
     public RunnerObstacleKind Kind;
+    public RunnerObstacleMotion Motion;
     public float X;
     public float Y;
+    public float BaseY;
     public float Width;
     public float Height;
     public float AngleDeg;
+    public float AngularSpeedDeg;
+    public float OscillateAmp;
+    public float OscillateSpeed;
+    public float OscillatePhase;
     public float SpeedOverride;
+    public float Age;
     public bool Passed;
 
     public bool UsesCenterPivot => Kind == RunnerObstacleKind.ZapperBeam;
@@ -40,6 +60,7 @@ public class RunnerMissileWarningState
     public float Elapsed;
     public float TrackDuration;
     public float LockDuration;
+    public float SpeedMultiplier = 1f;
     public bool WasLockedNotified;
 
     public bool IsLocked => Elapsed >= TrackDuration;
@@ -49,9 +70,10 @@ public class RunnerMissileWarningState
 
 /// <summary>
 /// Lõi tính toán thuần C# cho Minigame Chạy / Jetpack Vượt Chướng Ngại Vật (ObstacleRunner):
-/// - Ground Mode: Chạy nhảy kiểu khủng long vượt đá, bụi gai, khúc gỗ và mây thấp.
-/// - Sky Mode: Kiểu Jetpack Joyride — tiếp đất chạy trên tầng mây, giữ nút để kích hoạt jetpack bay lên,
-///   né các thanh tia sét (ngang/dọc/chéo) và mũi tên bão có biểu tượng cảnh báo khóa mục tiêu (!).
+/// - Ground Mode: Chạy nhảy kiểu khủng long với hệ thống chướng ngại vật đa dạng
+///   (đá rêu, cột pha lê, bụi gai, khúc gỗ, đá lăn nhanh, nấm nảy, chim sà tầm thấp/cao, mây sét, cành cây).
+/// - Sky Mode: Kiểu Jetpack Joyride tốc độ cao & thử thách hơn — tia sét đôi tạo khe hẹp,
+///   tia sét dao động, tia sét xoay tròn, dải sóng zig-zag và loạt tên lửa khóa mục tiêu.
 /// </summary>
 public class RunnerMinigameEngine
 {
@@ -61,37 +83,48 @@ public class RunnerMinigameEngine
     public const float PlayerX = 114f;
     public const float PlayerSize = 68f;
 
-    // Vật lý Trên Cạn (Ground) — nhảy dứt khoát, ít lơ lửng để thử thách phản xạ
-    private const float GroundJumpVelocity = 740f;
+    // Vật lý Trên Cạn (Ground) — nhảy dứt khoát, hỗ trợ fast-fall khi giữ phím xuống
+    private const float GroundJumpVelocity = 745f;
     private const float GroundGravity = -2650f;
-    private const float GroundBaseScrollSpeed = 500f;
-    private const float GroundMaxSpeedBonus = 1.75f;
+    private const float GroundFastFallMultiplier = 2.15f;
+    private const float GroundBaseScrollSpeed = 515f;
+    private const float GroundMaxSpeedBonus = 1.78f;
 
-    // Vật lý Jetpack (Sky) — phản hồi mượt, tiếp sàn mây chạy & giữ lực đẩy bay lên như Jetpack Joyride
-    private const float JetpackThrustAccel = 1480f;
-    private const float JetpackGravity = -1120f;
-    private const float JetpackMaxUpVelocity = 340f;
-    private const float JetpackMaxDownVelocity = -340f;
-    private const float SkyBaseScrollSpeed = 330f;
-    private const float SkyMaxSpeedBonus = 0.72f;
+    // Vật lý Jetpack (Sky) — phản hồi bén, cơ động cao để né các mẫu tia sét & tên lửa khó hơn
+    private const float JetpackThrustAccel = 1880f;
+    private const float JetpackGravity = -1400f;
+    private const float JetpackMaxUpVelocity = 415f;
+    private const float JetpackMaxDownVelocity = -415f;
+    private const float SkyBaseScrollSpeed = 415f;
+    private const float SkyMaxSpeedBonus = 1.05f;
 
     private readonly Random random = new Random();
     private readonly List<RunnerObstacleState> obstacles = new List<RunnerObstacleState>();
     private readonly List<RunnerMissileWarningState> missileWarnings = new List<RunnerMissileWarningState>();
 
     public RunnerEnvironmentMode Mode { get; private set; } = RunnerEnvironmentMode.Ground;
-    public float Duration { get; private set; } = 22f;
+    public AnimalRank TargetRank { get; private set; } = AnimalRank.Common;
+    public float Duration { get; private set; } = 24f;
     public float Elapsed { get; private set; } = 0f;
     public float Progress => Duration > 0f ? Math.Min(1f, Math.Max(0f, Elapsed / Duration)) : 1f;
+
+    private float RankSpeedScale => TargetRank switch
+    {
+        AnimalRank.Uncommon => 1.04f,
+        AnimalRank.Rare => 1.08f,
+        AnimalRank.Epic => 1.12f,
+        AnimalRank.Legendary => 1.16f,
+        _ => 1.00f
+    };
 
     public float SpeedMultiplier
     {
         get
         {
             float p = Progress;
-            float curve = 0.75f * p + 0.25f * p * p;
+            float curve = 0.72f * p + 0.28f * p * p;
             float maxBonus = Mode == RunnerEnvironmentMode.Sky ? SkyMaxSpeedBonus : GroundMaxSpeedBonus;
-            return 1f + maxBonus * curve;
+            return (1f + maxBonus * curve) * RankSpeedScale;
         }
     }
 
@@ -108,6 +141,7 @@ public class RunnerMinigameEngine
     public float VelocityY { get; private set; } = 0f;
     public bool IsGrounded => PlayerY <= 0.01f;
     public bool IsHoldingThrust { get; private set; } = false;
+    public bool IsFastFalling { get; private set; } = false;
 
     public int ObstaclesCleared { get; private set; } = 0;
     public IReadOnlyList<RunnerObstacleState> Obstacles => obstacles;
@@ -115,11 +149,13 @@ public class RunnerMinigameEngine
 
     private int nextObstacleId = 1;
     private int nextWarningId = 1;
-    private float distanceUntilNextSpawn = 300f;
-    private float missileCooldownTimer = 3.6f;
+    private float distanceUntilNextSpawn = 260f;
+    private float missileCooldownTimer = 2.6f;
     private float jumpBufferTimer = 0f;
     private bool lastGroundWasOverhead = false;
+    private int lastGroundArchetype = -1;
     private int lastSkyBand = 1; // 0 = low, 1 = mid, 2 = high
+    private int lastSkyPattern = -1;
 
     public event Action OnPlayerJumped;
     public event Action OnPlayerLanded;
@@ -132,10 +168,11 @@ public class RunnerMinigameEngine
     public event Action<float, float> OnProgressChanged; // (progress 0..1, speedMult)
     public event Action<bool, string> OnSessionFinished;
 
-    public void Initialize(RunnerEnvironmentMode mode, float duration = 22f, int maxLives = 3)
+    public void Initialize(RunnerEnvironmentMode mode, float duration = 24f, int maxLives = 3, AnimalRank rank = AnimalRank.Common)
     {
         Mode = mode;
-        Duration = duration > 1f ? duration : 22f;
+        TargetRank = rank;
+        Duration = duration > 1f ? duration : 24f;
         MaxLives = maxLives > 0 ? maxLives : 3;
         Lives = MaxLives;
         Elapsed = 0f;
@@ -152,14 +189,17 @@ public class RunnerMinigameEngine
         VelocityY = 0f;
 
         IsHoldingThrust = false;
+        IsFastFalling = false;
         jumpBufferTimer = 0f;
         lastGroundWasOverhead = false;
+        lastGroundArchetype = -1;
         lastSkyBand = 1;
-        distanceUntilNextSpawn = Mode == RunnerEnvironmentMode.Sky ? 260f : 280f;
-        missileCooldownTimer = 4.5f;
+        lastSkyPattern = -1;
+        distanceUntilNextSpawn = Mode == RunnerEnvironmentMode.Sky ? 230f : 270f;
+        missileCooldownTimer = 2.4f;
 
         OnLivesChanged?.Invoke(Lives);
-        OnProgressChanged?.Invoke(0f, 1f);
+        OnProgressChanged?.Invoke(0f, SpeedMultiplier);
     }
 
     public void SetThrust(bool holding)
@@ -172,17 +212,23 @@ public class RunnerMinigameEngine
         {
             if (Mode == RunnerEnvironmentMode.Ground)
             {
-                jumpBufferTimer = 0.14f;
+                jumpBufferTimer = 0.15f;
                 TryJump();
             }
             else
             {
-                // Cảm giác Jetpack Joyride: bấm giữ sẽ hãm đà rơi nhanh và nâng mượt tức thì
-                if (VelocityY < 0f) VelocityY *= 0.45f;
-                if (VelocityY < 65f) VelocityY = Math.Max(VelocityY + 110f, 65f);
+                // Cảm giác Jetpack Joyride nhạy bén: hãm đà rơi tức thì và đẩy lên mượt
+                if (VelocityY < 0f) VelocityY *= 0.35f;
+                if (VelocityY < 95f) VelocityY = Math.Max(VelocityY + 135f, 95f);
                 OnPlayerJumped?.Invoke();
             }
         }
+    }
+
+    public void SetFastFall(bool fastFall)
+    {
+        if (IsFinished) return;
+        IsFastFalling = fastFall && Mode == RunnerEnvironmentMode.Ground && !IsGrounded;
     }
 
     public void TryJump()
@@ -194,12 +240,13 @@ public class RunnerMinigameEngine
             if (IsGrounded)
             {
                 VelocityY = GroundJumpVelocity;
+                IsFastFalling = false;
                 OnPlayerJumped?.Invoke();
             }
         }
         else
         {
-            VelocityY = Math.Min(JetpackMaxUpVelocity, Math.Max(VelocityY + 180f, 200f));
+            VelocityY = Math.Min(JetpackMaxUpVelocity, Math.Max(VelocityY + 200f, 220f));
             OnPlayerJumped?.Invoke();
         }
     }
@@ -242,13 +289,15 @@ public class RunnerMinigameEngine
 
         if (Mode == RunnerEnvironmentMode.Ground)
         {
-            VelocityY += GroundGravity * dt;
+            float grav = IsFastFalling ? GroundGravity * GroundFastFallMultiplier : GroundGravity;
+            VelocityY += grav * dt;
             PlayerY += VelocityY * dt;
 
             if (PlayerY <= 0f)
             {
                 PlayerY = 0f;
                 VelocityY = 0f;
+                IsFastFalling = false;
                 if (wasAirborne)
                 {
                     OnPlayerLanded?.Invoke();
@@ -267,7 +316,7 @@ public class RunnerMinigameEngine
         }
         else
         {
-            // Jetpack physics: giữ thrust để bay lên, thả để hạ xuống chạy trên sàn mây
+            // Jetpack physics: giữ thrust để bay lên nhanh, thả để rơi xuống chạy trên sàn mây
             float accel = IsHoldingThrust ? JetpackThrustAccel : JetpackGravity;
             VelocityY += accel * dt;
             if (VelocityY > JetpackMaxUpVelocity) VelocityY = JetpackMaxUpVelocity;
@@ -296,12 +345,16 @@ public class RunnerMinigameEngine
     {
         float baseMoveDist = CurrentScrollSpeed * dt;
 
-        // 1. Di chuyển chướng ngại vật & kiểm tra va chạm
+        // 1. Di chuyển chướng ngại vật, cập nhật chuyển động động & kiểm tra va chạm
         for (int i = obstacles.Count - 1; i >= 0; i--)
         {
             RunnerObstacleState obs = obstacles[i];
+            obs.Age += dt;
+
             float step = obs.SpeedOverride > 0f ? obs.SpeedOverride * dt : baseMoveDist;
             obs.X -= step;
+
+            UpdateObstacleMotion(obs, dt);
 
             float rightEdge = obs.UsesCenterPivot ? obs.X + obs.Width * 0.5f : obs.X + obs.Width;
             if (!obs.Passed && rightEdge < PlayerX)
@@ -313,7 +366,7 @@ public class RunnerMinigameEngine
             if (!IsInvulnerable && CheckCollision(obs))
             {
                 Lives = Math.Max(0, Lives - 1);
-                InvulnerableTimer = Mode == RunnerEnvironmentMode.Sky ? 0.90f : 0.80f;
+                InvulnerableTimer = Mode == RunnerEnvironmentMode.Sky ? 0.72f : 0.78f;
                 OnLivesChanged?.Invoke(Lives);
 
                 if (Lives <= 0)
@@ -323,7 +376,7 @@ public class RunnerMinigameEngine
                 }
             }
 
-            if (rightEdge < -80f)
+            if (rightEdge < -100f)
             {
                 int id = obs.Id;
                 obstacles.RemoveAt(i);
@@ -333,30 +386,49 @@ public class RunnerMinigameEngine
 
         // 2. Sinh chướng ngại vật mới
         distanceUntilNextSpawn -= baseMoveDist;
-        float stopBuffer = Mode == RunnerEnvironmentMode.Sky ? 1.4f : 1.0f;
+        float stopBuffer = Mode == RunnerEnvironmentMode.Sky ? 1.25f : 0.95f;
         if (distanceUntilNextSpawn <= 0f && Elapsed < Duration - stopBuffer)
         {
             float extraOffset = SpawnObstacle();
             float p = Progress;
             if (Mode == RunnerEnvironmentMode.Ground)
             {
-                float jumpAirTime = (2f * GroundJumpVelocity) / (-GroundGravity); // ~0.558s
-                bool comboDouble = !lastGroundWasOverhead && p >= 0.28f && random.NextDouble() < (0.28f + 0.14f * p);
+                float jumpAirTime = (2f * GroundJumpVelocity) / (-GroundGravity); // ~0.562s
+                bool comboDouble = !lastGroundWasOverhead && p >= 0.20f && random.NextDouble() < (0.28f + 0.18f * p);
                 float reactionSlack = comboDouble
-                    ? (0.10f + (0.04f - 0.10f) * p)
-                    : (0.20f + (0.05f - 0.20f) * p);
+                    ? (0.11f + (0.04f - 0.11f) * p)
+                    : (0.22f + (0.06f - 0.22f) * p);
                 float minGap = CurrentScrollSpeed * (jumpAirTime + reactionSlack);
-                float gapSpread = comboDouble ? 36f : (110f + (38f - 110f) * p);
-                distanceUntilNextSpawn = minGap + (float)random.NextDouble() * gapSpread;
+                float gapSpread = comboDouble ? 36f : (105f + (36f - 105f) * p);
+                distanceUntilNextSpawn = extraOffset + minGap + (float)random.NextDouble() * gapSpread;
             }
             else
             {
-                // Jetpack pacing: nhịp điệu thoáng lúc đầu (~1.25s), tăng dần vừa tay (~0.84s) ở cuối
-                float airGapSec = 1.26f + (0.84f - 1.26f) * p;
+                // Sky Mode pacing: dồn dập & thử thách hơn rõ rệt (1.02s ở đầu -> 0.56s ở cuối)
+                float airGapSec = 1.02f + (0.56f - 1.02f) * p;
                 float minGap = CurrentScrollSpeed * airGapSec;
-                float gapSpread = 95f + (45f - 95f) * p;
+                float gapSpread = 78f + (28f - 78f) * p;
                 distanceUntilNextSpawn = extraOffset + minGap + (float)random.NextDouble() * gapSpread;
             }
+        }
+    }
+
+    private static void UpdateObstacleMotion(RunnerObstacleState obs, float dt)
+    {
+        switch (obs.Motion)
+        {
+            case RunnerObstacleMotion.OscillateY:
+                obs.Y = obs.BaseY + (float)Math.Sin(obs.Age * obs.OscillateSpeed + obs.OscillatePhase) * obs.OscillateAmp;
+                break;
+
+            case RunnerObstacleMotion.BounceY:
+                obs.Y = obs.BaseY + Math.Abs((float)Math.Sin(obs.Age * obs.OscillateSpeed + obs.OscillatePhase)) * obs.OscillateAmp;
+                break;
+
+            case RunnerObstacleMotion.SpinZ:
+            case RunnerObstacleMotion.RollLeft:
+                obs.AngleDeg = (obs.AngleDeg + obs.AngularSpeedDeg * dt) % 360f;
+                break;
         }
     }
 
@@ -372,9 +444,9 @@ public class RunnerMinigameEngine
 
             if (!w.IsLocked)
             {
-                // Giai đoạn bám theo độ cao của thú bay để tạo cảm giác Jetpack Joyride
-                float targetY = Math.Max(34f, Math.Min(TrackHeight - 34f, PlayerY + PlayerSize * 0.5f));
-                float followRate = Math.Min(1f, dt * 7.5f);
+                // Bám theo độ cao thú bay nhạy hơn để buộc người chơi đổi quỹ đạo thật sự
+                float targetY = Math.Max(30f, Math.Min(TrackHeight - 30f, PlayerY + PlayerSize * 0.5f));
+                float followRate = Math.Min(1f, dt * 8.8f);
                 w.Y += (targetY - w.Y) * followRate;
             }
             else if (!w.WasLockedNotified)
@@ -387,6 +459,7 @@ public class RunnerMinigameEngine
             {
                 int wId = w.Id;
                 float launchY = w.Y;
+                float speedMult = w.SpeedMultiplier;
                 missileWarnings.RemoveAt(i);
                 OnMissileWarningRemoved?.Invoke(wId);
 
@@ -394,39 +467,63 @@ public class RunnerMinigameEngine
                 {
                     Id = nextObstacleId++,
                     Kind = RunnerObstacleKind.SkyMissile,
+                    Motion = RunnerObstacleMotion.None,
                     X = TrackWidth + 24f,
                     Y = launchY - 13f,
-                    Width = 68f,
+                    BaseY = launchY - 13f,
+                    Width = 72f,
                     Height = 26f,
                     AngleDeg = 0f,
-                    SpeedOverride = 680f + 160f * p
+                    SpeedOverride = (780f + 260f * p) * speedMult * RankSpeedScale
                 };
                 obstacles.Add(missile);
                 OnObstacleSpawned?.Invoke(missile);
             }
         }
 
-        // Bắt đầu sinh mũi tên cảnh báo từ 20% tiến trình trở đi, mỗi lần tối đa 1 mũi tên
-        if (p < 0.20f || Elapsed >= Duration - 2.3f || missileWarnings.Count > 0) return;
+        // Bắt đầu sinh tên lửa cảnh báo sớm (từ 10% tiến trình), giữa/cuối có thể bắn loạt 2 quả lệch nhịp
+        if (p < 0.10f || Elapsed >= Duration - 1.8f || missileWarnings.Count > 0) return;
 
         missileCooldownTimer -= dt;
         if (missileCooldownTimer <= 0f)
         {
-            float initialY = Math.Max(34f, Math.Min(TrackHeight - 34f, PlayerY + PlayerSize * 0.5f));
-            var warning = new RunnerMissileWarningState
+            float baseY = Math.Max(34f, Math.Min(TrackHeight - 34f, PlayerY + PlayerSize * 0.5f));
+            bool doubleSalvo = p >= 0.42f && random.NextDouble() < (0.35f + 0.30f * p);
+
+            var primary = new RunnerMissileWarningState
             {
                 Id = nextWarningId++,
-                Y = initialY,
+                Y = baseY,
                 Elapsed = 0f,
-                TrackDuration = 0.68f,
-                LockDuration = 0.48f,
+                TrackDuration = 0.50f,
+                LockDuration = 0.36f,
+                SpeedMultiplier = 1f,
                 WasLockedNotified = false
             };
-            missileWarnings.Add(warning);
-            OnMissileWarningSpawned?.Invoke(warning);
+            missileWarnings.Add(primary);
+            OnMissileWarningSpawned?.Invoke(primary);
 
-            // Khoảng chờ giữa 2 đợt tên lửa: 3.9s ở đầu -> 2.7s ở cuối
-            missileCooldownTimer = 3.9f + (2.7f - 3.9f) * p + (float)random.NextDouble() * 0.7f;
+            if (doubleSalvo)
+            {
+                // Tên lửa thứ 2 khóa lệch độ cao ~92px và ra trễ hơn một nhịp ngắn (0.28s) để né 1-2 nhịp rõ ràng
+                float offsetDir = baseY > TrackHeight * 0.5f ? -1f : 1f;
+                float secondY = Math.Max(32f, Math.Min(TrackHeight - 32f, baseY + offsetDir * 92f));
+                var secondary = new RunnerMissileWarningState
+                {
+                    Id = nextWarningId++,
+                    Y = secondY,
+                    Elapsed = 0f,
+                    TrackDuration = 0.72f,
+                    LockDuration = 0.38f,
+                    SpeedMultiplier = 1.06f,
+                    WasLockedNotified = false
+                };
+                missileWarnings.Add(secondary);
+                OnMissileWarningSpawned?.Invoke(secondary);
+            }
+
+            // Khoảng chờ giữa các đợt tên lửa ngắn hơn rõ rệt: 2.85s -> 1.55s
+            missileCooldownTimer = 2.85f + (1.55f - 2.85f) * p + (float)random.NextDouble() * 0.45f;
         }
     }
 
@@ -436,173 +533,396 @@ public class RunnerMinigameEngine
 
         if (Mode == RunnerEnvironmentMode.Ground)
         {
-            RunnerObstacleState obs = new RunnerObstacleState
-            {
-                Id = nextObstacleId++,
-                X = TrackWidth + 30f
-            };
+            return SpawnGroundPattern(p);
+        }
+        return SpawnJetpackPattern(p);
+    }
 
-            bool allowOverhead = !lastGroundWasOverhead && p >= 0.22f && random.NextDouble() < (0.24f + 0.10f * p);
-            bool allowWideCluster = !allowOverhead && p >= 0.18f && random.NextDouble() < (0.28f + 0.22f * p);
+    private float SpawnGroundPattern(float p)
+    {
+        // Chọn dạng chướng ngại vật đa dạng mà vẫn giữ trọn lối chơi nhảy Google Dino:
+        // 0: Rock, 1: TallSpire, 2: ThornBush (đơn/kép), 3: FallenLog,
+        // 4: RollingBoulder (lăn nhanh), 5: HoppingShroom (nấm nảy),
+        // 6: SkySwooper Low (chim bay thấp - nhảy qua), 7: Overhead (Cloud / HighBranch / HighSwooper - chạy dưới)
+        bool canOverhead = !lastGroundWasOverhead && p >= 0.16f;
 
-            if (allowOverhead)
-            {
-                bool useCloud = random.Next(0, 2) == 0;
-                obs.Kind = useCloud ? RunnerObstacleKind.StormCloud : RunnerObstacleKind.HighBranch;
-                obs.Width = 82f;
-                obs.Height = 64f;
-                obs.Y = useCloud ? 64f : 74f;
-                lastGroundWasOverhead = true;
-            }
-            else
-            {
-                lastGroundWasOverhead = false;
-                if (allowWideCluster)
-                {
-                    obs.Kind = RunnerObstacleKind.ThornBush;
-                    obs.Width = 114f;
-                    obs.Height = 82f;
-                    obs.Y = 0f;
-                }
-                else
-                {
-                    int variant = random.Next(0, 3);
-                    if (variant == 0)
-                    {
-                        obs.Kind = RunnerObstacleKind.Rock;
-                        obs.Width = 58f;
-                        obs.Height = 72f;
-                        obs.Y = 0f;
-                    }
-                    else if (variant == 1)
-                    {
-                        obs.Kind = RunnerObstacleKind.ThornBush;
-                        obs.Width = 66f;
-                        obs.Height = 86f;
-                        obs.Y = 0f;
-                    }
-                    else
-                    {
-                        obs.Kind = RunnerObstacleKind.FallenLog;
-                        obs.Width = 98f;
-                        obs.Height = 60f;
-                        obs.Y = 0f;
-                    }
-                }
-            }
+        // Thỉnh thoảng tạo combo "Chạy dưới -> Nhảy" ở giữa/cuối để chống spam nhảy mù
+        if (canOverhead && p >= 0.30f && random.NextDouble() < 0.24)
+        {
+            SpawnOverheadObstacle(p);
+            lastGroundWasOverhead = true;
+            lastGroundArchetype = 7;
 
-            obstacles.Add(obs);
-            OnObstacleSpawned?.Invoke(obs);
+            // Đặt thêm 1 chướng ngại mặt đất đủ xa để người chơi vừa chui qua là nhảy
+            float followGap = Math.Max(340f, CurrentScrollSpeed * 0.62f);
+            SpawnSingleGroundHazard(TrackWidth + 30f + followGap, p, allowFast: false);
+            lastGroundWasOverhead = false;
+            return followGap;
+        }
+
+        if (canOverhead && random.NextDouble() < (0.24f + 0.08f * p))
+        {
+            SpawnOverheadObstacle(p);
+            lastGroundWasOverhead = true;
+            lastGroundArchetype = 7;
             return 0f;
+        }
+
+        lastGroundWasOverhead = false;
+        return SpawnSingleGroundHazard(TrackWidth + 30f, p, allowFast: p >= 0.14f);
+    }
+
+    private void SpawnOverheadObstacle(float p)
+    {
+        int roll = random.Next(0, 3);
+        RunnerObstacleState obs = new RunnerObstacleState
+        {
+            Id = nextObstacleId++,
+            X = TrackWidth + 30f
+        };
+
+        if (roll == 0)
+        {
+            obs.Kind = RunnerObstacleKind.StormCloud;
+            obs.Motion = RunnerObstacleMotion.OscillateY;
+            obs.Width = 92f;
+            obs.Height = 64f;
+            obs.BaseY = 82f;
+            obs.Y = 82f;
+            obs.OscillateAmp = 4f;
+            obs.OscillateSpeed = 3.2f;
+        }
+        else if (roll == 1)
+        {
+            obs.Kind = RunnerObstacleKind.HighBranch;
+            obs.Motion = RunnerObstacleMotion.None;
+            obs.Width = 88f;
+            obs.Height = 76f;
+            obs.BaseY = 84f;
+            obs.Y = 84f;
         }
         else
         {
-            return SpawnJetpackPattern(p);
+            // Chim / ong gió bay tầm cao (chui dưới an toàn, nhảy lên sẽ trúng!)
+            obs.Kind = RunnerObstacleKind.SkySwooper;
+            obs.Motion = RunnerObstacleMotion.OscillateY;
+            obs.Width = 78f;
+            obs.Height = 46f;
+            obs.BaseY = 92f;
+            obs.Y = 92f;
+            obs.OscillateAmp = 5f;
+            obs.OscillateSpeed = 6.5f;
+            obs.SpeedOverride = CurrentScrollSpeed * 1.12f;
+            obs.X += 70f;
         }
+
+        obstacles.Add(obs);
+        OnObstacleSpawned?.Invoke(obs);
+    }
+
+    private float SpawnSingleGroundHazard(float startX, float p, bool allowFast)
+    {
+        // Tránh lặp 2 lần liên tiếp cùng một kiểu để cảm giác đa dạng rõ rệt
+        int archetype;
+        int attempts = 0;
+        do
+        {
+            double r = random.NextDouble();
+            if (allowFast && r < 0.16) archetype = 4;            // RollingBoulder
+            else if (p >= 0.12f && r < 0.32) archetype = 5;      // HoppingShroom
+            else if (p >= 0.18f && r < 0.47) archetype = 6;      // SkySwooper Low
+            else if (p >= 0.10f && r < 0.61) archetype = 1;      // TallSpire
+            else if (r < 0.75) archetype = 2;                    // ThornBush (single / double)
+            else if (r < 0.88) archetype = 3;                    // FallenLog
+            else archetype = 0;                                  // Rock
+            attempts++;
+        }
+        while (archetype == lastGroundArchetype && attempts < 4);
+
+        lastGroundArchetype = archetype;
+
+        RunnerObstacleState obs = new RunnerObstacleState
+        {
+            Id = nextObstacleId++,
+            X = startX
+        };
+
+        float extraSpawnSpacing = 0f;
+
+        switch (archetype)
+        {
+            case 0: // Mossy Rock
+                obs.Kind = RunnerObstacleKind.Rock;
+                obs.Width = 62f;
+                obs.Height = 70f;
+                obs.Y = 0f;
+                break;
+
+            case 1: // Tall Crystal Spire (cao hơn, đòi hỏi nhảy sớm và trọn nhịp)
+                obs.Kind = RunnerObstacleKind.TallSpire;
+                obs.Width = 54f;
+                obs.Height = 92f;
+                obs.Y = 0f;
+                break;
+
+            case 2: // ThornBush (đơn hoặc cụm rộng)
+                bool wide = p >= 0.18f && random.NextDouble() < (0.35f + 0.25f * p);
+                obs.Kind = RunnerObstacleKind.ThornBush;
+                obs.Width = wide ? 116f : 68f;
+                obs.Height = wide ? 78f : 82f;
+                obs.Y = 0f;
+                break;
+
+            case 3: // FallenLog
+                obs.Kind = RunnerObstacleKind.FallenLog;
+                obs.Width = 108f;
+                obs.Height = 56f;
+                obs.Y = 0f;
+                break;
+
+            case 4: // RollingBoulder (lăn nhanh hơn tốc độ nền)
+                obs.Kind = RunnerObstacleKind.RollingBoulder;
+                obs.Motion = RunnerObstacleMotion.RollLeft;
+                obs.Width = 60f;
+                obs.Height = 60f;
+                obs.Y = 0f;
+                obs.X += 105f;
+                obs.SpeedOverride = CurrentScrollSpeed * 1.24f;
+                obs.AngularSpeedDeg = 340f;
+                extraSpawnSpacing = 65f;
+                break;
+
+            case 5: // HoppingShroom (nấm nảy nhịp nhàng)
+                obs.Kind = RunnerObstacleKind.HoppingShroom;
+                obs.Motion = RunnerObstacleMotion.BounceY;
+                obs.Width = 56f;
+                obs.Height = 58f;
+                obs.BaseY = 0f;
+                obs.Y = 0f;
+                obs.OscillateAmp = 42f;
+                obs.OscillateSpeed = 4.6f;
+                obs.OscillatePhase = (float)(random.NextDouble() * Math.PI);
+                break;
+
+            case 6: // SkySwooper Low (bay sà tầm thấp — nhảy qua)
+                obs.Kind = RunnerObstacleKind.SkySwooper;
+                obs.Motion = RunnerObstacleMotion.OscillateY;
+                obs.Width = 76f;
+                obs.Height = 46f;
+                obs.BaseY = 18f;
+                obs.Y = 18f;
+                obs.OscillateAmp = 6f;
+                obs.OscillateSpeed = 7.0f;
+                obs.X += 70f;
+                obs.SpeedOverride = CurrentScrollSpeed * 1.14f;
+                extraSpawnSpacing = 50f;
+                break;
+        }
+
+        obs.BaseY = obs.Y;
+        obstacles.Add(obs);
+        OnObstacleSpawned?.Invoke(obs);
+        return extraSpawnSpacing;
     }
 
     private float SpawnJetpackPattern(float p)
     {
-        // Đổi tầng độ cao (0 = thấp, 1 = giữa, 2 = cao) để người chơi lượn lên xuống nhịp nhàng
+        // Đổi tầng độ cao (0 = thấp, 1 = giữa, 2 = cao) để ép người chơi điều khiển độ cao liên tục
         int band = PickNextSkyBand();
         lastSkyBand = band;
 
-        // Từ 45% trở đi có xác suất sinh cặp thanh so le hình chữ S (rất đặc trưng Jetpack Joyride)
-        bool spawnWavePair = p >= 0.45f && random.NextDouble() < (0.24f + 0.14f * p);
-        if (spawnWavePair)
+        // Các mẫu chướng ngại nâng độ khó Sky Mode (vẫn đảm bảo luôn có khe vượt an toàn >= 116px):
+        // 0: GatePair (cặp tia sét trên-dưới tạo khe lượn hẹp)
+        // 1: StaggeredWave (chuỗi 2-3 tia sét chữ S)
+        // 2: OscillatingZapper (tia sét di chuyển lên xuống)
+        // 3: SpinningZapper (tia sét xoay tròn quanh tâm)
+        // 4: DiagonalSweep (tia sét chéo dài)
+        // 5: SingleBeam (tia đơn dọc/ngang cản đúng tầng người chơi hay lơ lửng)
+        int pattern = PickSkyPattern(p);
+        lastSkyPattern = pattern;
+
+        switch (pattern)
         {
-            bool firstLow = band == 0 || (band == 1 && random.Next(0, 2) == 0);
-            float len = 104f + (float)random.NextDouble() * 14f;
-            float staggerX = 285f + (float)random.NextDouble() * 35f;
+            case 0: // GatePair: hai thanh dọc/ngang khóa trên và dưới, chừa khe ~122px ở band chọn
+            {
+                float gapHeight = 128f - 12f * p; // 128px -> 116px (hitbox diameter ~41px)
+                float gapCenterY = band == 0 ? 74f : (band == 2 ? TrackHeight - 74f : TrackHeight * 0.5f);
+                float gapBottom = gapCenterY - gapHeight * 0.5f;
+                float gapTop = gapCenterY + gapHeight * 0.5f;
+                float spawnX = TrackWidth + 80f;
 
-            SpawnZapperBeam(
-                centerX: TrackWidth + 90f,
-                centerY: firstLow ? 50f : TrackHeight - 50f,
-                length: len,
-                angleDeg: firstLow ? 16f : -16f);
+                if (gapBottom >= 46f)
+                {
+                    SpawnZapperBeam(spawnX, gapBottom * 0.5f, gapBottom - 6f, 90f);
+                }
+                float topSpan = TrackHeight - gapTop;
+                if (topSpan >= 46f)
+                {
+                    SpawnZapperBeam(spawnX, gapTop + topSpan * 0.5f, topSpan - 6f, 90f);
+                }
+                return 30f;
+            }
 
-            SpawnZapperBeam(
-                centerX: TrackWidth + 90f + staggerX,
-                centerY: firstLow ? TrackHeight - 52f : 52f,
-                length: len,
-                angleDeg: firstLow ? -16f : 16f);
+            case 1: // StaggeredWave: 2 hoặc 3 thanh so le buộc lượn lên xuống nhanh
+            {
+                bool triple = p >= 0.52f && random.NextDouble() < 0.50;
+                bool startLow = band == 0 || (band == 1 && random.Next(0, 2) == 0);
+                float len = 114f + (float)random.NextDouble() * 18f;
+                float stepX = 245f - 28f * p;
+                float x0 = TrackWidth + 90f;
 
-            lastSkyBand = firstLow ? 2 : 0;
-            return staggerX;
+                SpawnZapperBeam(x0, startLow ? 56f : TrackHeight - 56f, len, startLow ? 18f : -18f);
+                SpawnZapperBeam(x0 + stepX, startLow ? TrackHeight - 56f : 56f, len, startLow ? -18f : 18f);
+
+                if (triple)
+                {
+                    SpawnZapperBeam(x0 + stepX * 2f, startLow ? 58f : TrackHeight - 58f, len, startLow ? 18f : -18f);
+                    lastSkyBand = startLow ? 0 : 2;
+                    return stepX * 2f;
+                }
+
+                lastSkyBand = startLow ? 2 : 0;
+                return stepX;
+            }
+
+            case 2: // OscillatingZapper: thanh ngang/chéo trượt lên xuống liên tục
+            {
+                float len = 112f + 16f * p;
+                float amp = 56f + 16f * p;
+                float center = TrackHeight * 0.5f;
+                SpawnZapperBeam(
+                    TrackWidth + 90f,
+                    center,
+                    len,
+                    random.Next(0, 2) == 0 ? 0f : 18f,
+                    RunnerObstacleMotion.OscillateY,
+                    oscillateAmp: amp,
+                    oscillateSpeed: 2.6f + 0.9f * p,
+                    oscillatePhase: (float)(random.NextDouble() * Math.PI * 2.0));
+                return 25f;
+            }
+
+            case 3: // SpinningZapper: thanh tia sét xoay tròn kiểu Jetpack Joyride
+            {
+                float len = 118f + 18f * p;
+                float cy = band == 1
+                    ? TrackHeight * 0.5f
+                    : (band == 0 ? 96f : TrackHeight - 96f);
+                float spinSpeed = (random.Next(0, 2) == 0 ? 1f : -1f) * (62f + 34f * p);
+                SpawnZapperBeam(
+                    TrackWidth + 95f,
+                    cy,
+                    len,
+                    (float)(random.NextDouble() * 180.0),
+                    RunnerObstacleMotion.SpinZ,
+                    angularSpeedDeg: spinSpeed);
+                return 35f;
+            }
+
+            case 4: // DiagonalSweep: thanh chéo dài chắn 1 nửa chiều cao
+            {
+                bool upper = band == 2 || (band == 1 && random.Next(0, 2) == 0);
+                float len = 136f + (float)random.NextDouble() * 24f;
+                float angle = random.Next(0, 2) == 0 ? 40f : -40f;
+                float cy = upper ? TrackHeight - 92f : 92f;
+                SpawnZapperBeam(TrackWidth + 95f, cy, len, angle);
+                return 0f;
+            }
+
+            default: // SingleBeam: thanh đơn dài hơn trước một chút, ưu tiên đặt vào độ cao người chơi đang ở
+            {
+                bool vertical = random.NextDouble() < 0.52;
+                if (vertical)
+                {
+                    float len = 108f + 22f * p;
+                    float cy = band == 0
+                        ? len * 0.5f + 10f
+                        : (band == 2 ? TrackHeight - len * 0.5f - 10f : TrackHeight * 0.5f);
+                    SpawnZapperBeam(TrackWidth + 70f, cy, len, 90f);
+                }
+                else
+                {
+                    float len = 136f + 28f * p;
+                    float cy = band == 0
+                        ? 38f + (float)random.NextDouble() * 16f
+                        : (band == 2 ? TrackHeight - 38f - (float)random.NextDouble() * 16f : TrackHeight * 0.5f);
+                    SpawnZapperBeam(TrackWidth + 95f, cy, len, 0f);
+                }
+                return 0f;
+            }
         }
+    }
 
-        // Các dạng thanh tia sét đơn: Ngang, Dọc, hoặc Chéo (±34°)
-        double roll = random.NextDouble();
-        bool allowDiagonal = p >= 0.16f;
-
-        if (allowDiagonal && roll < 0.34)
+    private int PickSkyPattern(float p)
+    {
+        // Mở khóa dần các mẫu khó ngay từ đầu đến cuối phiên (nhưng vẫn có Spinning/Gate sớm từ 15-20%)
+        int attempts = 0;
+        int chosen = 5;
+        do
         {
-            // Thanh chéo — luôn đặt nửa trên hoặc nửa dưới để còn khoảng trống lớn lượn qua
-            bool upper = band == 2 || (band == 1 && random.Next(0, 2) == 0);
-            float len = 114f + (float)random.NextDouble() * 20f;
-            float angle = random.Next(0, 2) == 0 ? 34f : -34f;
-            float cy = upper ? TrackHeight - 92f : 92f;
-            SpawnZapperBeam(TrackWidth + 90f, cy, len, angle);
+            double r = random.NextDouble();
+            if (p >= 0.25f && r < 0.24) chosen = 0;          // GatePair
+            else if (p >= 0.28f && r < 0.45) chosen = 1;     // StaggeredWave (2-3)
+            else if (p >= 0.14f && r < 0.62) chosen = 2;     // OscillatingZapper
+            else if (p >= 0.18f && r < 0.78) chosen = 3;     // SpinningZapper
+            else if (p >= 0.10f && r < 0.90) chosen = 4;     // DiagonalSweep
+            else chosen = 5;                                 // SingleBeam
+            attempts++;
         }
-        else if (roll < 0.66)
-        {
-            // Thanh dọc (chắn 1 tầng thấp / giữa / cao, luôn chừa khoảng trống thoải mái để lượn qua)
-            float len = band == 1
-                ? 84f + (float)random.NextDouble() * 18f
-                : 98f + (float)random.NextDouble() * 20f;
-            float cy;
-            if (band == 0) cy = len * 0.5f + 10f;
-            else if (band == 2) cy = TrackHeight - len * 0.5f - 10f;
-            else cy = TrackHeight * 0.5f + (float)(random.NextDouble() * 24.0 - 12.0);
-            SpawnZapperBeam(TrackWidth + 70f, cy, len, 90f);
-        }
-        else
-        {
-            // Thanh ngang — chạy dưới (nếu ở trên) hoặc bay vượt (nếu ở dưới/giữa)
-            float len = 110f + (float)random.NextDouble() * 28f;
-            float cy;
-            if (band == 0) cy = 38f + (float)random.NextDouble() * 14f;
-            else if (band == 2) cy = TrackHeight - 38f - (float)random.NextDouble() * 14f;
-            else cy = TrackHeight * 0.5f + (float)(random.NextDouble() * 26.0 - 13.0);
-            SpawnZapperBeam(TrackWidth + 90f, cy, len, 0f);
-        }
+        while (chosen == lastSkyPattern && attempts < 3);
 
-        return 0f;
+        return chosen;
     }
 
     private int PickNextSkyBand()
     {
         // Ưu tiên chuyển tầng khác lần trước để người chơi chủ động dùng jetpack
         int next = random.Next(0, 3);
-        if (next == lastSkyBand && random.NextDouble() < 0.72)
+        if (next == lastSkyBand && random.NextDouble() < 0.78)
         {
             next = (lastSkyBand + 1 + random.Next(0, 2)) % 3;
         }
         return next;
     }
 
-    private void SpawnZapperBeam(float centerX, float centerY, float length, float angleDeg)
+    private RunnerObstacleState SpawnZapperBeam(
+        float centerX,
+        float centerY,
+        float length,
+        float angleDeg,
+        RunnerObstacleMotion motion = RunnerObstacleMotion.None,
+        float angularSpeedDeg = 0f,
+        float oscillateAmp = 0f,
+        float oscillateSpeed = 0f,
+        float oscillatePhase = 0f)
     {
         var obs = new RunnerObstacleState
         {
             Id = nextObstacleId++,
             Kind = RunnerObstacleKind.ZapperBeam,
+            Motion = motion,
             X = centerX,
             Y = centerY,
+            BaseY = centerY,
             Width = length,
             Height = 26f,
-            AngleDeg = angleDeg
+            AngleDeg = angleDeg,
+            AngularSpeedDeg = angularSpeedDeg,
+            OscillateAmp = oscillateAmp,
+            OscillateSpeed = oscillateSpeed,
+            OscillatePhase = oscillatePhase
         };
         obstacles.Add(obs);
         OnObstacleSpawned?.Invoke(obs);
+        return obs;
     }
 
     private bool CheckCollision(RunnerObstacleState obs)
     {
         float cx = PlayerX + PlayerSize * 0.5f;
         float cy = PlayerY + PlayerSize * 0.5f;
-        // Sky Mode (Jetpack) hitbox tròn gọn hơn nhẹ để lượn qua tia sét công bằng
-        float radius = PlayerSize * (Mode == RunnerEnvironmentMode.Sky ? 0.32f : 0.37f);
+        // Sky Mode hitbox gọn vừa phải để lượn qua khe hẹp/tia xoay công bằng
+        float radius = PlayerSize * (Mode == RunnerEnvironmentMode.Sky ? 0.30f : 0.36f);
 
         switch (obs.Kind)
         {
@@ -622,6 +942,35 @@ public class RunnerMinigameEngine
                     obs.X + obs.Width * 0.86f,
                     obs.Y + obs.Height * 0.02f,
                     obs.Y + obs.Height * 0.68f);
+
+            case RunnerObstacleKind.TallSpire:
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.22f,
+                    obs.X + obs.Width * 0.78f,
+                    obs.Y + obs.Height * 0.02f,
+                    obs.Y + obs.Height * 0.84f);
+
+            case RunnerObstacleKind.RollingBoulder:
+                float bCx = obs.X + obs.Width * 0.5f;
+                float bCy = obs.Y + obs.Height * 0.46f;
+                float bR = obs.Width * 0.38f;
+                float bdx = cx - bCx;
+                float bdy = cy - bCy;
+                return (bdx * bdx + bdy * bdy) < ((radius + bR) * (radius + bR));
+
+            case RunnerObstacleKind.HoppingShroom:
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.16f,
+                    obs.X + obs.Width * 0.84f,
+                    obs.Y + obs.Height * 0.08f,
+                    obs.Y + obs.Height * 0.78f);
+
+            case RunnerObstacleKind.SkySwooper:
+                return CircleIntersectsBox(cx, cy, radius,
+                    obs.X + obs.Width * 0.14f,
+                    obs.X + obs.Width * 0.86f,
+                    obs.Y + obs.Height * 0.16f,
+                    obs.Y + obs.Height * 0.84f);
 
             case RunnerObstacleKind.ThornBush:
                 return CircleIntersectsBox(cx, cy, radius,
@@ -649,10 +998,10 @@ public class RunnerMinigameEngine
                            obs.X + obs.Width * 0.20f,
                            obs.X + obs.Width * 0.80f,
                            obs.Y + obs.Height * 0.06f,
-                           obs.Y + obs.Height * 0.54f)
+                           obs.Y + obs.Height * 0.56f)
                     || CircleIntersectsBox(cx, cy, radius,
-                           obs.X + obs.Width * 0.39f,
-                           obs.X + obs.Width * 0.61f,
+                           obs.X + obs.Width * 0.38f,
+                           obs.X + obs.Width * 0.62f,
                            obs.Y + obs.Height * 0.25f,
                            obs.Y + obs.Height * 0.98f);
 
