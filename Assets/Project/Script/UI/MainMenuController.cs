@@ -29,6 +29,16 @@ public class MainMenuController : MonoBehaviour
     // Server vừa từ chối token (401), nên dòng trạng thái báo hết phiên
     private bool sessionRejected;
 
+    // New Game chỉ hiện cho tài khoản chưa có world; tài khoản đã có world chỉ thấy Continue.
+    private Button newGameButton;
+    private SaveSync.CloudSaveState saveState = SaveSync.CloudSaveState.Unknown;
+    private Coroutine saveCheck;
+    private int saveCheckId;
+
+    // The player pressed New Game before logging in: once they are back with a brand-new account,
+    // the island is created straight away instead of asking them to press New Game again.
+    private static bool startNewGameAfterLogin;
+
 
     private void OnEnable()
     {
@@ -51,26 +61,31 @@ public class MainMenuController : MonoBehaviour
         BuildAccountBar();
         BindMenuButton("Tutorial", OnTutorial);
         BindMenuButton("Setting", OnSettings);
+        if (continueButton == null) continueButton = FindMenuButton("Continue");
+        newGameButton = FindMenuButton("NewGame");
         RefreshAccountBar();
-
-        // Continue resumes the current save; New Game replaces it after confirmation.
-        if (continueButton != null) continueButton.gameObject.SetActive(true);
+        RefreshPlayButtons(recheck: true);
     }
 
-    /// <summary>Hooks a menu button found by its GameObject name, so the scene needs no wiring.</summary>
-    private void BindMenuButton(string objectName, UnityEngine.Events.UnityAction action)
+    /// <summary>Finds a menu button by its GameObject name in this scene, inactive ones included.</summary>
+    private Button FindMenuButton(string objectName)
     {
-        Button button = null;
         foreach (GameObject root in gameObject.scene.GetRootGameObjects())
         {
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
             {
                 if (child.name != objectName) continue;
-                button = child.GetComponent<Button>();
-                if (button != null) break;
+                Button button = child.GetComponent<Button>();
+                if (button != null) return button;
             }
-            if (button != null) break;
         }
+        return null;
+    }
+
+    /// <summary>Hooks a menu button found by its GameObject name, so the scene needs no wiring.</summary>
+    private void BindMenuButton(string objectName, UnityEngine.Events.UnityAction action)
+    {
+        Button button = FindMenuButton(objectName);
 
         if (button == null)
         {
@@ -80,6 +95,82 @@ public class MainMenuController : MonoBehaviour
 
         button.onClick.RemoveListener(action);
         button.onClick.AddListener(action);
+    }
+
+
+    // ========================================
+    // CONTINUE / NEW GAME VISIBILITY
+    // ========================================
+
+    /// <summary>
+    /// Shows exactly one start button:
+    /// - not logged in: New Game (opens Register, or Log In for a player seen on this computer);
+    /// - logged in, account has no world yet: New Game, used once;
+    /// - logged in, account has a world, or the server cannot be reached: Continue.
+    /// </summary>
+    private void RefreshPlayButtons(bool recheck)
+    {
+        if (!AuthSession.IsLoggedIn)
+        {
+            CancelSaveCheck();
+            saveState = SaveSync.CloudSaveState.Unknown;
+            ShowPlayButtons(showContinue: false, showNewGame: true, interactable: true);
+            return;
+        }
+
+        if (recheck || saveCheck == null && saveState == SaveSync.CloudSaveState.Unknown)
+        {
+            CancelSaveCheck();
+            // While asking the server, keep Continue in place but not clickable so the menu does not jump.
+            ShowPlayButtons(showContinue: true, showNewGame: false, interactable: false);
+            int id = ++saveCheckId;
+            saveCheck = StartCoroutine(SaveSync.CheckCloudSave(state =>
+            {
+                if (id != saveCheckId) return;
+                saveCheck = null;
+                saveState = state;
+                bool resumeNewGame = startNewGameAfterLogin;
+                startNewGameAfterLogin = false;
+                if (resumeNewGame && state == SaveSync.CloudSaveState.Missing && !startingGame)
+                {
+                    // Just registered from New Game: no second click, no second confirmation.
+                    ShowPlayButtons(showContinue: false, showNewGame: true, interactable: false);
+                    StartCoroutine(CreateNewGame());
+                    return;
+                }
+                ApplySaveState();
+            }));
+            return;
+        }
+
+        ApplySaveState();
+    }
+
+    private void ApplySaveState()
+    {
+        bool isNewAccount = saveState == SaveSync.CloudSaveState.Missing;
+        ShowPlayButtons(showContinue: !isNewAccount, showNewGame: isNewAccount, interactable: true);
+    }
+
+    private void ShowPlayButtons(bool showContinue, bool showNewGame, bool interactable)
+    {
+        if (continueButton != null)
+        {
+            continueButton.gameObject.SetActive(showContinue);
+            continueButton.interactable = interactable;
+        }
+        if (newGameButton != null)
+        {
+            newGameButton.gameObject.SetActive(showNewGame);
+            newGameButton.interactable = interactable;
+        }
+    }
+
+    private void CancelSaveCheck()
+    {
+        saveCheckId++;
+        if (saveCheck != null) StopCoroutine(saveCheck);
+        saveCheck = null;
     }
 
 
@@ -99,6 +190,8 @@ public class MainMenuController : MonoBehaviour
         if (!AuthSession.IsLoggedIn)
         {
             Debug.Log("Chưa đăng nhập, mở màn đăng nhập.");
+            startNewGameAfterLogin = false;
+            AuthScreen.OpenRegisterNext = false;
             SceneManager.LoadScene(LoginSceneName);
             return;
         }
@@ -118,14 +211,28 @@ public class MainMenuController : MonoBehaviour
     {
         if (!AuthSession.IsLoggedIn)
         {
+            // Not logged in: open Register for a first-time player, or Log In (username prefilled)
+            // for someone who has played on this computer. Back on the menu, a brand-new account
+            // gets its island straight away; an account with a world just shows Continue.
+            startNewGameAfterLogin = true;
+            AuthScreen.OpenRegisterNext = string.IsNullOrEmpty(AuthSession.Username);
             SceneManager.LoadScene(LoginSceneName);
             return;
         }
         if (startingGame) return;
+
+        // New Game is a one-time start for a new account; an existing world is never replaced here.
+        if (saveState == SaveSync.CloudSaveState.Exists)
+        {
+            GameDialogUI.ShowNotice("This account already has a world. Press Continue to keep playing.");
+            ApplySaveState();
+            return;
+        }
+
         GameDialogUI.ShowConfirm(
-            "Creating a new world will overwrite your account's current world and inventory. Do you want to continue?",
+            "Start your own island? You can only do this once per account; after that, use Continue.",
             () => StartCoroutine(CreateNewGame()),
-            confirmText: "NEW GAME", cancelText: "KEEP WORLD", title: "NEW GAME");
+            confirmText: "START", cancelText: "CANCEL", title: "NEW GAME");
     }
 
     private System.Collections.IEnumerator CreateNewGame()
@@ -136,12 +243,15 @@ public class MainMenuController : MonoBehaviour
         bool created = false;
         string error = null;
         LoadingScreen.Show("Creating a new world...");
-        yield return SaveSync.StartNewGame((success, message) => { created = success; error = message; });
+        yield return SaveSync.StartNewGame((success, message) => { created = success; error = message; },
+            firstWorldOnly: true);
         if (!created)
         {
             startingGame = false;
             LoadingScreen.Hide();
             GameDialogUI.ShowNotice(error ?? "Failed to create new world.");
+            // The account may already have a world (made on another computer): show the right button.
+            RefreshPlayButtons(recheck: true);
             yield break;
         }
         // Unity's Destroy is deferred; let old persistent economy objects disappear first.
@@ -214,9 +324,12 @@ public class MainMenuController : MonoBehaviour
             AuthSession.LogOut();
             sessionRejected = false;
             RefreshAccountBar();
+            RefreshPlayButtons(recheck: false);
             return;
         }
 
+        startNewGameAfterLogin = false;
+        AuthScreen.OpenRegisterNext = false;
         SceneManager.LoadScene(LoginSceneName);
     }
 
@@ -224,6 +337,10 @@ public class MainMenuController : MonoBehaviour
     {
         sessionRejected = true;
         RefreshAccountBar();
+        // Token rejected: do not ask the server again; Continue leads back through login.
+        CancelSaveCheck();
+        saveState = SaveSync.CloudSaveState.Unknown;
+        ShowPlayButtons(showContinue: true, showNewGame: false, interactable: true);
     }
 
     private void OnDestroy()

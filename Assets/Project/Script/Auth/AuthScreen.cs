@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -47,6 +47,12 @@ public class AuthScreen : MonoBehaviour
     private static readonly Color MutedColor = new Color32(104, 128, 119, 255);
     private static readonly Color AccentColor = new Color32(63, 125, 90, 255);
     private static readonly Color ErrorColor = new Color32(176, 72, 52, 255);
+
+    /// <summary>
+    /// Set by the Main Menu before it opens this screen: true when the player pressed New Game
+    /// without an account, so the screen opens on the Register tab. Read once, then cleared.
+    /// </summary>
+    public static bool OpenRegisterNext;
 
     private enum Mode
     {
@@ -98,7 +104,8 @@ public class AuthScreen : MonoBehaviour
         }
 
         usernameField.text = AuthSession.Username;
-        SetMode(Mode.Login);
+        SetMode(OpenRegisterNext ? Mode.Register : Mode.Login);
+        OpenRegisterNext = false;
 
         // Bị đưa về đây vì server từ chối phiên cũ (xem SessionGuard)
         string notice = SessionGuard.TakeMessage();
