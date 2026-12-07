@@ -3,43 +3,40 @@ Shader "Custom/StylizedWater"
     Properties
     {
         [Header(CrystalClearCaribbeanColors)]
-        _ShallowColor("Shallow Color (Ngoc lam trong vat)", Color) = (0.36, 0.94, 0.97, 0.58)
-        _DeepColor("Deep Color (Xanh ngoc sang tuoi)", Color) = (0.05, 0.72, 0.89, 0.99)
-        _CrestColor("Wave Swell Highlight Color", Color) = (0.32, 0.91, 0.98, 1.0)
-        _DepthDistance("Depth Distance (Do sau chuyen mau)", Range(0.5, 10.0)) = 4.2
-        _WaterClarity("Water Clarity (Do trong suot)", Range(0.0, 1.0)) = 0.78
+        _ShallowColor("Shallow Color (Ngoc lam trong vat)", Color) = (0.34, 0.93, 0.97, 0.62)
+        _DeepColor("Deep Color (Xanh ngoc sang tuoi)", Color) = (0.05, 0.73, 0.90, 0.99)
+        _CrestColor("Wave Swell Highlight Color", Color) = (0.24, 0.86, 0.97, 1.0)
+        _DepthDistance("Depth Distance (Do sau chuyen mau)", Range(0.5, 10.0)) = 3.8
+        _WaterClarity("Water Clarity (Do trong suot)", Range(0.0, 1.0)) = 0.72
 
-        [Header(NormalMapWavesAndSwells)]
+        [Header(NormalMapShimmer)]
         _NormalMap("Water Normal Texture", 2D) = "bump" {}
-        _WaveScale("Wave Normal Tiling", Float) = 0.085
-        _WaveSpeed("Wave Drift Speed", Float) = 0.65
-        _WaveStrength("Wave Ripple Strength", Range(0.0, 2.0)) = 0.85
-        _SwellScale("Ocean Swell Scale", Float) = 0.14
-        _SwellSpeed("Ocean Swell Speed", Float) = 1.35
+        _WaveScale("Shimmer Normal Tiling", Float) = 0.14
+        _WaveSpeed("Wave Travel Speed", Float) = 0.55
+        _WaveStrength("Shimmer Normal Strength", Range(0.0, 1.5)) = 0.35
 
-        [Header(OpenOceanWhiteFoamAndRipples)]
-        _FoamMap("Surface Foam Texture (UberStylizedWater)", 2D) = "white" {}
-        _NoiseMap("Wave Distortion Noise (UberStylizedWater)", 2D) = "gray" {}
-        _CausticsMap("Shallow Caustics Texture", 2D) = "black" {}
-        _SurfaceFoamScale("Open Sea Foam Tiling", Float) = 0.055
-        _SurfaceFoamStrength("Open Sea White Foam Intensity", Range(0.0, 1.0)) = 0.68
-        _WhitecapThreshold("Whitecap Crest Cutoff", Range(0.1, 0.9)) = 0.50
+        [Header(CurvedArcWaveSets)]
+        _WaveDir("Wave Travel Direction (XZ)", Vector) = (0.82, 0.57, 0, 0)
+        _ArcScale("Wave Arc Spacing", Float) = 1.0
+        _ArcSpeed("Wave Arc Travel Speed", Float) = 1.85
+        _ArcCurvature("Wave Arc Bend (Do cong vong cung)", Range(0.04, 0.30)) = 0.14
+        _ArcFoamStrength("Open Sea Arc Foam Opacity", Range(0.0, 1.0)) = 0.88
 
-        [Header(CrashingShorelineSurf)]
-        _FoamColor("Wave & Shore Foam Color", Color) = (1.0, 1.0, 1.0, 0.96)
-        _FoamDistance("Contact Shore Foam Width", Range(0.05, 1.5)) = 0.42
-        _ShoreWaveWidth("Rolling Surf Band Distance", Range(0.5, 6.0)) = 2.8
-        _ShoreWaveSpeed("Rolling Surf Speed", Float) = 2.6
-        _ShoreWaveFrequency("Rolling Surf Ring Count", Float) = 4.6
+        [Header(ConcentricIslandShoreSurf)]
+        _FoamColor("Wave Crest White Color", Color) = (1.0, 1.0, 1.0, 0.96)
+        _FoamDistance("Contact Shore Rim Width", Range(0.05, 1.0)) = 0.26
+        _ShoreWaveWidth("Concentric Surf Distance", Range(0.5, 6.0)) = 3.4
+        _ShoreWaveSpeed("Concentric Surf Speed", Float) = 0.42
+        _ShoreWaveFrequency("Concentric Surf Rings", Float) = 2.4
 
         [Header(IslandShadowsAndLighting)]
-        _ShadowColor("Shadow Color (Bong do tren nuoc)", Color) = (0.04, 0.44, 0.62, 1.0)
-        _ShadowStrength("Shadow Darkness", Range(0.0, 1.0)) = 0.32
-        _HorizonColor("Horizon Sky Color", Color) = (0.34, 0.84, 0.96, 1.0)
-        _ReflectionStrength("Sky Gloss Reflection", Range(0.0, 1.0)) = 0.18
-        _FresnelPower("Reflection Falloff", Range(1.0, 8.0)) = 4.2
-        _SunSheen("Sun Sparkle Sheen", Range(0.0, 2.0)) = 0.55
-        _SunGloss("Sun Sparkle Sharpness", Range(10.0, 512.0)) = 180.0
+        _ShadowColor("Shadow Color (Bong do tren nuoc)", Color) = (0.04, 0.46, 0.65, 1.0)
+        _ShadowStrength("Shadow Darkness", Range(0.0, 1.0)) = 0.28
+        _HorizonColor("Horizon Sky Color", Color) = (0.18, 0.80, 0.95, 1.0)
+        _ReflectionStrength("Sky Gloss Reflection", Range(0.0, 1.0)) = 0.14
+        _FresnelPower("Reflection Falloff", Range(1.0, 8.0)) = 4.5
+        _SunSheen("Sun Sparkle Sheen", Range(0.0, 2.0)) = 0.38
+        _SunGloss("Sun Sparkle Sharpness", Range(10.0, 512.0)) = 210.0
 
         [Header(InfiniteHorizonBlend)]
         _FogStart("Fog Start Distance", Float) = 85.0
@@ -95,12 +92,6 @@ Shader "Custom/StylizedWater"
 
             TEXTURE2D(_NormalMap);
             SAMPLER(sampler_NormalMap);
-            TEXTURE2D(_FoamMap);
-            SAMPLER(sampler_FoamMap);
-            TEXTURE2D(_NoiseMap);
-            SAMPLER(sampler_NoiseMap);
-            TEXTURE2D(_CausticsMap);
-            SAMPLER(sampler_CausticsMap);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
@@ -112,12 +103,12 @@ Shader "Custom/StylizedWater"
                 float _WaveScale;
                 float _WaveSpeed;
                 float _WaveStrength;
-                float _SwellScale;
-                float _SwellSpeed;
 
-                float _SurfaceFoamScale;
-                float _SurfaceFoamStrength;
-                float _WhitecapThreshold;
+                float4 _WaveDir;
+                float _ArcScale;
+                float _ArcSpeed;
+                float _ArcCurvature;
+                float _ArcFoamStrength;
 
                 half4 _FoamColor;
                 float _FoamDistance;
@@ -137,12 +128,74 @@ Shader "Custom/StylizedWater"
                 float _FogEnd;
             CBUFFER_END
 
+            float Hash21(float2 p)
+            {
+                p = frac(p * float2(127.1, 311.7));
+                p += dot(p, p + 34.23);
+                return frac(p.x * p.y);
+            }
+
+            float2 Hash22(float2 p)
+            {
+                float n = Hash21(p);
+                return float2(n, Hash21(p + float2(19.19, 47.73)));
+            }
+
+            // Sinh từng đợt sóng hình vòng cung (crescent wave arcs) trôi mượt theo hướng gió
+            // trả về x = phần đầu ngọn sóng trắng rõ, y = vệt bọt mờ kéo theo phía sau
+            half2 EvalCurvedWaveArcSet(float along, float across, float2 cellSize, float time, float travelSpeed, float curvature, float2 seedOffset)
+            {
+                float movingAlong = along - time * travelSpeed;
+                float2 gridCoord = float2(movingAlong / cellSize.x, across / cellSize.y);
+                float2 cellId = floor(gridCoord);
+                float2 cellUV = frac(gridCoord) - 0.5;
+
+                float2 rnd = Hash22(cellId + seedOffset);
+
+                // Chu kỳ sống của từng đợt sóng: nhô lên -> lướt tới -> tan dần
+                float cycleSpeed = 0.24 + rnd.y * 0.10;
+                float life = frac(time * cycleSpeed + rnd.x);
+                half lifeEnvelope = (half)pow(sin(life * 3.14159265), 1.35);
+
+                // Giãn bớt mật độ để mặt biển thoáng đãng, ra đúng nhịp "từng đợt"
+                if (rnd.y < 0.24)
+                    return half2(0.0h, 0.0h);
+
+                // Lệch tâm ngẫu nhiên trong phạm vi an toàn của ô để không bao giờ bị cắt cạnh
+                float2 centerJitter = (rnd - 0.5) * float2(0.28, 0.26);
+                float lx = cellUV.x - centerJitter.x - (life - 0.5) * 0.10;
+                float ly = cellUV.y - centerJitter.y;
+
+                // Bề ngang cánh cung lớn dần nhẹ khi sóng vươn lên
+                float halfSpan = lerp(0.22, 0.31, frac(rnd.x * 5.7)) * lerp(0.82, 1.08, life);
+                float ny = ly / max(0.05, halfSpan);
+                if (abs(ny) >= 1.0)
+                    return half2(0.0h, 0.0h);
+
+                // Đường cong hình vòng cung (hai đầu cánh cung uốn lùi về phía sau hướng sóng chạy)
+                float arcBend = -curvature * (ny * ny) + sin(ny * 3.14159 + rnd.x * 6.283) * 0.012;
+                float dFront = lx - arcBend;
+
+                // Vuốt nhọn mượt hai đầu mút vòng cung
+                float tipTaper = saturate(1.0 - ny * ny);
+                float smoothTip = pow(tipTaper, 0.72);
+
+                // Đầu sóng mảnh sắc nét, đuôi sóng tan mềm phía sau
+                float crestThick = 0.026 * smoothTip;
+                float frontEdge = 1.0 - smoothstep(0.0, max(0.004, crestThick * 0.55), dFront);
+                float coreBack  = smoothstep(-max(0.005, crestThick * 1.05), 0.0, dFront);
+                float wakeBack  = smoothstep(-max(0.012, crestThick * 3.60), 0.0, dFront);
+
+                half crest = (half)(frontEdge * coreBack * smoothstep(0.0, 0.20, tipTaper)) * lifeEnvelope;
+                half wake  = (half)(frontEdge * wakeBack * smoothTip * 0.42) * lifeEnvelope;
+                return half2(crest, wake);
+            }
+
             Varyings vert(Attributes input)
             {
                 Varyings output;
                 float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
 
-                // Giữ mặt phẳng hình học phẳng, mọi sóng và bọt tính theo World Position để trượt theo Camera mượt hoàn hảo
                 output.positionWS = posWS;
                 output.positionCS = TransformWorldToHClip(posWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -156,7 +209,7 @@ Shader "Custom/StylizedWater"
             {
                 float2 worldXZ = input.positionWS.xz;
                 float distToCam = length(GetCameraPositionWS() - input.positionWS);
-                half farFade = 1.0h - (half)smoothstep(_FogStart * 0.65, _FogEnd * 0.95, distToCam);
+                half farFade = 1.0h - (half)smoothstep(_FogStart * 0.70, _FogEnd * 0.96, distToCam);
 
                 float2 screenUV = input.screenPos.xy / max(1e-5, input.screenPos.w);
                 float rawSceneDepth = SampleSceneDepth(screenUV);
@@ -165,98 +218,100 @@ Shader "Custom/StylizedWater"
                 float waterDepth = max(0.0, sceneEyeDepth - waterEyeDepth);
                 bool hasSubmergedFloor = (waterDepth < 28.0);
 
-                // 1. NHIỄU ĐỘNG & SÓNG CUỘN ĐẠI DƯƠNG (UberStylizedWater World-Space Ripples + Rolling Swells)
+                // Hướng di chuyển của từng đợt sóng ngoài khơi
+                float2 dir = normalize(_WaveDir.xy + float2(1e-4, 0.0));
+                float2 perp = float2(-dir.y, dir.x);
+                float along = dot(worldXZ, dir);
+                float across = dot(worldXZ, perp);
+
+                // 1. GỢN NƯỚC LĂN TĂN NHẸ NHÀNG (Clean Surface Shimmer)
                 float t = _Time.y * _WaveSpeed;
-                float2 noiseUV1 = worldXZ * 0.045 + float2(t * 0.08, -t * 0.05);
-                float2 noiseUV2 = worldXZ * 0.075 + float2(-t * 0.06, t * 0.09);
-                half noiseA = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, noiseUV1).r;
-                half noiseB = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, noiseUV2).r;
-                float2 warp = (float2(noiseA, noiseB) - 0.5) * 1.35;
-
-                float2 uv1 = worldXZ * _WaveScale + warp * 0.08 + float2(t * 0.11, t * 0.07);
-                float2 uv2 = worldXZ * (_WaveScale * 1.62) - warp * 0.06 + float2(-t * 0.085, t * 0.125);
-
+                float2 uv1 = worldXZ * _WaveScale + dir * (t * 0.12);
+                float2 uv2 = worldXZ * (_WaveScale * 1.45) + float2(-dir.x * 0.4, dir.y) * (t * 0.09);
                 half3 n1 = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv1));
                 half3 n2 = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv2));
                 half3 blendedNormalTS = normalize(half3((n1.xy + n2.xy) * (half)_WaveStrength, n1.z * n2.z));
                 half3 waveNormalWS = normalize(half3(blendedNormalTS.x, 1.0h, blendedNormalTS.y));
 
-                // Sóng lượn từng đợt dài ngoài khơi (Directional Rolling Swells)
-                float swellTime = _Time.y * _SwellSpeed;
-                float swellCoord1 = dot(worldXZ + warp * 2.2, float2(0.82, 0.57)) * _SwellScale - swellTime;
-                float swellCoord2 = dot(worldXZ - warp * 1.8, float2(-0.52, 0.85)) * (_SwellScale * 1.35) - swellTime * 0.82;
-                half swell1 = (half)(sin(swellCoord1) * 0.5 + 0.5);
-                half swell2 = (half)(sin(swellCoord2) * 0.5 + 0.5);
-                half combinedSwell = saturate(swell1 * 0.62h + swell2 * 0.38h);
+                // Các dải sóng ngầm cong nhẹ nhịp nhàng làm nền màu biển sống động
+                float swellWave = sin((along + sin(across * 0.14) * 2.2) * 0.34 - _Time.y * (_ArcSpeed * 0.62)) * 0.5 + 0.5;
+                half swellTintMask = smoothstep(0.45h, 0.95h, (half)swellWave) * 0.38h * farFade;
 
-                // 2. MÀU BIỂN XANH NGỌC TƯƠI SÁNG + VÂN CAUSTICS NƯỚC NÔNG
-                half3 baseWaterColor = lerp(_DeepColor.rgb, _CrestColor.rgb, smoothstep(0.42h, 0.92h, combinedSwell) * 0.48h * farFade);
+                // 2. NỀN BIỂN XANH NGỌC TƯƠI SÁNG TRONG TRẺO
+                half3 baseWaterColor = lerp(_DeepColor.rgb, _CrestColor.rgb, swellTintMask);
                 half alpha = _DeepColor.a;
 
                 if (hasSubmergedFloor && waterDepth < _DepthDistance)
                 {
-                    float2 refractUV = screenUV + blendedNormalTS.xy * 0.015h * saturate(waterDepth / 1.5h);
+                    float2 refractUV = screenUV + blendedNormalTS.xy * 0.010h * saturate(waterDepth / 1.5h);
                     float3 underwaterScene = SampleSceneColor(refractUV);
 
                     float depthFactor = saturate(waterDepth / max(0.2, _DepthDistance));
-                    float2 causticUV = worldXZ * 0.18 + blendedNormalTS.xy * 0.08 + float2(t * 0.06, -t * 0.05);
-                    half3 caustics = SAMPLE_TEXTURE2D(_CausticsMap, sampler_CausticsMap, causticUV).rgb;
-
-                    half3 shallowWaterTint = ((half3)underwaterScene + caustics * 0.22h) * lerp(_ShallowColor.rgb * 1.18h, half3(1.0h, 1.0h, 1.0h), 0.22h);
+                    half3 shallowWaterTint = (half3)underwaterScene * lerp(_ShallowColor.rgb * 1.15h, half3(1.0h, 1.0h, 1.0h), 0.20h);
                     half3 depthGradColor = lerp(_ShallowColor.rgb, baseWaterColor, depthFactor);
 
                     half clarity = (1.0h - smoothstep(0.0h, 1.0h, depthFactor)) * (half)_WaterClarity;
                     baseWaterColor = lerp(depthGradColor, shallowWaterTint, clarity);
-                    alpha = lerp(_ShallowColor.a, _DeepColor.a, smoothstep(0.0, 0.65, depthFactor));
+                    alpha = lerp(_ShallowColor.a, _DeepColor.a, smoothstep(0.0, 0.60, depthFactor));
                 }
-
-                // Gợn sáng nhẹ trên mặt nước theo normal
-                half rippleHighlight = saturate(blendedNormalTS.x * 0.35h + blendedNormalTS.y * 0.45h);
-                baseWaterColor += half3(0.06h, 0.12h, 0.14h) * rippleHighlight * farFade;
 
                 half4 finalColor = half4(baseWaterColor, alpha);
 
-                // 3. BỌT SÓNG TRẮNG GỢN NGOÀI KHƠI (Open-Ocean Whitecaps & Stylized Foam Lace)
-                float2 foamUV1 = worldXZ * _SurfaceFoamScale + warp * 0.22 + float2(t * 0.09, t * 0.06);
-                float2 foamUV2 = worldXZ * (_SurfaceFoamScale * 1.48) - warp * 0.18 + float2(-t * 0.07, t * 0.08);
-                half foamTex1 = SAMPLE_TEXTURE2D(_FoamMap, sampler_FoamMap, foamUV1).r;
-                half foamTex2 = SAMPLE_TEXTURE2D(_FoamMap, sampler_FoamMap, foamUV2).r;
+                // 3. TỪNG ĐỢT SÓNG HÌNH VÒNG CUNG DI CHUYỂN NGOÀI KHƠI (Rhythmic Curved Crescent Wave Sets)
+                float scale = max(0.35, _ArcScale);
+                half2 arcLayer1 = EvalCurvedWaveArcSet(
+                    along, across,
+                    float2(8.5, 11.5) * scale,
+                    _Time.y, _ArcSpeed, _ArcCurvature,
+                    float2(3.1, 7.7));
 
-                // Bọt trắng sủi trên đỉnh từng đợt sóng cuộn (Breaking Wave Whitecaps)
-                half crestMask = smoothstep((half)_WhitecapThreshold, (half)_WhitecapThreshold + 0.24h, combinedSwell * 0.72h + noiseA * 0.36h);
-                half whitecapFoam = smoothstep(0.30h, 0.72h, foamTex1 * 0.68h + foamTex2 * 0.48h) * crestMask;
+                half2 arcLayer2 = EvalCurvedWaveArcSet(
+                    along + 4.2 * scale, across + 5.6 * scale,
+                    float2(6.8, 9.4) * scale,
+                    _Time.y + 2.3, _ArcSpeed * 0.92, _ArcCurvature * 1.08,
+                    float2(15.4, 29.2));
 
-                // Vân bọt nước đan lưới lăn tăn nhẹ khắp mặt biển (Stylized Water Lace)
-                half laceRaw = saturate(foamTex1 * foamTex2 * 1.85h);
-                half waterLace = smoothstep(0.42h, 0.78h, laceRaw) * 0.42h;
+                // Giảm nhẹ sóng ngoài khơi khi đã sát vào vùng sóng vỗ bờ quanh đảo
+                half openSeaMask = hasSubmergedFloor ? (half)smoothstep(1.0, _ShoreWaveWidth * 0.85, waterDepth) : 1.0h;
+                half arcWake  = saturate(max(arcLayer1.y, arcLayer2.y)) * openSeaMask * farFade;
+                half arcCrest = saturate(max(arcLayer1.x, arcLayer2.x)) * openSeaMask * farFade;
 
-                half openSeaFoam = saturate(max(whitecapFoam, waterLace)) * (half)_SurfaceFoamStrength * farFade;
-                finalColor.rgb = lerp(finalColor.rgb, _FoamColor.rgb, openSeaFoam);
-                finalColor.a = max(finalColor.a, openSeaFoam);
+                // Vệt nước sáng xanh nhạt kéo sau lưng vòng cung + đỉnh vòng cung trắng muốt
+                finalColor.rgb = lerp(finalColor.rgb, lerp(_CrestColor.rgb, _FoamColor.rgb, 0.55h), arcWake * (half)_ArcFoamStrength);
+                finalColor.rgb = lerp(finalColor.rgb, _FoamColor.rgb, arcCrest * (half)_ArcFoamStrength);
+                finalColor.a = max(finalColor.a, arcCrest * (half)_ArcFoamStrength);
 
-                // 4. SÓNG ĐÁNH ÀO ẠT TRẮNG XÓA QUANH CHÂN ĐẢO (Multi-Ring Crashing Shoreline Surf)
+                // 4. TỪNG ĐỢT SÓNG VÒNG CUNG ÔM QUANH BỜ ĐẢO VỖ VÀO TRONG (Concentric Curved Island Surf)
                 if (hasSubmergedFloor && waterDepth < _ShoreWaveWidth)
                 {
-                    float shoreNorm = saturate(waterDepth / max(0.1, _ShoreWaveWidth));
-                    float shoreEnvelope = (1.0 - shoreNorm);
+                    float shoreNorm = saturate(waterDepth / max(0.2, _ShoreWaveWidth));
+                    float shoreFade = smoothstep(1.0, 0.08, shoreNorm);
 
-                    // Các vòng sóng trắng đánh dạt từ ngoài biển vào bờ đảo liên tục
-                    float wavePhase = waterDepth * _ShoreWaveFrequency + _Time.y * _ShoreWaveSpeed + (noiseA - 0.5) * 2.2;
-                    float ringWave = sin(wavePhase) * 0.5 + 0.5;
-                    half surfRings = smoothstep(0.56h, 0.88h, (half)ringWave * (0.72h + foamTex1 * 0.45h));
-                    surfRings *= (half)pow(shoreEnvelope, 0.85) * 0.88h;
+                    // Tách vòng sóng thành các cung sóng dài mềm mại ôm quanh rìa bất kỳ đảo nào (Starter & Wet Island)
+                    float arcWaveA = sin(worldXZ.x * 0.26 + worldXZ.y * 0.19 + _Time.y * 0.35) * 0.5 + 0.5;
+                    float arcWaveB = sin(worldXZ.x * 0.17 - worldXZ.y * 0.29 - _Time.y * 0.28 + 1.9) * 0.5 + 0.5;
+                    half arcMask = smoothstep(0.22h, 0.56h, (half)max(arcWaveA, arcWaveB * 0.9));
 
-                    // Viền bọt trắng xóa sát vách đá / bờ cát của đảo
-                    float contactDist = _FoamDistance * (0.85 + 0.28 * sin(_Time.y * 3.1 + noiseB * 6.28));
-                    half contactFoam = (half)saturate(1.0 - (waterDepth / max(0.02, contactDist)));
-                    contactFoam = smoothstep(0.18h, 0.72h, contactFoam * (0.78h + foamTex2 * 0.35h));
+                    // Pha sóng dịch chuyển từ ngoài khơi (waterDepth lớn) tiến dần vào bờ đảo (waterDepth -> 0)
+                    float ringCoord = shoreNorm * _ShoreWaveFrequency + _Time.y * _ShoreWaveSpeed + (arcWaveA - 0.5) * 0.16;
+                    float ringFrac = frac(ringCoord);
 
-                    half totalShoreFoam = saturate(max(contactFoam, surfRings)) * _FoamColor.a;
+                    // Mỗi đợt sóng bờ có mép trước trắng rõ (ringFrac gần 0) và đuôi mờ phía sau
+                    half surfCrest = (1.0h - smoothstep(0.0h, 0.11h, (half)ringFrac)) * smoothstep(0.0h, 0.03h, (half)ringFrac);
+                    half surfWake  = (1.0h - smoothstep(0.05h, 0.34h, (half)ringFrac)) * 0.35h;
+                    half shoreRings = saturate(surfCrest + surfWake) * arcMask * (half)shoreFade;
+
+                    // Viền bọt trắng mảnh ôm sát chân các ô hex của đảo
+                    float contactPulse = _FoamDistance * (0.88 + 0.18 * sin(_Time.y * (_ShoreWaveSpeed * 6.283)));
+                    half contactRim = (half)saturate(1.0 - (waterDepth / max(0.02, contactPulse)));
+                    contactRim = smoothstep(0.25h, 0.85h, contactRim);
+
+                    half totalShoreFoam = saturate(max(contactRim * 0.92h, shoreRings * 0.88h)) * _FoamColor.a;
                     finalColor.rgb = lerp(finalColor.rgb, _FoamColor.rgb, totalShoreFoam);
                     finalColor.a = max(finalColor.a, totalShoreFoam);
                 }
 
-                // 5. BÓNG ĐỔ TỪ ĐẢO VÀ CÂY CỐI
+                // 5. BÓNG ĐỔ DỊU TỪ ĐẢO VÀ CÂY CỐI
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 half shadow = (half)mainLight.shadowAttenuation;
@@ -264,19 +319,18 @@ Shader "Custom/StylizedWater"
                 half3 shadowedWater = lerp(finalColor.rgb, _ShadowColor.rgb, (half)_ShadowStrength);
                 finalColor.rgb = lerp(shadowedWater, finalColor.rgb, shadow);
 
-                // 6. ÁNH KIM MẶT TRỜI LẤP LÁNH THEO GỢN SÓNG (Sun Specular Sparkle)
+                // 6. ÁNH NẮNG LẤP LÁNH NHẸ TRÊN MẶT BIỂN
                 half3 viewDirWS = normalize((half3)(GetCameraPositionWS() - input.positionWS));
                 half3 halfDir = normalize((half3)mainLight.direction + viewDirWS);
                 half NdotH = saturate(dot(waveNormalWS, halfDir));
                 half sunSpecular = pow(NdotH, (half)_SunGloss) * (half)_SunSheen * shadow * farFade;
                 finalColor.rgb += sunSpecular * (half3)mainLight.color;
 
-                // 7. PHẢN CHIẾU BẦU TRỜI DỊU NHẸ (Fresnel Sky Gloss)
+                // 7. PHẢN CHIẾU BẦU TRỜI & HÒA TAN ĐƯỜNG CHÂN TRỜI
                 half fresnel = pow(1.0h - saturate(dot(waveNormalWS, viewDirWS)), (half)_FresnelPower);
                 half3 skyRefl = lerp(_HorizonColor.rgb, half3(0.76h, 0.94h, 1.0h), 0.50h);
                 finalColor.rgb = lerp(finalColor.rgb, skyRefl, fresnel * (half)_ReflectionStrength * farFade);
 
-                // 8. HÒA TAN MƯỢT MÀ VÀO ĐƯỜNG CHÂN TRỜI (Horizon Blend)
                 half horizonFactor = (half)saturate((distToCam - _FogStart) / max(0.01, _FogEnd - _FogStart));
                 horizonFactor = smoothstep(0.0h, 1.0h, horizonFactor);
                 finalColor.rgb = lerp(finalColor.rgb, _HorizonColor.rgb, horizonFactor);
