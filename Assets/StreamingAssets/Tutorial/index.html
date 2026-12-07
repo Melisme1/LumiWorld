@@ -1,102 +1,1129 @@
 ﻿<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LumiWorld | Hướng dẫn</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LumiWorld — Thế Giới Đảo Lục Giác &amp; Sinh Vật Huyền Ảo</title>
+<meta name="description" content="LumiWorld — Game xây dựng đảo lục giác, lai tạo sinh vật và cân bằng hệ sinh thái. Đăng nhập, xem hướng dẫn và tải bản PC chính thức.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#26392f;--muted:#68786d;--leaf:#53865f;--cream:#fbf7eb;--line:#e4ddc9;--gold:#e5b657}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#dcebd7,#eff4e7 46%,#d8e6d3);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1080px;margin:auto;padding:32px 22px 70px}.hero{padding:42px;border-radius:28px;background:linear-gradient(120deg,#284b3b,#4f8057);color:white;position:relative;overflow:hidden;box-shadow:0 16px 38px #25453630}.hero:after{content:'🌿';position:absolute;font-size:190px;right:45px;top:-18px;opacity:.17}.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:12px;color:#d9e8c8}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:10px 0}.hero p{max-width:650px;color:#e5eee0}.nav{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0 28px}.nav a{background:#fff9;border:1px solid #ffffff80;border-radius:99px;padding:8px 15px;color:var(--ink);text-decoration:none;font-weight:650}.section-title{font-size:28px;margin:34px 0 14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}.card{background:var(--cream);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 7px 20px #354a3210}.num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#e9f0dc;color:var(--leaf);font-weight:800}.art{height:112px;border-radius:15px;background:linear-gradient(145deg,#d9ebc7,#f9e8b2);display:grid;place-items:center;font-size:62px;margin:14px 0}.card h3{margin:8px 0 4px}.card p{margin:0;color:var(--muted)}.feature{display:grid;grid-template-columns:90px 1fr;gap:16px;align-items:center}.icon{height:72px;border-radius:18px;background:#edf0df;display:grid;place-items:center;font-size:38px}.tip{margin-top:24px;padding:18px 22px;border-left:4px solid var(--gold);background:#fff9e8;border-radius:0 15px 15px 0;color:#5b553f}footer{text-align:center;color:var(--muted);padding:35px 0 0}@media(max-width:600px){.wrap{padding:16px 12px 40px}.hero{padding:27px}.hero:after{right:-24px;font-size:135px}.feature{grid-template-columns:64px 1fr}.icon{height:60px}}
-.tutorial-layout{display:block}.tutorial-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tutorial-card{padding:16px;display:grid;grid-template-columns:38px 56px 1fr auto;gap:12px;align-items:center}.tutorial-card .art{height:56px;width:56px;margin:0;font-size:32px}.tutorial-card h3{font-size:16px;margin:0 0 3px}.tutorial-card p{display:none}.detail-btn{border:0;border-radius:99px;background:#53865f;color:white;padding:8px 13px;font-weight:750;cursor:pointer}.detail-btn:hover{background:#3d6e49}.detail-panel{display:none}.detail-panel.open{display:block;position:fixed;z-index:10;right:24px;top:50%;transform:translate(110%,-50%);width:min(380px,calc(100vw - 32px));max-height:82vh;overflow:auto;background:var(--cream);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 14px 44px #1f352b45;animation:slide-in .28s ease-out forwards}.detail-panel h3{margin:8px 0}.detail-panel p,.detail-panel li{color:var(--muted)}.detail-panel .art{height:130px}.detail-panel .close-detail{float:right;border:0;border-radius:50%;width:34px;height:34px;background:#e9e3d7;color:var(--ink);font-size:20px;cursor:pointer}@keyframes slide-in{to{transform:translate(0,-50%)}}.detail-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}@media(max-width:700px){.tutorial-list{grid-template-columns:1fr}.detail-panel.open{right:12px}}
-.detail-panel{display:none}.detail-panel.open{display:block;position:fixed;z-index:1000;inset:0;right:0;top:0;width:auto;max-height:none;transform:none;background:#14251ecc;overflow:auto;padding:4vh 3vw;box-shadow:none;border:0;border-radius:0;animation:fade-in .18s ease-out}.detail-dialog{position:relative;margin:auto;width:min(1180px,100%);max-height:92vh;overflow:auto;background:var(--cream);border:1px solid #d8ceb9;border-radius:24px;padding:30px;box-shadow:0 24px 80px #10251e70;transform:translateY(20px);animation:dialog-in .24s ease-out forwards}.detail-head{display:flex;align-items:center;gap:14px;padding:0 48px 18px 0}.detail-head .art{flex:none;width:58px;height:58px;margin:0;font-size:34px}.detail-head h2{margin:0;font-size:25px}.detail-head p{margin:2px 0 0;color:var(--muted)}.detail-panel .close-detail{position:absolute;right:20px;top:18px;border:0;border-radius:50%;width:40px;height:40px;background:#e9e3d7;color:var(--ink);font-size:25px;cursor:pointer}.step-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 30px}.flow-step{position:relative;min-width:0}.flow-img{height:clamp(150px,22vw,250px);border-radius:16px;background:linear-gradient(145deg,#dcebd7,#f9e8b2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-size:60px}.flow-caption{padding:12px 8px 4px;color:var(--muted);font-size:15px}.flow-number{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e9f0dc;color:var(--leaf);font-weight:800;margin-right:7px}.flow-arrow{position:absolute;right:-25px;top:42%;font-size:27px;color:var(--leaf);font-weight:900}@keyframes fade-in{from{opacity:0}to{opacity:1}}@keyframes dialog-in{to{transform:translateY(0)}}@media(max-width:700px){.detail-panel.open{padding:12px}.detail-dialog{padding:20px 14px}.step-flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.flow-arrow{display:none}.flow-img{height:150px}}
-.detail-panel.open{overflow:hidden!important}.detail-dialog{overflow:hidden!important;padding:24px!important;max-height:92vh}.flow-img{height:clamp(110px,19vh,210px)}.flow-caption{text-align:left;line-height:1.45;overflow-wrap:anywhere}.flow-caption p{margin:8px 0}.flow-caption ol,.flow-caption ul{margin:7px 0;padding-left:20px}.flow-caption li{margin:3px 0}.step-flow{gap:18px 26px}.flow-arrow{right:-22px}.detail-head{padding-bottom:12px}.detail-head p{margin:2px 0}.detail-dialog{scrollbar-width:none}.detail-dialog::-webkit-scrollbar,.detail-panel.open::-webkit-scrollbar{display:none}@media(max-height:720px){.detail-panel.open{padding:2vh 2vw}.detail-dialog{max-height:96vh;padding:16px!important}.flow-img{height:clamp(90px,15vh,150px)}.flow-caption{font-size:13px}}
-.flow-img{position:relative}.flow-img img{display:block;width:100%;height:100%;object-fit:contain}.image-placeholder{color:#69816e;text-align:center;font-size:14px;padding:14px}.image-placeholder strong{display:block;font-size:34px;margin-bottom:6px}.detail-head .art{display:none}.flow-img img{position:absolute;inset:0;object-fit:contain;padding:8px}.flow-img .image-placeholder{position:absolute;inset:0;display:grid;align-content:center;justify-items:center}.flow-caption{text-align:left;overflow-wrap:anywhere}.flow-caption p{margin:6px 0}.detail-panel.open{overflow:hidden}.detail-dialog{overflow:auto}.step-flow{align-items:start}.flow-step{min-width:0}.flow-caption ol,.flow-caption ul{padding-left:20px}
-.flow-img{height:auto!important;aspect-ratio:1/1;width:100%;max-width:320px;margin:0 auto}.flow-img img{object-fit:contain}.flow-step{display:flex;flex-direction:column}.flow-caption{width:100%;min-height:76px}.step-flow{gap:20px 28px}@media(max-width:700px){.step-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow-img{max-width:260px}}
-.detail-dialog{overflow:hidden!important}.step-flow{max-height:calc(92vh - 150px);overflow-y:auto;overflow-x:hidden;padding:4px 14px 16px 4px;scrollbar-width:thin;scrollbar-color:#78927b #e8e1d4;cursor:grab}.step-flow:active{cursor:grabbing}.step-flow::-webkit-scrollbar{width:12px}.step-flow::-webkit-scrollbar-track{background:#e8e1d4;border-radius:10px}.step-flow::-webkit-scrollbar-thumb{background:#78927b;border:3px solid #e8e1d4;border-radius:10px}@media(max-height:720px){.step-flow{max-height:calc(96vh - 125px)}}
-.step-flow{padding-right:22px;user-select:none;cursor:grab}.step-flow:active{cursor:grabbing}.step-flow .flow-step{padding-right:18px}.step-flow .flow-arrow{right:0;z-index:2;background:var(--cream);border-radius:50%;padding:0 3px}.step-flow::-webkit-scrollbar{width:16px}.step-flow::-webkit-scrollbar-thumb{background:#78927b;border:3px solid #e8e1d4;border-radius:10px;min-height:38px}.step-flow::-webkit-scrollbar-track{background:#e8e1d4;border-radius:10px}
-.step-flow{padding-left:2px;padding-right:16px;scrollbar-gutter:stable both-edges;justify-content:center;grid-template-columns:repeat(3,minmax(0,1fr))}.step-flow .flow-step{padding-right:0}.step-flow .flow-arrow{right:-18px}
-.tutorial-card-wrap{min-width:0;display:grid;grid-template-columns:1fr}.tutorial-steps{display:block;grid-column:1/-1;margin-top:12px;padding:16px;background:#f1ecdf;border:1px solid var(--line);border-radius:16px}.tutorial-card-wrap>.tutorial-card{grid-column:1}.tutorial-card-wrap .tutorial-card{padding:10px 14px;min-height:68px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;justify-items:start}.tutorial-card-wrap .tutorial-card .num,.tutorial-card-wrap .tutorial-card .detail-btn{display:none!important}.tutorial-card-wrap .tutorial-card .art{margin:0}.tutorial-card-wrap .step-flow{max-height:none;overflow:visible;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:8px;scrollbar-gutter:auto;cursor:auto}.tutorial-card-wrap .flow-step{padding:0}.tutorial-card-wrap .flow-arrow{display:none}.tutorial-card-wrap .flow-img{width:100%;max-width:none;aspect-ratio:1/1;height:auto}.tutorial-card-wrap .flow-caption{min-height:60px}@media(max-width:700px){.tutorial-card-wrap .step-flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-.tutorial-list{grid-template-columns:minmax(0,1fr)}.tutorial-card-wrap{width:100%}.tutorial-card-wrap .step-flow{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;align-items:start}.tutorial-card-wrap .flow-arrow{display:none}.tutorial-card-wrap .tutorial-steps{width:100%}
-.tutorial-card-wrap>.tutorial-card{width:max-content;min-width:250px;max-width:100%;grid-template-columns:56px max-content;padding-right:22px}.tutorial-card-wrap>.tutorial-card h3{white-space:nowrap}@media(max-width:500px){.tutorial-card-wrap>.tutorial-card{width:100%;grid-template-columns:56px minmax(0,1fr)}.tutorial-card-wrap>.tutorial-card h3{white-space:normal}}
-.tutorial-card-wrap>.tutorial-card{width:fit-content;min-width:0;max-width:100%;grid-template-columns:48px max-content;gap:8px;padding:8px 12px}.tutorial-card-wrap>.tutorial-card .art{width:48px;height:48px}.tutorial-card-wrap>.tutorial-card h3{white-space:nowrap}@media(max-width:500px){.tutorial-card-wrap>.tutorial-card{width:100%;grid-template-columns:48px minmax(0,1fr)}.tutorial-card-wrap>.tutorial-card h3{white-space:normal}}
-.tutorial-card-wrap>.tutorial-card .art{display:none!important}.tutorial-card-wrap>.tutorial-card{grid-template-columns:max-content}.tutorial-card-wrap>.tutorial-card h3{text-transform:uppercase}
-#bat-dau{margin-top:26px}.tutorial-list{margin-top:0}
+:root{
+  --bg-deep:#041513;
+  --bg-mid:#072420;
+  --glass:rgba(9,34,31,.68);
+  --glass-strong:rgba(7,28,25,.88);
+  --line:rgba(68,236,196,.20);
+  --line-bright:rgba(68,236,196,.48);
+  --ink:#ecfdf8;
+  --muted:#9bc8be;
+  --emerald:#1be4b5;
+  --aqua:#38d8ff;
+  --leaf:#7ee868;
+  --gold:#f6c85f;
+  --violet:#a87dff;
+  --danger:#ff6b7a;
+  --radius:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:radial-gradient(circle at 18% 12%,#0d3f37 0%,#051b18 45%,#030f0e 100%);
+  color:var(--ink);
+  font:15.5px/1.65 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  overflow-x:hidden;
+}
+
+/* ─── Animated Bio-Tech Hex & Firefly Canvas Background ─── */
+#bio-canvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:0;
+  pointer-events:none;
+}
+.aurora{
+  position:fixed;
+  inset:-20%;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(40% 35% at 15% 20%,rgba(27,228,181,.16),transparent 65%),
+    radial-gradient(35% 32% at 85% 25%,rgba(56,216,255,.14),transparent 65%),
+    radial-gradient(38% 34% at 60% 85%,rgba(126,232,104,.11),transparent 65%);
+  animation:auroraDrift 18s ease-in-out infinite alternate;
+}
+@keyframes auroraDrift{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(-2%,2%,0) scale(1.06)}
+}
+
+/* ─── Top Navigation Bar ─── */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:50;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  background:rgba(4,20,18,.78);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{
+  max-width:1240px;
+  margin:auto;
+  padding:12px 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  text-decoration:none;
+  color:var(--ink);
+  font-family:"Space Grotesk","Be Vietnam Pro",sans-serif;
+  font-weight:700;
+  font-size:20px;
+  letter-spacing:.02em;
+}
+.brand-hex{
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(135deg,var(--emerald),var(--aqua));
+  color:#031c18;
+  font-weight:800;
+  font-size:18px;
+  clip-path:polygon(50% 0%,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);
+  box-shadow:0 0 22px rgba(27,228,181,.45);
+}
+.nav-links{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.nav-links a{
+  color:var(--muted);
+  text-decoration:none;
+  font-weight:600;
+  font-size:14px;
+  padding:8px 14px;
+  border-radius:99px;
+  transition:.2s;
+}
+.nav-links a:hover{color:var(--ink);background:rgba(27,228,181,.12)}
+.nav-actions{display:flex;align-items:center;gap:10px}
+
+/* ─── Buttons ─── */
+.btn{
+  border:1px solid transparent;
+  border-radius:99px;
+  padding:9px 18px;
+  font:600 14px/1 "Be Vietnam Pro",sans-serif;
+  cursor:pointer;
+  transition:transform .16s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  text-decoration:none;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{
+  background:linear-gradient(135deg,var(--emerald),var(--aqua));
+  color:#04201c;
+  font-weight:800;
+  box-shadow:0 8px 24px rgba(27,228,181,.28);
+}
+.btn-primary:hover{box-shadow:0 10px 30px rgba(27,228,181,.46);transform:translateY(-1px)}
+.btn-gold{
+  background:linear-gradient(135deg,#ffd76b,#f2a93b);
+  color:#231604;
+  font-weight:800;
+  box-shadow:0 8px 24px rgba(246,200,95,.26);
+}
+.btn-gold:hover{box-shadow:0 10px 30px rgba(246,200,95,.42);transform:translateY(-1px)}
+.btn-ghost{
+  background:rgba(255,255,255,.05);
+  border-color:var(--line);
+  color:var(--ink);
+}
+.btn-ghost:hover{border-color:var(--line-bright);background:rgba(27,228,181,.12)}
+.user-chip{
+  display:none;
+  align-items:center;
+  gap:10px;
+  padding:6px 8px 6px 14px;
+  border-radius:99px;
+  background:rgba(27,228,181,.12);
+  border:1px solid var(--line-bright);
+  font-size:13.5px;
+}
+.user-chip.show{display:inline-flex}
+.gem-pill{
+  padding:4px 10px;
+  border-radius:99px;
+  background:rgba(168,125,255,.22);
+  border:1px solid rgba(168,125,255,.45);
+  color:#e9ddff;
+  font-weight:700;
+  font-size:12.5px;
+}
+
+/* ─── Layout Wrapper ─── */
+.wrap{
+  position:relative;
+  z-index:2;
+  max-width:1240px;
+  margin:auto;
+  padding:28px 22px 90px;
+}
+
+/* ─── Hero Section with Ambient Gameplay Video ─── */
+.hero{
+  position:relative;
+  border-radius:30px;
+  overflow:hidden;
+  border:1px solid var(--line-bright);
+  min-height:520px;
+  display:grid;
+  grid-template-columns:1.15fr .85fr;
+  gap:28px;
+  align-items:center;
+  padding:46px 42px;
+  background:#051d1a;
+  box-shadow:0 24px 80px rgba(0,0,0,.48), inset 0 0 60px rgba(27,228,181,.08);
+}
+.hero-video-bg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:.36;
+  filter:saturate(1.18) contrast(1.04);
+  z-index:0;
+}
+.hero-overlay{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(105deg,rgba(3,19,17,.94) 15%,rgba(5,27,24,.74) 55%,rgba(4,20,18,.84) 100%),
+    radial-gradient(circle at 80% 30%,rgba(27,228,181,.18),transparent 55%);
+  z-index:1;
+}
+.hero-left,.hero-right{position:relative;z-index:2}
+.pill-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 14px;
+  border-radius:99px;
+  background:rgba(27,228,181,.14);
+  border:1px solid rgba(27,228,181,.36);
+  color:#9efce4;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--emerald);
+  box-shadow:0 0 12px var(--emerald);
+  animation:pulse 1.8s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.35)}}
+.hero h1{
+  font-family:"Space Grotesk","Be Vietnam Pro",sans-serif;
+  font-size:clamp(34px,5vw,58px);
+  line-height:1.06;
+  margin:16px 0 14px;
+  background:linear-gradient(125deg,#ffffff 15%,#9fffe4 60%,#7ce6ff 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.hero-desc{
+  color:#c9e8e0;
+  font-size:16px;
+  max-width:560px;
+  margin:0 0 26px;
+}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
+.hero-stats{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  max-width:520px;
+}
+.stat-box{
+  padding:12px 14px;
+  border-radius:16px;
+  background:rgba(5,24,21,.72);
+  border:1px solid var(--line);
+}
+.stat-box strong{
+  display:block;
+  font-family:"Space Grotesk",sans-serif;
+  font-size:20px;
+  color:var(--emerald);
+}
+.stat-box span{font-size:12px;color:var(--muted)}
+
+/* ─── Hero Bio-Tech Video Deck ─── */
+.holo-deck{
+  border-radius:24px;
+  padding:14px;
+  background:rgba(5,25,22,.82);
+  border:1px solid var(--line-bright);
+  box-shadow:0 16px 46px rgba(0,0,0,.42),0 0 36px rgba(27,228,181,.12);
+}
+.holo-screen{
+  position:relative;
+  border-radius:16px;
+  overflow:hidden;
+  aspect-ratio:16/9;
+  background:#02100e;
+  border:1px solid rgba(255,255,255,.12);
+}
+.holo-screen video{width:100%;height:100%;object-fit:cover;display:block}
+.holo-badge{
+  position:absolute;
+  left:12px;
+  top:12px;
+  padding:5px 11px;
+  border-radius:99px;
+  background:rgba(3,18,16,.78);
+  border:1px solid var(--line-bright);
+  font-size:11.5px;
+  font-weight:700;
+  color:#a8ffea;
+  backdrop-filter:blur(8px);
+}
+.reel-tabs{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-top:12px;
+}
+.reel-btn{
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.04);
+  color:var(--muted);
+  border-radius:12px;
+  padding:9px 8px;
+  font:600 12px/1.2 "Be Vietnam Pro",sans-serif;
+  cursor:pointer;
+  transition:.18s;
+}
+.reel-btn:hover,.reel-btn.active{
+  color:var(--ink);
+  border-color:var(--emerald);
+  background:rgba(27,228,181,.16);
+}
+
+/* ─── Section Headers ─── */
+.section{margin-top:64px}
+.section-head{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:22px;
+}
+.section-eyebrow{
+  color:var(--emerald);
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.section-title{
+  font-family:"Space Grotesk","Be Vietnam Pro",sans-serif;
+  font-size:clamp(24px,3.4vw,36px);
+  margin:4px 0 0;
+}
+.section-sub{color:var(--muted);margin:6px 0 0;max-width:620px}
+
+/* ─── Bio-Tech Feature Cards ─── */
+.feature-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:16px;
+}
+.glass-card{
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:22px;
+  backdrop-filter:blur(14px);
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.glass-card:hover{
+  transform:translateY(-3px);
+  border-color:var(--line-bright);
+  box-shadow:0 16px 38px rgba(0,0,0,.35);
+}
+.hex-icon{
+  width:48px;height:48px;
+  display:grid;place-items:center;
+  font-size:22px;
+  background:linear-gradient(135deg,rgba(27,228,181,.22),rgba(56,216,255,.16));
+  border:1px solid var(--line-bright);
+  border-radius:14px;
+  margin-bottom:14px;
+}
+.glass-card h3{margin:0 0 6px;font-size:18px}
+.glass-card p{margin:0;color:var(--muted);font-size:14.5px}
+
+/* ─── Interactive Tutorial Hub (Preserves All 4 Chapters + 15 Screenshots) ─── */
+.tut-tabs{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+.tut-tab{
+  border:1px solid var(--line);
+  background:var(--glass);
+  color:var(--muted);
+  border-radius:99px;
+  padding:10px 18px;
+  font:700 14px/1 "Be Vietnam Pro",sans-serif;
+  cursor:pointer;
+  transition:.18s;
+}
+.tut-tab.active,.tut-tab:hover{
+  color:#04201c;
+  background:linear-gradient(135deg,var(--emerald),var(--aqua));
+  border-color:transparent;
+}
+.step-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(290px,1fr));
+  gap:18px;
+}
+.step-card{
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:20px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  transition:.2s;
+}
+.step-card:hover{border-color:var(--line-bright);transform:translateY(-2px)}
+.step-thumb{
+  position:relative;
+  aspect-ratio:16/10;
+  background:radial-gradient(circle at 50% 50%,rgba(27,228,181,.12),rgba(3,16,14,.92));
+  overflow:hidden;
+  cursor:zoom-in;
+}
+.step-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  padding:10px;
+  transition:transform .28s ease;
+}
+.step-card:hover .step-thumb img{transform:scale(1.04)}
+.step-num{
+  position:absolute;
+  top:10px;left:10px;
+  padding:4px 10px;
+  border-radius:99px;
+  background:rgba(4,20,18,.84);
+  border:1px solid var(--line-bright);
+  color:var(--emerald);
+  font-weight:800;
+  font-size:12px;
+}
+.step-body{padding:16px 18px 18px}
+.step-body p{margin:0;color:#d6f1ea;font-size:14.5px}
+
+/* ─── Download & Ad/Domain Hub ─── */
+.download-grid{
+  display:grid;
+  grid-template-columns:1.2fr .8fr;
+  gap:20px;
+}
+.dl-card{
+  background:linear-gradient(135deg,rgba(10,48,41,.86),rgba(6,27,32,.88));
+  border:1px solid var(--line-bright);
+  border-radius:26px;
+  padding:30px;
+  position:relative;
+  overflow:hidden;
+}
+.dl-meta{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:14px 0 22px;
+}
+.meta-chip{
+  padding:6px 12px;
+  border-radius:10px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--line);
+  font-size:13px;
+  color:var(--muted);
+}
+.spec-list{
+  margin:0;
+  padding:0;
+  list-style:none;
+  display:grid;
+  gap:10px;
+  color:var(--muted);
+  font-size:14px;
+}
+.spec-list li{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding-bottom:8px;
+  border-bottom:1px dashed rgba(255,255,255,.10);
+}
+.spec-list strong{color:var(--ink)}
+
+/* ─── Ad / Domain Partner Strip ─── */
+.partner-bar{
+  margin-top:20px;
+  padding:20px 24px;
+  border-radius:20px;
+  background:rgba(168,125,255,.08);
+  border:1px solid rgba(168,125,255,.28);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+}
+.partner-bar p{margin:4px 0 0;color:#d5c6f7;font-size:13.5px}
+
+/* ─── Modals (Auth & Image Lightbox) ─── */
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:100;
+  background:rgba(2,12,11,.82);
+  backdrop-filter:blur(10px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.modal-backdrop.open{display:flex}
+.modal-box{
+  width:min(440px,100%);
+  background:var(--glass-strong);
+  border:1px solid var(--line-bright);
+  border-radius:24px;
+  padding:28px;
+  box-shadow:0 24px 70px rgba(0,0,0,.6);
+  position:relative;
+}
+.modal-close{
+  position:absolute;
+  top:16px;right:16px;
+  width:34px;height:34px;
+  border-radius:50%;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.06);
+  color:var(--ink);
+  font-size:18px;
+  cursor:pointer;
+}
+.auth-tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin:14px 0 18px;
+  padding:4px;
+  border-radius:99px;
+  background:rgba(255,255,255,.05);
+}
+.auth-tab{
+  border:0;
+  border-radius:99px;
+  padding:10px;
+  background:transparent;
+  color:var(--muted);
+  font:700 14px/1 "Be Vietnam Pro",sans-serif;
+  cursor:pointer;
+}
+.auth-tab.active{background:linear-gradient(135deg,var(--emerald),var(--aqua));color:#04201c}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field input{
+  width:100%;
+  padding:11px 14px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:rgba(2,15,14,.82);
+  color:var(--ink);
+  font:500 14.5px/1.2 "Be Vietnam Pro",sans-serif;
+  outline:none;
+}
+.field input:focus{border-color:var(--emerald);box-shadow:0 0 0 3px rgba(27,228,181,.16)}
+.auth-status{
+  min-height:20px;
+  font-size:13px;
+  margin:8px 0 12px;
+  color:var(--emerald);
+}
+.auth-status.err{color:var(--danger)}
+.lightbox-img{
+  max-width:min(1060px,94vw);
+  max-height:84vh;
+  border-radius:18px;
+  border:1px solid var(--line-bright);
+  box-shadow:0 24px 80px rgba(0,0,0,.75);
+}
+
+footer{
+  margin-top:70px;
+  padding-top:26px;
+  border-top:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:14px;
+  color:var(--muted);
+  font-size:13.5px;
+}
+.footer-links{display:flex;gap:16px;flex-wrap:wrap}
+.footer-links a{color:var(--muted);text-decoration:none}
+.footer-links a:hover{color:var(--emerald)}
+
+@media(max-width:960px){
+  .hero{grid-template-columns:1fr;padding:28px 22px}
+  .download-grid{grid-template-columns:1fr}
+  .nav-links{display:none}
+}
 </style>
 </head>
-<body><main class="wrap">
-<header class="hero"><div class="eyebrow">LumiWorld</div><h1>Hướng Dẫn<br>người chơi mới</h1><p>Khám phá những hòn đảo lục giác, xây dựng hệ sinh thái, chăm sóc sinh vật và phát triển hòn đảo theo cách của riêng bạn.</p></header>
+<body>
+<canvas id="bio-canvas" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
 
-<section id="bat-dau"><div class="tutorial-layout"><div class="tutorial-list">
-<article class="card tutorial-card" data-title="Thẻ bài" data-icon="🃏"><div class="num">1</div><div class="art">🃏</div><div><h3>Thẻ bài</h3></div><button class="detail-btn" type="button">Detail</button></article>
-<article class="card tutorial-card" data-title="Thẻ môi trường" data-icon="⬡"><div class="num">2</div><div class="art">⬡</div><div><h3>Thẻ môi trường</h3></div><button class="detail-btn" type="button">Detail</button></article>
-<article class="card tutorial-card" data-title="Thẻ Thú" data-icon="🌱"><div class="num">3</div><div class="art">🌱</div><div><h3>Thẻ thú</h3></div><button class="detail-btn" type="button">Detail</button></article>
-<article class="card tutorial-card" data-title="Harmony" data-icon="🦊"><div class="num">4</div><div class="art">🦊</div><div><h3>Harmony</h3></div><button class="detail-btn" type="button">Detail</button></article>
-</div><aside class="detail-panel" id="step-detail" aria-live="polite"></aside></div></section>
+<!-- ─── Top Navigation ─── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-hex">⬡</span>
+      <span>LumiWorld</span>
+    </a>
+    <nav class="nav-links" aria-label="Điều hướng chính">
+      <a href="#features">Thế giới</a>
+      <a href="#tutorial">Hướng dẫn</a>
+      <a href="#download">Tải game</a>
+      <a href="watch-ad.html">Rewarded Ad</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="userChip" class="user-chip">
+        <span id="userNameLabel">Player</span>
+        <span id="userGemPill" class="gem-pill">💎 --</span>
+        <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" type="button" onclick="logoutAccount()">Đăng xuất</button>
+      </div>
+      <div id="guestActions" style="display:flex;gap:8px">
+        <button class="btn btn-ghost" type="button" onclick="openAuthModal('login')">Đăng nhập</button>
+        <button class="btn btn-primary" type="button" onclick="openAuthModal('register')">Đăng ký</button>
+      </div>
+    </div>
+  </div>
+</header>
 
-<footer>LumiWorld · Mỗi hòn đảo là một câu chuyện của riêng bạn.</footer>
-</main><script>
-// Mỗi mục Detail có bộ ảnh riêng. Link tương đối tính từ thư mục chứa index.html.
-// Ví dụ đúng: "img/1.png" (không ghi lại "Assets/StreamingAssets/Tutorial/").
-const tutorialImages={
-  'Thẻ bài':['img/1.png','img/3.png','img/2.png'],
-  'Thẻ môi trường':['img/Nature.png','img/ruleNature.png','img/natureBeauty.png'],
-  'Thẻ Thú':['','',''],
-  'Harmony':['','','']
+<main id="top" class="wrap">
+  <!-- ─── HERO SECTION ─── -->
+  <section class="hero">
+    <video class="hero-video-bg" autoplay muted loop playsinline poster="img/natureBeauty.png">
+      <source src="../LumiWorld_Intro.mp4" type="video/mp4">
+    </video>
+    <div class="hero-overlay"></div>
+
+    <div class="hero-left">
+      <span class="pill-tag"><span class="pulse-dot"></span> Bio-Tech Hex Sanctuary · PC Edition</span>
+      <h1>Kiến Tạo Hệ Sinh Thái.<br>Đánh Thức Sự Sống.</h1>
+      <p class="hero-desc">
+        Bước vào LumiWorld — nơi công nghệ sinh học hòa quyện cùng thiên nhiên nguyên sơ.
+        Ghép các khối lục giác, nuôi dưỡng sinh vật huyền ảo, lai tạo giống loài Epic &amp; Legendary trong Creation Lab và phát triển quần đảo của riêng bạn.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#download">⬇ Tải LumiWorld (PC)</a>
+        <a class="btn btn-ghost" href="#tutorial">📖 Xem Hướng Dẫn Chơi</a>
+        <button class="btn btn-gold" type="button" onclick="openAuthModal('register')">✦ Tạo Tài Khoản</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box"><strong>12+ Loài</strong><span>Sinh vật gốc &amp; lai tạo</span></div>
+        <div class="stat-box"><strong>Hex Biome</strong><span>Cân bằng sinh thái động</span></div>
+        <div class="stat-box"><strong>Cloud Save</strong><span>Đồng bộ tài khoản &amp; chợ</span></div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="holo-deck">
+        <div class="holo-screen">
+          <span id="reelBadge" class="holo-badge">● LIVE REEL · Intro Showcase</span>
+          <video id="showcaseVideo" autoplay muted loop playsinline controls poster="img/natureBeauty.png">
+            <source src="../LumiWorld_Intro.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="reel-tabs" role="tablist" aria-label="Chọn video giới thiệu">
+          <button class="reel-btn active" type="button" onclick="switchReel(this,'../LumiWorld_Intro.mp4','Intro Showcase')">🌿 Giới thiệu</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot02_HexBiomes.mp4','Hex Biomes')">⬡ Đảo Lục Giác</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot03_CreatureCare.mp4','Creature Care')">🦊 Chăm Sóc Thú</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot04_GoodHybrids.mp4','Creation Lab')">🧬 Lai Tạo Gen</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot05_EpicLegends.mp4','Epic & Legendary')">✨ Hiếm &amp; Truyền Thuyết</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot08_WetIsland.mp4','Wet Island')">🌊 Đảo Ẩm Ướt</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CORE FEATURES ─── -->
+  <section id="features" class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Bio-Tech Ecosystem</div>
+        <h2 class="section-title">Thiên nhiên sống động gặp gỡ công nghệ tương lai</h2>
+      </div>
+    </div>
+    <div class="feature-grid">
+      <article class="glass-card">
+        <div class="hex-icon">⬡</div>
+        <h3>Địa hình Lục giác Tương tác</h3>
+        <p>Nâng hạ cao độ, tưới mưa hồi sinh đất khô và kết nối cụm 3–6–10 ô để kích hoạt hệ sinh thái trù phú.</p>
+      </article>
+      <article class="glass-card">
+        <div class="hex-icon">🧬</div>
+        <h3>Phòng thí nghiệm Creation Lab</h3>
+        <p>Kết hợp DNA giữa các loài thú, dùng bình tinh chất Silver &amp; Golden Essence nhân 3 tỷ lệ lai ra thú Epic và Legendary.</p>
+      </article>
+      <article class="glass-card">
+        <div class="hex-icon">🌿</div>
+        <h3>Cư dân &amp; Sản xuất Tự động</h3>
+        <p>Thuần hóa thú hoang, chăm sóc độ no, thu hoạch tài nguyên và hoàn thành đơn hàng trên Order Board.</p>
+      </article>
+      <article class="glass-card">
+        <div class="hex-icon">🌐</div>
+        <h3>Kinh tế Trực tuyến &amp; Ghé thăm Đảo</h3>
+        <p>Đăng nhập đồng bộ dữ liệu đám mây, trao đổi thẻ bài trên chợ toàn cầu và ghé thăm quần đảo của bạn bè.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─── INTERACTIVE TUTORIAL ─── -->
+  <section id="tutorial" class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Academy Guide</div>
+        <h2 class="section-title">Hướng dẫn người chơi mới</h2>
+        <p class="section-sub">Chọn từng chương bên dưới để xem hướng dẫn trực quan từng bước. Bấm vào ảnh để phóng to rõ nét.</p>
+      </div>
+    </div>
+    <div id="tutorialTabs" class="tut-tabs" role="tablist"></div>
+    <div id="tutorialGrid" class="step-grid"></div>
+  </section>
+
+  <!-- ─── DOWNLOAD HUB & AD DOMAIN INTEGRATION ─── -->
+  <section id="download" class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Direct Distribution</div>
+        <h2 class="section-title">Tải LumiWorld chính thức về máy</h2>
+      </div>
+    </div>
+    <div class="download-grid">
+      <div class="dl-card">
+        <span class="pill-tag">Phiên bản PC Windows · Trực tiếp từ Website</span>
+        <h3 style="font-size:26px;margin:14px 0 8px">LumiWorld Installer (Windows 64-bit)</h3>
+        <p style="color:#c9e8e0;margin:0">
+          Tải trực tiếp bộ cài độc lập — không cần Steam, không cần CH Play. Đăng nhập bằng tài khoản LumiWorld bạn vừa tạo ngay trên trang này.
+        </p>
+        <div class="dl-meta">
+          <span class="meta-chip">Phiên bản: <strong>v1.0.0 Beta</strong></span>
+          <span class="meta-chip">Hệ điều hành: <strong>Windows 10 / 11 (64-bit)</strong></span>
+          <span class="meta-chip">Cập nhật: <strong>Online Cloud Save</strong></span>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <a id="btnDownloadPc" class="btn btn-primary" href="#download" onclick="handleDownloadClick(event)">⬇ Tải LumiWorld_PC.zip</a>
+          <button class="btn btn-ghost" type="button" onclick="openAuthModal('register')">Đăng ký tài khoản trước</button>
+        </div>
+        <p id="downloadNote" style="margin:14px 0 0;font-size:13px;color:var(--muted)">
+          Mẹo: Sau khi tải về, giải nén thư mục và chạy file <code>LumiWorld.exe</code>.
+        </p>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="margin-bottom:14px">Cấu hình đề nghị</h3>
+        <ul class="spec-list">
+          <li><span>Hệ điều hành</span><strong>Windows 10/11 64-bit</strong></li>
+          <li><span>Vi xử lý (CPU)</span><strong>Intel Core i3 / Ryzen 3+</strong></li>
+          <li><span>Bộ nhớ RAM</span><strong>8 GB RAM</strong></li>
+          <li><span>Đồ họa (GPU)</span><strong>DirectX 11 / Shader 4.5</strong></li>
+          <li><span>Dung lượng trống</span><strong>2 GB trống</strong></li>
+          <li><span>Kết nối mạng</span><strong>Cần mạng để đồng bộ Save &amp; Gem</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="partner-bar">
+      <div>
+        <strong>⚡ Sẵn sàng tích hợp Domain &amp; Rewarded Ad (Hướng A)</strong>
+        <p>Website đã tích hợp sẵn <code>ads.txt</code> xác minh tên miền và cổng xem quảng cáo thưởng <code>/watch-ad.html?ticket=...</code> cho Creation Lab.</p>
+      </div>
+      <a class="btn btn-ghost" href="watch-ad.html?demo=1">Mở thử cổng Rewarded Ad →</a>
+    </div>
+  </section>
+
+  <footer>
+    <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
+    <div class="footer-links">
+      <a href="#tutorial">Hướng dẫn</a>
+      <a href="#download">Tải game</a>
+      <a href="ads.txt" target="_blank" rel="noopener">ads.txt</a>
+      <a href="#top" onclick="showLegalNotice(event,'privacy')">Chính sách bảo mật</a>
+      <a href="#top" onclick="showLegalNotice(event,'terms')">Điều khoản sử dụng</a>
+    </div>
+  </footer>
+</main>
+
+<!-- ─── AUTH MODAL (Login & Register wired to LumiWorld /api/v1/auth) ─── -->
+<div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-box">
+    <button class="modal-close" type="button" aria-label="Đóng" onclick="closeAuthModal()">×</button>
+    <div class="section-eyebrow">LumiWorld Account</div>
+    <h3 id="authTitle" style="margin:4px 0 0;font-size:24px">Đăng nhập tài khoản</h3>
+
+    <div class="auth-tabs">
+      <button id="tabLogin" class="auth-tab active" type="button" onclick="setAuthMode('login')">Đăng nhập</button>
+      <button id="tabRegister" class="auth-tab" type="button" onclick="setAuthMode('register')">Đăng ký</button>
+    </div>
+
+    <form id="authForm" onsubmit="submitAuth(event)">
+      <div class="field">
+        <label for="authUsername">Tên tài khoản (Username)</label>
+        <input id="authUsername" type="text" required minlength="3" autocomplete="username" placeholder="Nhập username của bạn">
+      </div>
+      <div class="field">
+        <label for="authPassword">Mật khẩu</label>
+        <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Nhập mật khẩu">
+      </div>
+      <div id="confirmField" class="field" style="display:none">
+        <label for="authConfirm">Xác nhận mật khẩu</label>
+        <input id="authConfirm" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu">
+      </div>
+      <details style="margin:6px 0 10px;font-size:12.5px;color:var(--muted)">
+        <summary style="cursor:pointer">Cấu hình máy chủ API (Backend URL)</summary>
+        <div class="field" style="margin-top:8px">
+          <input id="apiBaseInput" type="url" placeholder="http://localhost:8080">
+        </div>
+      </details>
+      <div id="authStatus" class="auth-status"></div>
+      <button id="authSubmitBtn" class="btn btn-primary" style="width:100%;padding:13px" type="submit">Đăng nhập ngay</button>
+    </form>
+  </div>
+</div>
+
+<!-- ─── IMAGE LIGHTBOX ─── -->
+<div id="lightbox" class="modal-backdrop" onclick="this.classList.remove('open')">
+  <img id="lightboxImg" class="lightbox-img" src="" alt="Phóng to hướng dẫn">
+</div>
+
+<script>
+// =========================================================================
+// CẤU HÌNH TRIỂN KHAI PUBLIC (Chỉnh 2 dòng dưới khi đưa lên domain thật!)
+// =========================================================================
+const CONFIG = {
+  // Đổi thành link tải file game thật của nhóm (Google Drive direct / Cloudflare R2 / GitHub Release)
+  PC_DOWNLOAD_URL: "",
+  // Đổi thành URL backend thật khi deploy (ví dụ: "https://api.lumiworld.vn")
+  DEFAULT_API_BASE: "http://localhost:8080"
 };
-// Thêm/bớt step bằng cách thêm/xóa object trong mảng steps của mục tương ứng.
-const tutorialSteps={
- 'Thẻ bài':[
-  {image:'img/1.png',text:'Chọn kéo lá bài vào ô đất.'},
-  {image:'img/3.png',text:'Mỗi ô đất luôn phải cần tưới nước.'},
-  {image:'img/2.png',text:'Hoàn tất thao tác và xem thay đổi của khối đất.'}
- ],
- 'Thẻ môi trường':[
-  {image:'img/Nature.png',text:'Chọn thẻ môi trường sau khi đã sử dụng thẻ mưa.'},
-  {image:'img/ruleNature.png',text:'Mỗi thẻ môi trường có nguyên tắc đặt dựa trên độ cao của Hex.'},
-  {image:'img/natureBeauty.png',text:'Nhóm từ 3 Hex phù hợp trở lên sẽ tạo môi trường tốt hơn.'}
- ],
- 'Thẻ Thú':[
-  {image:'img/DragCreature.png',text:'Kéo thú vào địa hình đã có Môi trường trên 3 Hex.'},
-  {image:'img/Creture.png',text:'Click vào môi trường để hiển thị thông tin của môi trường và click vào thú sẽ hiển thị trạng thái của thú.'},
-  {image:'img/CretureCollection.png',text:'Những thẻ thú bạn sở hữu sẽ mở khóa ở collection'},
-  {image:'img/CreatureKhaithac.png',text:'Assign khai thác tài nguyên cần các con thú phù hợp để assign'},
-  {image:'img/CreatureTame.png',text:'Đôi khi sẽ có những thú hoang sẽ xuất hiện ở môi trường của bạn click vào để bắt nhé'}
-  
- ],
- 'Harmony':[
-  {image:'img/HarmornyScore.png',text:'Hamony là điểm quá trình khi bạn sử dụng thẻ bài.'},
-  {image:'img/HamonyCreate.png',text:'Đạt tới mốc điểm cho sẽ cho phép bạn tạo thêm ô đất.'},
-  {image:'img/HarmornyAchivement.png',text:'Biểu tượng viên lục giác ở Harmony nhấn vào sẽ hiện bảng thành tựu.'},
- ]
+
+// =========================================================================
+// 1. NỀN ĐỘNG BIO-TECH HEX GRID + ĐOM ĐÓM SINH HỌC (Canvas 60fps)
+// =========================================================================
+(function initBioCanvas(){
+  const canvas = document.getElementById("bio-canvas");
+  const ctx = canvas.getContext("2d");
+  let w = 0, h = 0;
+  const spores = [];
+
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  for(let i = 0; i < 48; i++){
+    spores.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 1.2 + Math.random() * 2.6,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: -0.18 - Math.random() * 0.42,
+      phase: Math.random() * Math.PI * 2,
+      hue: i % 3 === 0 ? "rgba(246,200,95," : (i % 2 === 0 ? "rgba(27,228,181," : "rgba(56,216,255,")
+    });
+  }
+
+  function drawHexGrid(t){
+    const size = 46;
+    const dx = size * 1.5;
+    const dy = size * Math.sqrt(3);
+    ctx.strokeStyle = "rgba(42, 212, 178, 0.055)";
+    ctx.lineWidth = 1;
+    const cols = Math.ceil(w / dx) + 2;
+    const rows = Math.ceil(h / dy) + 2;
+    const driftY = (t * 0.012) % dy;
+
+    ctx.beginPath();
+    for(let c = -1; c < cols; c++){
+      for(let r = -1; r < rows; r++){
+        const cx = c * dx;
+        const cy = r * dy + (c % 2 ? dy * 0.5 : 0) - driftY;
+        for(let k = 0; k < 6; k++){
+          const a = (Math.PI / 3) * k;
+          const px = cx + size * 0.92 * Math.cos(a);
+          const py = cy + size * 0.92 * Math.sin(a);
+          if(k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+    }
+    ctx.stroke();
+  }
+
+  function frame(t){
+    ctx.clearRect(0, 0, w, h);
+    drawHexGrid(t);
+    for(const s of spores){
+      s.x += s.vx + Math.sin(t * 0.0008 + s.phase) * 0.16;
+      s.y += s.vy;
+      if(s.y < -12){ s.y = h + 12; s.x = Math.random() * w; }
+      if(s.x < -12) s.x = w + 12;
+      if(s.x > w + 12) s.x = -12;
+      const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.002 + s.phase));
+      ctx.beginPath();
+      ctx.fillStyle = s.hue + alpha.toFixed(2) + ")";
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// =========================================================================
+// 2. VIDEO SHOWCASE REEL
+// =========================================================================
+function switchReel(btn, src, title){
+  document.querySelectorAll(".reel-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("reelBadge").textContent = "● LIVE REEL · " + title;
+  const video = document.getElementById("showcaseVideo");
+  video.src = src;
+  video.play().catch(() => {});
+}
+
+// =========================================================================
+// 3. HƯỚNG DẪN TƯƠNG TÁC (Giữ trọn bộ ảnh img/*.png có sẵn)
+// =========================================================================
+const tutorialSteps = {
+  "Thẻ bài": [
+    { image: "img/1.png", text: "Chọn và kéo lá bài vào ô đất lục giác trên đảo." },
+    { image: "img/3.png", text: "Mỗi ô đất khô cần dùng thẻ Mưa để tưới nước trước khi trồng môi trường." },
+    { image: "img/2.png", text: "Hoàn tất thao tác và quan sát sự hồi sinh của khối đất." }
+  ],
+  "Thẻ môi trường": [
+    { image: "img/Nature.png", text: "Chọn thẻ môi trường (Leafwood, Bloomfield, Windheath...) sau khi đã tưới nước." },
+    { image: "img/ruleNature.png", text: "Mỗi thẻ môi trường có nguyên tắc đặt dựa trên độ cao của ô Hex." },
+    { image: "img/natureBeauty.png", text: "Ghép nhóm từ 3 Hex phù hợp trở lên sẽ tạo cụm môi trường tốt và mở rộng sản xuất." }
+  ],
+  "Thẻ Thú": [
+    { image: "img/DragCreature.png", text: "Kéo thẻ thú vào địa hình đã có cụm Môi trường từ 3 Hex trở lên." },
+    { image: "img/Creture.png", text: "Click vào môi trường để xem sản lượng; click vào thú để xem trạng thái & độ no." },
+    { image: "img/CretureCollection.png", text: "Những loài thú bạn sở hữu sẽ tự động mở khóa trong bộ sưu tập Collection." },
+    { image: "img/CreatureKhaithac.png", text: "Phân công (Assign) các loài thú phù hợp để khai thác tài nguyên hiệu quả." },
+    { image: "img/CreatureTame.png", text: "Thỉnh thoảng thú hoang sẽ xuất hiện trên đảo — click vào để thu phục nhé!" }
+  ],
+  "Harmony": [
+    { image: "img/HarmornyScore.png", text: "Harmony là điểm tiến trình tích lũy khi bạn xây dựng đảo và sử dụng thẻ bài." },
+    { image: "img/HamonyCreate.png", text: "Đạt các mốc Harmony sẽ mở khóa thêm ô đất mới và vùng đảo mở rộng." },
+    { image: "img/HarmornyAchivement.png", text: "Nhấn vào biểu tượng viên lục giác Harmony để mở bảng Thành tựu nhận Coins & Gem." }
+  ]
 };
-const detailPanel=document.getElementById('step-detail');
-function enableDragScroll(element){
- let dragging=false,startY=0,startTop=0;
- element.addEventListener('pointerdown',event=>{
-  if(event.target.closest('button,a'))return;
-  dragging=true;startY=event.clientY;startTop=element.scrollTop;
-  element.setPointerCapture(event.pointerId);
- });
- element.addEventListener('pointermove',event=>{
-  if(!dragging)return;
-  element.scrollTop=startTop-(event.clientY-startY);
- });
- const stop=()=>{dragging=false};
- element.addEventListener('pointerup',stop);element.addEventListener('pointercancel',stop);
+
+const tutTabs = document.getElementById("tutorialTabs");
+const tutGrid = document.getElementById("tutorialGrid");
+const categories = Object.keys(tutorialSteps);
+
+function renderTutorialCategory(cat){
+  document.querySelectorAll(".tut-tab").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
+  const steps = tutorialSteps[cat] || [];
+  tutGrid.innerHTML = steps.map((s, idx) => `
+    <article class="step-card">
+      <div class="step-thumb" onclick="openLightbox('${s.image}')">
+        <span class="step-num">Bước ${idx + 1}</span>
+        <img src="${s.image}" alt="${s.text}" loading="lazy">
+      </div>
+      <div class="step-body"><p>${s.text}</p></div>
+    </article>
+  `).join("");
 }
-function tutorialImage(src,alt,fallback){
- if(!src)return '<div class="image-placeholder"><strong>'+fallback+'</strong>Thêm link ảnh tại tutorialImages</div>';
- return '<img src="'+src.replaceAll('&','&amp;').replaceAll('"','&quot;')+'" alt="'+alt+'">';
-}
-document.querySelectorAll('.tutorial-card').forEach(card=>{
- card.querySelector('h3').textContent=card.dataset.title;
- const wrap=document.createElement('div');wrap.className='tutorial-card-wrap expanded';
- card.parentNode.insertBefore(wrap,card);wrap.appendChild(card);
- const steps=tutorialSteps[card.dataset.title]||[];
- const stepHost=document.createElement('section');stepHost.className='tutorial-steps';
- stepHost.innerHTML='<div class="step-flow">'+steps.map((step,i)=>'<article class="flow-step"><div class="flow-img">'+tutorialImage(step.image,step.text,card.dataset.icon)+'</div><div class="flow-caption"><span class="flow-number">'+(i+1)+'</span>'+step.text+'</div>'+(i<steps.length-1?'<span class="flow-arrow">➜</span>':'')+'</article>').join('')+'</div>';
- wrap.appendChild(stepHost);
- stepHost.querySelectorAll('.flow-img img').forEach(img=>img.addEventListener('error',()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'image-placeholder',innerHTML:'<strong>＋</strong>Không tải được ảnh. Kiểm tra link.'}));}));
- const detailButton=card.querySelector('.detail-btn');if(detailButton)detailButton.remove();
+
+categories.forEach((cat, i) => {
+  const btn = document.createElement("button");
+  btn.className = "tut-tab" + (i === 0 ? " active" : "");
+  btn.type = "button";
+  btn.dataset.cat = cat;
+  btn.textContent = `${i + 1}. ${cat}`;
+  btn.onclick = () => renderTutorialCategory(cat);
+  tutTabs.appendChild(btn);
 });
-</script></body></html>
+renderTutorialCategory(categories[0]);
 
+function openLightbox(src){
+  document.getElementById("lightboxImg").src = src;
+  document.getElementById("lightbox").classList.add("open");
+}
 
+// =========================================================================
+// 4. ĐĂNG NHẬP & ĐĂNG KÝ KẾT NỐI TRỰC TIẾP BACKEND LUMIWORLD (/api/v1/auth)
+// =========================================================================
+let authMode = "login";
+function getApiBase(){
+  return (localStorage.getItem("lumi.web.apiBase") || CONFIG.DEFAULT_API_BASE).replace(/\/+$/, "");
+}
+function openAuthModal(mode){
+  setAuthMode(mode);
+  document.getElementById("apiBaseInput").value = getApiBase();
+  document.getElementById("authStatus").textContent = "";
+  document.getElementById("authModal").classList.add("open");
+}
+function closeAuthModal(){
+  document.getElementById("authModal").classList.remove("open");
+}
+function setAuthMode(mode){
+  authMode = mode;
+  document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+  document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+  document.getElementById("authTitle").textContent = mode === "login" ? "Đăng nhập tài khoản" : "Đăng ký tài khoản mới";
+  document.getElementById("confirmField").style.display = mode === "register" ? "block" : "none";
+  document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Đăng nhập ngay" : "Tạo tài khoản LumiWorld";
+  document.getElementById("authStatus").textContent = "";
+}
+
+async function submitAuth(e){
+  e.preventDefault();
+  const statusEl = document.getElementById("authStatus");
+  const baseInput = document.getElementById("apiBaseInput").value.trim();
+  if(baseInput) localStorage.setItem("lumi.web.apiBase", baseInput.replace(/\/+$/, ""));
+
+  const username = document.getElementById("authUsername").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const confirmPassword = document.getElementById("authConfirm").value;
+
+  if(authMode === "register" && password !== confirmPassword){
+    statusEl.className = "auth-status err";
+    statusEl.textContent = "Mật khẩu xác nhận không khớp.";
+    return;
+  }
+
+  statusEl.className = "auth-status";
+  statusEl.textContent = "Đang kết nối máy chủ LumiWorld...";
+
+  const endpoint = authMode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
+  const payload = authMode === "login" ? { username, password } : { username, password, confirmPassword };
+
+  try{
+    const res = await fetch(getApiBase() + endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.accessToken){
+      statusEl.className = "auth-status err";
+      statusEl.textContent = data.detail || data.message || `Không thể xác thực (HTTP ${res.status}).`;
+      return;
+    }
+    localStorage.setItem("lumi.web.auth", JSON.stringify(data));
+    statusEl.className = "auth-status";
+    statusEl.textContent = "Thành công! Đang đồng bộ hồ sơ...";
+    await refreshAccountBar();
+    setTimeout(closeAuthModal, 550);
+  }catch(err){
+    statusEl.className = "auth-status err";
+    statusEl.textContent = "Không kết nối được tới máy chủ API (" + getApiBase() + "). Hãy bật Backend hoặc cập nhật Backend URL.";
+  }
+}
+
+async function refreshAccountBar(){
+  const raw = localStorage.getItem("lumi.web.auth");
+  const chip = document.getElementById("userChip");
+  const guest = document.getElementById("guestActions");
+  if(!raw){
+    chip.classList.remove("show");
+    guest.style.display = "flex";
+    return;
+  }
+  try{
+    const auth = JSON.parse(raw);
+    document.getElementById("userNameLabel").textContent = auth.displayName || auth.username || "Player";
+    chip.classList.add("show");
+    guest.style.display = "none";
+
+    const res = await fetch(getApiBase() + "/api/v1/gems/me", {
+      headers: { "Authorization": "Bearer " + auth.accessToken }
+    });
+    if(res.ok){
+      const me = await res.json();
+      document.getElementById("userGemPill").textContent = "💎 " + Number(me.balance || 0).toLocaleString("en-US");
+    }
+  }catch(_){}
+}
+
+function logoutAccount(){
+  localStorage.removeItem("lumi.web.auth");
+  refreshAccountBar();
+}
+
+function handleDownloadClick(e){
+  if(!CONFIG.PC_DOWNLOAD_URL){
+    e.preventDefault();
+    const note = document.getElementById("downloadNote");
+    note.style.color = "#ffd76b";
+    note.innerHTML = "Chưa gắn link file build: hãy mở <code>index.html</code> và dán link tải <code>LumiWorld_PC.zip</code> vào biến <code>CONFIG.PC_DOWNLOAD_URL</code>.";
+    return;
+  }
+  document.getElementById("btnDownloadPc").href = CONFIG.PC_DOWNLOAD_URL;
+}
+
+function showLegalNotice(e, kind){
+  e.preventDefault();
+  alert(kind === "privacy"
+    ? "LumiWorld chỉ lưu tên tài khoản, tiến trình đảo và số dư Gem phục vụ đồng bộ trò chơi. Không chia sẻ dữ liệu cá nhân cho bên thứ ba."
+    : "LumiWorld phát hành miễn phí bản PC trực tiếp tại website chính thức. Vui lòng không can thiệp công cụ gian lận.");
+}
+
+refreshAccountBar();
+</script>
+</body>
+</html>

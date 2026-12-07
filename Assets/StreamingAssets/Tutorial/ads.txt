@@ -1,0 +1,4 @@
+# LumiWorld ads.txt — Dán dòng xác minh nhà xuất bản (Publisher ID) do AppLixir / Google AdSense / Playwire cấp vào dưới đây khi deploy lên domain public:
+# Ví dụ:
+# applixir.com, YOUR_PUBLISHER_ID, DIRECT
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
