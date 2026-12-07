@@ -3869,8 +3869,6 @@ public class CreationLabUI : MonoBehaviour
             StopSpotlightVideo();
             if (adFallbackContent != null) adFallbackContent.SetActive(true);
         }
-            adFallbackContent.SetActive(true);
-        }
 
         float totalSeconds = (usingVideo && adVideoPlayer.length > 5.0)
             ? Mathf.Min(AdRequiredWatchSeconds, (float)adVideoPlayer.length)
