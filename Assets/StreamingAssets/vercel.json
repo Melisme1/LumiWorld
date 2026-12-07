@@ -1,9 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/", "destination": "/Tutorial/index.html" },
-    { "source": "/index.html", "destination": "/Tutorial/index.html" },
-    { "source": "/watch-ad.html", "destination": "/Tutorial/watch-ad.html" },
-    { "source": "/ads.txt", "destination": "/Tutorial/ads.txt" },
-    { "source": "/img/:path*", "destination": "/Tutorial/img/:path*" }
-  ]
-}

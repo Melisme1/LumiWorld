@@ -650,6 +650,7 @@ footer{
   <!-- ─── HERO SECTION ─── -->
   <section class="hero">
     <video class="hero-video-bg" autoplay muted loop playsinline poster="img/natureBeauty.png">
+      <source src="media/LumiWorld_Intro.mp4" type="video/mp4">
       <source src="../LumiWorld_Intro.mp4" type="video/mp4">
     </video>
     <div class="hero-overlay"></div>
@@ -678,16 +679,17 @@ footer{
         <div class="holo-screen">
           <span id="reelBadge" class="holo-badge">● LIVE REEL · Intro Showcase</span>
           <video id="showcaseVideo" autoplay muted loop playsinline controls poster="img/natureBeauty.png">
+            <source src="media/LumiWorld_Intro.mp4" type="video/mp4">
             <source src="../LumiWorld_Intro.mp4" type="video/mp4">
           </video>
         </div>
         <div class="reel-tabs" role="tablist" aria-label="Chọn video giới thiệu">
-          <button class="reel-btn active" type="button" onclick="switchReel(this,'../LumiWorld_Intro.mp4','Intro Showcase')">🌿 Giới thiệu</button>
-          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot02_HexBiomes.mp4','Hex Biomes')">⬡ Đảo Lục Giác</button>
-          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot03_CreatureCare.mp4','Creature Care')">🦊 Chăm Sóc Thú</button>
-          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot04_GoodHybrids.mp4','Creation Lab')">🧬 Lai Tạo Gen</button>
-          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot05_EpicLegends.mp4','Epic & Legendary')">✨ Hiếm &amp; Truyền Thuyết</button>
-          <button class="reel-btn" type="button" onclick="switchReel(this,'../LumiWorld_Spot08_WetIsland.mp4','Wet Island')">🌊 Đảo Ẩm Ướt</button>
+          <button class="reel-btn active" type="button" onclick="switchReel(this,'LumiWorld_Intro.mp4','Intro Showcase')">🌿 Giới thiệu</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'LumiWorld_Spot02_HexBiomes.mp4','Hex Biomes')">⬡ Đảo Lục Giác</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'LumiWorld_Spot03_CreatureCare.mp4','Creature Care')">🦊 Chăm Sóc Thú</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'LumiWorld_Spot04_GoodHybrids.mp4','Creation Lab')">🧬 Lai Tạo Gen</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'LumiWorld_Spot05_EpicLegends.mp4','Epic & Legendary')">✨ Hiếm &amp; Truyền Thuyết</button>
+          <button class="reel-btn" type="button" onclick="switchReel(this,'LumiWorld_Spot08_WetIsland.mp4','Wet Island')">🌊 Đảo Ẩm Ướt</button>
         </div>
       </div>
     </div>
@@ -933,12 +935,13 @@ const CONFIG = {
 // =========================================================================
 // 2. VIDEO SHOWCASE REEL
 // =========================================================================
-function switchReel(btn, src, title){
+function switchReel(btn, filename, title){
   document.querySelectorAll(".reel-btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
   document.getElementById("reelBadge").textContent = "● LIVE REEL · " + title;
   const video = document.getElementById("showcaseVideo");
-  video.src = src;
+  video.innerHTML = `<source src="media/${filename}" type="video/mp4"><source src="../${filename}" type="video/mp4">`;
+  video.load();
   video.play().catch(() => {});
 }
 
