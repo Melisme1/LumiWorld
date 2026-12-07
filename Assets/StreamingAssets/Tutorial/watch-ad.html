@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LumiWorld — Rewarded Video Ad</title>
+<title>LumiWorld — Rewarded Ad</title>
 <style>
-:root{--bg:#041513;--glass:rgba(8,33,30,.85);--line:rgba(68,236,196,.32);--ink:#ecfdf8;--muted:#9bc8be;--emerald:#1be4b5;--aqua:#38d8ff}
+:root{--bg:#041513;--glass:rgba(8,33,30,.86);--line:rgba(68,236,196,.34);--ink:#ecfdf8;--muted:#9bc8be;--emerald:#1be4b5;--aqua:#38d8ff;--gold:#f6c85f}
 *{box-sizing:border-box}
 body{
   margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;
@@ -32,12 +32,17 @@ p{color:var(--muted);margin:0 0 20px}
   position:absolute;top:12px;right:12px;padding:6px 12px;border-radius:99px;
   background:rgba(3,18,16,.84);border:1px solid var(--line);font-weight:700;font-size:13px;display:none;
 }
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn{
   border:0;border-radius:99px;padding:13px 26px;font:700 15px/1 system-ui,sans-serif;cursor:pointer;
-  background:linear-gradient(135deg,var(--emerald),var(--aqua));color:#04201c;
+  background:linear-gradient(135deg,var(--emerald),var(--aqua));color:#04201c;text-decoration:none;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.btn-secondary{
+  background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);
 }
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.back{display:inline-block;margin-top:16px;color:var(--muted);font-size:13.5px;text-decoration:none}
+.back{display:inline-block;margin-top:18px;color:var(--muted);font-size:13.5px;text-decoration:none}
 .back:hover{color:var(--emerald)}
 </style>
 </head>
@@ -45,33 +50,30 @@ p{color:var(--muted);margin:0 0 20px}
   <main class="card">
     <span class="pill">LumiWorld · Creation Lab Speed Up</span>
     <h1>Xem Quảng Cáo Nhận Tăng Tốc</h1>
-    <p id="statusText">Nhấn nút bên dưới để xem video quảng cáo 20 giây và nhận thưởng tăng tốc ấp trứng trong game.</p>
-
-    <!-- Vùng nhúng AppLixir / IMA Rewarded Video khi đã có Zone ID thật -->
-    <div id="applixir_vanishing_div" hidden>
-      <iframe id="applixir_parent" allow="autoplay; fullscreen"></iframe>
-    </div>
+    <p id="statusText">Nhấn nút bên dưới để mở quảng cáo tài trợ (Monetag) và chờ 20 giây để nhận thưởng tăng tốc ấp trứng trong LumiWorld.</p>
 
     <div class="player-wrap">
       <span id="timerBadge" class="timer">20s</span>
-      <video id="sandboxVideo" playsinline>
+      <video id="sandboxVideo" muted playsinline>
         <source src="media/LumiWorld_Intro.mp4" type="video/mp4">
         <source src="../LumiWorld_Intro.mp4" type="video/mp4">
       </video>
-      <div id="placeholderText" style="padding:20px;color:#8bbdb2">Sẵn sàng phát quảng cáo thưởng</div>
+      <div id="placeholderText" style="padding:20px;color:#8bbdb2">
+        Nhấn <strong>"Bắt đầu xem quảng cáo (20s)"</strong> để mở trang tài trợ và kích hoạt đếm ngược nhận thưởng.
+      </div>
     </div>
 
-    <button id="startBtn" class="btn" type="button" onclick="startRewardedAd()">▶ Bắt đầu xem quảng cáo (20s)</button>
+    <div class="actions">
+      <button id="startBtn" class="btn" type="button" onclick="startRewardedAd()">▶ Bắt đầu xem quảng cáo (20s)</button>
+      <a id="directFallback" class="btn btn-secondary" href="https://uplcm.com/4/12443860" target="_blank" rel="noopener noreferrer" style="display:none">Mở lại trang quảng cáo ↗</a>
+    </div>
     <div><a class="back" href="index.html">← Quay lại trang chủ LumiWorld</a></div>
   </main>
 
 <script>
-// Khi đã đăng ký AppLixir: bật USE_APPLIXIR = true và điền ACCOUNT_ID / GAME_ID / ZONE_ID thật của nhóm
 const AD_CONFIG = {
-  USE_APPLIXIR: false,
-  ACCOUNT_ID: 0,
-  GAME_ID: 0,
-  ZONE_ID: 2050,
+  MONETAG_DIRECT_LINK: "https://uplcm.com/4/12443860",
+  WATCH_SECONDS: 20,
   API_BASE: (localStorage.getItem("lumi.web.apiBase") || "http://localhost:8080").replace(/\/+$/, "")
 };
 
@@ -81,25 +83,15 @@ const ticket = params.get("ticket");
 function startRewardedAd(){
   const btn = document.getElementById("startBtn");
   const status = document.getElementById("statusText");
+  const fallbackLink = document.getElementById("directFallback");
   btn.disabled = true;
 
-  if(AD_CONFIG.USE_APPLIXIR && typeof invokeApplixirVideoUnit === "function"){
-    status.textContent = "Đang tải video quảng cáo...";
-    invokeApplixirVideoUnit({
-      zoneId: AD_CONFIG.ZONE_ID,
-      accountId: AD_CONFIG.ACCOUNT_ID,
-      gameId: AD_CONFIG.GAME_ID,
-      userId: ticket || "demo",
-      adStatusCb: (st) => {
-        if(st === "ad-watched" || st === "sys-closing"){
-          onAdCompleted();
-        }
-      }
-    });
-    return;
+  // Mở Direct Link Monetag thật ở tab mới để ghi nhận lượt xem/doanh thu quảng cáo
+  if(AD_CONFIG.MONETAG_DIRECT_LINK){
+    window.open(AD_CONFIG.MONETAG_DIRECT_LINK, "_blank", "noopener,noreferrer");
+    fallbackLink.style.display = "inline-flex";
   }
 
-  // Chế độ xem thử Sandbox 20 giây (dùng video intro khi chưa gắn SDK thật)
   const video = document.getElementById("sandboxVideo");
   const timer = document.getElementById("timerBadge");
   document.getElementById("placeholderText").style.display = "none";
@@ -108,9 +100,9 @@ function startRewardedAd(){
   video.currentTime = 0;
   video.play().catch(() => {});
 
-  let left = 20;
+  let left = AD_CONFIG.WATCH_SECONDS;
   timer.textContent = `Còn ${left}s`;
-  status.textContent = "Đang phát quảng cáo... Vui lòng giữ trang mở đến khi hết giờ.";
+  status.textContent = "Trang quảng cáo Monetag đã được mở! Giữ nguyên 20 giây rồi quay lại cửa sổ game LumiWorld để nhận tăng tốc.";
 
   const iv = setInterval(() => {
     left--;
@@ -137,7 +129,7 @@ async function onAdCompleted(){
     }catch(_){}
   }
   status.style.color = "#1be4b5";
-  status.textContent = "Đã xem xong quảng cáo! Hãy quay lại cửa sổ game LumiWorld để nhận tăng tốc ấp trứng.";
+  status.textContent = "✓ Đã hoàn tất xem quảng cáo! Hãy quay lại cửa sổ game LumiWorld và bấm nhận tăng tốc ấp trứng.";
 }
 </script>
 </body>
