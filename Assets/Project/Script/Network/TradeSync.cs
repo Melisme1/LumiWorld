@@ -111,6 +111,11 @@ public class TradeSync : MonoBehaviour
             done?.Invoke(false, "Only creature cards can be traded.");
             return;
         }
+        if (offerCard.cardID == requestCard.cardID)
+        {
+            done?.Invoke(false, "Choose a different card to receive.");
+            return;
+        }
         if (offerCount < 1 || offerCount > MaxCardsPerSide || requestCount < 1 || requestCount > MaxCardsPerSide)
         {
             done?.Invoke(false, "Each side gives 1 to " + MaxCardsPerSide + " cards.");

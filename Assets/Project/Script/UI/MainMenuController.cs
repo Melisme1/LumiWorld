@@ -9,11 +9,12 @@ public class MainMenuController : MonoBehaviour
     [Header("Scenes")]
     [SerializeField] private string gameSceneName = "GameScene";
 
-    [Header("UI Panels")]
-    [SerializeField] private GameObject settingsPanel;
-
     [Header("Buttons")]
     [SerializeField] private Button continueButton;
+
+    [Header("Tutorial")]
+    [Tooltip("Link trang hướng dẫn online (https://...). Để trống thì mở bản đi kèm game trong StreamingAssets/Tutorial.")]
+    [SerializeField] private string onlineTutorialUrl = "";
 
     // Scene đăng nhập, phải có trong Build Settings (xem Tools > LumiWorld > Set Up Login Scene)
     private const string LoginSceneName = "Login";
@@ -47,28 +48,24 @@ public class MainMenuController : MonoBehaviour
 
     private void InitializeMenu()
     {
-        // Hide Settings Panel when starting
-        if (settingsPanel != null)
-        {
-            settingsPanel.SetActive(false);
-        }
-
         BuildAccountBar();
-        BindTutorialButton();
+        BindMenuButton("Tutorial", OnTutorial);
+        BindMenuButton("Setting", OnSettings);
         RefreshAccountBar();
 
         // Continue resumes the current save; New Game replaces it after confirmation.
         if (continueButton != null) continueButton.gameObject.SetActive(true);
     }
 
-    private void BindTutorialButton()
+    /// <summary>Hooks a menu button found by its GameObject name, so the scene needs no wiring.</summary>
+    private void BindMenuButton(string objectName, UnityEngine.Events.UnityAction action)
     {
         Button button = null;
         foreach (GameObject root in gameObject.scene.GetRootGameObjects())
         {
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
             {
-                if (child.name != "Tutorial") continue;
+                if (child.name != objectName) continue;
                 button = child.GetComponent<Button>();
                 if (button != null) break;
             }
@@ -77,12 +74,12 @@ public class MainMenuController : MonoBehaviour
 
         if (button == null)
         {
-            Debug.LogWarning("MainMenuController: Tutorial button was not found under the menu hierarchy.");
+            Debug.LogWarning($"MainMenuController: {objectName} button was not found under the menu hierarchy.");
             return;
         }
 
-        button.onClick.RemoveListener(OnTutorial);
-        button.onClick.AddListener(OnTutorial);
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
     }
 
 
@@ -112,7 +109,9 @@ public class MainMenuController : MonoBehaviour
         if (accountButton != null) Destroy(accountButton.gameObject);
         // Rời đảo người khác bằng đường khác ngoài Back home (về menu) thì vẫn vào đảo của mình
         if (VisitSession.Active) VisitSession.End();
-        StartCoroutine(SaveSync.PullBeforePlay(() => SceneManager.LoadScene(gameSceneName)));
+        // Loading screen covers the cloud sync and the scene load until the island is built.
+        LoadingScreen.Show("Syncing your island...");
+        StartCoroutine(SaveSync.PullBeforePlay(() => LoadingScreen.LoadScene(gameSceneName)));
     }
 
     public void OnNewGame()
@@ -136,10 +135,12 @@ public class MainMenuController : MonoBehaviour
         if (VisitSession.Active) VisitSession.End();
         bool created = false;
         string error = null;
+        LoadingScreen.Show("Creating a new world...");
         yield return SaveSync.StartNewGame((success, message) => { created = success; error = message; });
         if (!created)
         {
             startingGame = false;
+            LoadingScreen.Hide();
             GameDialogUI.ShowNotice(error ?? "Failed to create new world.");
             yield break;
         }
@@ -147,22 +148,58 @@ public class MainMenuController : MonoBehaviour
         yield return null;
         if (accountText != null) Destroy(accountText.gameObject);
         if (accountButton != null) Destroy(accountButton.gameObject);
-        SceneManager.LoadScene(gameSceneName);
+        LoadingScreen.LoadScene(gameSceneName, "Loading your new island...");
     }
 
     public void OnContinue() => OnPlay();
 
-    /// <summary>Open the bundled LumiWorld tutorial page in the user's default browser.</summary>
+    /// <summary>
+    /// Mở trang hướng dẫn. Có link online thì mở link đó; không thì mở bản HTML đi kèm game.
+    /// Bản đi kèm nằm trong StreamingAssets, khi build sẽ được chép vào [Tên game]_Data/StreamingAssets,
+    /// nên đường dẫn luôn tính theo chỗ người chơi giải nén game, không phụ thuộc máy build.
+    /// </summary>
     public void OnTutorial()
     {
-        string tutorialPath = Path.Combine(Application.streamingAssetsPath, "Tutorial", "index.html");
-        if (!File.Exists(tutorialPath))
+        string url = onlineTutorialUrl != null ? onlineTutorialUrl.Trim() : string.Empty;
+        if (url.StartsWith("https://", System.StringComparison.OrdinalIgnoreCase) ||
+            url.StartsWith("http://", System.StringComparison.OrdinalIgnoreCase))
         {
-            Debug.LogError($"MainMenuController: Tutorial page not found at '{tutorialPath}'.");
+            Application.OpenURL(url);
             return;
         }
 
-        Application.OpenURL(new System.Uri(tutorialPath).AbsoluteUri);
+        string tutorialPath = Path.GetFullPath(Path.Combine(Application.streamingAssetsPath, "Tutorial", "index.html"));
+        if (!File.Exists(tutorialPath))
+        {
+            Debug.LogError($"MainMenuController: Tutorial page not found at '{tutorialPath}'.");
+            GameDialogUI.ShowNotice("The tutorial files are missing from this copy of the game. Please re-download the game.");
+            return;
+        }
+
+        OpenLocalPage(tutorialPath);
+    }
+
+    /// <summary>
+    /// Mở file HTML trong máy bằng trình duyệt mặc định.
+    /// Trên Windows giao thẳng đường dẫn file cho hệ điều hành (như khi nhấp đúp file), vì URL file://
+    /// đã mã hóa (%20, %E1%BA...) hay bị Windows từ chối khi thư mục có dấu cách hoặc tiếng Việt,
+    /// ví dụ C:\Users\Thầy\Downloads\LumiWorld build\.
+    /// </summary>
+    private static void OpenLocalPage(string fullPath)
+    {
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+        try
+        {
+            var startInfo = new System.Diagnostics.ProcessStartInfo(fullPath) { UseShellExecute = true };
+            System.Diagnostics.Process.Start(startInfo);
+            return;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"MainMenuController: could not open '{fullPath}' directly ({e.Message}); trying file URL.");
+        }
+#endif
+        Application.OpenURL("file:///" + fullPath.Replace('\\', '/').TrimStart('/'));
     }
 
 
@@ -280,22 +317,10 @@ public class MainMenuController : MonoBehaviour
     // SETTINGS
     // ========================================
 
-    public void OnSettings()
-    {
-        if (settingsPanel == null)
-            return;
+    /// <summary>Opens the shared Settings window (Audio, Display, Controls, Account) in Main Menu mode.</summary>
+    public void OnSettings() => GameSettingsUI.OpenOrCreate(isMainMenu: true);
 
-        settingsPanel.SetActive(true);
-    }
-
-
-    public void OnCloseSettings()
-    {
-        if (settingsPanel == null)
-            return;
-
-        settingsPanel.SetActive(false);
-    }
+    public void OnCloseSettings() => GameSettingsUI.Instance?.Close();
 
 
     // ========================================

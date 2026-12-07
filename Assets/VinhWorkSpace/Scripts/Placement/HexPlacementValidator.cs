@@ -55,6 +55,13 @@ public class HexPlacementValidator : MonoBehaviour
         {
             HexTileInfo info = tileObj.GetComponent<HexTileInfo>();
             if (info == null) return false;
+            // A tile hit by a disaster (fire, drought, cyclone, barren land, obstacle, ash) must be
+            // cleared with Rain first; the Restore card cannot be used to skip a disaster.
+            if (HexSinglePlacementController.HasDisasterForRestore(tileObj))
+            {
+                lastValidationError = "This tile is hit by a disaster. Clear it with Rain before restoring it.";
+                return false;
+            }
             if (!info.hasOriginalTileState)
             {
                 foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
@@ -79,8 +86,7 @@ public class HexPlacementValidator : MonoBehaviour
             foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
                 if (placed != null && (placed.cardData == null || placed.cardData.occupiesTile)) { canRestore = true; break; }
             var restoreState = tileObj.GetComponent<LumiWorld.Acs.TileDisasterState>();
-            if (restoreState != null && (restoreState.HasAnyDisaster || restoreState.hasObstacle || restoreState.isBurned ||
-                restoreState.aridity > 0f || restoreState.hasReceivedWater)) canRestore = true;
+            if (restoreState != null && (restoreState.aridity > 0f || restoreState.hasReceivedWater)) canRestore = true;
             if (!canRestore)
             {
                 lastValidationError = "There are no occupying cards or terrain changes to restore.";

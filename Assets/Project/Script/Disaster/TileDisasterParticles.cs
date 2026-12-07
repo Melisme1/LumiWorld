@@ -38,6 +38,12 @@ namespace LumiWorld.Acs
         [Tooltip("Scale multiplier for the separate Cyclone rain effect.")]
         [SerializeField, Min(0.01f)] private float cycloneRainSizeMultiplier = 0.1f;
 
+        [Tooltip("Height above the hex surface for the Cyclone lightning, between the ground and the cloud.")]
+        [SerializeField, Min(0f)] private float cycloneLightningHeightOffset = 0.9f;
+
+        [Tooltip("Scale multiplier for the Cyclone lightning (1 = about one hex wide).")]
+        [SerializeField, Min(0.01f)] private float cycloneLightningSizeMultiplier = 0.8f;
+
         [Tooltip("Khoảng nâng tâm particle tính từ MẶT TRÊN thật của khối hex (mét). " +
                  "Mặt trên mỗi tầng địa hình cao khác nhau (Thấp 0.50 / Trung 1.30 / Cao 2.10 " +
                  "ở world Y), nên offset này phải cộng lên độ cao đo được của ô, KHÔNG phải " +
@@ -54,12 +60,14 @@ namespace LumiWorld.Acs
         private ParticleSystem fireSystem;
         private ParticleSystem cycloneSystem;
         private ParticleSystem cycloneRainSystem;
+        private ParticleSystem cycloneLightningSystem;
 
         // Prefab truyền vào từ DisasterRuntimeManager (lấy từ DisasterBalance).
         private GameObject smokePrefab;
         private GameObject firePrefab;
         private GameObject cyclonePrefab;
         private GameObject cycloneRainPrefab;
+        private GameObject cycloneLightningPrefab;
 
         public bool HasSmoke => smokeSystem != null && smokeSystem.gameObject.activeSelf;
         public bool HasFire => fireSystem != null && fireSystem.gameObject.activeSelf;
@@ -79,12 +87,14 @@ namespace LumiWorld.Acs
         /// Ghi nhớ prefab nguồn để dùng cho các lần bật sau (đổi khói <-> lửa).
         /// Gọi ngay sau Ensure, trước khi gọi bất kỳ API bật hiệu ứng nào.
         /// </summary>
-        public void Configure(GameObject smoke, GameObject fire, GameObject cyclone = null, GameObject cycloneRain = null)
+        public void Configure(GameObject smoke, GameObject fire, GameObject cyclone = null, GameObject cycloneRain = null,
+            GameObject cycloneLightning = null)
         {
             smokePrefab = smoke;
             firePrefab = fire;
             cyclonePrefab = cyclone;
             cycloneRainPrefab = cycloneRain;
+            cycloneLightningPrefab = cycloneLightning;
         }
 
         /// <summary>Displays the cyclone effect on this affected tile.</summary>
@@ -130,6 +140,22 @@ namespace LumiWorld.Acs
             {
                 if (!cycloneRainSystem.isPlaying) cycloneRainSystem.Play(true);
             }
+
+            // Electric sparks crackling under the storm cloud.
+            if (cycloneLightningSystem == null)
+            {
+                cycloneLightningSystem = SpawnPrefab(cycloneLightningPrefab, "DisasterCycloneLightning", cycloneLightningHeightOffset);
+                if (cycloneLightningSystem != null)
+                {
+                    cycloneLightningSystem.transform.rotation = Quaternion.identity;
+                    cycloneLightningSystem.transform.localScale *= Mathf.Max(0.01f, cycloneLightningSizeMultiplier);
+                    var lightningMain = cycloneLightningSystem.main;
+                    lightningMain.loop = true;
+                    cycloneLightningSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    cycloneLightningSystem.Play(true);
+                }
+            }
+            else if (!cycloneLightningSystem.isPlaying) cycloneLightningSystem.Play(true);
         }
 
         /// <summary>
@@ -173,6 +199,7 @@ namespace LumiWorld.Acs
             StopFire();
             StopCyclone();
             StopCycloneRain();
+            StopCycloneLightning();
             if (smokeSystem != null)
             {
                 smokeSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -198,6 +225,16 @@ namespace LumiWorld.Acs
                 cycloneSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 Destroy(cycloneSystem.gameObject);
                 cycloneSystem = null;
+            }
+        }
+
+        private void StopCycloneLightning()
+        {
+            if (cycloneLightningSystem != null)
+            {
+                cycloneLightningSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                Destroy(cycloneLightningSystem.gameObject);
+                cycloneLightningSystem = null;
             }
         }
 
@@ -347,6 +384,12 @@ namespace LumiWorld.Acs
                     ApplyFitScale(cycloneRainSystem.transform, cycloneRainHeightOffset);
                     cycloneRainSystem.transform.localScale *= Mathf.Max(0.01f, cycloneRainSizeMultiplier);
                     cycloneRainSystem.transform.rotation = Quaternion.identity;
+                }
+                if (cycloneLightningSystem != null)
+                {
+                    ApplyFitScale(cycloneLightningSystem.transform, cycloneLightningHeightOffset);
+                    cycloneLightningSystem.transform.localScale *= Mathf.Max(0.01f, cycloneLightningSizeMultiplier);
+                    cycloneLightningSystem.transform.rotation = Quaternion.identity;
                 }
             }
         }

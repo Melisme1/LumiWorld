@@ -489,7 +489,8 @@ namespace LumiWorld.Acs
                     fx.Configure(balance != null ? balance.smokeParticlePrefab : null,
                                  balance != null ? balance.fireParticlePrefab : null,
                                  balance != null ? balance.cycloneParticlePrefab : null,
-                                 balance != null ? balance.cycloneRainParticlePrefab : null);
+                                 balance != null ? balance.cycloneRainParticlePrefab : null,
+                                 balance != null ? balance.cycloneLightningParticlePrefab : null);
                     tileParticles[pair.Key] = fx;
                 }
             }
@@ -598,7 +599,7 @@ namespace LumiWorld.Acs
                 if (requireLushForFire && (state == null || !state.IsLushTile)) continue;
 
                 // Đảo Wet không có cháy rừng.
-                if (requireLushForFire && IsFireFreeIslandTile(pair.Key)) continue;
+                if (requireLushForFire && IsFireProofTile(pair.Key, pair.Value)) continue;
 
                 // ĐIỀU KIỆN SINH THÁI: Chỉ kích hoạt Cháy rừng khi cụm cây KHÔNG tiếp giáp ô Nước
                 if (requireLushForFire && ClusterTouchesWater(pair.Key)) continue;
@@ -666,6 +667,30 @@ namespace LumiWorld.Acs
         {
             var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
             return islands != null && islands.IslandAt(hex) == "wet";
+        }
+
+        /// <summary>
+        /// Ô không bao giờ bị cháy rừng: ô của đảo Wet, hoặc ô có công trình (Building, Granary Post,
+        /// Breeding Tower, làng...). Lửa không sinh ở đó, không lan vào (ô thành tường chắn) và không đốt ô đó.
+        /// </summary>
+        public static bool IsFireProofTile(HexCoordinates hex, GameObject tileObj)
+        {
+            return IsFireFreeIslandTile(hex) || HasBuilding(tileObj);
+        }
+
+        /// <summary>Ô đang có công trình hoặc công trình đang xây.</summary>
+        public static bool HasBuilding(GameObject tileObj)
+        {
+            if (tileObj == null) return false;
+            if (tileObj.GetComponentInChildren<SettlementTile>(true) != null) return true;
+            foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
+            {
+                if (placed == null) continue;
+                if (placed.CardType == CardType.Building) return true;
+                if (placed.cardData != null && (placed.cardData.cardType == CardType.Building || placed.cardData.IsSettlementCard()))
+                    return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -753,7 +778,7 @@ namespace LumiWorld.Acs
             {
                 return null;
             }
-            if (kind == DisasterKind.ForestFire && IsFireFreeIslandTile(origin)) return null;
+            if (kind == DisasterKind.ForestFire && IsFireProofTile(origin, originTile)) return null;
 
             var instance = new DisasterInstance
             {
@@ -1003,7 +1028,7 @@ namespace LumiWorld.Acs
                         }
                         if (!neighborStateForFire.IsLushTile) continue;
                         // Đảo Wet không có cháy rừng: lửa không lan sang ô của đảo Wet.
-                        if (IsFireFreeIslandTile(neighbor)) continue;
+                        if (IsFireProofTile(neighbor, neighborTile)) continue;
                         // Ô có suối (kể cả suối đặt lúc lửa đang cháy) là tường nước, lửa không lan vào.
                         if (IsWaterTile(neighborTile)) continue;
 
@@ -1109,7 +1134,8 @@ namespace LumiWorld.Acs
                 fx.Configure(balance != null ? balance.smokeParticlePrefab : null,
                              balance != null ? balance.fireParticlePrefab : null,
                              balance != null ? balance.cycloneParticlePrefab : null,
-                             balance != null ? balance.cycloneRainParticlePrefab : null);
+                             balance != null ? balance.cycloneRainParticlePrefab : null,
+                                 balance != null ? balance.cycloneLightningParticlePrefab : null);
                 tileParticles[hex] = fx;
             }
             return fx;
@@ -1240,7 +1266,7 @@ namespace LumiWorld.Acs
                 if (!worldGenerator.MapTiles.TryGetValue(hex, out var tile) || tile == null) continue;
 
                 // Ô thuộc đảo Wet: dập luôn, không đốt.
-                if (IsFireFreeIslandTile(hex)) { SuppressFireTile(instance.instanceId, hex); continue; }
+                if (IsFireProofTile(hex, tile)) { SuppressFireTile(instance.instanceId, hex); continue; }
 
                 DestroyTile(instance, tile);
             }

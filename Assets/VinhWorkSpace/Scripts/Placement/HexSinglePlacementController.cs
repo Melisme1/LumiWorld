@@ -784,6 +784,12 @@ public class HexSinglePlacementController : MonoBehaviour
             CancelPreview();
             return false;
         }
+        if (HasDisasterForRestore(oldTile))
+        {
+            HexPlacementPreviewHUD.ShowFeedbackToast("This tile is hit by a disaster. Clear it with Rain before restoring it.");
+            CancelPreview();
+            return false;
+        }
 
         // Older saves may have the transformed prefab saved but no original tile snapshot.
         // Recover it from the Rain card's transform rule before deciding that restoration is invalid.
@@ -815,7 +821,9 @@ public class HexSinglePlacementController : MonoBehaviour
 
         // Refund every card owned by this tile before replacing it. Nature cards in the
         // current deck have occupiesTile=false, so this must not be limited to occupants.
+        // Rain is handled separately below: restoring always gives back exactly one Rain card.
         bool allCardsReturned = true;
+        CardData recordedRain = null;
         foreach (PlacedCard placed in occupying)
         {
             if (placed != null && placed.cardData != null && ShouldReturnCardFromRestoredTile(placed.cardData))
@@ -824,9 +832,18 @@ public class HexSinglePlacementController : MonoBehaviour
         foreach (PlacedCard placed in removedRecords)
         {
             if (placed == null || placed.cardData == null) continue;
-            if (placed.cardData.IsRainCard() || ShouldReturnCardFromRestoredTile(placed.cardData))
+            if (placed.cardData.IsRainCard())
+            {
+                // Remember the single-tile Rain used on this tile; a triangle Rain is not refunded as such.
+                if (recordedRain == null && !placed.cardData.isTriangleRain) recordedRain = placed.cardData;
+                continue;
+            }
+            if (ShouldReturnCardFromRestoredTile(placed.cardData))
                 allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
         }
+        CardData rainRefund = recordedRain != null ? recordedRain : ResolveIslandRainCard(currentHoverHex);
+        if (rainRefund != null) allCardsReturned &= HandCards.AddWithoutSaving(rainRefund, 1);
+        else Debug.LogWarning("[LumiWorld Restore] No Rain card found to give back for the restored tile.", oldTile);
         if (!allCardsReturned)
         {
             Debug.LogError("Restore card could not return every occupying card to the hand. Restoration was cancelled.", oldTile);
@@ -892,6 +909,35 @@ public class HexSinglePlacementController : MonoBehaviour
         WorldSaveSystem.MarkDirty();
         CancelPreview();
         return true;
+    }
+
+    /// <summary>
+    /// True while the tile is hit by a disaster or its aftermath: an active disaster, an obstacle,
+    /// burned ash, or smoke waiting to catch fire. The Restore card cannot be used there.
+    /// </summary>
+    public static bool HasDisasterForRestore(GameObject tile)
+    {
+        if (tile == null) return false;
+        var state = tile.GetComponent<LumiWorld.Acs.TileDisasterState>();
+        if (state != null && (state.HasAnyDisaster || state.hasObstacle || state.isBurned)) return true;
+        return LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasters) && disasters.IsTilePendingFire(tile);
+    }
+
+    /// <summary>The single-tile Rain card of the island that owns this hex (Starter or Wet).</summary>
+    private static CardData ResolveIslandRainCard(HexCoordinates hex)
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (islands != null && islands.Catalog != null)
+        {
+            string islandId = islands.IslandAt(hex) ?? islands.ActiveIslandId;
+            var island = islands.Catalog.Find(islandId);
+            if (island != null && island.rainCard != null) return island.rainCard;
+        }
+        CardCatalog cards = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : null;
+        if (cards != null)
+            foreach (CardData card in cards.All)
+                if (card != null && card.IsRainCard() && !card.isTriangleRain) return card;
+        return null;
     }
 
     private static bool ShouldReturnCardFromRestoredTile(CardData card)
