@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.Video;
@@ -3697,23 +3698,45 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        // Mở cổng quảng cáo Web Monetag của LumiWorld trong trình duyệt đồng thời chạy bộ đếm 20s trong game
-        if (!string.IsNullOrEmpty(WebRewardedAdUrl))
-        {
-            Application.OpenURL(WebRewardedAdUrl);
-        }
-
-        StartAdSequence();
+        if (adRoutine != null) StopCoroutine(adRoutine);
+        adRoutine = StartCoroutine(LaunchWebAdOrFallbackRoutine());
     }
 
-    private void StartAdSequence()
+    private IEnumerator LaunchWebAdOrFallbackRoutine()
+    {
+        bool webAdReachable = false;
+        if (!string.IsNullOrEmpty(WebRewardedAdUrl))
+        {
+            using (var req = UnityWebRequest.Head(WebRewardedAdUrl))
+            {
+                req.timeout = 4;
+                yield return req.SendWebRequest();
+                webAdReachable = req.result == UnityWebRequest.Result.Success &&
+                                 req.responseCode >= 200 && req.responseCode < 400;
+            }
+        }
+
+        if (webAdReachable)
+        {
+            // Trang quảng cáo Web hoạt động bình thường: mở trình duyệt, KHÔNG phát video trong game
+            Application.OpenURL(WebRewardedAdUrl);
+            StartAdSequence(playLocalVideo: false);
+        }
+        else
+        {
+            // Chỉ khi trang quảng cáo Web bị lỗi / mất mạng mới chiếu video Spotlight sẵn có trong game
+            StartAdSequence(playLocalVideo: true);
+        }
+    }
+
+    private void StartAdSequence(bool playLocalVideo)
     {
         if (adOverlay == null) return;
         adOverlay.SetActive(true);
         adOverlay.transform.SetAsLastSibling();
 
         if (adRoutine != null) StopCoroutine(adRoutine);
-        adRoutine = StartCoroutine(AdWatchRoutine());
+        adRoutine = StartCoroutine(AdWatchRoutine(playLocalVideo));
     }
 
     private void OnAdVideoError(VideoPlayer source, string message)
@@ -3791,7 +3814,7 @@ public class CreationLabUI : MonoBehaviour
         GameAudioManager.Instance?.SetBgmPaused(false);
     }
 
-    private IEnumerator AdWatchRoutine()
+    private IEnumerator AdWatchRoutine(bool playLocalVideo)
     {
         // Reset UI: hide Skip button completely until full 20s elapsed
         if (btnAdSkip != null)
@@ -3821,7 +3844,7 @@ public class CreationLabUI : MonoBehaviour
             }
         }
 
-        bool usingVideo = TryPrepareSpotlightVideo();
+        bool usingVideo = playLocalVideo && TryPrepareSpotlightVideo();
         if (usingVideo)
         {
             float prepWait = 0f;
@@ -3841,8 +3864,11 @@ public class CreationLabUI : MonoBehaviour
                 usingVideo = false;
             }
         }
-        else if (adFallbackContent != null)
+        else
         {
+            StopSpotlightVideo();
+            if (adFallbackContent != null) adFallbackContent.SetActive(true);
+        }
             adFallbackContent.SetActive(true);
         }
 
