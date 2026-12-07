@@ -115,6 +115,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private RectTransform careCardRect;
     private RoundedCapsuleGraphic careCardBg;
     private TextMeshProUGUI careProgressLabel;
+    private RectTransform careFillRect;
     private Image careFillImg;
     private RectTransform foodHeaderRect;
     private RectTransform foodPrefSummaryRect;
@@ -126,6 +127,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private RoundedCapsuleGraphic foodSelectorPrefBg;
     private TextMeshProUGUI foodSelectorPrefText;
     private TextMeshProUGUI hungerProgressLabel;
+    private RectTransform hungerFillRect;
     private Image hungerFillImg;
     private TextMeshProUGUI foodPrefSummaryText;
     private string selectedFeedFoodId;
@@ -1043,7 +1045,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         SetTopLeft(hungerProgressLabel.rectTransform, new Vector2(104f, -8f), new Vector2(contentW - 118f, 20f));
 
         float trackW = contentW - 28f;
-        GameObject barTrack = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image), typeof(Mask));
+        GameObject barTrack = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image));
         barTrack.transform.SetParent(fullnessCardRect, false);
         RectTransform btRect = barTrack.GetComponent<RectTransform>();
         SetTopLeft(btRect, new Vector2(14f, -33f), new Vector2(trackW, 12f));
@@ -1051,19 +1053,17 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         btImg.sprite = LumiWorldUITheme.GetCapsuleSprite(12);
         btImg.type = Image.Type.Sliced;
         btImg.color = LumiWorldUITheme.Inset;
-        Mask btMask = barTrack.GetComponent<Mask>();
-        btMask.showMaskGraphic = true;
+        btImg.raycastTarget = false;
 
         GameObject barFill = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
         barFill.transform.SetParent(btRect, false);
-        EconomyHUD.Stretch(barFill.GetComponent<RectTransform>());
+        hungerFillRect = barFill.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(hungerFillRect);
         hungerFillImg = barFill.GetComponent<Image>();
         hungerFillImg.sprite = LumiWorldUITheme.GetCapsuleSprite(12);
-        hungerFillImg.type = Image.Type.Filled;
-        hungerFillImg.fillMethod = Image.FillMethod.Horizontal;
-        hungerFillImg.fillOrigin = 0;
-        hungerFillImg.fillAmount = 1f;
+        hungerFillImg.type = Image.Type.Sliced;
         hungerFillImg.color = LumiWorldUITheme.Success;
+        hungerFillImg.raycastTarget = false;
 
         // Threshold notch indicating where the Low / Feed Zone begins (default 20%)
         GameObject markerObj = new GameObject("FeedThresholdMarker", typeof(RectTransform), typeof(Image));
@@ -1103,7 +1103,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         careProgressLabel = LumiWorldUITheme.CreateLabel(careCardRect, "CareValue", "0 / 100", 13f, new Color(0.76f, 0.42f, 0.10f, 1f), headingFont: true, align: TextAlignmentOptions.MidlineRight);
         SetTopLeft(careProgressLabel.rectTransform, new Vector2(contentW - 104f, -4f), new Vector2(90f, 18f));
 
-        GameObject cBarTrack = new GameObject("CareTrack", typeof(RectTransform), typeof(Image), typeof(Mask));
+        GameObject cBarTrack = new GameObject("CareTrack", typeof(RectTransform), typeof(Image));
         cBarTrack.transform.SetParent(careCardRect, false);
         RectTransform cbtRect = cBarTrack.GetComponent<RectTransform>();
         SetTopLeft(cbtRect, new Vector2(14f, -26f), new Vector2(trackW, 10f));
@@ -1111,19 +1111,21 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         cbtImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
         cbtImg.type = Image.Type.Sliced;
         cbtImg.color = LumiWorldUITheme.Inset;
-        Mask cbtMask = cBarTrack.GetComponent<Mask>();
-        cbtMask.showMaskGraphic = true;
+        cbtImg.raycastTarget = false;
 
         GameObject cBarFill = new GameObject("CareFill", typeof(RectTransform), typeof(Image));
         cBarFill.transform.SetParent(cbtRect, false);
-        EconomyHUD.Stretch(cBarFill.GetComponent<RectTransform>());
+        careFillRect = cBarFill.GetComponent<RectTransform>();
+        careFillRect.anchorMin = Vector2.zero;
+        careFillRect.anchorMax = new Vector2(0f, 1f);
+        careFillRect.offsetMin = Vector2.zero;
+        careFillRect.offsetMax = Vector2.zero;
         careFillImg = cBarFill.GetComponent<Image>();
         careFillImg.sprite = LumiWorldUITheme.GetCapsuleSprite(10);
-        careFillImg.type = Image.Type.Filled;
-        careFillImg.fillMethod = Image.FillMethod.Horizontal;
-        careFillImg.fillOrigin = 0;
-        careFillImg.fillAmount = 0f;
+        careFillImg.type = Image.Type.Sliced;
+        careFillImg.enabled = false;
         careFillImg.color = new Color(0.88f, 0.54f, 0.16f, 1f);
+        careFillImg.raycastTarget = false;
 
         // --- 5. COMPACT FOOD SELECTOR CARD (Tap to open full Food Picker popup, matching P-07 Assign Food) ---
         TextMeshProUGUI foodHdr = LumiWorldUITheme.CreateLabel(panelDetailRect, "FoodHeader", "Feeding", 14.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
@@ -1514,8 +1516,6 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private static Sprite s_GlowSprite;
     private static Sprite s_StarSprite;
-    private static Sprite s_LitFivePointStarSprite;
-    private static Sprite s_UnlitFivePointStarSprite;
     private static Sprite s_SunburstRaysSprite;
     private static Sprite s_PedestalRingSprite;
     private static Sprite s_StageGradientSprite;
@@ -1558,121 +1558,9 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         return s_StarSprite;
     }
 
-    private static Sprite GetOrCreateLitFivePointStarSprite()
-    {
-        if (s_LitFivePointStarSprite != null) return s_LitFivePointStarSprite;
-        s_LitFivePointStarSprite = BuildFivePointStarSprite(
-            "LitFivePointStar_128",
-            rimWidth: 0.105f,
-            topColor: new Color(1f, 0.88f, 0.28f, 1f),
-            bottomColor: new Color(0.94f, 0.58f, 0.04f, 1f),
-            rimColor: new Color(0.42f, 0.22f, 0.02f, 1f));
-        return s_LitFivePointStarSprite;
-    }
+    private static Sprite GetOrCreateLitFivePointStarSprite() => LumiWorldUITheme.GetOrCreateLitFivePointStarSprite();
 
-    private static Sprite GetOrCreateUnlitFivePointStarSprite()
-    {
-        if (s_UnlitFivePointStarSprite != null) return s_UnlitFivePointStarSprite;
-        s_UnlitFivePointStarSprite = BuildFivePointStarSprite(
-            "UnlitFivePointStar_128",
-            rimWidth: 0.068f,
-            topColor: new Color(0.76f, 0.72f, 0.67f, 1f),
-            bottomColor: new Color(0.70f, 0.66f, 0.61f, 1f),
-            rimColor: new Color(0.58f, 0.54f, 0.49f, 1f));
-        return s_UnlitFivePointStarSprite;
-    }
-
-    private static Sprite BuildFivePointStarSprite(
-        string spriteName,
-        float rimWidth,
-        Color topColor,
-        Color bottomColor,
-        Color rimColor)
-    {
-        const int sz = 128;
-        const int ss = 4;
-        const float invSsSq = 1f / (ss * ss);
-        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, mipChain: true)
-        {
-            name = spriteName,
-            wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear,
-            mipMapBias = -0.35f,
-            hideFlags = HideFlags.HideAndDontSave
-        };
-
-        float half = sz * 0.5f;
-        const float outerR = 0.92f;
-        const float innerR = 0.45f;
-        float sector = Mathf.PI * 2f / 5f;
-        float halfSector = sector * 0.5f;
-        Vector2 A = new Vector2(outerR, 0f);
-        Vector2 B = new Vector2(innerR * Mathf.Cos(halfSector), innerR * Mathf.Sin(halfSector));
-        Vector2 AB = B - A;
-        float abLen = AB.magnitude;
-
-        Color[] pixels = new Color[sz * sz];
-        for (int y = 0; y < sz; y++)
-        {
-            for (int x = 0; x < sz; x++)
-            {
-                float covered = 0f;
-                float sumR = 0f;
-                float sumG = 0f;
-                float sumB = 0f;
-
-                for (int sy = 0; sy < ss; sy++)
-                {
-                    float py = y + (sy + 0.5f) / ss;
-                    float v = (py - half) / half;
-                    for (int sx = 0; sx < ss; sx++)
-                    {
-                        float px = x + (sx + 0.5f) / ss;
-                        float u = (px - half) / half;
-
-                        float ang = Mathf.Atan2(u, v);
-                        float modAng = Mathf.Repeat(ang + halfSector, sector) - halfSector;
-                        float r = Mathf.Sqrt(u * u + v * v);
-                        Vector2 p = new Vector2(r * Mathf.Cos(modAng), Mathf.Abs(r * Mathf.Sin(modAng)));
-                        Vector2 ap = p - A;
-                        float signedDist = -(ap.x * AB.y - ap.y * AB.x) / abLen;
-
-                        if (signedDist > 0f)
-                        {
-                            covered += 1f;
-                            Color c;
-                            if (signedDist < rimWidth)
-                            {
-                                c = rimColor;
-                            }
-                            else
-                            {
-                                float gradT = Mathf.Clamp01((v + 0.70f) / 1.40f);
-                                c = Color.Lerp(bottomColor, topColor, gradT);
-                            }
-                            sumR += c.r;
-                            sumG += c.g;
-                            sumB += c.b;
-                        }
-                    }
-                }
-
-                if (covered <= 0.001f)
-                {
-                    pixels[y * sz + x] = Color.clear;
-                }
-                else
-                {
-                    float invCov = 1f / covered;
-                    pixels[y * sz + x] = new Color(sumR * invCov, sumG * invCov, sumB * invCov, covered * invSsSq);
-                }
-            }
-        }
-
-        tex.SetPixels(pixels);
-        tex.Apply(updateMipmaps: true, makeNoLongerReadable: true);
-        return Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
-    }
+    private static Sprite GetOrCreateUnlitFivePointStarSprite() => LumiWorldUITheme.GetOrCreateUnlitFivePointStarSprite();
 
     private static Sprite GetOrCreateSunburstRaysSprite()
     {
@@ -2629,7 +2517,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
         if (hungerFillImg != null)
         {
-            hungerFillImg.fillAmount = Mathf.Clamp01((float)(exactSatiety / 100d));
+            float trackW = (P06PanelWidth - 40f) - 28f;
+            SetCapsuleFillRatio(hungerFillRect, hungerFillImg, (float)(exactSatiety / 100d), 12f / Mathf.Max(1f, trackW));
             if (isHungry)
                 hungerFillImg.color = LumiWorldUITheme.Error;
             else if (isLowFullness)
@@ -2685,7 +2574,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
         if (careFillImg != null)
         {
-            careFillImg.fillAmount = Mathf.Clamp01(care / 100f);
+            float trackW = (P06PanelWidth - 40f) - 28f;
+            SetCapsuleFillRatio(careFillRect, careFillImg, care / 100f, 10f / Mathf.Max(1f, trackW));
             careFillImg.color = careMaxed ? LumiWorldUITheme.Success : new Color(0.88f, 0.54f, 0.16f, 1f);
         }
         if (careCardBg != null)
@@ -5062,6 +4952,21 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         if (renameButtonRect != null)
         {
             renameButtonRect.anchoredPosition = new Vector2(leftX + clampedW + 6f, -34f);
+        }
+    }
+
+    private static void SetCapsuleFillRatio(RectTransform fillRect, Image fillImg, float ratio01, float minCapRatio)
+    {
+        if (fillImg == null) return;
+        float clamped = Mathf.Clamp01(ratio01);
+        bool visible = clamped > 0.001f;
+        fillImg.enabled = visible;
+        if (fillRect != null)
+        {
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = new Vector2(visible ? Mathf.Clamp01(Mathf.Max(minCapRatio, clamped)) : 0f, 1f);
+            fillRect.offsetMin = Vector2.zero;
+            fillRect.offsetMax = Vector2.zero;
         }
     }
 

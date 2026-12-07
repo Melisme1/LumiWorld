@@ -44,6 +44,8 @@ namespace LumiWorld.Acs
         private static Sprite bellSprite;
         private static Sprite rightArrowSprite;
         private static Sprite waterDropletSprite;
+        private static Sprite litFivePointStarSprite;
+        private static Sprite unlitFivePointStarSprite;
         private static readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>(StringComparer.Ordinal);
 
         public static TMP_FontAsset Body
@@ -1465,6 +1467,122 @@ namespace LumiWorld.Acs
             texture.Apply();
             rightArrowSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             return rightArrowSprite;
+        }
+
+        public static Sprite GetOrCreateLitFivePointStarSprite()
+        {
+            if (litFivePointStarSprite != null) return litFivePointStarSprite;
+            litFivePointStarSprite = BuildFivePointStarSprite(
+                "LitFivePointStar_128",
+                rimWidth: 0.105f,
+                topColor: new Color(1f, 0.88f, 0.28f, 1f),
+                bottomColor: new Color(0.94f, 0.58f, 0.04f, 1f),
+                rimColor: new Color(0.42f, 0.22f, 0.02f, 1f));
+            return litFivePointStarSprite;
+        }
+
+        public static Sprite GetOrCreateUnlitFivePointStarSprite()
+        {
+            if (unlitFivePointStarSprite != null) return unlitFivePointStarSprite;
+            unlitFivePointStarSprite = BuildFivePointStarSprite(
+                "UnlitFivePointStar_128",
+                rimWidth: 0.068f,
+                topColor: new Color(0.76f, 0.72f, 0.67f, 1f),
+                bottomColor: new Color(0.70f, 0.66f, 0.61f, 1f),
+                rimColor: new Color(0.58f, 0.54f, 0.49f, 1f));
+            return unlitFivePointStarSprite;
+        }
+
+        private static Sprite BuildFivePointStarSprite(
+            string spriteName,
+            float rimWidth,
+            Color topColor,
+            Color bottomColor,
+            Color rimColor)
+        {
+            const int sz = 128;
+            const int ss = 4;
+            const float invSsSq = 1f / (ss * ss);
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, mipChain: true)
+            {
+                name = spriteName,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                mipMapBias = -0.35f,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+
+            float half = sz * 0.5f;
+            const float outerR = 0.92f;
+            const float innerR = 0.45f;
+            float sector = Mathf.PI * 2f / 5f;
+            float halfSector = sector * 0.5f;
+            Vector2 A = new Vector2(outerR, 0f);
+            Vector2 B = new Vector2(innerR * Mathf.Cos(halfSector), innerR * Mathf.Sin(halfSector));
+            Vector2 AB = B - A;
+            float abLen = AB.magnitude;
+
+            Color[] pixels = new Color[sz * sz];
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float covered = 0f;
+                    float sumR = 0f;
+                    float sumG = 0f;
+                    float sumB = 0f;
+
+                    for (int sy = 0; sy < ss; sy++)
+                    {
+                        float py = y + (sy + 0.5f) / ss;
+                        float v = (py - half) / half;
+                        for (int sx = 0; sx < ss; sx++)
+                        {
+                            float px = x + (sx + 0.5f) / ss;
+                            float u = (px - half) / half;
+
+                            float ang = Mathf.Atan2(u, v);
+                            float modAng = Mathf.Repeat(ang + halfSector, sector) - halfSector;
+                            float r = Mathf.Sqrt(u * u + v * v);
+                            Vector2 p = new Vector2(r * Mathf.Cos(modAng), Mathf.Abs(r * Mathf.Sin(modAng)));
+                            Vector2 ap = p - A;
+                            float signedDist = -(ap.x * AB.y - ap.y * AB.x) / abLen;
+
+                            if (signedDist > 0f)
+                            {
+                                covered += 1f;
+                                Color c;
+                                if (signedDist < rimWidth)
+                                {
+                                    c = rimColor;
+                                }
+                                else
+                                {
+                                    float gradT = Mathf.Clamp01((v + 0.70f) / 1.40f);
+                                    c = Color.Lerp(bottomColor, topColor, gradT);
+                                }
+                                sumR += c.r;
+                                sumG += c.g;
+                                sumB += c.b;
+                            }
+                        }
+                    }
+
+                    if (covered <= 0.001f)
+                    {
+                        pixels[y * sz + x] = Color.clear;
+                    }
+                    else
+                    {
+                        float invCov = 1f / covered;
+                        pixels[y * sz + x] = new Color(sumR * invCov, sumG * invCov, sumB * invCov, covered * invSsSq);
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+            return Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
         }
 
         public static Sprite GetWaterDropletSprite()

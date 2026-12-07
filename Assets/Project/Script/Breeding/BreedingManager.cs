@@ -797,6 +797,29 @@ public class BreedingManager : MonoBehaviour
         return lv >= 1 ? BuildingRules.GetBreedingDurationMultiplier(lv) : 1f;
     }
 
+    /// <summary>
+    /// Returns true while a Breeding Tower is actively constructing/upgrading
+    /// and no completed non-upgrading Breeding Tower is available.
+    /// Existing active incubations still tick normally in Update().
+    /// </summary>
+    public bool IsTowerUnderConstruction()
+    {
+        if (!BuildingConstructionRuntime.HasInstance || SettlementClusterManager.Instance == null)
+            return false;
+
+        var towers = SettlementClusterManager.Instance.GetBreedingTowerClusters();
+        if (towers == null || towers.Count == 0)
+            return false;
+
+        for (int i = 0; i < towers.Count; i++)
+        {
+            var t = towers[i];
+            if (t != null && t.IsOperational && !t.IsUnderConstruction)
+                return false;
+        }
+        return true;
+    }
+
     public int GetSpeedBonusPercent()
     {
         int lv = GetActiveTowerLevel();
@@ -1037,6 +1060,11 @@ public class BreedingManager : MonoBehaviour
     /// </summary>
     public bool StartBreeding(int chamberIndex, CardData parentA, CardData parentB, BreedingRecipe recipeOverride = null, BreedingCatalystType catalyst = BreedingCatalystType.None)
     {
+        if (IsTowerUnderConstruction())
+        {
+            Debug.LogWarning("[BreedingManager] Breeding Tower is currently under construction or upgrading.");
+            return false;
+        }
         if (!IsChamberUnlocked(chamberIndex))
         {
             Debug.LogWarning($"[BreedingManager] Chamber {chamberIndex} is locked.");

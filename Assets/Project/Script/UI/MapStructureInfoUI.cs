@@ -209,13 +209,29 @@ public class MapStructureInfoUI : MonoBehaviour
                 BuildingConstructionRuntime.Instance.IsUnderConstruction(currentBuildingClusterKey))
             {
                 float rem = BuildingConstructionRuntime.Instance.GetRemainingSeconds(currentBuildingClusterKey);
-                if (effectTitleText != null && BuildingConstructionRuntime.Instance.IsInitialConstruction(currentBuildingClusterKey))
+                bool initialConst = BuildingConstructionRuntime.Instance.IsInitialConstruction(currentBuildingClusterKey);
+                if (effectTitleText != null)
                 {
-                    effectTitleText.text = $"Under Construction · {BuildingRules.FormatDurationCompact(rem)}";
+                    effectTitleText.text = initialConst
+                        ? $"Under Construction · {BuildingRules.FormatDurationCompact(rem)}"
+                        : effectTitleText.text;
                 }
-                else if (slotsHintText != null)
+                if (slotsSectionObj != null && slotsSectionObj.activeSelf && slotsHintText != null)
                 {
-                    slotsHintText.text = $"Building · {BuildingRules.FormatDurationCompact(rem)}";
+                    int configured = AutoFeedUI.Instance != null
+                        ? AutoFeedUI.Instance.GetClusterConfiguredSlotCount(currentBuildingClusterKey)
+                        : 0;
+                    slotsHintText.text = initialConst
+                        ? $"Building · {BuildingRules.FormatDurationCompact(rem)}"
+                        : (configured > 0
+                            ? $"Upgrading ({BuildingRules.FormatDurationCompact(rem)}) · Active feed continues"
+                            : $"Upgrading · Locked ({BuildingRules.FormatDurationCompact(rem)})");
+                }
+                if (actionButton != null && actionButton.gameObject.activeSelf && actionButtonLabel != null && !actionButton.interactable)
+                {
+                    actionButtonLabel.text = initialConst
+                        ? $"Building · {BuildingRules.FormatDurationCompact(rem)}"
+                        : $"Upgrading · {BuildingRules.FormatDurationCompact(rem)}";
                 }
             }
         }
@@ -299,7 +315,7 @@ public class MapStructureInfoUI : MonoBehaviour
                         : null;
                     if (cluster != null && cluster.FunctionKind == BuildingFunctionKind.Breeding)
                     {
-                        bool labReady = (!cluster.IsInitialConstruction) &&
+                        bool labReady = (!cluster.IsUnderConstruction) &&
                             (!FeatureUnlockRuntime.HasInstance || FeatureUnlockRuntime.Instance.IsUnlocked(GameFeatureId.CreationLab));
                         if (labReady)
                         {
@@ -543,6 +559,11 @@ public class MapStructureInfoUI : MonoBehaviour
         var cluster = SettlementClusterManager.Instance != null
             ? SettlementClusterManager.Instance.GetClusterInfo(currentHex)
             : null;
+        if (cluster != null && cluster.IsUnderConstruction)
+        {
+            ShowMainFeedback("Building is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
         int unlocked = cluster != null ? cluster.UnlockedFoodSlots : 1;
         if (slotIndex < 0 || slotIndex >= unlocked) return;
 
@@ -729,9 +750,20 @@ public class MapStructureInfoUI : MonoBehaviour
                 ? Mathf.RoundToInt(ResourceProductionRuntime.Instance.CareSettings.autoFeedAtSatiety)
                 : 20;
             slotsHeaderText.text = $"Auto-Feed ({configuredSlots}/{unlockedSlots})";
-            slotsHintText.text = isUnderConst
-                ? $"Building · {BuildingRules.FormatDurationCompact(buildRem)}"
-                : $"Auto-eats at ≤ {threshold}% Fullness";
+            if (isInitialBuild)
+            {
+                slotsHintText.text = $"Building · {BuildingRules.FormatDurationCompact(buildRem)}";
+            }
+            else if (isUnderConst)
+            {
+                slotsHintText.text = configuredSlots > 0
+                    ? $"Upgrading ({BuildingRules.FormatDurationCompact(buildRem)}) · Active feed continues"
+                    : $"Upgrading · Locked ({BuildingRules.FormatDurationCompact(buildRem)})";
+            }
+            else
+            {
+                slotsHintText.text = $"Auto-eats at ≤ {threshold}% Fullness";
+            }
 
             for (int i = 0; i < 3; i++)
             {
@@ -741,15 +773,20 @@ public class MapStructureInfoUI : MonoBehaviour
                 int budget = 0;
                 bool hasFood = unlocked && AutoFeedUI.Instance != null &&
                                AutoFeedUI.Instance.TryGetClusterSlot(currentBuildingClusterKey, i, out foodId, out budget);
-                BindSlotRow(i, unlocked, unlockLv, hasFood, foodId, budget);
+                BindSlotRow(i, unlocked, unlockLv, hasFood, foodId, budget, lockedByUpgrade: isUnderConst);
             }
             UpdateSlotSelectionOutlines();
 
-            bool canFeedNow = !isInitialBuild && configuredSlots > 0;
+            bool canFeedNow = !isUnderConst && configuredSlots > 0;
+            string granaryActionLabel = isInitialBuild
+                ? $"Building · {BuildingRules.FormatDurationCompact(buildRem)}"
+                : (isUnderConst
+                    ? $"Upgrading · {BuildingRules.FormatDurationCompact(buildRem)}"
+                    : (canFeedNow ? "Feed Nearby Now" : "Tap a slot to add food"));
             ConfigureActionButton(
                 visible: true,
                 interactable: canFeedNow,
-                label: isInitialBuild ? "Building in progress..." : (canFeedNow ? "Feed Nearby Now" : "Tap a slot to add food"),
+                label: granaryActionLabel,
                 primary: canFeedNow,
                 topY: GranaryPanelHeight - 64f);
             panelRect.sizeDelta = new Vector2(PanelWidth, GranaryPanelHeight);
@@ -759,12 +796,29 @@ public class MapStructureInfoUI : MonoBehaviour
             CloseSlotPicker(refreshParent: false);
             effectWellBg.color = LumiWorldUITheme.Slot;
             effectIcon.sprite = LumiWorldUITheme.Glyph("G-17");
-            effectIcon.color = buffedCount > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Text;
-            effectTitleText.text = buffedCount > 0 ? $"Buffing {buffedCount} {(buffedCount == 1 ? "Biome" : "Biomes")}" : $"{radius}-hex aura";
-            effectTitleText.color = buffedCount > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Text;
-            effectText.text = upgradeMethod == BuildingUpgradeMethod.DirectUpgrade
-                ? "Direct upgrade"
-                : "Expand adjacent";
+            if (isInitialBuild)
+            {
+                effectIcon.color = new Color(0.82f, 0.56f, 0.14f, 1f);
+                effectTitleText.text = $"Under Construction · {BuildingRules.FormatDurationCompact(buildRem)}";
+                effectTitleText.color = new Color(0.62f, 0.39f, 0.08f, 1f);
+                effectText.text = "Locked until construction completes";
+            }
+            else if (isUnderConst)
+            {
+                effectIcon.color = new Color(0.82f, 0.56f, 0.14f, 1f);
+                effectTitleText.text = $"Upgrading to Lv. {cluster.TargetLevel}";
+                effectTitleText.color = new Color(0.62f, 0.39f, 0.08f, 1f);
+                effectText.text = "Locked until upgrade completes";
+            }
+            else
+            {
+                effectIcon.color = buffedCount > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Text;
+                effectTitleText.text = buffedCount > 0 ? $"Buffing {buffedCount} {(buffedCount == 1 ? "Biome" : "Biomes")}" : $"{radius}-hex aura";
+                effectTitleText.color = buffedCount > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Text;
+                effectText.text = upgradeMethod == BuildingUpgradeMethod.DirectUpgrade
+                    ? "Direct upgrade"
+                    : "Expand adjacent";
+            }
 
             slotsSectionObj.SetActive(false);
             metricsSectionObj.SetActive(true);
@@ -779,22 +833,27 @@ public class MapStructureInfoUI : MonoBehaviour
             metric2Label.text = "Upgrade";
             metric2Value.text = upgradeMethod == BuildingUpgradeMethod.DirectUpgrade ? "Direct" : "Expand";
             metric2Value.color = LumiWorldUITheme.Text;
-            metric2Sub.text = level >= maxLevel ? "Max level" : $"Lv. {level}/{maxLevel}";
+            metric2Sub.text = isUnderConst ? $"-> Lv. {cluster.TargetLevel}" : (level >= maxLevel ? "Max level" : $"Lv. {level}/{maxLevel}");
             metric2Sub.color = LumiWorldUITheme.Muted;
 
             bool showUpgradeBtn = upgradeMethod == BuildingUpgradeMethod.DirectUpgrade;
-            bool canDirectUpgrade = showUpgradeBtn && level < maxLevel;
+            bool canDirectUpgrade = showUpgradeBtn && !isUnderConst && level < maxLevel;
+            string directLabel = isInitialBuild
+                ? $"Building · {BuildingRules.FormatDurationCompact(buildRem)}"
+                : (isUnderConst
+                    ? $"Upgrading · {BuildingRules.FormatDurationCompact(buildRem)}"
+                    : (canDirectUpgrade ? $"Upgrade to Lv. {level + 1}" : "Max Level"));
             ConfigureActionButton(
                 visible: showUpgradeBtn,
                 interactable: canDirectUpgrade,
-                label: canDirectUpgrade ? $"Upgrade to Lv. {level + 1}" : "Max Level",
+                label: directLabel,
                 primary: canDirectUpgrade,
                 topY: BuildingDirectUpgradeHeight - 64f);
             panelRect.sizeDelta = new Vector2(PanelWidth, showUpgradeBtn ? BuildingDirectUpgradeHeight : BuildingCompactHeight);
         }
     }
 
-    private void BindSlotRow(int index, bool unlocked, int unlockLevel, bool hasFood, string foodId, int budget)
+    private void BindSlotRow(int index, bool unlocked, int unlockLevel, bool hasFood, string foodId, int budget, bool lockedByUpgrade)
     {
         SlotRowView view = slotRows[index];
         if (view == null) return;
@@ -822,11 +881,11 @@ public class MapStructureInfoUI : MonoBehaviour
             return;
         }
 
-        view.button.interactable = true;
+        view.button.interactable = !lockedByUpgrade;
         view.bg.color = LumiWorldUITheme.Surface;
         if (view.shadow != null) view.shadow.enabled = true;
         view.iconWell.color = LumiWorldUITheme.Slot;
-        if (view.actionBtnObj != null) view.actionBtnObj.SetActive(true);
+        if (view.actionBtnObj != null) view.actionBtnObj.SetActive(!lockedByUpgrade || hasFood);
 
         if (hasFood)
         {
@@ -857,19 +916,23 @@ public class MapStructureInfoUI : MonoBehaviour
 
             view.title.text = foodName;
             view.title.color = LumiWorldUITheme.Text;
-            view.sub.text = stock > 0 ? $"Budget {budget} · Stock {stock}" : "Out of stock";
-            view.sub.color = stock > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning;
+            view.sub.text = lockedByUpgrade
+                ? $"Budget {budget} · Auto-Feed active"
+                : (stock > 0 ? $"Budget {budget} · Stock {stock}" : "Out of stock");
+            view.sub.color = lockedByUpgrade
+                ? LumiWorldUITheme.Muted
+                : (stock > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning);
 
             if (view.actionBtnBg != null) view.actionBtnBg.color = LumiWorldUITheme.Inset;
             if (view.actionBtnLabel != null)
             {
-                view.actionBtnLabel.text = "Change";
-                view.actionBtnLabel.color = LumiWorldUITheme.Text;
+                view.actionBtnLabel.text = lockedByUpgrade ? "Locked" : "Change";
+                view.actionBtnLabel.color = lockedByUpgrade ? LumiWorldUITheme.Muted : LumiWorldUITheme.Text;
             }
         }
         else
         {
-            view.icon.sprite = LumiWorldUITheme.Glyph("Plus") ?? LumiWorldUITheme.Glyph("G-06");
+            view.icon.sprite = lockedByUpgrade ? (LumiWorldUITheme.Glyph("Lock") ?? LumiWorldUITheme.Glyph("G-06")) : (LumiWorldUITheme.Glyph("Plus") ?? LumiWorldUITheme.Glyph("G-06"));
             view.icon.color = LumiWorldUITheme.Muted;
             var icRt = view.icon.rectTransform;
             icRt.anchorMin = icRt.anchorMax = icRt.pivot = new Vector2(0.5f, 0.5f);
@@ -877,9 +940,9 @@ public class MapStructureInfoUI : MonoBehaviour
             icRt.offsetMax = Vector2.zero;
             icRt.sizeDelta = new Vector2(18f, 18f);
 
-            view.title.text = "Unassigned slot";
-            view.title.color = LumiWorldUITheme.Text;
-            view.sub.text = "Tap to assign food";
+            view.title.text = lockedByUpgrade ? "Slot locked" : "Unassigned slot";
+            view.title.color = lockedByUpgrade ? LumiWorldUITheme.Muted : LumiWorldUITheme.Text;
+            view.sub.text = lockedByUpgrade ? "Locked while upgrading" : "Tap to assign food";
             view.sub.color = LumiWorldUITheme.Muted;
 
             if (view.actionBtnBg != null) view.actionBtnBg.color = LumiWorldUITheme.Primary;
@@ -1441,6 +1504,11 @@ public class MapStructureInfoUI : MonoBehaviour
             : null;
         if (cluster != null && cluster.FunctionKind == BuildingFunctionKind.AutoFeeding)
         {
+            if (cluster.IsUnderConstruction)
+            {
+                ShowMainFeedback("Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+                return;
+            }
             if (AutoFeedUI.Instance == null) return;
             string key = !string.IsNullOrEmpty(currentBuildingClusterKey) ? currentBuildingClusterKey : cluster.ClusterKey;
             int deposited = AutoFeedUI.Instance.TriggerClusterFeedingNow(key, out int creatures, out string reason);

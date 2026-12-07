@@ -42,6 +42,7 @@ public class AutoFeedUI : MonoBehaviour
     private TextMeshProUGUI feedbackNotifyText;
     private Coroutine feedbackFadeRoutine;
     private Button applySetupButton;
+    private TextMeshProUGUI applySetupBtnLabel;
 
     // 3 Slot views for the currently selected Granary Post cluster
     private readonly DispenserSlotView[] slotViews = new DispenserSlotView[3];
@@ -392,6 +393,11 @@ public class AutoFeedUI : MonoBehaviour
         if (cluster == null)
         {
             lastFailureReason = "Granary Post not found.";
+            return 0;
+        }
+        if (cluster.IsUnderConstruction)
+        {
+            lastFailureReason = "Granary Post is upgrading — locked until complete.";
             return 0;
         }
 
@@ -1177,7 +1183,7 @@ public class AutoFeedUI : MonoBehaviour
             onClick: OnApplyFeedingSetupClicked,
             out _,
             out _,
-            out _,
+            out applySetupBtnLabel,
             radius: 23);
         applySetupButton.gameObject.AddComponent<DialogButtonJuice>();
         RectTransform apRect = applySetupButton.GetComponent<RectTransform>();
@@ -1369,6 +1375,11 @@ public class AutoFeedUI : MonoBehaviour
             ShowFeedback("Place a Granary Post first.", LumiWorldUITheme.Warning);
             return;
         }
+        if (IsClusterLockedForUpgrade(cluster, out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
         if (slotIndex >= cluster.UnlockedFoodSlots)
         {
             ShowFeedback($"Slot unlocks at Granary Post Lv. {BuildingRules.GetRequiredLevelForFoodSlot(slotIndex)}.", LumiWorldUITheme.Warning);
@@ -1406,6 +1417,11 @@ public class AutoFeedUI : MonoBehaviour
         if (slotIndex < 0 || slotIndex >= 3) return;
         var cluster = FindClusterByKey(activeClusterKey);
         if (cluster == null || slotIndex >= cluster.UnlockedFoodSlots) return;
+        if (IsClusterLockedForUpgrade(cluster, out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
 
         var slots = GetDisplayedSlots();
 
@@ -1441,6 +1457,11 @@ public class AutoFeedUI : MonoBehaviour
     private void ClearSlot(int slotIndex)
     {
         if (slotIndex < 0 || slotIndex >= 3) return;
+        if (IsClusterLockedForUpgrade(FindClusterByKey(activeClusterKey), out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
         GameAudioManager.Instance?.PlayClick();
 
         var slots = EditActiveSlots();
@@ -1454,6 +1475,11 @@ public class AutoFeedUI : MonoBehaviour
     private void ChangeSlotAmount(int slotIndex, int delta)
     {
         if (slotIndex < 0 || slotIndex >= 3) return;
+        if (IsClusterLockedForUpgrade(FindClusterByKey(activeClusterKey), out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
         var slots = GetDisplayedSlots();
         string foodId = slots.foodIds[slotIndex];
         if (string.IsNullOrEmpty(foodId)) return;
@@ -1472,6 +1498,11 @@ public class AutoFeedUI : MonoBehaviour
     private void CommitSlotAmountInput(int slotIndex, string raw)
     {
         if (slotIndex < 0 || slotIndex >= 3) return;
+        if (IsClusterLockedForUpgrade(FindClusterByKey(activeClusterKey), out _))
+        {
+            RefreshSlotsAndBudgetUI();
+            return;
+        }
         var slots = GetDisplayedSlots();
         string foodId = slots.foodIds[slotIndex];
         if (string.IsNullOrEmpty(foodId)) return;
@@ -1523,10 +1554,20 @@ public class AutoFeedUI : MonoBehaviour
         MapStructureInfoUI.Instance?.OpenForBuilding(targetHex);
     }
 
+    private static bool IsClusterLockedForUpgrade(SettlementClusterManager.BuildingClusterInfo cluster, out float remainingSec)
+    {
+        remainingSec = 0f;
+        if (cluster == null || !cluster.IsUnderConstruction) return false;
+        if (BuildingConstructionRuntime.HasInstance)
+            remainingSec = BuildingConstructionRuntime.Instance.GetRemainingSeconds(cluster.ClusterKey);
+        return true;
+    }
+
     private void RefreshSlotsAndBudgetUI()
     {
         var cluster = FindClusterByKey(activeClusterKey);
         int unlockedSlots = cluster != null ? Mathf.Clamp(cluster.UnlockedFoodSlots, 0, 3) : 0;
+        bool isLockedUpgrade = IsClusterLockedForUpgrade(cluster, out float buildRem);
 
         if (locateClusterBtn != null)
         {
@@ -1535,14 +1576,25 @@ public class AutoFeedUI : MonoBehaviour
 
         if (clusterStatusPillText != null)
         {
-            clusterStatusPillText.text = cluster != null
-                ? $"Lv.{cluster.Level} · {unlockedSlots}/3 slots · {cluster.AuraRadius} hex"
-                : "No Granary Post";
+            if (cluster == null)
+                clusterStatusPillText.text = "No Granary Post";
+            else if (cluster.IsInitialConstruction)
+                clusterStatusPillText.text = $"Building Lv.1 · {BuildingRules.FormatDurationCompact(buildRem)}";
+            else if (isLockedUpgrade)
+                clusterStatusPillText.text = $"Upgrading → Lv.{cluster.TargetLevel} · {BuildingRules.FormatDurationCompact(buildRem)}";
+            else
+                clusterStatusPillText.text = $"Lv.{cluster.Level} · {unlockedSlots}/3 slots · {cluster.AuraRadius} hex";
         }
 
         if (applySetupButton != null)
         {
-            applySetupButton.interactable = cluster != null;
+            applySetupButton.interactable = cluster != null && !isLockedUpgrade;
+        }
+        if (applySetupBtnLabel != null)
+        {
+            applySetupBtnLabel.text = isLockedUpgrade
+                ? (cluster.IsInitialConstruction ? "Building..." : "Locked while upgrading")
+                : "Apply feeding setup";
         }
 
         var slots = GetDisplayedSlots();
@@ -1563,7 +1615,9 @@ public class AutoFeedUI : MonoBehaviour
                 {
                     view.lockedText.text = cluster == null
                         ? "Requires Granary Post"
-                        : $"Unlocks at Lv. {BuildingRules.GetRequiredLevelForFoodSlot(i)}";
+                        : (cluster.IsInitialConstruction
+                            ? $"Building Lv.1 · {BuildingRules.FormatDurationCompact(buildRem)}"
+                            : $"Unlocks at Lv. {BuildingRules.GetRequiredLevelForFoodSlot(i)}");
                 }
                 continue;
             }
@@ -1580,6 +1634,10 @@ public class AutoFeedUI : MonoBehaviour
                 if (view.shadow != null) view.shadow.enabled = false;
                 view.emptyContainer.SetActive(true);
                 view.occupiedContainer.SetActive(false);
+                var emptyBtn = view.emptyContainer.GetComponent<Button>();
+                if (emptyBtn != null) emptyBtn.interactable = !isLockedUpgrade;
+                if (view.addFoodButton != null) view.addFoodButton.interactable = !isLockedUpgrade;
+                if (view.addFoodLabel != null) view.addFoodLabel.text = isLockedUpgrade ? "Locked" : "Assign";
             }
             else
             {
@@ -1598,15 +1656,20 @@ public class AutoFeedUI : MonoBehaviour
                 view.iconImage.sprite = icon;
                 view.iconImage.color = icon != null ? Color.white : Color.clear;
                 view.nameText.text = dispName;
-                view.subText.text = currentStock > 0 ? $"Stock: {currentStock} in stock" : "Out of stock";
-                view.subText.color = currentStock > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning;
+                view.subText.text = isLockedUpgrade
+                    ? $"Budget {budget} · Auto-Feed active"
+                    : (currentStock > 0 ? $"Stock: {currentStock} in stock" : "Out of stock");
+                view.subText.color = isLockedUpgrade
+                    ? LumiWorldUITheme.Muted
+                    : (currentStock > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning);
                 if (view.amountInput != null)
                 {
                     view.amountInput.SetTextWithoutNotify(budget.ToString());
-                    view.amountInput.interactable = Mathf.Max(budget, currentStock) >= 1;
+                    view.amountInput.interactable = !isLockedUpgrade && Mathf.Max(budget, currentStock) >= 1;
                 }
-                view.decButton.interactable = budget > 1;
-                view.incButton.interactable = budget < currentStock;
+                view.decButton.interactable = !isLockedUpgrade && budget > 1;
+                view.incButton.interactable = !isLockedUpgrade && budget < currentStock;
+                if (view.removeButton != null) view.removeButton.interactable = !isLockedUpgrade;
             }
         }
     }
@@ -1622,6 +1685,11 @@ public class AutoFeedUI : MonoBehaviour
         if (cluster == null)
         {
             ShowFeedback("Place a Granary Post first.", LumiWorldUITheme.Warning);
+            return;
+        }
+        if (IsClusterLockedForUpgrade(cluster, out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
             return;
         }
 

@@ -304,8 +304,31 @@ public class CreationLabUI : MonoBehaviour
     {
         if (!IsOpen) return;
         RefreshTowerHeader();
+        if (IsFocusedTowerUnderConstruction())
+        {
+            if (speedUpDialog != null && speedUpDialog.activeSelf) speedUpDialog.SetActive(false);
+            if (currentViewMode != 0)
+            {
+                ShowView(0);
+            }
+        }
         if (currentViewMode == 0) RefreshShelfView();
         if (towerUpgradeModal != null && towerUpgradeModal.activeSelf) RefreshTowerUpgradeModal();
+    }
+
+    private bool IsFocusedTowerUnderConstruction()
+    {
+        var tower = ResolveFocusedTowerCluster();
+        return tower != null && tower.IsUnderConstruction;
+    }
+
+    private void ShowTowerUpgradeLockedNotice()
+    {
+        var tower = ResolveFocusedTowerCluster();
+        string actionLabel = tower != null && tower.IsInitialConstruction ? "building" : "upgrading";
+        GameDialogUI.ShowNotice(
+            $"Breeding Tower is currently {actionLabel}. Existing incubations continue automatically, and controls unlock once complete.",
+            title: "Tower Locked");
     }
 
     private void HandleTowerConstructionCompleted(BuildingConstructionRuntime.CompletionInfo info)
@@ -2109,11 +2132,12 @@ public class CreationLabUI : MonoBehaviour
 
         var towerCluster = ResolveFocusedTowerCluster();
         bool isInitialTowerBuild = towerCluster != null && towerCluster.IsInitialConstruction;
+        bool isTowerUnderConst = towerCluster != null && towerCluster.IsUnderConstruction;
 
         for (int i = 0; i < 3; i++)
         {
             var ch = mgr.GetChamber(i);
-            bool chamberUnlocked = !isInitialTowerBuild && mgr.IsChamberUnlocked(i);
+            bool chamberUnlocked = !isTowerUnderConst && mgr.IsChamberUnlocked(i);
             bool isBusy = ch != null && ch.IsBusy;
             bool isReady = ch != null && ch.IsReady;
 
@@ -2136,17 +2160,25 @@ public class CreationLabUI : MonoBehaviour
 
                 if (jarTimeLabels[i] != null)
                 {
-                    jarTimeLabels[i].text = isReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+                    if (isTowerUnderConst)
+                        jarTimeLabels[i].text = isReady ? "<color=black><b>READY (LOCKED)</b></color>" : ch.FormatTimeRemaining();
+                    else
+                        jarTimeLabels[i].text = isReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+                }
+
+                if (jarBusyButtons[i] != null)
+                {
+                    jarBusyButtons[i].interactable = !isTowerUnderConst;
                 }
 
                 if (jarSpeedUpButtons[i] != null)
                 {
-                    jarSpeedUpButtons[i].gameObject.SetActive(isBusy && !isReady);
+                    jarSpeedUpButtons[i].gameObject.SetActive(!isTowerUnderConst && isBusy && !isReady);
                 }
 
                 if (jarHatchGuideTexts[i] != null)
                 {
-                    jarHatchGuideTexts[i].gameObject.SetActive(isReady);
+                    jarHatchGuideTexts[i].gameObject.SetActive(!isTowerUnderConst && isReady);
                 }
             }
             else if (!chamberUnlocked)
@@ -2159,13 +2191,16 @@ public class CreationLabUI : MonoBehaviour
                 if (jarLockedNodes[i] != null) jarLockedNodes[i].SetActive(true);
                 if (jarLockedTexts[i] != null)
                 {
-                    jarLockedTexts[i].text = isInitialTowerBuild
-                        ? "Building Tower\nPlease wait..."
-                        : $"Unlocks at\nTower Lv. {BuildingRules.GetRequiredLevelForBreedingChamber(i)}";
+                    if (isInitialTowerBuild)
+                        jarLockedTexts[i].text = "Building Tower\nPlease wait...";
+                    else if (isTowerUnderConst)
+                        jarLockedTexts[i].text = $"Upgrading Lv.{towerCluster.TargetLevel}\nLocked until ready";
+                    else
+                        jarLockedTexts[i].text = $"Unlocks at\nTower Lv. {BuildingRules.GetRequiredLevelForBreedingChamber(i)}";
                 }
                 if (jarUnlockGemButtons[i] != null)
                 {
-                    jarUnlockGemButtons[i].gameObject.SetActive(!isInitialTowerBuild && BreedingManager.GetChamberUnlockGemCost(i) > 0);
+                    jarUnlockGemButtons[i].gameObject.SetActive(!isTowerUnderConst && BreedingManager.GetChamberUnlockGemCost(i) > 0);
                 }
             }
             else
@@ -2182,6 +2217,11 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnUnlockChamberWithGems(int chamberIndex)
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         var mgr = BreedingManager.Instance;
         if (mgr == null || mgr.IsChamberUnlocked(chamberIndex)) return;
 
@@ -2217,6 +2257,7 @@ public class CreationLabUI : MonoBehaviour
 
         var mgr = BreedingManager.Instance;
         if (mgr == null) return;
+        bool isTowerUnderConst = IsFocusedTowerUnderConstruction();
 
         for (int i = 0; i < 3; i++)
         {
@@ -2226,15 +2267,22 @@ public class CreationLabUI : MonoBehaviour
             if (jarProgressSliders[i] != null) jarProgressSliders[i].value = ch.progress;
             if (jarTimeLabels[i] != null)
             {
-                jarTimeLabels[i].text = ch.IsReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+                if (isTowerUnderConst)
+                    jarTimeLabels[i].text = ch.IsReady ? "<color=black><b>READY (LOCKED)</b></color>" : ch.FormatTimeRemaining();
+                else
+                    jarTimeLabels[i].text = ch.IsReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+            }
+            if (jarBusyButtons[i] != null)
+            {
+                jarBusyButtons[i].interactable = !isTowerUnderConst;
             }
             if (jarSpeedUpButtons[i] != null)
             {
-                jarSpeedUpButtons[i].gameObject.SetActive(ch.IsBusy && !ch.IsReady);
+                jarSpeedUpButtons[i].gameObject.SetActive(!isTowerUnderConst && ch.IsBusy && !ch.IsReady);
             }
             if (jarHatchGuideTexts[i] != null)
             {
-                jarHatchGuideTexts[i].gameObject.SetActive(ch.IsReady);
+                jarHatchGuideTexts[i].gameObject.SetActive(!isTowerUnderConst && ch.IsReady);
             }
         }
     }
@@ -2519,6 +2567,11 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnTapChamberEmpty(int chamberIndex)
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         activeChamberIndex = chamberIndex;
         selectedParentA = null;
         selectedParentB = null;
@@ -2528,6 +2581,11 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnTapChamberBusy(int chamberIndex)
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         activeChamberIndex = chamberIndex;
         var ch = BreedingManager.Instance?.GetChamber(chamberIndex);
         if (ch != null && ch.IsReady)
@@ -3343,6 +3401,11 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnConfirmBreedClicked()
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         if (selectedParentA == null || selectedParentB == null) return;
 
         var rec = activeRecipe ?? GetRecipeDirect(selectedParentA, selectedParentB);
@@ -3481,6 +3544,11 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnSpeedUpClicked()
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         if (speedUpDialog != null)
         {
             int gemCost = GetCurrentSpeedUpGemCost();
@@ -3497,6 +3565,12 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnSpeedUpWithCoins()
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            if (speedUpDialog != null) speedUpDialog.SetActive(false);
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         const int speedUpCost = 300;
         var wallet = CurrencyWallet.Instance;
         if (wallet == null || !wallet.CanAfford(speedUpCost) || !wallet.TrySpend(speedUpCost, CoinReason.PlacementFee))
@@ -3511,6 +3585,12 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnSpeedUpWithGems()
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            if (speedUpDialog != null) speedUpDialog.SetActive(false);
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         var ch = BreedingManager.Instance?.GetChamber(activeChamberIndex);
         if (ch == null || !ch.IsBusy) return;
 
@@ -3599,6 +3679,11 @@ public class CreationLabUI : MonoBehaviour
     private void OnSpeedUpWithAd()
     {
         if (speedUpDialog != null) speedUpDialog.SetActive(false);
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
 
         if (GetDailyAdViewsUsed() >= MaxDailyAdViews)
         {
@@ -3863,6 +3948,11 @@ public class CreationLabUI : MonoBehaviour
 
     public void TriggerHatchSequence(int chamberIndex, bool fromProgressView)
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         if (isHatching) return;
         if (congratsPopup != null && congratsPopup.activeSelf) return;
 
