@@ -3973,13 +3973,13 @@ public class CreationLabUI : MonoBehaviour
             switch (rarity)
             {
                 case CardRarity.Legend:
-                    congratsTitle.text = "<b><color=#FFD700>LEGENDARY DISCOVERY!</color></b>";
+                    congratsTitle.text = "<b><color=#D99B00>LEGENDARY DISCOVERY!</color></b>";
                     break;
                 case CardRarity.Epic:
-                    congratsTitle.text = "<b><color=#E0F2FE>EPIC DISCOVERY!</color></b>";
+                    congratsTitle.text = "<b><color=#0284C7>EPIC DISCOVERY!</color></b>";
                     break;
                 default:
-                    congratsTitle.text = "<b><color=#2ecc71>CONGRATULATIONS!</color></b>";
+                    congratsTitle.text = "<b><color=#16A34A>CONGRATULATIONS!</color></b>";
                     break;
             }
         }
@@ -3989,13 +3989,13 @@ public class CreationLabUI : MonoBehaviour
             switch (rarity)
             {
                 case CardRarity.Legend:
-                    congratsRarityBadge.text = "<b><color=#FFD700>★ LEGENDARY CREATURE (GOLD FRAME) ★</color></b>";
+                    congratsRarityBadge.text = "<b><color=#D99B00>LEGENDARY CREATURE (GOLD FRAME)</color></b>";
                     break;
                 case CardRarity.Epic:
-                    congratsRarityBadge.text = "<b><color=#E0F2FE>◆ EPIC CREATURE (SILVER FRAME) ◆</color></b>";
+                    congratsRarityBadge.text = "<b><color=#0284C7>EPIC CREATURE (SILVER FRAME)</color></b>";
                     break;
                 default:
-                    congratsRarityBadge.text = "<b><color=#4ade80>● GOOD HYBRID CREATURE ●</color></b>";
+                    congratsRarityBadge.text = "<b><color=#16A34A>GOOD HYBRID CREATURE</color></b>";
                     break;
             }
         }
