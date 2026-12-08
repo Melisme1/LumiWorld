@@ -673,13 +673,14 @@ public class HexPlacementController : MonoBehaviour
         // Tặng ngay gói thẻ bài khai hoang vào tay để có bài phủ xanh mảng đất mới
         if (landPlacementRewardCards != null && landPlacementRewardCards.Count > 0 && CardDeskController.Instance != null)
         {
+            var grantedKit = new List<CardData>();
             var island = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
             if (island != null && island.ActiveIslandId != "starter")
             {
                 var definition = island.Catalog.Find(island.ActiveIslandId);
                 var nature = definition.startingNature[Random.Range(0, definition.startingNature.Length)];
-                for (int i = 0; i < 3; i++) CardDeskController.Instance.AddRewardCard(nature);
-                for (int i = 0; i < 6; i++) CardDeskController.Instance.AddRewardCard(definition.rainCard);
+                for (int i = 0; i < 3; i++) { CardDeskController.Instance.AddRewardCard(nature); grantedKit.Add(nature); }
+                for (int i = 0; i < 6; i++) { CardDeskController.Instance.AddRewardCard(definition.rainCard); grantedKit.Add(definition.rainCard); }
             }
             else
             foreach (var card in landPlacementRewardCards)
@@ -687,8 +688,10 @@ public class HexPlacementController : MonoBehaviour
                 if (card != null)
                 {
                     CardDeskController.Instance.AddRewardCard(card);
+                    grantedKit.Add(card);
                 }
             }
+            CardRewardFlyFx.Play(grantedKit, "LAND EXPANSION KIT!");
         }
 
         WorldSaveSystem.MarkDirty();

@@ -188,7 +188,7 @@ public sealed class CreatureCollectionUI : MonoBehaviour
             }
         }
 
-        // Supplement with runtime-created or uncatalogued creature cards (e.g., Braluff).
+        // Supplement with runtime-created or uncatalogued creature cards (e.g., Hybrids).
         foreach (CardData card in Resources.FindObjectsOfTypeAll<CardData>())
         {
             if (card == null || card.cardType != CardType.Creature) continue;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using LumiWorld.Acs;
 
 /// <summary>
 /// Shared helper for loading and attaching cozy outer Satin Foil Silver (Epic) / Gold (Legend)
@@ -20,10 +21,12 @@ public static class CardRarityFrameUtility
     private const string MatLegendResource   = "CardFrames/Mat_RarityShimmer_Legend";
     private const string ShimmerShaderName   = "LumiWorld/UI/CardRarityShimmer";
 
+    private static Sprite s_GoodFrame;
     private static Sprite s_SilverFrame;
     private static Sprite s_GoldFrame;
     private static Sprite s_ArrowRaise;
     private static Sprite s_ArrowLower;
+    private static Material s_GoodShimmerMat;
     private static Material s_EpicShimmerMat;
     private static Material s_LegendShimmerMat;
     private static readonly Dictionary<int, Sprite> s_RoundedMasks = new Dictionary<int, Sprite>();
@@ -31,59 +34,82 @@ public static class CardRarityFrameUtility
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
     {
+        s_GoodFrame = null;
         s_SilverFrame = null;
         s_GoldFrame = null;
         s_ArrowRaise = null;
         s_ArrowLower = null;
+        s_GoodShimmerMat = null;
         s_EpicShimmerMat = null;
         s_LegendShimmerMat = null;
         s_RoundedMasks.Clear();
     }
 
-    public static Sprite GetRarityFrameSprite(CardRarity rarity)
+    public static Sprite GetRarityFrameSprite(CardRarity rarity, HybridTier hybridTier = HybridTier.None)
     {
         switch (rarity)
         {
             case CardRarity.Epic:
                 if (s_SilverFrame == null) s_SilverFrame = Resources.Load<Sprite>(FrameSilverResource);
+                if (s_SilverFrame == null)
+                    s_SilverFrame = CreateProceduralRarityRimSprite("CardFrame_Epic", new Color(0.56f, 0.42f, 0.78f, 1f), new Color(0.88f, 0.84f, 0.96f, 1f));
                 return s_SilverFrame;
             case CardRarity.Legend:
                 if (s_GoldFrame == null) s_GoldFrame = Resources.Load<Sprite>(FrameGoldResource);
+                if (s_GoldFrame == null)
+                    s_GoldFrame = CreateProceduralRarityRimSprite("CardFrame_Legend", new Color(0.84f, 0.56f, 0.14f, 1f), new Color(1f, 0.90f, 0.46f, 1f));
                 return s_GoldFrame;
             default:
+                if (hybridTier == HybridTier.Good)
+                {
+                    if (s_GoodFrame == null)
+                        s_GoodFrame = CreateProceduralRarityRimSprite("CardFrame_Good", new Color(0.24f, 0.58f, 0.36f, 1f), new Color(0.56f, 0.88f, 0.64f, 1f));
+                    return s_GoodFrame;
+                }
+                if (hybridTier == HybridTier.Epic)
+                    return GetRarityFrameSprite(CardRarity.Epic);
+                if (hybridTier == HybridTier.Legendary)
+                    return GetRarityFrameSprite(CardRarity.Legend);
                 return null;
         }
     }
 
-    public static Material GetRarityShimmerMaterial(CardRarity rarity)
+    public static Material GetRarityShimmerMaterial(CardRarity rarity, HybridTier hybridTier = HybridTier.None)
     {
         switch (rarity)
         {
             case CardRarity.Epic:
                 if (s_EpicShimmerMat == null) s_EpicShimmerMat = Resources.Load<Material>(MatEpicResource);
-                if (s_EpicShimmerMat == null) s_EpicShimmerMat = CreateRuntimeShimmerMaterial(isLegend: false);
+                if (s_EpicShimmerMat == null) s_EpicShimmerMat = CreateRuntimeShimmerMaterial(rarity, HybridTier.Epic);
                 return s_EpicShimmerMat;
             case CardRarity.Legend:
                 if (s_LegendShimmerMat == null) s_LegendShimmerMat = Resources.Load<Material>(MatLegendResource);
-                if (s_LegendShimmerMat == null) s_LegendShimmerMat = CreateRuntimeShimmerMaterial(isLegend: true);
+                if (s_LegendShimmerMat == null) s_LegendShimmerMat = CreateRuntimeShimmerMaterial(rarity, HybridTier.Legendary);
                 return s_LegendShimmerMat;
             default:
+                if (hybridTier == HybridTier.Good)
+                {
+                    if (s_GoodShimmerMat == null) s_GoodShimmerMat = CreateRuntimeShimmerMaterial(rarity, HybridTier.Good);
+                    return s_GoodShimmerMat;
+                }
+                if (hybridTier == HybridTier.Epic) return GetRarityShimmerMaterial(CardRarity.Epic);
+                if (hybridTier == HybridTier.Legendary) return GetRarityShimmerMaterial(CardRarity.Legend);
                 return null;
         }
     }
 
-    private static Material CreateRuntimeShimmerMaterial(bool isLegend)
+    private static Material CreateRuntimeShimmerMaterial(CardRarity rarity, HybridTier hybridTier = HybridTier.None)
     {
         Shader shader = Shader.Find(ShimmerShaderName);
         if (shader == null || !shader.isSupported) return null;
 
         Material mat = new Material(shader)
         {
-            name = isLegend ? "Mat_RarityShimmer_Legend_Runtime" : "Mat_RarityShimmer_Epic_Runtime",
+            name = $"Mat_RarityShimmer_{rarity}_{hybridTier}_Runtime",
             hideFlags = HideFlags.HideAndDontSave
         };
 
-        if (isLegend)
+        if (rarity == CardRarity.Legend || hybridTier == HybridTier.Legendary)
         {
             mat.SetColor("_ShimmerColor", new Color(1f, 0.96f, 0.78f, 1f));
             mat.SetFloat("_ShimmerSpeed", 0.25f);
@@ -93,7 +119,7 @@ public static class CardRarityFrameUtility
             mat.SetFloat("_GlintSpeed", 1.95f);
             mat.SetFloat("_GlintIntensity", 0.62f);
         }
-        else
+        else if (rarity == CardRarity.Epic || hybridTier == HybridTier.Epic)
         {
             mat.SetColor("_ShimmerColor", new Color(0.90f, 0.96f, 1f, 1f));
             mat.SetFloat("_ShimmerSpeed", 0.22f);
@@ -103,8 +129,82 @@ public static class CardRarityFrameUtility
             mat.SetFloat("_GlintSpeed", 1.65f);
             mat.SetFloat("_GlintIntensity", 0.45f);
         }
+        else
+        {
+            mat.SetColor("_ShimmerColor", new Color(0.76f, 0.96f, 0.82f, 1f));
+            mat.SetFloat("_ShimmerSpeed", 0.18f);
+            mat.SetFloat("_ShimmerWidth", 0.12f);
+            mat.SetFloat("_ShimmerIntensity", 0.20f);
+            mat.SetColor("_GlintColor", new Color(0.82f, 0.98f, 0.86f, 1f));
+            mat.SetFloat("_GlintSpeed", 1.25f);
+            mat.SetFloat("_GlintIntensity", 0.22f);
+        }
 
         return mat;
+    }
+
+    private static Sprite CreateProceduralRarityRimSprite(string spriteName, Color outerRim, Color innerHighlight)
+    {
+        const int w = 128;
+        const int h = 192;
+        const float outerR = 14f;
+        const float innerInset = 7.5f;
+        const float innerR = 9f;
+
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+        {
+            name = spriteName,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+
+        Color[] px = new Color[w * h];
+        float hw = w * 0.5f;
+        float hh = h * 0.5f;
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float pxX = x + 0.5f - hw;
+                float pxY = y + 0.5f - hh;
+
+                float dOut = RoundedRectSdf(pxX, pxY, hw - 1.5f, hh - 1.5f, outerR);
+                float dIn = RoundedRectSdf(pxX, pxY, hw - innerInset, hh - innerInset, innerR);
+
+                if (dOut > 0.6f || dIn < -0.6f)
+                {
+                    px[y * w + x] = Color.clear;
+                    continue;
+                }
+
+                float aOut = Mathf.Clamp01(0.6f - dOut);
+                float aIn = Mathf.Clamp01(dIn + 0.6f);
+                float ringAlpha = Mathf.Min(aOut, aIn);
+
+                float bevelT = Mathf.Clamp01(-dOut / Mathf.Max(1f, innerInset - 1.5f));
+                float cornerHighlight = 0.5f + 0.5f * Mathf.Sin((x / (float)w + y / (float)h) * Mathf.PI * 2f);
+                Color col = Color.Lerp(outerRim, innerHighlight, bevelT * 0.72f + cornerHighlight * 0.18f);
+                col.a = ringAlpha * 0.96f;
+                px[y * w + x] = col;
+            }
+        }
+
+        tex.SetPixels(px);
+        tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    private static float RoundedRectSdf(float px, float py, float halfW, float halfH, float r)
+    {
+        float bx = Mathf.Max(0f, halfW - r);
+        float by = Mathf.Max(0f, halfH - r);
+        float dx = Mathf.Abs(px) - bx;
+        float dy = Mathf.Abs(py) - by;
+        float outside = Mathf.Sqrt(Mathf.Max(dx, 0f) * Mathf.Max(dx, 0f) + Mathf.Max(dy, 0f) * Mathf.Max(dy, 0f));
+        float inside = Mathf.Min(Mathf.Max(dx, dy), 0f);
+        return outside + inside - r;
     }
 
     public static Sprite GetRoundedMaskSprite(int radiusPx)
@@ -282,9 +382,12 @@ public static class CardRarityFrameUtility
 
         if (rarityOverlay != null)
         {
-            Sprite frame = card != null ? GetRarityFrameSprite(card.rarity) : null;
+            LumiWorld.Acs.HybridTier hybridTier = card != null
+                ? LumiWorld.Acs.CreatureEnhancementRules.ResolveRarityTier(CreatureCareManager.ResolveCardSpeciesId(card), card.rarity)
+                : LumiWorld.Acs.HybridTier.None;
+            Sprite frame = card != null ? GetRarityFrameSprite(card.rarity, hybridTier) : null;
             rarityOverlay.sprite = frame;
-            rarityOverlay.material = frame != null ? GetRarityShimmerMaterial(card.rarity) : null;
+            rarityOverlay.material = frame != null ? GetRarityShimmerMaterial(card.rarity, hybridTier) : null;
             rarityOverlay.enabled = frame != null;
             rarityOverlay.color = Color.white;
         }

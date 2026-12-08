@@ -239,6 +239,7 @@ public class CreatureModelPreviewer : MonoBehaviour
         inst.SetActive(true);
         inst.transform.localPosition = Vector3.zero;
         inst.transform.localRotation = prefabOrInstance.transform.localRotation;
+        AnimalMovementAI.EnsureValidCreatureMaterials(inst);
         slot.modelInstance = inst;
         slot.stageRoot.localRotation = Quaternion.identity;
 
@@ -389,8 +390,7 @@ public class CreatureModelPreviewer : MonoBehaviour
             {
                 string pNameLower = prefabOrInstance.name != null ? prefabOrInstance.name.ToLowerInvariant() : "";
                 bool isCaterpillar = pNameLower.Contains("saubuom") || pNameLower.Contains("petaluff") || pNameLower.Contains("caterpillar");
-                bool isBraluff = pNameLower.Contains("braluff");
-                float targetSize = isCaterpillar ? 0.60f : (isBraluff ? 0.52f : 0.74f);
+                float targetSize = isCaterpillar ? 0.60f : 0.74f;
                 scaleFactor = targetSize / maxDim;
                 inst.transform.localScale *= scaleFactor;
             }

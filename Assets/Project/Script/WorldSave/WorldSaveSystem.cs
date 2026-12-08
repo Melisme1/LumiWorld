@@ -62,6 +62,13 @@ public class WorldSaveSystem : MonoBehaviour
         Instance.dirty = true;
     }
 
+    public static void ForgetPlacements(IEnumerable<PlacedCard> cards)
+    {
+        if (Instance == null || cards == null || WorldLaunch.IsVisit) return;
+        foreach (PlacedCard card in cards) Instance.placedCards.Remove(card);
+        Instance.dirty = true;
+    }
+
     private void Awake()
     {
         Instance = this;
@@ -82,8 +89,8 @@ public class WorldSaveSystem : MonoBehaviour
         // Dựng lại thất bại: đảo đang thấy chỉ là đảo tạm và không được lưu. Báo cho người chơi biết,
         // để không chơi tiếp trên đảo tạm rồi tưởng đảo bị reset khi vào lại (chi tiết lỗi nằm trong Console).
         if (savesBlocked)
-            GameDialogUI.ShowNotice("Không mở được đảo đã lưu, đảo đang thấy là đảo tạm và sẽ KHÔNG được lưu. "
-                + "Đảo cũ vẫn còn nguyên trong bản lưu. Hãy báo nhóm phát triển và đừng xây tiếp trên đảo này.");
+            GameDialogUI.ShowNotice("Failed to load your saved island. The island currently shown is temporary and will NOT be saved. "
+                + "Your original island is still safe in the save file. Please report this to the development team and avoid building on this island.");
     }
 
     private void RestoreWorld()
@@ -125,7 +132,29 @@ public class WorldSaveSystem : MonoBehaviour
         RestorePlacements(data, generator);
         RestoreProgress(data, generator);
         RestoreWildIncidents(data);
+        RestoreBuildingConstruction(data);
         AccrueOfflineProduction(data);
+    }
+
+    private void RestoreBuildingConstruction(WorldSaveData data)
+    {
+        if (WorldLaunch.IsVisit || savesBlocked || data == null) return;
+        try
+        {
+            double offline = 0.0;
+            if (DateTime.TryParse(data.savedAtUtc, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime savedAtUtc))
+            {
+                offline = Math.Max(0.0, (DateTime.UtcNow - savedAtUtc).TotalSeconds);
+            }
+
+            BuildingConstructionRuntime.Instance?.RestoreFromSave(data.buildingConstruction, 30.0 * 86400.0);
+            FeatureUnlockRuntime.Instance?.RestoreFromSave(data.unlockedFeatures, notifyNewUnlocks: data.buildingConstruction != null && data.buildingConstruction.saved);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception, this);
+        }
     }
 
     // Đàn thú hoang đang chiếm cụm và đồng hồ chờ đàn kế tiếp. Chạy sau khi thẻ và habitat đã dựng (cụm theo habitatId),
@@ -286,10 +315,18 @@ public class WorldSaveSystem : MonoBehaviour
 
         if (connector != null)
         {
+            var settlementHexes = new HashSet<HexCoordinates>();
+            foreach (PlacementRecord record in keptPlacements)
+            {
+                CardData card = cardCatalog.Find(record.cardID);
+                if (card != null && card.IsSettlementCard())
+                    settlementHexes.Add(new HexCoordinates(record.q, record.r));
+            }
             try
             {
                 foreach (PlacedCard placed in placedCards)
-                    if (placed != null && placed.cardData != null && placed.cardData.cardType == CardType.Terrain)
+                    if (placed != null && placed.cardData != null && placed.cardData.cardType == CardType.Terrain &&
+                        !settlementHexes.Contains(placed.placedHex))
                         connector.ConnectCluster(placed);
             }
             catch (Exception exception)
@@ -415,12 +452,21 @@ public class WorldSaveSystem : MonoBehaviour
         }
         else if (card.IsSettlementCard())
         {
-            // Làng dựng lại qua SettlementClusterManager để có SettlementTile, gom cụm và lên cấp (Hamlet -> Town -> ...)
-            objectToPlace = SettlementClusterManager.Instance.PlaceSettlement(coords, tile, card, position).gameObject;
+            // Building dựng lại qua SettlementClusterManager để có SettlementTile, gom cụm (nếu ClusterExpansion) và cấp độ
+            int restoredLevel = record.buildingLevel >= 1 ? record.buildingLevel : 1;
+            objectToPlace = SettlementClusterManager.Instance.PlaceSettlement(coords, tile, card, position, restoredLevel, isRestoring: true).gameObject;
         }
         else if (card.IsTileTransformCard())
         {
             // TileRecord already stores the transformed tile. Replaying Rain would replace it twice.
+            HexTileInfo tileInfo = tile.GetComponent<HexTileInfo>();
+            if (tileInfo != null && !tileInfo.hasOriginalTileState &&
+                card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab))
+            {
+                tileInfo.CaptureOriginalState(originalPrefab, tileInfo.ElevationLevel,
+                    tileInfo.ElevationLevel,
+                    originalPrefab.name.IndexOf("_Lush", StringComparison.OrdinalIgnoreCase) >= 0);
+            }
             objectToPlace = new GameObject($"PlacedCard_{card.cardName}");
             objectToPlace.transform.SetParent(tile.transform, false);
         }
@@ -433,6 +479,7 @@ public class WorldSaveSystem : MonoBehaviour
         else if (card.prefabToPlace != null)
         {
             objectToPlace = Instantiate(card.prefabToPlace, position, Quaternion.identity, tile.transform);
+            AnimalMovementAI.EnsureValidCreatureMaterials(objectToPlace);
         }
         else
         {
@@ -612,6 +659,7 @@ public class WorldSaveSystem : MonoBehaviour
             var ai = card.GetComponentInChildren<FarmAnimalAI>(true);
             float cooldown = ai != null ? Mathf.Max(0f, ai.cooldownRemainingSeconds) : 0f;
             var river = card.GetComponent<RiverTileSegment>();
+            var settlement = card.GetComponentInParent<SettlementTile>();
             data.placements.Add(new PlacementRecord
             {
                 connectionCooldownSeconds = cooldown,
@@ -623,6 +671,7 @@ public class WorldSaveSystem : MonoBehaviour
                 r = card.placedHex.R,
                 clusterId = card.clusterId,
                 displayedScore = card.displayedScore,
+                buildingLevel = settlement != null ? Mathf.Max(1, settlement.BuildingLevel) : 1,
                 placementId = identity != null ? identity.PlacementId : null,
                 qualityRank = identity != null ? (int)identity.QualityRank : 0,
                 animalId = animal != null ? animal.UniqueID : null,
@@ -645,6 +694,8 @@ public class WorldSaveSystem : MonoBehaviour
         CaptureHabitatsAndCreatures(data);
         if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasters)) disasters.CaptureForSave(data.disasters);
         WildPackIncidentManager.Instance.CaptureForSave(data.wild);
+        if (BuildingConstructionRuntime.HasInstance) BuildingConstructionRuntime.Instance.CaptureForSave(data.buildingConstruction);
+        if (FeatureUnlockRuntime.HasInstance) FeatureUnlockRuntime.Instance.CaptureForSave(data.unlockedFeatures);
         return data;
     }
 
@@ -675,6 +726,8 @@ public class WorldSaveSystem : MonoBehaviour
     private TileRecord CaptureTile(HexCoordinates coords, GameObject tileObject)
     {
         HexTileInfo info = tileObject.GetComponent<HexTileInfo>();
+        if (info != null && !info.hasOriginalTileState && info.sourcePrefab != null)
+            info.CaptureOriginalState(info.sourcePrefab, info.terrainTypeIndex, info.ElevationLevel, info.hasLushEnvironment);
         string model = info != null && info.sourcePrefab != null && tileCatalog != null ? tileCatalog.KeyOf(info.sourcePrefab) : "";
         if (string.IsNullOrEmpty(model))
         {
@@ -695,6 +748,11 @@ public class WorldSaveSystem : MonoBehaviour
             hasLushEnvironment = info.hasLushEnvironment,
             rotationStep = RotationStep(tileObject.transform.rotation),
             isOccupied = info.isOccupied,
+            originalModel = info.originalSourcePrefab != null && tileCatalog != null ? tileCatalog.KeyOf(info.originalSourcePrefab) : model,
+            originalTerrainTypeIndex = info.originalTerrainTypeIndex,
+            originalElevationLevel = info.originalElevationLevel,
+            originalHasLushEnvironment = info.originalHasLushEnvironment,
+            hasOriginalTileState = info.hasOriginalTileState,
         };
     }
 

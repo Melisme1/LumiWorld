@@ -139,7 +139,7 @@ public class RhythmMinigameEngine
 
     public void Tick(float deltaTime)
     {
-        if (Phase == RhythmPhase.Victory || Phase == RhythmPhase.Timeout) return;
+        if (Phase == RhythmPhase.ReadyCountdown || Phase == RhythmPhase.Victory || Phase == RhythmPhase.Timeout) return;
 
         // 1. Trừ đồng hồ tổng của phiên chơi
         TimeRemaining -= deltaTime;
@@ -330,7 +330,7 @@ public class RhythmMinigameEngine
     {
         currentSequence.Clear();
 
-        int noteCount = random.Next(3, 6); // Random từ 3 đến 5 nhịp mỗi lượt
+        int noteCount = random.Next(4, 6); // Random từ 4 đến 5 nhịp mỗi lượt (bỏ 3 nhịp)
 
         RhythmDirection prev = (RhythmDirection)(-1);
         int repeatCount = 0;

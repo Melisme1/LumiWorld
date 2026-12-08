@@ -10,7 +10,7 @@ using LumiWorld.Acs.TimeSystem;
 /// - Đơn chỉ yêu cầu loại tài nguyên người chơi làm ra được (có cụm biome đang có thú),
 ///   hoặc loại kho đã có đủ cho số lượng cao nhất của đơn. Nhờ vậy đơn cơ bản không bao giờ kẹt ở mức không giao được.
 /// - Giao đơn: trừ kho và cộng Coins cùng lúc (đủ hết mới trừ), rồi ô đó có ngay đơn mới.
-/// - Bỏ đơn: miễn phí, ô trống có đơn mới sau refillSeconds (mặc định 5 phút, tính cả lúc tắt game).
+/// - Bỏ đơn: miễn phí, ô trống có đơn mới sau refillSeconds (mặc định 3 phút, tính cả lúc tắt game).
 /// - Pause thủ công giữ thời gian chờ; mất focus không dừng timer. Save vẫn dùng deadline ISO cũ.
 /// Đơn đang mở và giờ có đơn mới được lưu cùng ví và kho trong EconomySaveData.
 /// Mẫu đơn là các asset OrderTemplate trong thư mục Resources (Assets/Data/Resources/Orders).
@@ -50,13 +50,16 @@ public class OrderBoardSystem : MonoBehaviour
     /// </summary>
     public const int BaselineSlot = 0;
 
+    /// <summary>Giá Gem mở vĩnh viễn ô đơn hàng thứ 4.</summary>
+    public const int UnlockSlot4GemCost = 200;
+
     [Tooltip("Số ô đơn trên bảng (game_config orderSlots)")]
     [Min(1)]
     [SerializeField] private int slotCount = 3;
 
     [Tooltip("Ô vừa bị bỏ đơn có đơn mới sau bao nhiêu giây (game_config orderRefillSeconds)")]
     [Min(0f)]
-    [SerializeField] private float refillSeconds = 300f;
+    [SerializeField] private float refillSeconds = 180f;
 
     private readonly List<OrderTemplate> templates = new List<OrderTemplate>();
     private readonly Dictionary<string, OrderTemplate> templatesById = new Dictionary<string, OrderTemplate>();
@@ -68,7 +71,9 @@ public class OrderBoardSystem : MonoBehaviour
     private TimerService pollTimer;
     private EconomySaveSystem saveSystem;
 
-    public int SlotCount => slotCount;
+    public bool IsSlot4Unlocked => saveSystem != null && saveSystem.Progress != null && saveSystem.Progress.unlockedOrderSlot4;
+    public int SlotCount => IsSlot4Unlocked ? Mathf.Max(slotCount, 4) : slotCount;
+    public int MaxSlotCount => Mathf.Max(slotCount, 4);
 
     /// <summary>
     /// Bắn ra mỗi khi bảng đổi: có đơn mới, vừa giao đơn hoặc vừa bỏ đơn.
@@ -220,10 +225,33 @@ public class OrderBoardSystem : MonoBehaviour
 
         // Trừ kho và cộng Coins trong cùng một frame, nên chúng luôn được lưu cùng nhau
         if (!ResourceInventory.Instance.TryRemoveAll(order.requirements)) return false;
-        CurrencyWallet.Instance.Add(order.rewardCoins, CoinReason.OrderReward);
+
+        // Mục 5: Thưởng thêm Coins từ Bảng Đơn Hàng nếu đảo có nuôi thú lai (Good +5%, Epic +15%, Legendary +30%)
+        List<LumiWorld.Acs.HabitatResident> allResidents = null;
+        if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager) && habitatManager.Habitats != null)
+        {
+            allResidents = new List<LumiWorld.Acs.HabitatResident>();
+            foreach (var h in habitatManager.Habitats)
+            {
+                if (h?.residents != null) allResidents.AddRange(h.residents);
+            }
+        }
+        double bonusMult = LumiWorld.Acs.HybridCreatureTraitService.CalculateOrderCoinBonusMultiplier(allResidents);
+        int baseReward = order.rewardCoins;
+        int totalReward = Mathf.RoundToInt((float)(baseReward * bonusMult));
+        int bonusCoins = totalReward - baseReward;
+
+        CurrencyWallet.Instance.Add(totalReward, CoinReason.OrderReward);
 
         orders.Remove(order);
-        Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {order.rewardCoins} Coins.</color>");
+        if (bonusCoins > 0)
+        {
+            Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {totalReward} Coins (gồm +{bonusCoins} Coins Hybrid Order Bonus).</color>");
+        }
+        else
+        {
+            Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã giao {Describe(order)} cho {CustomerName(order)}, nhận {order.rewardCoins} Coins.</color>");
+        }
 
         TryCreateOrder(slot, GetProducingResourceIds());
         NotifyChanged();
@@ -248,6 +276,49 @@ public class OrderBoardSystem : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Mở khóa vĩnh viễn ô đơn hàng thứ 4 bằng 200 Gem.
+    /// </summary>
+    public void UnlockSlot4WithGems(Action<bool, string> done = null)
+    {
+        if (IsSlot4Unlocked)
+        {
+            done?.Invoke(true, null);
+            return;
+        }
+        if (WorldLaunch.IsVisit)
+        {
+            done?.Invoke(false, "Cannot unlock order slots while visiting another island.");
+            return;
+        }
+        if (!GemWallet.CanAfford(UnlockSlot4GemCost))
+        {
+            done?.Invoke(false, $"Need {UnlockSlot4GemCost} Gems to unlock the 4th order slot.");
+            return;
+        }
+
+        GemWallet.Spend(UnlockSlot4GemCost, "order_slot_expand", (ok, err) =>
+        {
+            if (!ok)
+            {
+                done?.Invoke(false, string.IsNullOrEmpty(err) ? "Gem payment failed." : err);
+                return;
+            }
+
+            if (saveSystem == null) saveSystem = EconomySaveSystem.Instance;
+            if (saveSystem != null && saveSystem.Progress != null)
+            {
+                saveSystem.Progress.unlockedOrderSlot4 = true;
+                saveSystem.MarkDirty();
+                saveSystem.SaveNow();
+            }
+
+            FillEmptySlots();
+            OnBoardChanged?.Invoke();
+            done?.Invoke(true, null);
+        });
+    }
+
     // =========================================================
     // SINH ĐƠN MỚI
     // =========================================================
@@ -259,7 +330,8 @@ public class OrderBoardSystem : MonoBehaviour
 
         HashSet<string> producing = null;
         bool changed = false;
-        for (int slot = 0; slot < slotCount; slot++)
+        int activeSlots = SlotCount;
+        for (int slot = 0; slot < activeSlots; slot++)
         {
             if (GetOrder(slot) != null || GetTimeUntilRefill(slot) > TimeSpan.Zero) continue;
 
@@ -314,6 +386,8 @@ public class OrderBoardSystem : MonoBehaviour
     {
         List<OrderTemplate> candidates = new List<OrderTemplate>();
         List<OrderTemplate> notOnBoard = new List<OrderTemplate>();
+        List<OrderTemplate> diverseBiome = new List<OrderTemplate>();
+        HashSet<string> usedBiomes = GetActivePrimaryBiomes(slot);
 
         foreach (OrderTemplate template in templates)
         {
@@ -321,12 +395,59 @@ public class OrderBoardSystem : MonoBehaviour
             if (!CanMake(template, producing)) continue;
 
             candidates.Add(template);
-            if (!IsOnBoard(template.templateId)) notOnBoard.Add(template);
+            if (!IsOnBoard(template.templateId))
+            {
+                notOnBoard.Add(template);
+                string biome = GetPrimaryBiome(template);
+                if (string.IsNullOrEmpty(biome) || !usedBiomes.Contains(biome))
+                {
+                    diverseBiome.Add(template);
+                }
+            }
         }
 
-        // Ưu tiên mẫu chưa có trên bảng để các đơn khác nhau; hết mẫu khác thì mới lặp lại
-        List<OrderTemplate> pool = notOnBoard.Count > 0 ? notOnBoard : candidates;
+        // Ưu tiên mẫu thuộc biome chưa xuất hiện trên bảng, sau đó tới mẫu khác nhau, cuối cùng mới lặp lại
+        List<OrderTemplate> pool = diverseBiome.Count > 0
+            ? diverseBiome
+            : (notOnBoard.Count > 0 ? notOnBoard : candidates);
         return pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null;
+    }
+
+    private HashSet<string> GetActivePrimaryBiomes(int excludeSlot)
+    {
+        var biomes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ActiveOrder order in orders)
+        {
+            if (order == null || order.slot == excludeSlot) continue;
+            string biome = GetPrimaryBiome(FindTemplate(order.templateId));
+            if (string.IsNullOrEmpty(biome) && order.requirements != null && order.requirements.Count > 0)
+            {
+                biome = ExtractResourceBiome(order.requirements[0].resourceId);
+            }
+            if (!string.IsNullOrEmpty(biome)) biomes.Add(biome);
+        }
+        return biomes;
+    }
+
+    private static string GetPrimaryBiome(OrderTemplate template)
+    {
+        if (template?.requirements == null) return string.Empty;
+        foreach (OrderRequirement req in template.requirements)
+        {
+            if (req?.resource == null) continue;
+            string biome = ExtractResourceBiome(req.resource.resourceID);
+            if (!string.IsNullOrEmpty(biome)) return biome;
+        }
+        return string.Empty;
+    }
+
+    private static string ExtractResourceBiome(string resourceId)
+    {
+        if (string.IsNullOrEmpty(resourceId)) return string.Empty;
+        const string prefix = "resource.";
+        if (!resourceId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return string.Empty;
+        int dot = resourceId.IndexOf('.', prefix.Length);
+        return dot > prefix.Length ? resourceId.Substring(prefix.Length, dot - prefix.Length) : string.Empty;
     }
 
     private bool IsOnBoard(string templateId)
@@ -541,16 +662,17 @@ public class OrderBoardSystem : MonoBehaviour
     {
         // Bỏ đơn hỏng trong bản lưu: ô ngoài phạm vi, hai đơn chung một ô, hoặc cần loại tài nguyên không còn tồn tại
         HashSet<int> usedSlots = new HashSet<int>();
+        int activeSlots = SlotCount;
         int removed = orders.RemoveAll(order =>
             order == null
             || order.slot < 0
-            || order.slot >= slotCount
+            || order.slot >= activeSlots
             || order.requirements == null
             || order.requirements.Count == 0
             || order.requirements.Exists(stack => stack == null || ResourceCatalog.Find(stack.resourceId) == null)
             || !usedSlots.Add(order.slot));
         var usedRefillSlots = new HashSet<int>();
-        removed += refills.RemoveAll(refill => refill == null || refill.slot < 0 || refill.slot >= slotCount ||
+        removed += refills.RemoveAll(refill => refill == null || refill.slot < 0 || refill.slot >= activeSlots ||
             usedSlots.Contains(refill.slot) || !usedRefillSlots.Add(refill.slot));
 
         if (removed > 0)

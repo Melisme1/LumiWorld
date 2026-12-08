@@ -22,6 +22,7 @@ MonoBehaviour:
   fireParticlePrefab: {fileID: 8793510976239746625, guid: 8fa5143051527e949b0ae174c8430414, type: 3}
   cycloneParticlePrefab: {fileID: 7717026611607847688, guid: b4b0ebf951d475247a1d1297833927f9, type: 3}
   cycloneRainParticlePrefab: {fileID: 1094332213853521836, guid: 335a6ca0c00dd9e41a21dea05c691507, type: 3}
+  cycloneLightningParticlePrefab: {fileID: 7834434380170384362, guid: 68101499d07aced4aa0ded4acb624942, type: 3}
   rules:
   - kind: 4
     enabled: 1
@@ -29,11 +30,11 @@ MonoBehaviour:
     spawnByTime: 1
     weight: 1
     restrictToBiomes: 1
-    affectedBiomes: 02000000010000000300000004000000050000000600000007000000
+    affectedBiomes: 02000000010000000300000004000000
     spreadRadius: 1
     spreadIntervalSeconds: 8
-    maxTiles: 7
-    durationSeconds: 60
+    maxTiles: 3
+    durationSeconds: 50
     rainToCure: 1
     harvestSpeedMultiplier: 0
   - kind: 3
@@ -45,7 +46,7 @@ MonoBehaviour:
     affectedBiomes: 01000000020000000300000004000000060000000700000005000000
     spreadRadius: 2
     spreadIntervalSeconds: 1
-    maxTiles: 6
+    maxTiles: 5
     durationSeconds: 30
     rainToCure: 1
     harvestSpeedMultiplier: 0.469

@@ -34,7 +34,7 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexMetrics.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Core/HexTileInfo.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Card/CardData.cs'),
-    (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Settlement/SettlementEnums.cs'),
+    (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Settlement/BuildingSystemTypes.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Settlement/SettlementClusterCalculator.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/Buff/BiomeBuffCalculator.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/River/RiverPieceType.cs'),
@@ -45,6 +45,12 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/WildIncident/WildPackIncident.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/WildIncident/Minigame/RhythmMinigameEngine.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/WildIncident/Minigame/RunnerMinigameEngine.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Production/ProductionState.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatDataTypes.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatState.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatTopologyService.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/WetBiomeFormation.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Islands/IslandPlacementRules.cs'),
     (Join-Path $PSScriptRoot 'WorldChecks.cs')
 )
 

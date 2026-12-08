@@ -18,7 +18,7 @@ public static class DisasterChecks
 
     public static int Main(string[] args)
     {
-        Run("TC-F09-01", "N", "DisasterBalance defaults & catalog rules (BlocksHarvest/DestroysTiles)", () =>
+        Run("TC-15-01/07", "M,E", "[TC-F09-01] DisasterBalance defaults & catalog rules (BlocksHarvest/DestroysTiles)", () =>
         {
             var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
             AssertEqual(4, bal.cycloneRainThreshold, "4 Rain trigger threshold");
@@ -33,7 +33,7 @@ public static class DisasterChecks
             AssertTrue(!DisasterCatalog.DestroysTiles(DisasterKind.Cyclone), "Cyclone non-lethal/non-destroying");
         });
 
-        Run("TC-F09-02", "B", "Rain strength threshold: BarrenLand requires Heavy, Fire/Drought accept Light", () =>
+        Run("TC-15-02", "M", "[TC-F09-02] Rain strength threshold: BarrenLand requires Heavy, Fire/Drought accept Light", () =>
         {
             AssertEqual((int)DisasterRainStrength.Heavy, DisasterCatalog.RequiredRainStrength(DisasterKind.BarrenLand), "BarrenLand needs Heavy rain");
             AssertEqual((int)DisasterRainStrength.Light, DisasterCatalog.RequiredRainStrength(DisasterKind.ForestFire), "ForestFire cured by Light rain");
@@ -45,7 +45,7 @@ public static class DisasterChecks
             AssertTrue(inst.IsExpired && Math.Abs(inst.Progress - 1d) < 1e-6, "Expired at 0 remainingSeconds");
         });
 
-        Run("TC-F09-03", "A", "Biome restriction & Cyclone rainCanCure=false block invalid cure/spawn", () =>
+        Run("TC-15-03", "E", "[TC-F09-03] Biome restriction & Cyclone rainCanCure=false block invalid cure/spawn", () =>
         {
             var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
             var emptyRestrict = new DisasterRule { kind = DisasterKind.ForestFire, restrictToBiomes = true };
@@ -57,7 +57,7 @@ public static class DisasterChecks
             AssertTrue(Math.Abs(bal.ResolveHarvestMultiplier(DisasterKind.Cyclone) - 0.25f) < 0.01f, "Harvest multiplier obeys rule clamp");
         });
 
-        Run("TC-F09-04", "N", "Rule lookup fallback resolves defaults safely across kinds", () =>
+        Run("TC-15-01b", "M", "[TC-F09-04] Rule lookup fallback resolves defaults safely across kinds", () =>
         {
             var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
             bal.defaultDurationSeconds = 90f;
@@ -71,7 +71,7 @@ public static class DisasterChecks
             AssertEqual(2, bal.ResolveRainToCure(DisasterKind.Drought), "Drought rainToCure fallback=2");
         });
 
-        Run("TC-F09-05", "A", "Non-lethal harvest multiplier clamps negative/overflow & clock contract", () =>
+        Run("TC-15-01c", "M", "[TC-F09-05] Non-lethal harvest multiplier clamps negative/overflow & clock contract", () =>
         {
             var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
             bal.rules.Add(new DisasterRule { kind = DisasterKind.ForestFire, harvestSpeedMultiplier = -2f });
@@ -79,7 +79,7 @@ public static class DisasterChecks
             AssertTrue(Math.Abs(bal.ResolveHarvestMultiplier(DisasterKind.Obstacle) - 1f) < 1e-6, "Non-blocking Obstacle preserves 1.0x harvest");
         });
 
-        Run("TC-TR-22", "N", "STATE-08: Active <-> Frozen offline=0 clock invariance", () =>
+        Run("TC-15-09", "E", "[TC-TR-22] STATE-08 / G-15-1 SRS contract: Active <-> Frozen offline=0 clock invariance (note: live runtime uses wall/play timers)", () =>
         {
             // Disasters store remainingSeconds synced to active gameplay clock: zero offline wall-clock drain
             var inst = new DisasterInstance { kind = DisasterKind.ForestFire, totalSeconds = 60, remainingSeconds = 42 };
@@ -94,7 +94,7 @@ public static class DisasterChecks
             _ = offlineDelta;
         });
 
-        Run("TC-TR-23", "N", "STATE-08: Intact -> Burned triggered only by ForestFire", () =>
+        Run("TC-15-02b", "M", "[TC-TR-23] STATE-08: Intact -> Burned triggered only by ForestFire", () =>
         {
             var fire = new DisasterInstance { kind = DisasterKind.ForestFire, origin = new HexCoordinates(1, 2), originAffinity = BiomeAffinity.Leafwood };
             bool intact = true;
@@ -102,7 +102,7 @@ public static class DisasterChecks
             AssertTrue(!intact, "ForestFire transitions tile Intact -> Burned");
         });
 
-        Run("TC-TR-24", "A", "STATE-08: Burned -> Intact via Rain, blocked on Cyclone", () =>
+        Run("TC-15-02/03", "M,E", "[TC-TR-24] STATE-08: Burned -> Intact via Rain, blocked on Cyclone", () =>
         {
             var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
             bal.rules.Add(new DisasterRule { kind = DisasterKind.Cyclone, rainCanCure = false });

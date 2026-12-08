@@ -51,8 +51,6 @@ public class WorldVisitHud : MonoBehaviour
         root.gameObject.AddComponent<WorldVisitHud>();
     }
 
-    private static bool MapAvailable => Application.CanStreamedLevelBeLoaded(WorldMapController.SceneName);
-
     private void Awake()
     {
         if (VisitSession.Active) BuildVisitPanel();
@@ -70,6 +68,10 @@ public class WorldVisitHud : MonoBehaviour
 
     private void BuildOwnPanel()
     {
+        // Trade offers on your own island live in the top-right HUD bar, left of the bell (TradeOffersButton).
+        // The floating pill is kept only as a fallback for scenes without that bar.
+        if (FindAnyObjectByType<CollapsibleHUDToolbar>() != null) return;
+
         // Compact trade-offer notification pill (hidden until an incoming offer arrives)
         tradeAlertPill = EconomyHUD.CreateRect("TradeOfferAlertPill", transform);
         SetTopLeft(tradeAlertPill, new Vector2(ColumnX, -PanelTop), new Vector2(260f, 42f));
@@ -140,7 +142,7 @@ public class WorldVisitHud : MonoBehaviour
             + "\nVisiting island mode";
 
         float half = (ColumnWidth - 44f) / 2f;
-        bool backToMap = VisitSession.FromWorldMap && MapAvailable;
+        bool backToMap = VisitSession.FromWorldMap;
         AddButton(panel, backToMap ? "Back to map" : "Back", new Vector2(16f, -96f), new Vector2(half, 40f), LumiWorldUITheme.Inset, LumiWorldUITheme.Text, VisitSession.Leave);
         AddButton(panel, "Home", new Vector2(28f + half, -96f), new Vector2(half, 40f), LumiWorldUITheme.Primary, Color.white, GoHome);
         AddButton(panel, "Listings", new Vector2(16f, -144f), new Vector2(ColumnWidth - 32f, 40f), LumiWorldUITheme.Surface, LumiWorldUITheme.Text,
@@ -151,6 +153,7 @@ public class WorldVisitHud : MonoBehaviour
 
     private static void GoHome()
     {
+        WorldMapOverlayUI.ReopenOnGameplayLoad = false;
         VisitSession.End();
         SceneManager.LoadScene(VisitSession.OwnScene);
     }

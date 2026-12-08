@@ -1,6 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum BreedingCatalystType
+{
+    None = 0,
+    Silver = 1,
+    Gold = 2
+}
+
 /// <summary>
 /// Defines a breeding recipe: two parent CardData that produce a specific offspring CardData.
 /// Offspring inherits affinities from both parents (union of their biome tags).
@@ -20,23 +27,23 @@ public class BreedingRecipe : ScriptableObject
     [Tooltip("Primary Good Hybrid offspring card (e.g. Fernbara)")]
     public CardData offspring;
 
-    [Tooltip("Probability for Good hybrid (e.g. 0.98 = 98%)")]
+    [Tooltip("Probability for Good hybrid (e.g. 0.96 = 96%)")]
     [Range(0f, 1f)]
-    public float goodRate = 0.98f;
+    public float goodRate = 0.96f;
 
     [Tooltip("Optional Epic offspring card (e.g. Mossgarg - Silver frame)")]
     public CardData epicOffspring;
 
-    [Tooltip("Probability for Epic hybrid (e.g. 0.015 = 1.5%)")]
+    [Tooltip("Probability for Epic hybrid (e.g. 0.02 = 2%)")]
     [Range(0f, 1f)]
-    public float epicRate = 0.015f;
+    public float epicRate = 0.02f;
 
     [Tooltip("Optional Legend offspring card (e.g. Prismagale - Gold frame)")]
     public CardData legendOffspring;
 
-    [Tooltip("Probability for Legend hybrid (e.g. 0.005 = 0.5%)")]
+    [Tooltip("Probability for Legend hybrid (e.g. 0.02 = 2%)")]
     [Range(0f, 1f)]
-    public float legendRate = 0.005f;
+    public float legendRate = 0.02f;
 
     [Tooltip("Base incubation duration in seconds (displayed as days/hours in UI)")]
     public float incubationSeconds = 6300f;
@@ -67,19 +74,51 @@ public class BreedingRecipe : ScriptableObject
     [Tooltip("Biome affinity icons to display on the offspring card. Leave empty to auto-derive from parents.")]
     public List<string> offspringBiomeTags = new List<string>();
 
-    /// <summary>Rolls an offspring based on the multi-tier probabilities.</summary>
-    public CardData RollOffspring()
+    public bool HasMultiTierOffspring => epicOffspring != null || legendOffspring != null;
+
+    /// <summary>Computes effective Good/Epic/Legend probabilities after applying an optional catalyst.</summary>
+    public void GetEffectiveRates(BreedingCatalystType catalyst, out float effectiveGood, out float effectiveEpic, out float effectiveLegend)
     {
+        float epicMult = (catalyst == BreedingCatalystType.Silver || catalyst == BreedingCatalystType.Gold) ? 3f : 1f;
+        float legendMult = (catalyst == BreedingCatalystType.Gold) ? 3f : 1f;
+
+        effectiveEpic = epicOffspring != null ? Mathf.Clamp01(epicRate * epicMult) : 0f;
+        effectiveLegend = legendOffspring != null ? Mathf.Clamp01(legendRate * legendMult) : 0f;
+
+        if (effectiveEpic + effectiveLegend > 1f)
+        {
+            float scale = 1f / (effectiveEpic + effectiveLegend);
+            effectiveEpic *= scale;
+            effectiveLegend *= scale;
+        }
+
+        if (HasMultiTierOffspring)
+        {
+            effectiveGood = Mathf.Clamp01(1f - effectiveEpic - effectiveLegend);
+        }
+        else
+        {
+            effectiveGood = goodRate > 0f ? goodRate : successRate;
+        }
+    }
+
+    /// <summary>Rolls an offspring based on the multi-tier probabilities.</summary>
+    public CardData RollOffspring() => RollOffspring(BreedingCatalystType.None);
+
+    /// <summary>Rolls an offspring with an optional Silver/Golden Essence catalyst multiplier.</summary>
+    public CardData RollOffspring(BreedingCatalystType catalyst)
+    {
+        GetEffectiveRates(catalyst, out _, out float effectiveEpic, out float effectiveLegend);
         float roll = Random.value;
-        if (legendOffspring != null && roll >= (1f - legendRate))
+        if (legendOffspring != null && roll >= (1f - effectiveLegend))
             return legendOffspring;
-        if (epicOffspring != null && roll >= (1f - legendRate - epicRate))
+        if (epicOffspring != null && roll >= (1f - effectiveLegend - effectiveEpic))
             return epicOffspring;
         return offspring != null ? offspring : (epicOffspring ?? legendOffspring);
     }
 
-    /// <summary>Formats the success rate display string for Setup view (e.g. '98% Bloomhorn' or '98% Petaluff').</summary>
-    public string GetSuccessRateSummary()
+    /// <summary>Formats the success rate display string for Setup view (e.g. '96% Bloomhorn' or '98% Braluff').</summary>
+    public string GetSuccessRateSummary(BreedingCatalystType catalyst = BreedingCatalystType.None)
     {
         string goodName = offspring != null ? CreationLabUI.GetCreatureDisplayName(offspring) : "";
         if (string.IsNullOrEmpty(goodName) || goodName == "Good")
@@ -90,10 +129,11 @@ public class BreedingRecipe : ScriptableObject
             else if (n.Contains("Fernbara")) goodName = "Fernbara";
             else if (n.Contains("Lotriv")) goodName = "Lotriv";
             else if (n.Contains("Raincroak")) goodName = "Raincroak";
-            else if (n.Contains("Braluff") || n.Contains("Petaluff")) goodName = "Petaluff";
+            else if (n.Contains("Braluff")) goodName = "Braluff";
+            else if (n.Contains("Petaluff")) goodName = "Braluff";
         }
-        if (goodName == "Braluff") goodName = "Petaluff";
-        float pct = goodRate > 0f ? goodRate * 100f : successRate * 100f;
+        GetEffectiveRates(catalyst, out float effectiveGood, out _, out _);
+        float pct = effectiveGood * 100f;
         if (!string.IsNullOrEmpty(goodName))
             return $"<b>{pct:0.#}%</b> {goodName}";
         return $"<b>{pct:0.#}%</b>";

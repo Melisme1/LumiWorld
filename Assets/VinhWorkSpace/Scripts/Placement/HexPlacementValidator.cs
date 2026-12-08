@@ -51,6 +51,49 @@ public class HexPlacementValidator : MonoBehaviour
 
         bool useHabitatRules = LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager);
         if (!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(cardData, coords, tileObj, out lastValidationError)) return false;
+        if (cardData != null && cardData.IsRestoreCard())
+        {
+            HexTileInfo info = tileObj.GetComponent<HexTileInfo>();
+            if (info == null) return false;
+            // A tile hit by a disaster (fire, drought, cyclone, barren land, obstacle, ash) must be
+            // cleared with Rain first; the Restore card cannot be used to skip a disaster.
+            if (HexSinglePlacementController.HasDisasterForRestore(tileObj))
+            {
+                lastValidationError = "This tile is hit by a disaster. Clear it with Rain before restoring it.";
+                return false;
+            }
+            if (!info.hasOriginalTileState)
+            {
+                foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
+                {
+                    if (placed != null && placed.cardData != null &&
+                        placed.cardData.TryGetOriginalTilePrefab(tileObj, out GameObject originalPrefab))
+                    {
+                        info.CaptureOriginalState(originalPrefab, info.ElevationLevel,
+                            info.ElevationLevel,
+                            originalPrefab.name.IndexOf("_Lush", System.StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    }
+                }
+            }
+            if (!info.hasOriginalTileState || info.originalSourcePrefab == null)
+            {
+                lastValidationError = "This tile has no saved original terrain to restore.";
+                return false;
+            }
+
+            bool canRestore = info.sourcePrefab != info.originalSourcePrefab;
+            foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
+                if (placed != null && (placed.cardData == null || placed.cardData.occupiesTile)) { canRestore = true; break; }
+            var restoreState = tileObj.GetComponent<LumiWorld.Acs.TileDisasterState>();
+            if (restoreState != null && (restoreState.aridity > 0f || restoreState.hasReceivedWater)) canRestore = true;
+            if (!canRestore)
+            {
+                lastValidationError = "There are no occupying cards or terrain changes to restore.";
+                return false;
+            }
+            return true;
+        }
         if (cardData != null && cardData.elevationChange != 0) return true;
 
         // 0. Kiểm tra thẻ Mưa (Rain Card) và trạng thái thiên tai / cháy rụi (isBurned)
@@ -117,6 +160,13 @@ public class HexPlacementValidator : MonoBehaviour
         if (disasterState != null && disasterState.HasAnyDisaster)
         {
             lastValidationError = "A disaster is currently active on this tile, cannot place card!";
+            return false;
+        }
+
+        // Thẻ Xúc Tác Lai Tạo (Silver / Golden Essence) chỉ dùng bên trong Creation Lab, không đặt lên ô lục giác
+        if (cardData != null && cardData.IsBreedingCatalyst())
+        {
+            lastValidationError = "Use this Essence card inside the Creation Lab when breeding!";
             return false;
         }
 
@@ -251,8 +301,14 @@ public class HexPlacementValidator : MonoBehaviour
                 return false;
             }
 
-            // Cho phép phủ thêm Biome lên ô đã có Settlement (để kết hợp Biome + Building)
-            if (IsTileOccupied(tileObj) && tileObj.GetComponent<SettlementTile>() == null)
+            // Ô đã có Building/Settlement thì không đặt Terrain/Biome đè lên
+            if (tileObj.GetComponent<SettlementTile>() != null)
+            {
+                lastValidationError = "This tile already has a settlement!";
+                return false;
+            }
+
+            if (IsTileOccupied(tileObj))
             {
                 lastValidationError = "This tile is already occupied.";
                 return false;
@@ -260,10 +316,10 @@ public class HexPlacementValidator : MonoBehaviour
         }
         else if (cardData != null && cardData.IsSettlementCard())
         {
-            // Bắt buộc ô phải có thẻ bài địa hình (Terrain) trước khi đặt Building
-            if (!HasPlacedTerrain(tileObj))
+            // Chỉ cho phép đặt Building trên ô đã tưới nước (Lush) và CHƯA có Biome/Terrain
+            if (HasPlacedTerrain(tileObj))
             {
-                lastValidationError = "Must place a Terrain card before placing a building.";
+                lastValidationError = "Buildings can only be placed on watered tiles without a biome.";
                 return false;
             }
 
@@ -281,14 +337,27 @@ public class HexPlacementValidator : MonoBehaviour
                 return false;
             }
 
-            bool hasCreatureOnTile = HasPlacedCreature(tileObj);
-            CardData existingTerrain = GetPlacedTerrainCard(tileObj);
-
-            // Kiểm tra 2 chiều: nếu ô này đang nằm trong cụm Biome, việc tách ô để xây Building
-            // phải đảm bảo cụm Biome còn lại (hoặc bị cắt đôi) vẫn đủ ô duy trì toàn bộ thú (kể cả thú cần dời từ ô này).
-            if (existingTerrain != null &&
-                !CanRemoveTileFromBiomeCluster(coords, existingTerrain, worldGen, useHabitatRules, hasCreatureOnTile, out lastValidationError))
+            if (HasPlacedCreature(tileObj))
             {
+                lastValidationError = BuildingsCreaturesSeparateError;
+                return false;
+            }
+
+            if (cardData.onePerIsland && SettlementClusterManager.Instance != null)
+            {
+                string islandAtHex = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null
+                    ? (LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.IslandAt(coords) ?? "starter")
+                    : "starter";
+                if (SettlementClusterManager.Instance.HasBuildingTypeOnIsland(cardData.GetBuildingTypeId(), islandAtHex))
+                {
+                    lastValidationError = $"Only 1 {cardData.GetBuildingDisplayName()} can be built per island.";
+                    return false;
+                }
+            }
+
+            if (IsTileOccupied(tileObj))
+            {
+                lastValidationError = "This tile is already occupied.";
                 return false;
             }
         }
@@ -353,24 +422,13 @@ public class HexPlacementValidator : MonoBehaviour
     {
         if (tileObj == null) return false;
 
-        // 1. Kiểm tra cờ isOccupied trong HexTileInfo nếu có
-        HexTileInfo tileInfo = tileObj.GetComponent<HexTileInfo>();
-        if (tileInfo != null && tileInfo.isOccupied)
+        // 1. Kiểm tra Settlement trên ô
+        if (tileObj.GetComponent<SettlementTile>() != null)
         {
             return true;
         }
 
-        // 2. Kiểm tra xem tile hoặc các object con của tile đã gắn PlacedCard loại chiếm ô không
-        PlacedCard[] placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
-        foreach (var pc in placedCards)
-        {
-            if (pc != null && (pc.cardData == null || pc.cardData.occupiesTile))
-            {
-                return true;
-            }
-        }
-
-        // 3. Kiểm tra xem tile có chứa container Habitat_ không
+        // 2. Kiểm tra xem tile có chứa container Habitat_ không
         for (int i = 0; i < tileObj.transform.childCount; i++)
         {
             Transform child = tileObj.transform.GetChild(i);
@@ -378,6 +436,30 @@ public class HexPlacementValidator : MonoBehaviour
             {
                 return true;
             }
+        }
+
+        // 3. Kiểm tra xem tile hoặc các object con của tile đã gắn PlacedCard loại chiếm ô thật sự không
+        // (Thẻ tưới nước Rain / TileTransform và dòng suối River chỉ là record địa hình, không bao giờ tính là chiếm chỗ)
+        PlacedCard[] placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
+        foreach (var pc in placedCards)
+        {
+            if (pc == null) continue;
+            if (pc.cardData != null)
+            {
+                BreedingManager.SanitizeNonHybridCardIfCorrupted(pc.cardData);
+                if (pc.cardData.IsTileTransformCard() || pc.cardData.IsRiverCard())
+                    continue;
+                if (pc.cardData.occupiesTile)
+                    return true;
+            }
+        }
+
+        // 4. Nếu không có Settlement, không có Habitat_ và không có PlacedCard chiếm chỗ nào,
+        // nhưng cờ isOccupied lại đang bật (ví dụ bị kẹt từ lần tưới Rain cũ), tự động giải phóng cờ kẹt.
+        HexTileInfo tileInfo = tileObj.GetComponent<HexTileInfo>();
+        if (tileInfo != null && tileInfo.isOccupied)
+        {
+            tileInfo.isOccupied = false;
         }
 
         return false;

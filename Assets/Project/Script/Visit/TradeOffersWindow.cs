@@ -1,35 +1,43 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using LumiWorld.Acs;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Cửa sổ "Trade offers" trên đảo của mình: đề nghị người khác gửi tới (Accept / Decline)
-/// và đề nghị mình đã gửi (Cancel). Thẻ nhận được về tay qua hộp thư. Esc hoặc Close để đóng.
-/// Chữ hiện ra là tiếng Anh.
+/// "Trade offers" window on your own island, opened from the trade button in the top-right bar.
+/// Tab "Offers to you": offers other players sent you (Accept / Decline).
+/// Tab "Your offers": offers you sent (Cancel). Cards received arrive in the hand through the inbox.
+/// Esc or the X button closes it.
 /// </summary>
 public class TradeOffersWindow : MonoBehaviour
 {
     private const float Width = 640f;
-    private const float Height = 650f;
-    private const float RowHeight = 52f;
-    private const int MaxRows = 4;
+    private const float Height = 560f;
+    private const float RowHeight = 96f;
+    private const float RowGap = 10f;
+    private const float ListTop = 126f;
+    private const float FooterHeight = 48f;
 
-    private static readonly Color PanelColor = new Color(0.22f, 0.15f, 0.08f, 0.94f);
-    private static readonly Color RowColor = new Color(0.98f, 0.93f, 0.8f, 1f);
-    private static readonly Color TextColor = new Color(0.98f, 0.95f, 0.88f, 1f);
-    private static readonly Color DarkText = new Color(0.25f, 0.17f, 0.08f, 1f);
-    private static readonly Color MutedColor = new Color(0.85f, 0.8f, 0.7f, 1f);
-    private static readonly Color AccentColor = new Color(0.2f, 0.55f, 0.25f, 1f);
-    private static readonly Color DangerColor = new Color(0.55f, 0.12f, 0.1f, 1f);
-    private static readonly Color BackdropColor = new Color(0f, 0f, 0f, 0.45f);
+    private enum Tab { Incoming = 0, Outgoing = 1 }
+    private enum Tone { Muted, Success, Error }
 
+    private RectTransform panel;
     private TextMeshProUGUI status;
-    private RectTransform incomingList;
-    private RectTransform outgoingList;
-    private TextMeshProUGUI incomingTitle;
-    private TextMeshProUGUI outgoingTitle;
+    private RectTransform content;
+    private RectTransform emptyState;
+    private TextMeshProUGUI emptyText;
+    private readonly Image[] tabBg = new Image[2];
+    private readonly Image[] tabIcon = new Image[2];
+    private readonly TextMeshProUGUI[] tabLabel = new TextMeshProUGUI[2];
+    private readonly Shadow[] tabShadow = new Shadow[2];
+
+    private Tab tab = Tab.Incoming;
+    private List<TradeDto> incoming = new List<TradeDto>();
+    private List<TradeDto> outgoing = new List<TradeDto>();
     private bool busy;
 
     public bool IsOpen => gameObject.activeSelf;
@@ -37,81 +45,242 @@ public class TradeOffersWindow : MonoBehaviour
     public static TradeOffersWindow Open(TradeOffersWindow existing, Transform parent)
     {
         TradeOffersWindow window = existing != null ? existing : Build(parent);
-        window.status.text = string.Empty;
+        window.SetStatus(string.Empty, Tone.Muted);
         window.gameObject.SetActive(true);
         window.transform.SetAsLastSibling();
+        // Lets the camera ignore input behind the window while it is open.
+        EconomyHUD.RegisterWindow(window.gameObject);
         window.Refresh();
         return window;
     }
 
-    public void Close() => gameObject.SetActive(false);
+    public void Close()
+    {
+        gameObject.SetActive(false);
+        EconomyHUD.MarkWindowClosed();
+    }
+
+    private void OnDestroy() => EconomyHUD.UnregisterWindow(gameObject);
 
     private void Update()
     {
+        float scale = LumiWorldUITheme.ComputeResponsiveModalScale(transform, Width, Height);
+        panel.localScale = new Vector3(scale, scale, 1f);
+
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Close();
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !GameDialogUI.IsAnyOpen) Close();
     }
+
+    // =========================================================
+    // DATA
+    // =========================================================
 
     public void Refresh()
     {
-        EconomyHUD.ClearChildren(incomingList);
-        EconomyHUD.ClearChildren(outgoingList);
-        incomingTitle.text = "Offers to you: loading...";
-        outgoingTitle.text = "Your offers: loading...";
-
-        TradeSync.Incoming(FillIncoming, message => incomingTitle.text = "Offers to you: " + message);
-        TradeSync.Outgoing(FillOutgoing, message => outgoingTitle.text = "Your offers: " + message);
+        ShowEmpty("Loading offers...");
+        TradeSync.Incoming(list => { incoming = list ?? new List<TradeDto>(); Rebuild(); },
+            message => { if (tab == Tab.Incoming) { ShowEmpty("Could not load offers."); SetStatus(message, Tone.Error); } });
+        TradeSync.Outgoing(list => { outgoing = list ?? new List<TradeDto>(); Rebuild(); },
+            message => { if (tab == Tab.Outgoing) { ShowEmpty("Could not load offers."); SetStatus(message, Tone.Error); } });
     }
 
-    private void FillIncoming(List<TradeDto> trades)
+    private void SwitchTab(Tab next)
+    {
+        tab = next;
+        Rebuild();
+    }
+
+    private void Rebuild()
     {
         if (!IsOpen) return;
-        EconomyHUD.ClearChildren(incomingList);
-        incomingTitle.text = trades.Count == 0 ? "Offers to you: none." : "Offers to you (" + trades.Count + ")";
+        tabLabel[0].text = $"Offers to you ({incoming.Count})";
+        tabLabel[1].text = $"Your offers ({outgoing.Count})";
+        for (int i = 0; i < 2; i++)
+            LumiWorldUITheme.SetSubTabActive(tabBg[i], tabIcon[i], tabLabel[i], tabShadow[i], i == (int)tab, darkActivePill: false);
 
-        for (int i = 0; i < trades.Count && i < MaxRows; i++)
+        EconomyHUD.ClearChildren(content);
+        List<TradeDto> trades = tab == Tab.Incoming ? incoming : outgoing;
+        if (trades.Count == 0)
         {
-            TradeDto trade = trades[i];
-            int held = HandCards.Count(CardTradeIds.ToCardId(trade.requestCardId));
-            string text = trade.fromName + " gives " + MarketSync.NameOf(trade.offerCardId) + " x" + trade.offerCount +
-                          "\nfor your " + MarketSync.NameOf(trade.requestCardId) + " x" + trade.requestCount +
-                          "  (you have " + held + ")";
-            RectTransform row = AddRow(incomingList, i, text, 196f);
-            Button accept = AddButton(row, "Accept", new Vector2(row.sizeDelta.x - 192f, -4f), new Vector2(92f, RowHeight - 8f),
-                AccentColor, () => Answer(trade, true));
-            accept.interactable = held >= trade.requestCount && HandCards.Available;
-            AddButton(row, "Decline", new Vector2(row.sizeDelta.x - 96f, -4f), new Vector2(92f, RowHeight - 8f),
-                DangerColor, () => Answer(trade, false));
+            ShowEmpty(tab == Tab.Incoming
+                ? "No offers are waiting for you."
+                : "You have no open offers. Visit an island and use Trade cards to propose one.");
+            return;
+        }
+
+        emptyState.gameObject.SetActive(false);
+        for (int i = 0; i < trades.Count; i++) BuildRow(trades[i], i);
+        content.sizeDelta = new Vector2(0f, trades.Count * (RowHeight + RowGap));
+    }
+
+    private void ShowEmpty(string message)
+    {
+        EconomyHUD.ClearChildren(content);
+        content.sizeDelta = Vector2.zero;
+        emptyText.text = message;
+        emptyState.gameObject.SetActive(true);
+    }
+
+    // =========================================================
+    // ROWS
+    // =========================================================
+
+    private void BuildRow(TradeDto trade, int index)
+    {
+        bool mine = tab == Tab.Outgoing;
+        Image row = LumiWorldUITheme.CreateRoundedSurface(content, "Trade" + index, LumiWorldUITheme.Surface, LumiWorldUITheme.Edge,
+            radius: 14, borderThickness: 1.2f, shadowDepth: 1.5f, shadowAlpha: 0.08f, raycastTarget: true);
+        RectTransform rt = row.rectTransform;
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -index * (RowHeight + RowGap));
+        rt.sizeDelta = new Vector2(0f, RowHeight);
+
+        // What you receive on the left, what you give on the right of the arrows.
+        string receiveId = mine ? trade.requestCardId : trade.offerCardId;
+        int receiveCount = mine ? trade.requestCount : trade.offerCount;
+        string giveId = mine ? trade.offerCardId : trade.requestCardId;
+        int giveCount = mine ? trade.offerCount : trade.requestCount;
+
+        CardThumb(rt, "Receive", receiveId, receiveCount, 12f);
+        SwapArrows(rt, 70f);
+        CardThumb(rt, "Give", giveId, giveCount, 96f);
+
+        const float textX = 156f, buttonsWidth = 116f;
+        float textWidth = Width - 48f - textX - buttonsWidth - 10f;
+        string who = mine ? "To " + trade.toName : trade.fromName;
+        TextMeshProUGUI name = LumiWorldUITheme.CreateLabel(rt, "Who", who, 15.5f, LumiWorldUITheme.Text, headingFont: true);
+        LumiWorldUITheme.PlaceTopLeft(name.rectTransform, textX, 12f, textWidth, 22f);
+
+        TextMeshProUGUI deal = LumiWorldUITheme.CreateLabel(rt, "Deal",
+            $"You get {receiveCount} {CardName(receiveId)}  ·  You give {giveCount} {CardName(giveId)}",
+            12.5f, LumiWorldUITheme.Text, wrap: true);
+        LumiWorldUITheme.PlaceTopLeft(deal.rectTransform, textX, 36f, textWidth, 34f);
+
+        string giveCardId = CardTradeIds.ToCardId(giveId);
+        int held = giveCardId != null ? HandCards.Count(giveCardId) : 0;
+        bool enough = mine || held >= giveCount;
+        string note = mine ? "Waiting for an answer · " + Age(trade.createdAt)
+            : enough ? $"You have {held} {CardName(giveId)} · {Age(trade.createdAt)}"
+            : $"You need {giveCount} {CardName(giveId)}, you have {held}";
+        TextMeshProUGUI sub = LumiWorldUITheme.CreateLabel(rt, "Note", note, 11.5f,
+            enough ? LumiWorldUITheme.Muted : LumiWorldUITheme.Error);
+        LumiWorldUITheme.PlaceTopLeft(sub.rectTransform, textX, 70f, textWidth, 16f);
+
+        if (mine)
+        {
+            Button cancel = LumiWorldUITheme.CreatePillButton(rt, "Cancel", "Cancel", null, false, 13.5f,
+                () => CancelOffer(trade), out _, out _, out _, radius: 17);
+            LumiWorldUITheme.PlaceTopRight(cancel.GetComponent<RectTransform>(), 12f, 29f, 100f, 38f);
+            return;
+        }
+
+        Button accept = LumiWorldUITheme.CreatePillButton(rt, "Accept", "Accept", null, true, 13.5f,
+            () => ConfirmAccept(trade, receiveId, receiveCount, giveId, giveCount), out Image acceptBg, out _, out _, radius: 17);
+        LumiWorldUITheme.PlaceTopRight(accept.GetComponent<RectTransform>(), 12f, 10f, 100f, 36f);
+        bool canAccept = enough && HandCards.Available;
+        acceptBg.color = canAccept ? LumiWorldUITheme.Success : LumiWorldUITheme.Disabled;
+        accept.interactable = canAccept;
+
+        Button decline = LumiWorldUITheme.CreatePillButton(rt, "Decline", "Decline", null, false, 13.5f,
+            () => Answer(trade, false), out _, out _, out _, radius: 17);
+        LumiWorldUITheme.PlaceTopRight(decline.GetComponent<RectTransform>(), 12f, 52f, 100f, 34f);
+    }
+
+    private static void CardThumb(RectTransform row, string name, string marketId, int count, float x)
+    {
+        Image frame = LumiWorldUITheme.CreateRoundedSurface(row, name, LumiWorldUITheme.Inset, LumiWorldUITheme.Edge,
+            radius: 10, borderThickness: 1f, shadowDepth: 0f);
+        LumiWorldUITheme.PlaceTopLeft(frame.rectTransform, x, 10f, 52f, 72f);
+
+        var art = new GameObject("Art", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        art.transform.SetParent(frame.transform, false);
+        LumiWorldUITheme.Stretch(art.rectTransform, 3f);
+        art.sprite = CardArt(marketId);
+        art.preserveAspect = true;
+        art.raycastTarget = false;
+
+        Image badge = LumiWorldUITheme.CreateRoundedSurface(frame.transform, "Count", LumiWorldUITheme.Primary, Color.clear,
+            radius: 9, borderThickness: 0f, shadowDepth: 0f);
+        RectTransform badgeRt = badge.rectTransform;
+        badgeRt.anchorMin = badgeRt.anchorMax = new Vector2(1f, 0f);
+        badgeRt.pivot = new Vector2(1f, 0f);
+        badgeRt.anchoredPosition = new Vector2(4f, -4f);
+        badgeRt.sizeDelta = new Vector2(30f, 18f);
+        TextMeshProUGUI countText = LumiWorldUITheme.CreateLabel(badge.transform, "Text", "x" + count, 11f, Color.white,
+            headingFont: true, align: TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(countText.rectTransform);
+    }
+
+    private static void SwapArrows(RectTransform row, float x)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            var arrow = new GameObject(i == 0 ? "ArrowIn" : "ArrowOut", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            arrow.transform.SetParent(row, false);
+            RectTransform a = arrow.rectTransform;
+            a.anchorMin = a.anchorMax = new Vector2(0f, 1f);
+            a.pivot = new Vector2(0.5f, 0.5f);
+            a.sizeDelta = new Vector2(16f, 16f);
+            a.anchoredPosition = new Vector2(x + 13f, -36f - i * 22f);
+            if (i == 1) a.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            arrow.sprite = LumiWorldUITheme.Glyph("ArrowLeft");
+            arrow.color = LumiWorldUITheme.Muted;
+            arrow.preserveAspect = true;
+            arrow.raycastTarget = false;
         }
     }
 
-    private void FillOutgoing(List<TradeDto> trades)
+    private static Sprite CardArt(string marketId)
     {
-        if (!IsOpen) return;
-        EconomyHUD.ClearChildren(outgoingList);
-        outgoingTitle.text = trades.Count == 0 ? "Your offers: none." : "Your offers (" + trades.Count + ")";
+        CardData card = CardTradeIds.Find(marketId);
+        if (card == null) return LumiWorldUITheme.Glyph("G-20");
+        return card.cardImage != null ? card.cardImage
+            : LumiWorldUITheme.CreaturePortrait(card.cardName) ?? LumiWorldUITheme.Glyph("G-20");
+    }
 
-        for (int i = 0; i < trades.Count && i < MaxRows; i++)
-        {
-            TradeDto trade = trades[i];
-            string text = "To " + trade.toName + ": your " + MarketSync.NameOf(trade.offerCardId) + " x" + trade.offerCount +
-                          "\nfor " + MarketSync.NameOf(trade.requestCardId) + " x" + trade.requestCount;
-            RectTransform row = AddRow(outgoingList, i, text, 100f);
-            AddButton(row, "Cancel", new Vector2(row.sizeDelta.x - 96f, -4f), new Vector2(92f, RowHeight - 8f),
-                DangerColor, () => CancelOffer(trade));
-        }
+    private static string CardName(string marketId)
+    {
+        CardData card = CardTradeIds.Find(marketId);
+        return card != null ? card.cardName : CardTradeIds.ToCardId(marketId) ?? "card";
+    }
+
+    private static string Age(string createdAtIso)
+    {
+        if (string.IsNullOrEmpty(createdAtIso) ||
+            !DateTimeOffset.TryParse(createdAtIso, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset at))
+            return "just now";
+        TimeSpan age = DateTime.UtcNow - at.UtcDateTime;
+        if (age.TotalMinutes < 1) return "just now";
+        if (age.TotalHours < 1) return $"{Mathf.FloorToInt((float)age.TotalMinutes)}m ago";
+        if (age.TotalDays < 1) return $"{Mathf.FloorToInt((float)age.TotalHours)}h ago";
+        return $"{Mathf.FloorToInt((float)age.TotalDays)}d ago";
+    }
+
+    // =========================================================
+    // ACTIONS
+    // =========================================================
+
+    private void ConfirmAccept(TradeDto trade, string receiveId, int receiveCount, string giveId, int giveCount)
+    {
+        if (busy) return;
+        GameDialogUI.ShowConfirm(
+            $"Give {giveCount} {CardName(giveId)} to {trade.fromName} and get {receiveCount} {CardName(receiveId)}?",
+            () => Answer(trade, true), title: "Accept trade", confirmText: "Accept", cancelText: "Not now");
     }
 
     private void Answer(TradeDto trade, bool accept)
     {
         if (busy) return;
         busy = true;
-        status.text = accept ? "Accepting..." : "Declining...";
-        System.Action<bool, string> done = (ok, message) =>
+        SetStatus(accept ? "Accepting..." : "Declining...", Tone.Muted);
+        Action<bool, string> done = (ok, message) =>
         {
             busy = false;
-            status.text = message;
-            if (IsOpen) Refresh();
+            if (!IsOpen) return;
+            Refresh();
+            SetStatus(message, ok ? Tone.Success : Tone.Error);
         };
         if (accept) TradeSync.Accept(trade, done);
         else TradeSync.Decline(trade, done);
@@ -121,91 +290,118 @@ public class TradeOffersWindow : MonoBehaviour
     {
         if (busy) return;
         busy = true;
-        status.text = "Cancelling...";
+        SetStatus("Cancelling...", Tone.Muted);
         TradeSync.Cancel(trade, (ok, message) =>
         {
             busy = false;
-            status.text = message;
-            if (IsOpen) Refresh();
+            if (!IsOpen) return;
+            Refresh();
+            SetStatus(message, ok ? Tone.Success : Tone.Error);
         });
     }
 
-    private static RectTransform AddRow(RectTransform list, int index, string text, float buttonsWidth)
+    private void SetStatus(string message, Tone tone)
     {
-        RectTransform row = EconomyHUD.CreateRect("Trade" + index, list);
-        SetTopLeft(row, new Vector2(0f, -index * (RowHeight + 6f)), new Vector2(list.sizeDelta.x, RowHeight));
-        EconomyHUD.CreatePanel(row, RowColor);
-
-        TextMeshProUGUI label = EconomyHUD.CreateText("Label", row, 14f, DarkText, TextAlignmentOptions.Left);
-        EconomyHUD.Stretch(label.rectTransform);
-        label.rectTransform.offsetMin = new Vector2(12f, 0f);
-        label.rectTransform.offsetMax = new Vector2(-buttonsWidth - 8f, 0f);
-        label.textWrappingMode = TextWrappingModes.Normal;
-        label.overflowMode = TextOverflowModes.Ellipsis;
-        label.text = text;
-        return row;
+        status.text = message ?? string.Empty;
+        status.color = tone == Tone.Success ? LumiWorldUITheme.Success
+            : tone == Tone.Error ? LumiWorldUITheme.Error
+            : LumiWorldUITheme.Muted;
     }
+
+    // =========================================================
+    // BUILD
+    // =========================================================
 
     private static TradeOffersWindow Build(Transform parent)
     {
-        RectTransform windowRect = EconomyHUD.CreateRect("TradeOffersWindow", parent);
-        EconomyHUD.Stretch(windowRect);
-        var window = windowRect.gameObject.AddComponent<TradeOffersWindow>();
+        RectTransform root = EconomyHUD.CreateRect("TradeOffersWindow", parent);
+        EconomyHUD.Stretch(root);
+        var window = root.gameObject.AddComponent<TradeOffersWindow>();
 
-        RectTransform backdrop = EconomyHUD.CreateRect("Backdrop", windowRect);
-        EconomyHUD.Stretch(backdrop);
-        Image shade = backdrop.gameObject.AddComponent<Image>();
-        shade.color = BackdropColor;
+        Image shade = EconomyHUD.CreateRect("Backdrop", root).gameObject.AddComponent<Image>();
+        EconomyHUD.Stretch(shade.rectTransform);
+        shade.color = LumiWorldUITheme.Backdrop;
         shade.raycastTarget = true;
+        Button shadeButton = shade.gameObject.AddComponent<Button>();
+        shadeButton.transition = Selectable.Transition.None;
+        shadeButton.onClick.AddListener(window.Close);
 
-        RectTransform panel = EconomyHUD.CreateRect("Panel", windowRect);
+        Image panelImg = LumiWorldUITheme.CreateRoundedSurface(root, "Panel", LumiWorldUITheme.Window, LumiWorldUITheme.Edge,
+            radius: 22, borderThickness: 1.5f, shadowDepth: 6f, shadowAlpha: 0.24f, raycastTarget: true);
+        RectTransform panel = panelImg.rectTransform;
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
+        panel.anchoredPosition = Vector2.zero;
         panel.sizeDelta = new Vector2(Width, Height);
-        EconomyHUD.CreatePanel(panel, PanelColor).raycastTarget = true;
+        window.panel = panel;
 
-        TextMeshProUGUI title = EconomyHUD.CreateText("Title", panel, 24f, TextColor, TextAlignmentOptions.Left);
-        SetTopLeft(title.rectTransform, new Vector2(18f, -14f), new Vector2(Width - 140f, 34f));
-        title.text = "Trade offers";
-        AddButton(panel, "Close", new Vector2(Width - 112f, -12f), new Vector2(96f, 38f), DangerColor, window.Close);
+        Image icon = new GameObject("TitleIcon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        icon.transform.SetParent(panel, false);
+        LumiWorldUITheme.PlaceTopLeft(icon.rectTransform, 24f, 22f, 26f, 26f);
+        icon.sprite = LumiWorldUITheme.Glyph("G-27");
+        icon.color = LumiWorldUITheme.Text;
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
 
-        window.status = EconomyHUD.CreateText("Status", panel, 15f, MutedColor, TextAlignmentOptions.Left);
-        SetTopLeft(window.status.rectTransform, new Vector2(18f, -54f), new Vector2(Width - 36f, 40f));
-        window.status.textWrappingMode = TextWrappingModes.Normal;
+        TextMeshProUGUI title = LumiWorldUITheme.CreateLabel(panel, "Title", "Trade offers", 21f, LumiWorldUITheme.Text, headingFont: true);
+        LumiWorldUITheme.PlaceTopLeft(title.rectTransform, 58f, 20f, Width - 130f, 30f);
+        LumiWorldUITheme.CreateCloseButton(panel, 20f, 18f, window.Close, 34f);
 
-        float listHeight = MaxRows * (RowHeight + 6f);
+        TextMeshProUGUI hint = LumiWorldUITheme.CreateLabel(panel, "Hint",
+            "Card swaps with other players. Accepted cards arrive in your hand through the inbox.", 12.5f, LumiWorldUITheme.Muted);
+        LumiWorldUITheme.PlaceTopLeft(hint.rectTransform, 24f, 56f, Width - 48f, 20f);
 
-        window.incomingTitle = EconomyHUD.CreateText("IncomingTitle", panel, 17f, TextColor, TextAlignmentOptions.Left);
-        SetTopLeft(window.incomingTitle.rectTransform, new Vector2(18f, -96f), new Vector2(Width - 36f, 26f));
-        window.incomingList = EconomyHUD.CreateRect("Incoming", panel);
-        SetTopLeft(window.incomingList, new Vector2(16f, -124f), new Vector2(Width - 32f, listHeight));
+        string[] labels = { "Offers to you", "Your offers" };
+        string[] glyphs = { "G-24", "G-27" };
+        for (int i = 0; i < 2; i++)
+        {
+            Tab target = (Tab)i;
+            Button tabButton = LumiWorldUITheme.CreateSubTabButton(panel, "Tab_" + target, labels[i], glyphs[i], 14f,
+                () => window.SwitchTab(target), out window.tabBg[i], out window.tabIcon[i], out window.tabLabel[i], out window.tabShadow[i]);
+            LumiWorldUITheme.PlaceTopLeft(tabButton.GetComponent<RectTransform>(), 24f + i * 206f, 82f, 196f, 34f);
+        }
 
-        float outTop = -124f - listHeight - 8f;
-        window.outgoingTitle = EconomyHUD.CreateText("OutgoingTitle", panel, 17f, TextColor, TextAlignmentOptions.Left);
-        SetTopLeft(window.outgoingTitle.rectTransform, new Vector2(18f, outTop), new Vector2(Width - 36f, 26f));
-        window.outgoingList = EconomyHUD.CreateRect("Outgoing", panel);
-        SetTopLeft(window.outgoingList, new Vector2(16f, outTop - 28f), new Vector2(Width - 32f, listHeight));
+        float listHeight = Height - ListTop - FooterHeight - 8f;
+        RectTransform viewport = EconomyHUD.CreateRect("Viewport", panel);
+        LumiWorldUITheme.PlaceTopLeft(viewport, 24f, ListTop, Width - 48f, listHeight);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        viewport.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
+
+        RectTransform content = EconomyHUD.CreateRect("Content", viewport);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        window.content = content;
+
+        var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = viewport;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 30f;
+
+        Image empty = LumiWorldUITheme.CreateRoundedSurface(viewport, "Empty", LumiWorldUITheme.Inset, LumiWorldUITheme.Edge,
+            radius: 16, borderThickness: 1f, shadowDepth: 0f);
+        LumiWorldUITheme.Stretch(empty.rectTransform);
+        window.emptyState = empty.rectTransform;
+        var emptyIcon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        emptyIcon.transform.SetParent(empty.transform, false);
+        emptyIcon.rectTransform.anchorMin = emptyIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        emptyIcon.rectTransform.sizeDelta = new Vector2(44f, 44f);
+        emptyIcon.rectTransform.anchoredPosition = new Vector2(0f, 22f);
+        emptyIcon.sprite = LumiWorldUITheme.Glyph("G-20");
+        emptyIcon.color = LumiWorldUITheme.Muted;
+        emptyIcon.preserveAspect = true;
+        window.emptyText = LumiWorldUITheme.CreateLabel(empty.transform, "Text", string.Empty, 14f, LumiWorldUITheme.Muted,
+            align: TextAlignmentOptions.Center, wrap: true);
+        RectTransform emptyTextRt = window.emptyText.rectTransform;
+        emptyTextRt.anchorMin = emptyTextRt.anchorMax = new Vector2(0.5f, 0.5f);
+        emptyTextRt.sizeDelta = new Vector2(Width - 120f, 44f);
+        emptyTextRt.anchoredPosition = new Vector2(0f, -26f);
+
+        window.status = LumiWorldUITheme.CreateLabel(panel, "Status", string.Empty, 12.5f, LumiWorldUITheme.Muted,
+            align: TextAlignmentOptions.Center, wrap: true);
+        LumiWorldUITheme.PlaceTopLeft(window.status.rectTransform, 24f, Height - FooterHeight + 4f, Width - 48f, FooterHeight - 14f);
         return window;
-    }
-
-    private static Button AddButton(RectTransform parent, string text, Vector2 position, Vector2 size, Color color, UnityEngine.Events.UnityAction onClick)
-    {
-        RectTransform rect = EconomyHUD.CreateRect(text + "Button", parent);
-        SetTopLeft(rect, position, size);
-        Button button = EconomyHUD.AddButton(rect, color);
-        button.onClick.AddListener(onClick);
-
-        TextMeshProUGUI label = EconomyHUD.CreateText("Label", rect, 16f, TextColor, TextAlignmentOptions.Center);
-        EconomyHUD.Stretch(label.rectTransform);
-        label.text = text;
-        return button;
-    }
-
-    private static void SetTopLeft(RectTransform rect, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(0f, 1f);
-        rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
     }
 }

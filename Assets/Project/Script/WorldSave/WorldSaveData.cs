@@ -40,6 +40,32 @@ public class WorldSaveData
 
     // Đàn thú hoang đang chiếm cụm và đồng hồ chờ đàn kế tiếp. wild.saved = false ở bản lưu cũ.
     public WildIncidentSaveData wild = new WildIncidentSaveData();
+
+    // Tiến trình xây dựng / nâng cấp Building đang đếm ngược & tính năng HUD đã mở khóa.
+    public BuildingConstructionSaveData buildingConstruction = new BuildingConstructionSaveData();
+    public List<string> unlockedFeatures = new List<string>();
+}
+
+[Serializable]
+public class BuildingConstructionSaveData
+{
+    public bool saved;
+    public string timerSnapshotJson;
+    public List<BuildingConstructionRecord> records = new List<BuildingConstructionRecord>();
+}
+
+[Serializable]
+public class BuildingConstructionRecord
+{
+    public string clusterKey;
+    public string buildingTypeId;
+    public string displayName;
+    public int functionKind;
+    public int completedLevel;
+    public int targetLevel;
+    public string timerId;
+    public float totalDurationSeconds;
+    public bool isConstructing;
 }
 
 /// <summary>
@@ -216,6 +242,11 @@ public class TileRecord
     public bool hasLushEnvironment;
     public int rotationStep;      // 0..5, mỗi bước 60 độ
     public bool isOccupied;
+    public string originalModel;
+    public int originalTerrainTypeIndex = -1;
+    public int originalElevationLevel = -1;
+    public bool originalHasLushEnvironment;
+    public bool hasOriginalTileState;
 }
 
 [Serializable]
@@ -235,4 +266,5 @@ public class PlacementRecord
     public float connectionCooldownSeconds; // số giây còn lại lúc lưu, dùng khi đồng hồ máy bị lùi
     public int riverFlowStep = -1;   // chỉ thẻ sông: bước dòng chảy lúc lưu; -1 = không phải sông hoặc bản lưu cũ, tính lại khi nạp
     public bool riverIsOrigin;       // chỉ thẻ sông: ô đầu nguồn
+    public int buildingLevel = 1;    // cấp của Building (đặc biệt cho loại nâng cấp trực tiếp)
 }

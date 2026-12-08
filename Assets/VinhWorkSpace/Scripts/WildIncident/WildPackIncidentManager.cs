@@ -85,6 +85,8 @@ public class WildPackIncidentManager : MonoBehaviour
         return !string.IsNullOrEmpty(habitatId) && disruptedHabitatIds.Contains(habitatId);
     }
 
+    public static bool HasActiveIncident => _instance != null && _instance.activeIncidents.Count > 0;
+
     public event Action<WildPackIncident> OnIncidentSpawned;
     public event Action<WildPackIncident, bool> OnIncidentResolved;
 
@@ -114,11 +116,13 @@ public class WildPackIncidentManager : MonoBehaviour
 
     // WorldSaveSystem (Start order -300) đã dựng lại đồng hồ chờ từ bản lưu: Start không đặt chu kỳ mới đè lên
     private bool cooldownRestored;
+    private bool wasTimerSuspended;
 
     private void Start()
     {
         // Khởi động chu kỳ ngẫu nhiên đầu tiên khi bắt đầu màn chơi
         if (!cooldownRestored) StartNextSpawnCooldown();
+        LumiWorld.WildIncident.WildPackWarningUI.AttachWhenReady(this);
     }
 
     // =========================================================================
@@ -209,6 +213,7 @@ public class WildPackIncidentManager : MonoBehaviour
     {
         currentIntervalDuration = config != null ? config.GetRandomInterval() : 240f;
         internalTimer = 0f;
+        wasTimerSuspended = false;
 
         if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
         {
@@ -229,6 +234,7 @@ public class WildPackIncidentManager : MonoBehaviour
     {
         currentIntervalDuration = retrySeconds;
         internalTimer = 0f;
+        wasTimerSuspended = false;
 
         if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
         {
@@ -248,6 +254,19 @@ public class WildPackIncidentManager : MonoBehaviour
 
         if (!enableIncidents || config == null) return;
 
+        // Chỉ đếm giờ & spawn thú hoang khi người chơi đang ở màn hình đảo chính (không mở shop, lab, minigame, dialog...)
+        bool onMainScreen = EconomyHUD.IsPlayerOnMainScreen;
+        if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
+        {
+            var timers = GameTimeRuntime.Instance.Timers;
+            if (timers.Contains(IncidentSpawnTimerId) && wasTimerSuspended != !onMainScreen)
+            {
+                timers.SetSuspended(IncidentSpawnTimerId, !onMainScreen);
+                wasTimerSuspended = !onMainScreen;
+            }
+        }
+        if (!onMainScreen) return;
+
         // 1. Không đếm giờ sinh thêm nếu trên bản đồ đã có đàn thú đang quậy phá (chờ thu phục)
         if (activeIncidents.Count >= config.maxConcurrentIncidents)
         {
@@ -263,6 +282,7 @@ public class WildPackIncidentManager : MonoBehaviour
             if (!timers.Contains(IncidentSpawnTimerId))
             {
                 StartNextSpawnCooldown();
+                wasTimerSuspended = false;
             }
             else if (timers.TryConsumeSignals(IncidentSpawnTimerId, out _))
             {
@@ -470,6 +490,12 @@ public class WildPackIncidentManager : MonoBehaviour
     /// </summary>
     public bool CanSpawnOrganicIncident(out string reason)
     {
+        if (!EconomyHUD.IsPlayerOnMainScreen)
+        {
+            reason = "Người chơi đang không ở màn hình chính.";
+            return false;
+        }
+
         if (!enableIncidents)
         {
             reason = "Cơ chế tự động sinh sự cố đang bị tắt (AutoSpawn = false).";
@@ -601,6 +627,7 @@ public class WildPackIncidentManager : MonoBehaviour
     {
         currentIntervalDuration = Mathf.Max(0f, seconds);
         internalTimer = 0f;
+        wasTimerSuspended = false;
         if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
         {
             var timers = GameTimeRuntime.Instance.Timers;
@@ -695,6 +722,7 @@ public class WildPackIncidentManager : MonoBehaviour
         if (incident.AlphaCreatureCard != null && CardDeskController.Instance != null)
         {
             CardDeskController.Instance.AddRewardCard(incident.AlphaCreatureCard);
+            CardRewardFlyFx.Play(incident.AlphaCreatureCard, 1, "WILD ALPHA TAMED!");
             Debug.Log($"<color=#50C878><b>[Thu phục thành công!]</b></color> Nhận Thẻ Linh Thú: <b>{incident.AlphaCreatureCard.cardName}</b> [{incident.AlphaRank}] bay vào tay!");
         }
 

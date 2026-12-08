@@ -29,6 +29,8 @@ public static class OnlineClientChecks
             RunMarketAndLockChecks();
             RunInboxAndSyncOpChecks();
             RunBreedingRecipeChecks();
+            RunCardShopAndMerchantChecks();
+            RunAchievementChecks();
         }
         finally
         {
@@ -51,7 +53,7 @@ public static class OnlineClientChecks
     // -------------------------------------------------------------------------
     private static void RunLocalSaveChecks()
     {
-        Run("TC-F01-01", "N", "LocalWorldSaveStore saves JSON & creates .bak on overwrite", () =>
+        Run("TC-09-03/06", "M", "[TC-F01-01] LocalWorldSaveStore saves JSON & creates .bak on overwrite", () =>
         {
             string pid = "player_save_01";
             var store = new LocalWorldSaveStore(pid);
@@ -70,7 +72,7 @@ public static class OnlineClientChecks
             AssertEqual(7, store.Load().nextClusterId, "Reads latest save revision");
         });
 
-        Run("TC-F01-02", "B", "Null/invalid playerId sanitizes to safe filename", () =>
+        Run("TC-09-06b", "E", "[TC-F01-02] Null/invalid playerId sanitizes to safe filename", () =>
         {
             var guestStore = new LocalWorldSaveStore(null);
             var badCharsStore = new LocalWorldSaveStore("user:<>|?/*1");
@@ -79,7 +81,7 @@ public static class OnlineClientChecks
             AssertTrue(guestStore.Load() != null && badCharsStore.Load() != null, "Both load safely");
         });
 
-        Run("TC-F01-03", "A", "Corrupt main JSON quarantines to .broken & restores valid .bak", () =>
+        Run("TC-09-03b", "E", "[TC-F01-03] Corrupt main JSON quarantines to .broken & restores valid .bak", () =>
         {
             string pid = "player_corrupt_01";
             var store = new LocalWorldSaveStore(pid);
@@ -95,7 +97,7 @@ public static class OnlineClientChecks
             AssertTrue(File.Exists(mainPath + ".broken"), "Corrupt JSON moved to .broken instead of wiped");
         });
 
-        Run("TC-TR-04", "N", "STATE-02: Local save transition writes clean updated snapshot", () =>
+        Run("TC-09-01", "M", "[TC-TR-04] STATE-02: Local save transition writes clean updated snapshot", () =>
         {
             var store = new LocalWorldSaveStore("state02_clean");
             AssertTrue(store.Load() == null, "Initial empty slot returns null");
@@ -103,7 +105,7 @@ public static class OnlineClientChecks
             AssertTrue(store.Load().initializeNewWorld, "Persists NewWorld marker cleanly");
         });
 
-        Run("TC-TR-06", "N", "STATE-02: Conflict/corrupt restore falls back preserving authoritative .bak", () =>
+        Run("TC-09-02", "E", "[TC-TR-06] STATE-02: Conflict/corrupt restore falls back preserving authoritative .bak", () =>
         {
             string pid = "state02_bak";
             var store = new LocalWorldSaveStore(pid);
@@ -120,7 +122,7 @@ public static class OnlineClientChecks
     // -------------------------------------------------------------------------
     private static void RunWorldMapAndSnapshotChecks()
     {
-        Run("TC-F10-01", "N", "SnapshotPlacement.From strips private IDs & WorldMapLayout maps 10-col grid", () =>
+        Run("TC-22-01", "M", "[TC-F10-01] SnapshotPlacement.From strips private IDs & WorldMapLayout maps 10-col grid", () =>
         {
             var rec = new PlacementRecord
             {
@@ -142,7 +144,7 @@ public static class OnlineClientChecks
             AssertTrue(Math.Abs(pos1.x - pos2.x) < 1e-6 && Math.Abs(pos1.y - pos2.y) < 1e-6, "StableHash deterministic layout");
         });
 
-        Run("TC-F10-02", "B", "Snapshot payload stays well within 300 KB limit & Bounds clamps rows", () =>
+        Run("TC-22-03/04-14", "E", "[TC-F10-02] Snapshot payload stays well within 300 KB limit & Bounds clamps rows", () =>
         {
             var snap = new WorldSnapshot { version = 1, score = 250 };
             for (int i = 0; i < 40; i++)
@@ -154,7 +156,7 @@ public static class OnlineClientChecks
             AssertTrue(rect.height > 0f && rect.width > 50f, "Bounds clamps 0 rows safely");
         });
 
-        Run("TC-F10-03", "A", "StableHash handles null/empty IDs without collision failure", () =>
+        Run("TC-22-10", "M", "[TC-F10-03] StableHash handles null/empty IDs without collision failure", () =>
         {
             uint hEmpty = StableHash.Of("");
             uint hNull = StableHash.Of(null);
@@ -170,7 +172,7 @@ public static class OnlineClientChecks
     // -------------------------------------------------------------------------
     private static void RunMarketAndLockChecks()
     {
-        Run("TC-F11-01", "N", "CardTradeIds converts Creature cards to 'card.<id>' & CardLockManager locks", () =>
+        Run("TC-03-01", "M", "[TC-F11-01] CardTradeIds converts Creature cards to 'card.<id>' & CardLockManager locks", () =>
         {
             var deer = ScriptableObject.CreateInstance<CardData>();
             deer.cardID = "creature_deer";
@@ -184,7 +186,7 @@ public static class OnlineClientChecks
             AssertEqual(deer, CardTradeIds.Find(mid), "Lookup resolves Creature CardData");
         });
 
-        Run("TC-F11-02", "B", "CardLockManager resource escrow accumulates & releases cleanly to zero", () =>
+        Run("TC-03-01/10", "M", "[TC-F11-02] CardLockManager resource escrow accumulates & releases cleanly to zero", () =>
         {
             var mgr = new GameObject("LockMgr").AddComponent<CardLockManager>();
             mgr.LockResourceAmount("resource.leafwood.acorns", 10, CardLockType.MarketEscrow);
@@ -197,7 +199,7 @@ public static class OnlineClientChecks
             AssertEqual(CardLockType.None, lt, "Lock type resets to None");
         });
 
-        Run("TC-F11-03", "A", "Non-creature cards (Terrain/Building) rejected as non-tradable", () =>
+        Run("TC-23-03", "E", "[TC-F11-03] Non-creature cards (Terrain/Building) rejected as non-tradable", () =>
         {
             var village = ScriptableObject.CreateInstance<CardData>();
             village.cardID = "Medieval_Village";
@@ -209,7 +211,7 @@ public static class OnlineClientChecks
             AssertTrue(CardTradeIds.ToCardId("resource.leafwood.acorns") == null, "Non-card prefix returns null");
         });
 
-        Run("TC-TR-31", "N", "STATE-11: Available <-> Unlocked card lock preserves identity cleanly", () =>
+        Run("TC-03-01/10b", "M", "[TC-TR-31] STATE-11: Available <-> Unlocked card lock preserves identity cleanly", () =>
         {
             var card = ScriptableObject.CreateInstance<CardData>();
             card.cardID = "creature_fox"; card.cardType = CardType.Creature;
@@ -222,7 +224,7 @@ public static class OnlineClientChecks
             AssertTrue(!mgr.IsCardLocked(card, out _, out _), "Unlocked restores Available");
         });
 
-        Run("TC-TR-33", "A", "STATE-11: Breeding/AccountBound lock identifies exclusive reason", () =>
+        Run("TC-05-01/23-01", "M", "[TC-TR-33] STATE-11: Breeding/AccountBound lock identifies exclusive reason", () =>
         {
             var card = ScriptableObject.CreateInstance<CardData>();
             card.cardID = "creature_caterpillar"; card.cardType = CardType.Creature;
@@ -240,7 +242,7 @@ public static class OnlineClientChecks
     // -------------------------------------------------------------------------
     private static void RunInboxAndSyncOpChecks()
     {
-        Run("TC-F12-01", "N", "EconomySaveData persists appliedInboxIds & pending opKeys across JSON reload", () =>
+        Run("TC-03-09/23-08", "E", "[TC-F12-01] EconomySaveData persists appliedInboxIds & pending opKeys across JSON reload", () =>
         {
             var econ = new EconomySaveData { coins = 250 };
             econ.appliedInboxIds.Add("inbox-uuid-001");
@@ -253,7 +255,7 @@ public static class OnlineClientChecks
             AssertEqual("op-trd-1", reloaded.pendingTradeOps[0].opKey, "Retains pending trade opKey");
         });
 
-        Run("TC-F12-02", "B", "Inbox deduplication boundary ignores duplicate applied IDs cleanly", () =>
+        Run("TC-03-13/04-13/23-10", "F", "[TC-F12-02] Inbox deduplication boundary ignores duplicate applied IDs cleanly", () =>
         {
             var econ = new EconomySaveData();
             string itemId = "inbox-boundary-01";
@@ -263,7 +265,7 @@ public static class OnlineClientChecks
             AssertTrue(shouldApplyFirst && !shouldApplyDup, "Previously applied ID skipped safely before ack");
         });
 
-        Run("TC-F12-03", "A", "Malformed Inbox JSON raises catchable ArgumentException (never silent pass)", () =>
+        Run("TC-09-04", "E", "[TC-F12-03] Malformed Inbox JSON raises catchable ArgumentException (never silent pass)", () =>
         {
             Throws<ArgumentException>(() => JsonUtility.FromJson<EconomySaveData>("{ bad json"), "Corrupt JSON throws ArgumentException");
         });
@@ -274,7 +276,7 @@ public static class OnlineClientChecks
     // -------------------------------------------------------------------------
     private static void RunBreedingRecipeChecks()
     {
-        Run("TC-F17-01", "N", "BreedingRecipe matches parents symmetrically (A+B == B+A) & derives aliases", () =>
+        Run("TC-05-01/02", "M,E", "[TC-F17-01] BreedingRecipe matches parents symmetrically (A+B == B+A) & derives aliases", () =>
         {
             var deer = ScriptableObject.CreateInstance<CardData>(); deer.cardID = "creature_deer"; deer.cardName = "Forest Deer";
             var cat  = ScriptableObject.CreateInstance<CardData>(); cat.cardID  = "creature_caterpillar"; cat.cardName = "Caterpillar";
@@ -290,7 +292,7 @@ public static class OnlineClientChecks
             AssertTrue(recipe.HasParent(deer) && recipe.HasParent(cat), "HasParent detects both parents");
         });
 
-        Run("TC-F17-02", "B", "BreedingRecipe fallback matches aliases (bramblet<->deer, petaluff<->caterpillar)", () =>
+        Run("TC-05-01", "M", "[TC-F17-02] BreedingRecipe fallback matches aliases (bramblet<->deer, petaluff<->caterpillar)", () =>
         {
             var pA = ScriptableObject.CreateInstance<CardData>(); pA.cardID = "creature_bramblet";
             var pB = ScriptableObject.CreateInstance<CardData>(); pB.cardID = "creature_petaluff";
@@ -301,7 +303,7 @@ public static class OnlineClientChecks
             AssertTrue(recipe.Matches(deerInHand, catInHand), "Supports alias match for Deer + Caterpillar");
         });
 
-        Run("TC-F17-03", "A", "BreedingRecipe rejects null parents, unknown species, or duplicate single parent", () =>
+        Run("TC-05-03", "E", "[TC-F17-03] BreedingRecipe rejects null parents, unknown species, or duplicate single parent", () =>
         {
             var deer = ScriptableObject.CreateInstance<CardData>(); deer.cardID = "creature_deer";
             var cat  = ScriptableObject.CreateInstance<CardData>(); cat.cardID  = "creature_caterpillar";
@@ -311,6 +313,246 @@ public static class OnlineClientChecks
             AssertTrue(!recipe.Matches(null, cat), "Null parent rejected");
             AssertTrue(!recipe.Matches(deer, deer), "Same parent twice rejected");
             AssertTrue(!recipe.Matches(deer, fox), "Mismatched species rejected");
+        });
+
+        Run("TC-05-14", "M", "TC_05_14_roll_offspring: 98% Common, 1.5% Epic, 0.5% Legend + fallback when rarer missing", () =>
+        {
+            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_bloomhorn";
+            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_mossgarg";
+            var legend = ScriptableObject.CreateInstance<CardData>(); legend.cardID = "creature_breezehorn";
+
+            var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
+            recipe.offspring = common;
+            recipe.epicOffspring = epic;
+            recipe.legendOffspring = legend;
+            recipe.goodRate = 0.98f;
+            recipe.epicRate = 0.015f;
+            recipe.legendRate = 0.005f;
+
+            UnityEngine.Random.NextValue = 0.995f;
+            AssertEqual(legend, recipe.RollOffspring(), "Roll >= 0.995 returns Legend");
+            UnityEngine.Random.NextValue = 0.999f;
+            AssertEqual(legend, recipe.RollOffspring(), "Roll 0.999 returns Legend");
+            UnityEngine.Random.NextValue = 0.98f;
+            AssertEqual(epic, recipe.RollOffspring(), "Roll >= 0.98 (<0.995) returns Epic");
+            UnityEngine.Random.NextValue = 0.9799f;
+            AssertEqual(common, recipe.RollOffspring(), "Roll < 0.98 returns Common");
+            UnityEngine.Random.NextValue = 0.0f;
+            AssertEqual(common, recipe.RollOffspring(), "Roll 0.0 returns Common");
+
+            // Recipe with no Epic/Legend (e.g. Braluff) always falls back to Common
+            var simpleRecipe = ScriptableObject.CreateInstance<BreedingRecipe>();
+            simpleRecipe.offspring = common;
+            simpleRecipe.epicRate = 0.015f;
+            simpleRecipe.legendRate = 0.005f;
+            UnityEngine.Random.NextValue = 0.999f;
+            AssertEqual(common, simpleRecipe.RollOffspring(), "Missing epic/legend falls back to Common");
+            UnityEngine.Random.NextValue = 0.5f;
+        });
+
+        Run("TC-05-15", "M", "BreedingRecipe default 96%/2%/2% rates + Silver (6% Epic) & Gold (6% Epic, 6% Legend) catalysts", () =>
+        {
+            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_bloomhorn";
+            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_mossgarg";
+            var legend = ScriptableObject.CreateInstance<CardData>(); legend.cardID = "creature_breezehorn";
+
+            var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
+            recipe.offspring = common;
+            recipe.epicOffspring = epic;
+            recipe.legendOffspring = legend;
+
+            // Default rates: 96% Common, 2% Epic, 2% Legend
+            recipe.GetEffectiveRates(BreedingCatalystType.None, out float g0, out float e0, out float l0);
+            AssertTrue(Math.Abs(e0 - 0.02f) < 0.0001f && Math.Abs(l0 - 0.02f) < 0.0001f && Math.Abs(g0 - 0.96f) < 0.0001f, "Default rates 96%/2%/2%");
+
+            // Silver catalyst: x3 Epic (6%), Legend stays 2%, Common 92%
+            recipe.GetEffectiveRates(BreedingCatalystType.Silver, out float g1, out float e1, out float l1);
+            AssertTrue(Math.Abs(e1 - 0.06f) < 0.0001f && Math.Abs(l1 - 0.02f) < 0.0001f && Math.Abs(g1 - 0.92f) < 0.0001f, "Silver catalyst rates 92%/6%/2%");
+
+            // Gold catalyst: x3 Epic (6%), x3 Legend (6%), Common 88%
+            recipe.GetEffectiveRates(BreedingCatalystType.Gold, out float g2, out float e2, out float l2);
+            AssertTrue(Math.Abs(e2 - 0.06f) < 0.0001f && Math.Abs(l2 - 0.06f) < 0.0001f && Math.Abs(g2 - 0.88f) < 0.0001f, "Gold catalyst rates 88%/6%/6%");
+
+            UnityEngine.Random.NextValue = 0.95f; // Within top 6% -> Legend under Gold, Common under None
+            AssertEqual(common, recipe.RollOffspring(BreedingCatalystType.None), "0.95 is Common without catalyst");
+            AssertEqual(legend, recipe.RollOffspring(BreedingCatalystType.Gold), "0.95 is Legend with Gold catalyst");
+            UnityEngine.Random.NextValue = 0.5f;
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // WF-19 CardShop & WF-20 NpcMerchant (TC-19-01..06, TC-20-07..08)
+    // -------------------------------------------------------------------------
+    private static void RunCardShopAndMerchantChecks()
+    {
+        CardDeskController ResetShopEnv(int coins, bool wetUnlocked)
+        {
+            WorldLaunch.IsVisit = false;
+            var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager();
+            islands.Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub();
+            islands.Catalog.islands.Add(new LumiWorld.Acs.Islands.IslandDefStub { id = "starter", allowsRain = false });
+            islands.Catalog.islands.Add(new LumiWorld.Acs.Islands.IslandDefStub { id = "wet", allowsRain = true });
+            if (wetUnlocked) islands.UnlockedIslands.Add("wet");
+            LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = islands;
+
+            var wallet = new CurrencyWallet { Balance = coins };
+            CurrencyWallet.Instance = wallet;
+            var desk = new CardDeskController();
+            CardDeskController.Instance = desk;
+            SettlementClusterManager.Instance = new SettlementClusterManager();
+            return desk;
+        }
+
+        Run("TC-19-01/06", "M,F", "TC_19_01_06_buy_charges_price_only: Buy 3x20 charges 60 (placementFee 10 not charged at shop)", () =>
+        {
+            var desk = ResetShopEnv(coins: 200, wetUnlocked: true);
+            var card = ScriptableObject.CreateInstance<CardData>();
+            card.cardID = "leafwood_001"; card.cardName = "Leafwood"; card.shopPrice = 20; card.placementFee = 10; card.islandId = "starter";
+
+            AssertEqual(60, CardShop.GetRequiredCoins(card, 3), "RequiredCoins = price * qty (60)");
+            AssertTrue(CardShop.TryBuy(card, 3), "Purchase 3x succeeds");
+            AssertEqual(140, CurrencyWallet.Instance.Balance, "Wallet loses 60 Coins only (placementFee not charged)");
+            AssertEqual(3, desk.GetHeldCount("leafwood_001"), "3 cards added to hand");
+        });
+
+        Run("TC-19-02", "E", "TC_19_02_locked_island: Wet & Rain cards unavailable while Wet Island is locked", () =>
+        {
+            ResetShopEnv(coins: 500, wetUnlocked: false);
+            var wetCard = ScriptableObject.CreateInstance<CardData>();
+            wetCard.cardID = "lilywater_001"; wetCard.islandId = "wet"; wetCard.shopPrice = 30;
+            var rainCard = ScriptableObject.CreateInstance<CardData>();
+            rainCard.cardID = "Rain"; rainCard.shopPrice = 10;
+
+            AssertTrue(!CardShop.IsAvailable(wetCard), "Wet card locked before Wet Island");
+            AssertTrue(!CardShop.IsAvailable(rainCard), "Rain card locked when no rain island unlocked");
+            AssertTrue(!CardShop.TryBuy(wetCard, 1), "Cannot buy Wet card while locked");
+        });
+
+        Run("TC-19-03/04", "E", "TC_19_03_04_visit_and_coins: Visit blocks shop; Coins < price*qty refused cleanly", () =>
+        {
+            var desk = ResetShopEnv(coins: 59, wetUnlocked: false);
+            var card = ScriptableObject.CreateInstance<CardData>();
+            card.cardID = "bloom_001"; card.islandId = "starter"; card.shopPrice = 20; card.placementFee = 10;
+
+            // Current build checks price * qty (owner override removing placementFee check from CanBuy)
+            AssertTrue(!CardShop.CanBuy(card, 3), "59 < 60 (price*qty) refused");
+            CurrencyWallet.Instance.Balance = 60;
+            AssertTrue(CardShop.CanBuy(card, 3), "60 == 60 succeeds (no extra fee required in shop)");
+
+            WorldLaunch.IsVisit = true;
+            AssertTrue(!CardShop.IsAvailable(card) && !CardShop.TryBuy(card, 1), "Visit mode blocks CardShop");
+            WorldLaunch.IsVisit = false;
+            AssertEqual(0, desk.GetHeldCount("bloom_001"), "No card granted while blocked");
+        });
+
+        Run("TC-19-05", "E,F", "TC_19_05_reusable_card: Reusable card limited to qty=1 and blocks duplicate buy", () =>
+        {
+            var desk = ResetShopEnv(coins: 500, wetUnlocked: false);
+            var tool = ScriptableObject.CreateInstance<CardData>();
+            tool.cardID = "RaiseLand"; tool.reusable = true; tool.shopPrice = 50; tool.islandId = "starter";
+
+            AssertTrue(!CardShop.CanBuy(tool, 2), "Reusable qty=2 refused");
+            AssertTrue(CardShop.TryBuy(tool, 1), "First reusable qty=1 succeeds");
+            AssertTrue(!CardShop.CanBuy(tool, 1) && !CardShop.TryBuy(tool, 1), "Second reusable blocked while held");
+            AssertEqual(450, CurrencyWallet.Instance.Balance, "Charged once");
+        });
+
+        Run("TC-20-07/08", "M,E", "TC_20_07_08_npc_merchant: Sells held resource at max(1, baseValue); rejects empty stock", () =>
+        {
+            var res = ScriptableObject.CreateInstance<ResourceData>();
+            res.resourceID = "resource.leafwood.oak_wood"; res.baseValue = 3;
+            var inv = new ResourceInventory();
+            ResourceInventory.Instance = inv;
+            var wallet = new CurrencyWallet { Balance = 100 };
+            CurrencyWallet.Instance = wallet;
+
+            // Empty inventory rejected cleanly (TC-20-08)
+            AssertTrue(!NpcMerchant.TrySell(res, 1), "Empty warehouse rejects NpcMerchant.TrySell");
+            AssertEqual(100, wallet.Balance, "Coins untouched on empty sell");
+
+            // Sell 10 at baseValue 3 -> -10 stock, +30 Coins (TC-20-07)
+            inv.Add(res.resourceID, 12);
+            AssertEqual(3, NpcMerchant.GetUnitPrice(res), "Unit price = baseValue");
+            AssertTrue(NpcMerchant.TrySell(res, 10), "Sell 10 succeeds");
+            AssertEqual(2, inv.GetAmount(res.resourceID), "Remaining stock = 2");
+            AssertEqual(130, wallet.Balance, "+30 Coins earned");
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // WF-21 AchievementManager & Milestones (TC-21-01..04, TC-21-08)
+    // -------------------------------------------------------------------------
+    private static void RunAchievementChecks()
+    {
+        AchievementManager ResetAchEnv(int coins)
+        {
+            WorldLaunch.IsVisit = false;
+            SaveSync.SavesSuspended = false;
+            GemWallet.SyncCalls = 0;
+            EconomySaveSystem.Instance = new EconomySaveSystem();
+            CurrencyWallet.Instance = new CurrencyWallet { Balance = coins };
+            CardDeskController.Instance = new CardDeskController();
+            LumiWorld.Acs.HabitatRuntimeManager.Active = new LumiWorld.Acs.HabitatRuntimeManager();
+
+            var prev = typeof(AchievementManager).GetField("instance", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)?.GetValue(null) as AchievementManager;
+            if (prev != null)
+                typeof(AchievementManager).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(prev, null);
+
+            var go = new GameObject("AchMgr");
+            var mgr = go.AddComponent<AchievementManager>();
+            typeof(AchievementManager).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(mgr, null);
+            return mgr;
+        }
+
+        Run("TC-21-01/03", "M,F", "TC_21_01_03_achievement_claim_once: Claim ACH_FIRST_NATURE pays +15c/+10h/+1Gem once; duplicate rejected", () =>
+        {
+            var mgr = ResetAchEnv(100);
+            int startHarmony = mgr.TotalHarmony;
+            mgr.ReportProgress("ACH_FIRST_NATURE", 1, "starter");
+
+            AssertTrue(mgr.ClaimAchievement("ACH_FIRST_NATURE", out string msg1), "Claim Pioneer succeeds");
+            AssertTrue(msg1.Contains("+15 Coins") && msg1.Contains("+10 Harmony"), "Reward text includes Coins & Harmony");
+            AssertEqual(115, CurrencyWallet.Instance.Balance, "+15 Coins added once");
+            AssertEqual(startHarmony + 10, mgr.TotalHarmony, "+10 Harmony added once");
+            AssertEqual(1, GemWallet.SyncCalls, "Gem sync triggered once");
+
+            // TC-21-03: Duplicate claim rejected without adding rewards again
+            AssertTrue(!mgr.ClaimAchievement("ACH_FIRST_NATURE", out string dupMsg), "Duplicate claim rejected");
+            AssertEqual("This achievement has already been claimed!", dupMsg, "Exact duplicate message");
+            AssertEqual(115, CurrencyWallet.Instance.Balance, "Coins unchanged on duplicate claim");
+        });
+
+        Run("TC-21-02", "M", "TC_21_02_milestone_m2: Completing & claiming M2 grants Coins, Harmony, Gem & Nature card", () =>
+        {
+            var mgr = ResetAchEnv(0);
+            var natureCard = ScriptableObject.CreateInstance<CardData>();
+            natureCard.cardID = "leafwood_001"; natureCard.cardType = CardType.Terrain;
+            LumiWorld.Acs.HabitatRuntimeManager.Active.Catalog.habitats.Add(new LumiWorld.Acs.HabitatCatalogEntryStub
+            {
+                island = LumiWorld.Acs.HabitatIsland.Starter,
+                natureCard = natureCard
+            });
+            var hab = new LumiWorld.Acs.HabitatState { island = LumiWorld.Acs.HabitatIsland.Starter };
+            hab.residents.Add(new LumiWorld.Acs.HabitatResident { individualId = "c1", speciesId = "deer" });
+            LumiWorld.Acs.HabitatRuntimeManager.Active.Habitats.Add(hab);
+
+            AssertTrue(mgr.ClaimMilestone(1, out string m2Msg), "Claim M2 succeeds when island has a creature");
+            AssertTrue(m2Msg.Contains("+40 Coins") && m2Msg.Contains("+20 Harmony"), "M2 reward text matches");
+            AssertEqual(40, CurrencyWallet.Instance.Balance, "+40 Coins from M2");
+            AssertEqual(1, CardDeskController.Instance.GetHeldCount("leafwood_001"), "M2 grants Nature card once");
+        });
+
+        Run("TC-21-04/08", "E,F", "TC_21_04_08_unmet_and_visit_guard: Unmet requirement & Visit mode refuse claim", () =>
+        {
+            var mgr = ResetAchEnv(50);
+            AssertTrue(!mgr.ClaimAchievement("ACH_HABITAT_3", out string unmetMsg), "Unmet achievement refused");
+            AssertEqual("Achievement requirements not met!", unmetMsg, "Exact unmet message");
+
+            mgr.ReportProgress("ACH_FIRST_NATURE", 1, "starter");
+            WorldLaunch.IsVisit = true;
+            AssertTrue(!mgr.ClaimAchievement("ACH_FIRST_NATURE", out _), "TC-21-08: Visit mode blocks claim");
+            WorldLaunch.IsVisit = false;
+            AssertEqual(50, CurrencyWallet.Instance.Balance, "Coins untouched during visit/unmet");
         });
     }
 

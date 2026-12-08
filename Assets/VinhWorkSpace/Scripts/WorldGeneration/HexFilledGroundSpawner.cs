@@ -414,6 +414,7 @@ public class HexFilledGroundSpawner : MonoBehaviour
         }
 
         inst.transform.localScale = prefab.transform.localScale * scale;
+        HexHabitatSpawner.CenterPropVisualXZ(inst, worldPos, centerWorldPos, HexMetrics.InnerRadius * Mathf.Clamp(hexCoverageMargin, 0.85f, 0.99f));
         return inst;
     }
 

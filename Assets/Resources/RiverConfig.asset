@@ -43,7 +43,7 @@ MonoBehaviour:
   pondInletDistance: 0.48
   globalRotationOffset: 0
   pointsPerRiverTile: 3
-  pointsPerCoLocatedBiome: 2
-  pointsPerAdjacentBiome: 1
+  pointsPerCoLocatedBiome: 0
+  pointsPerAdjacentBiome: 2
   pointsPerAdjacentCreature: 5
-  pointsPeninsulaBonus: 5
+  pointsPeninsulaBonus: 0

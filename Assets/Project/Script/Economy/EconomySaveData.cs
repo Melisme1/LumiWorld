@@ -16,8 +16,9 @@ public class EconomySaveData
     // Access and its purchase live alongside coins so they are saved together.
     public List<LumiWorld.Acs.Islands.IslandAccessRecord> islandAccess = new List<LumiWorld.Acs.Islands.IslandAccessRecord>();
     // 2: thêm Harmony, cột mốc và thành tựu đã nhận. 3: thêm bài trên tay. 4: thêm hàng chờ chế biến.
+    // 5: thêm thú đã đưa về bộ bài (storedCreatures).
     // Bản lưu cũ hơn vẫn đọc được (các trường mới để mặc định).
-    public int version = 4;
+    public int version = 5;
     public int coins;
     public bool starterKitGranted;
     public List<ResourceStack> resources = new List<ResourceStack>();
@@ -52,6 +53,10 @@ public class EconomySaveData
     public bool starterHandGranted;
     public List<HandCardStack> hand = new List<HandCardStack>();
 
+    // Thú đã đưa từ đảo về bộ bài, giữ nguyên chỉ số và thức ăn để đặt lại sau (CreatureRecall).
+    // Mỗi bản ghi gắn với một lá đang có trên tay cùng cardId; số bản ghi không vượt số lá (xem TrimStoredCreaturesToHand).
+    public List<StoredCreatureRecord> storedCreatures = new List<StoredCreatureRecord>();
+
     // Danh sách cardID sinh vật đã từng xuất hiện (trên tay hoặc trên đảo) để giữ trạng thái đã mở khóa trong Collection.
     public List<string> discoveredCreatureIds = new List<string>();
 
@@ -59,8 +64,70 @@ public class EconomySaveData
     // nên mẻ phải nằm cùng file với kho. Mẻ đã nhận thành phẩm bị xóa khỏi danh sách.
     public List<CraftingJobRecord> craftingJobs = new List<CraftingJobRecord>();
 
+    // Mở rộng vĩnh viễn bằng Gem (Nhóm 1): ô ấp 2/3 trong Creation Lab và ô đơn hàng thứ 4 trên Order Board.
+    public bool unlockedLabChamber2;
+    public bool unlockedLabChamber3;
+    public bool unlockedOrderSlot4;
+
     // ISO 8601 (UTC), chỉ để dễ đọc file khi debug.
     public string savedAtUtc;
+
+    /// <summary>
+    /// Lá bài có thể rời tay theo đường khác (chợ, đổi thẻ, lai tạo). Khi số thú đã lưu của một cardId nhiều hơn
+    /// số lá còn trên tay thì bỏ bớt bản ghi cũ nhất, để không có con thú nào không còn lá bài đi kèm.
+    /// Lá thường (không kèm cá thể) luôn bị tính là đã dùng trước. Trả về số bản ghi đã bỏ.
+    /// </summary>
+    public int TrimStoredCreaturesToHand()
+    {
+        if (storedCreatures == null || storedCreatures.Count == 0) return 0;
+
+        var held = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (hand != null)
+            foreach (HandCardStack stack in hand)
+                if (stack != null && !string.IsNullOrEmpty(stack.cardId))
+                    held[stack.cardId] = (held.TryGetValue(stack.cardId, out int count) ? count : 0) + Math.Max(0, stack.count);
+
+        var kept = new Dictionary<string, int>(StringComparer.Ordinal);
+        int removed = 0;
+        // Duyệt từ mới nhất về cũ nhất: bản ghi mới được giữ trước
+        for (int i = storedCreatures.Count - 1; i >= 0; i--)
+        {
+            StoredCreatureRecord record = storedCreatures[i];
+            string id = record != null ? record.cardId : null;
+            int allowed = !string.IsNullOrEmpty(id) && held.TryGetValue(id, out int heldCount) ? heldCount : 0;
+            int used = !string.IsNullOrEmpty(id) && kept.TryGetValue(id, out int keptCount) ? keptCount : 0;
+            if (string.IsNullOrEmpty(record != null ? record.placementId : null) || used >= allowed)
+            {
+                storedCreatures.RemoveAt(i);
+                removed++;
+                continue;
+            }
+            kept[id] = used + 1;
+        }
+        return removed;
+    }
+}
+
+/// <summary>
+/// Một con thú đã đưa về bộ bài. Các trường ở đây đủ để dựng lại đúng cá thể đó khi đặt lá bài xuống lần sau:
+/// placementId giữ nguyên nên độ no, ngăn thức ăn, điểm chăm sóc và tên đặt (đều theo id này) đi theo con thú.
+/// </summary>
+[Serializable]
+public class StoredCreatureRecord
+{
+    public string cardId;
+    public string placementId;
+    public int qualityRank;      // LumiWorld.Acs.CreatureQualityRank
+    public string animalId;      // AnimalIndividual.UniqueID
+    public string animalName;
+    public int animalStar;
+    public int animalTrait;
+    public double satiety = 100;
+    public int status;           // CreatureHungerStatus
+    public int careProgress;
+    public string customName;
+    public List<FoodAmountRecord> foods = new List<FoodAmountRecord>();
+    public string storedAtUtc;   // ISO 8601 UTC, thứ tự lấy ra khi đặt lại
 }
 
 /// <summary>

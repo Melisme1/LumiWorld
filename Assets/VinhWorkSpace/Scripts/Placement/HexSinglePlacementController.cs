@@ -216,9 +216,10 @@ public class HexSinglePlacementController : MonoBehaviour
         SetupModularComponents();
         SyncSettingsToSubComponents();
 
-        if (cardData != null && (string.Equals(cardData.cardID, "creature_braluff", System.StringComparison.OrdinalIgnoreCase) || string.Equals(cardData.cardName, "Braluff", System.StringComparison.OrdinalIgnoreCase)))
+        BreedingManager.SanitizeNonHybridCardIfCorrupted(cardData);
+        if (BreedingManager.IsHybridCard(cardData) || (cardData != null && cardData.cardType == CardType.Creature))
         {
-            BreedingManager.EnsureBraluffCardConfigured(cardData);
+            BreedingManager.EnsureCardFullyConfigured(cardData);
         }
         currentCardData = cardData;
         isPreviewing = true;
@@ -284,6 +285,19 @@ public class HexSinglePlacementController : MonoBehaviour
             // Thẻ có phí đặt mà ví không đủ Coins thì ô cũng hiện đỏ như ô không hợp lệ
             int placementFee = currentCardData != null ? currentCardData.placementFee : 0;
             bool canAffordFee = placementFee <= 0 || CurrencyWallet.Instance.CanAfford(placementFee);
+            string extraAffordError = string.Empty;
+            if (canAffordFee && currentCardData != null && currentCardData.IsSettlementCard())
+            {
+                int targetLv = SettlementClusterManager.Instance != null
+                    ? SettlementClusterManager.Instance.PredictProspectiveLevel(targetHex, currentCardData)
+                    : 1;
+                BuildingUpgradeRequirement req = BuildingRules.GetConstructionRequirement(
+                    currentCardData.GetBuildingTypeId(), targetLv, currentCardData.GetBuildingMaxLevel());
+                if (!BuildingRules.CanAffordRequirement(req, 0, out extraAffordError))
+                {
+                    canAffordFee = false;
+                }
+            }
 
             bool isTriangleRain = currentCardData != null && currentCardData.isTriangleRain;
             bool isValid;
@@ -311,11 +325,14 @@ public class HexSinglePlacementController : MonoBehaviour
 
             if (HexPlacementPreviewHUD.Instance != null)
             {
+                string previewErr = !string.IsNullOrEmpty(extraAffordError)
+                    ? extraAffordError
+                    : (validator != null ? validator.LastValidationError : string.Empty);
                 HexPlacementPreviewHUD.Instance.UpdatePlacementPreview(
                     currentCardData,
                     targetHex,
                     isValid,
-                    validator != null ? validator.LastValidationError : string.Empty,
+                    previewErr,
                     prospectiveSize,
                     placementFee,
                     canAffordFee);
@@ -391,9 +408,10 @@ public class HexSinglePlacementController : MonoBehaviour
             return false;
         }
 
-        if (cardData != null && (string.Equals(cardData.cardID, "creature_braluff", System.StringComparison.OrdinalIgnoreCase) || string.Equals(cardData.cardName, "Braluff", System.StringComparison.OrdinalIgnoreCase)))
+        BreedingManager.SanitizeNonHybridCardIfCorrupted(cardData);
+        if (BreedingManager.IsHybridCard(cardData) || (cardData != null && cardData.cardType == CardType.Creature))
         {
-            BreedingManager.EnsureBraluffCardConfigured(cardData);
+            BreedingManager.EnsureCardFullyConfigured(cardData);
         }
 
         bool isTriangle = cardData != null && cardData.isTriangleRain;
@@ -422,7 +440,7 @@ public class HexSinglePlacementController : MonoBehaviour
             return false;
         }
 
-        // Thiếu Coins trả phí đặt thẻ: không đặt, CardDrag đưa lá bài về tay
+        // Thiếu Coins trả phí đặt thẻ hoặc thiếu nguyên liệu xây Building: không đặt, CardDrag đưa lá bài về tay
         int placementFee = cardData != null ? cardData.placementFee : 0;
         if (placementFee > 0 && !CurrencyWallet.Instance.CanAfford(placementFee))
         {
@@ -432,9 +450,32 @@ public class HexSinglePlacementController : MonoBehaviour
             return false;
         }
 
+        BuildingUpgradeRequirement settlementBuildReq = null;
+        if (cardData != null && cardData.IsSettlementCard())
+        {
+            int targetLv = SettlementClusterManager.Instance != null
+                ? SettlementClusterManager.Instance.PredictProspectiveLevel(currentHoverHex, cardData)
+                : 1;
+            settlementBuildReq = BuildingRules.GetConstructionRequirement(
+                cardData.GetBuildingTypeId(), targetLv, cardData.GetBuildingMaxLevel());
+            if (!BuildingRules.CanAffordRequirement(settlementBuildReq, 0, out string resourceError))
+            {
+                HexPlacementPreviewHUD.ShowFeedbackToast(resourceError);
+                CancelPreview();
+                return false;
+            }
+        }
+
         if (isTriangle)
         {
             return ConfirmTriangleRainPlacement(cardData, placementFee);
+        }
+
+        // Thẻ khôi phục: trả ô về địa hình gốc và đưa các card đang chiếm ô về tay.
+        // Phải chạy trước các nhánh River / Transform / Habitat bên dưới.
+        if (cardData != null && cardData.IsRestoreCard())
+        {
+            return ConfirmRestorePlacement(cardData, targetTileObj, placementFee);
         }
 
         if (cardData != null && cardData.elevationChange != 0)
@@ -532,10 +573,16 @@ public class HexSinglePlacementController : MonoBehaviour
             // TRƯỜNG HỢP 0.5: THẺ KHU DÂN CƯ / LÀNG MẠC (SETTLEMENT CARD)
             else if (cardData.IsSettlementCard())
             {
+                if (settlementBuildReq != null && !BuildingRules.TryPayRequirement(settlementBuildReq, 0, out string payError))
+                {
+                    HexPlacementPreviewHUD.ShowFeedbackToast(payError);
+                    CancelPreview();
+                    return false;
+                }
                 RelocateCreaturesFromSettlementHex(currentHoverHex, targetTileObj);
                 if (SettlementClusterManager.Instance != null)
                 {
-                    placedCardInstance = SettlementClusterManager.Instance.PlaceSettlement(currentHoverHex, targetTileObj, cardData, spawnWorldPos);
+                    placedCardInstance = SettlementClusterManager.Instance.PlaceSettlement(currentHoverHex, targetTileObj, cardData, spawnWorldPos, isRestoring: false);
                 }
                 PlayCardUseEffect(cardData, spawnWorldPos);
             }
@@ -570,6 +617,7 @@ public class HexSinglePlacementController : MonoBehaviour
             {
                 GameObject placedObject = Instantiate(cardData.prefabToPlace, spawnWorldPos, Quaternion.identity, targetTileObj.transform);
                 placedObject.name = $"{cardData.cardName}_{currentHoverHex.Q}_{currentHoverHex.R}";
+                AnimalMovementAI.EnsureValidCreatureMaterials(placedObject);
 
                 placedCardInstance = placedObject.GetComponent<PlacedCard>();
                 if (placedCardInstance == null)
@@ -607,9 +655,30 @@ public class HexSinglePlacementController : MonoBehaviour
                         var anim = placedObject.GetComponentInChildren<Animation>(true);
                         if (anim != null)
                         {
-                            anim.cullingType = AnimationCullingType.AlwaysAnimate;
+                            anim.cullingType = AnimationCullingType.BasedOnRenderers;
                             anim.wrapMode = WrapMode.Loop;
+                            if (anim.clip == null)
+                            {
+                                foreach (AnimationState state in anim)
+                                {
+                                    if (state != null && state.clip != null)
+                                    {
+                                        anim.clip = state.clip;
+                                        break;
+                                    }
+                                }
+                            }
                             if (anim.clip != null) anim.Play(anim.clip.name);
+                            else anim.Play();
+                        }
+                        else
+                        {
+                            var animator = placedObject.GetComponentInChildren<Animator>(true);
+                            if (animator != null)
+                            {
+                                animator.enabled = true;
+                                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                            }
                         }
                     }
                 }
@@ -645,6 +714,11 @@ public class HexSinglePlacementController : MonoBehaviour
 
             if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out _))
                 LumiWorld.Acs.HabitatPlacementIdentity.BindPlacedCard(placedCardInstance);
+
+            // Lá thú này từng được đưa về bộ bài: dựng lại đúng con cũ (rank, sao, trait, tên, độ no, thức ăn)
+            // trước khi habitat làm mới ở bước 4 bên dưới.
+            if (cardData.cardType == CardType.Creature)
+                CreatureRecall.ApplyStoredIndividual(placedCardInstance, targetTileObj);
 
             // 1. Phân bổ Cụm Biome & Kết nối các khối trong cụm (Preserve-style seamless cluster connection)
             if (HexBiomeClusterConnector.Instance != null && placedCardInstance != null)
@@ -702,6 +776,177 @@ public class HexSinglePlacementController : MonoBehaviour
         WorldSaveSystem.RegisterPlacement(placedCardInstance);
         CancelPreview();
         return true;
+    }
+
+    private bool ConfirmRestorePlacement(CardData restoreCard, GameObject oldTile, int placementFee)
+    {
+        HexTileInfo oldInfo = oldTile != null ? oldTile.GetComponent<HexTileInfo>() : null;
+        if (restoreCard == null || oldTile == null || oldInfo == null || worldGenerator == null)
+        {
+            CancelPreview();
+            return false;
+        }
+        if (HasDisasterForRestore(oldTile))
+        {
+            HexPlacementPreviewHUD.ShowFeedbackToast("This tile is hit by a disaster. Clear it with Rain before restoring it.");
+            CancelPreview();
+            return false;
+        }
+
+        // Older saves may have the transformed prefab saved but no original tile snapshot.
+        // Recover it from the Rain card's transform rule before deciding that restoration is invalid.
+        if (!oldInfo.hasOriginalTileState || oldInfo.originalSourcePrefab == null)
+        {
+            foreach (PlacedCard placed in oldTile.GetComponentsInChildren<PlacedCard>(true))
+            {
+                if (placed == null || placed.cardData == null ||
+                    !placed.cardData.TryGetOriginalTilePrefab(oldTile, out GameObject inferredPrefab)) continue;
+                oldInfo.CaptureOriginalState(inferredPrefab, oldInfo.ElevationLevel,
+                    oldInfo.ElevationLevel, false);
+                break;
+            }
+        }
+        if (!oldInfo.hasOriginalTileState || oldInfo.originalSourcePrefab == null)
+        {
+            CancelPreview();
+            return false;
+        }
+
+        var occupying = new List<PlacedCard>();
+        var removedRecords = new List<PlacedCard>();
+        foreach (PlacedCard placed in oldTile.GetComponentsInChildren<PlacedCard>(true))
+        {
+            if (placed == null) continue;
+            if (placed.cardData == null || placed.cardData.occupiesTile) occupying.Add(placed);
+            else removedRecords.Add(placed);
+        }
+
+        // Refund every card owned by this tile before replacing it. Nature cards in the
+        // current deck have occupiesTile=false, so this must not be limited to occupants.
+        // Rain is handled separately below: restoring always gives back exactly one Rain card.
+        bool allCardsReturned = true;
+        CardData recordedRain = null;
+        foreach (PlacedCard placed in occupying)
+        {
+            if (placed != null && placed.cardData != null && ShouldReturnCardFromRestoredTile(placed.cardData))
+                allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
+        }
+        foreach (PlacedCard placed in removedRecords)
+        {
+            if (placed == null || placed.cardData == null) continue;
+            if (placed.cardData.IsRainCard())
+            {
+                // Remember the single-tile Rain used on this tile; a triangle Rain is not refunded as such.
+                if (recordedRain == null && !placed.cardData.isTriangleRain) recordedRain = placed.cardData;
+                continue;
+            }
+            if (ShouldReturnCardFromRestoredTile(placed.cardData))
+                allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
+        }
+        CardData rainRefund = recordedRain != null ? recordedRain : ResolveIslandRainCard(currentHoverHex);
+        if (rainRefund != null) allCardsReturned &= HandCards.AddWithoutSaving(rainRefund, 1);
+        else Debug.LogWarning("[LumiWorld Restore] No Rain card found to give back for the restored tile.", oldTile);
+        if (!allCardsReturned)
+        {
+            Debug.LogError("Restore card could not return every occupying card to the hand. Restoration was cancelled.", oldTile);
+            CancelPreview();
+            return false;
+        }
+
+        GameObject originalPrefab = oldInfo.originalSourcePrefab;
+        int originalTerrain = oldInfo.originalTerrainTypeIndex;
+        int originalElevation = oldInfo.originalElevationLevel >= 0 ? oldInfo.originalElevationLevel : oldInfo.ElevationLevel;
+        bool originalLush = oldInfo.originalHasLushEnvironment;
+        Quaternion rotation = oldTile.transform.rotation;
+        HexCoordinates coords = currentHoverHex;
+
+        LumiWorld.Acs.HabitatRuntimeManager.PrepareForWorldChange();
+        HexBiomeClusterConnector connector = HexBiomeClusterConnector.Instance;
+        if (connector != null) connector.DetachTerrainClusterFromHex(coords);
+        worldGenerator.MapTiles.Remove(coords);
+
+        GameObject restoredTile = worldGenerator.CreateTile(coords, originalPrefab, originalElevation, originalLush, rotation);
+        if (restoredTile == null)
+        {
+            worldGenerator.MapTiles[coords] = oldTile;
+            if (connector != null) connector.RestoreMissingBridges();
+            CancelPreview();
+            return false;
+        }
+
+        HexTileInfo restoredInfo = restoredTile.GetComponent<HexTileInfo>();
+        if (restoredInfo != null)
+        {
+            restoredInfo.sourcePrefab = originalPrefab;
+            restoredInfo.terrainTypeIndex = originalTerrain;
+            restoredInfo.elevationLevel = originalElevation;
+            restoredInfo.hasLushEnvironment = originalLush;
+            restoredInfo.CaptureOriginalState(originalPrefab, originalTerrain, originalElevation, originalLush);
+            restoredInfo.isOccupied = false;
+        }
+
+        var removedPlacements = new List<PlacedCard>(occupying.Count + removedRecords.Count);
+        removedPlacements.AddRange(occupying);
+        removedPlacements.AddRange(removedRecords);
+        WorldSaveSystem.ForgetPlacements(removedPlacements);
+
+        Destroy(oldTile);
+        if (RiverNetworkManager.Instance != null) RiverNetworkManager.Instance.RefreshAllRivers();
+
+        foreach (PlacedCard placed in occupying)
+        {
+            if (placed == null) continue;
+            Destroy(placed.gameObject);
+        }
+        foreach (PlacedCard placed in removedRecords)
+            if (placed != null) Destroy(placed.gameObject);
+
+        if (placementFee > 0) CurrencyWallet.Instance.TrySpend(placementFee, CoinReason.PlacementFee);
+        float surfaceY = raycaster != null ? raycaster.GetTileSurfaceY(restoredTile) : HexMetrics.TileHeight;
+        PlayCardUseEffect(restoreCard, HexMetrics.HexToWorldPosition(coords, surfaceY) + restoreCard.placementOffset);
+        if (connector != null) connector.RestoreMissingBridges();
+        if (ScoreCalculator.Instance != null) ScoreCalculator.Instance.RecalculateScore();
+        LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
+        if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager)) habitatManager.RefreshNow();
+        WorldSaveSystem.MarkDirty();
+        CancelPreview();
+        return true;
+    }
+
+    /// <summary>
+    /// True while the tile is hit by a disaster or its aftermath: an active disaster, an obstacle,
+    /// burned ash, or smoke waiting to catch fire. The Restore card cannot be used there.
+    /// </summary>
+    public static bool HasDisasterForRestore(GameObject tile)
+    {
+        if (tile == null) return false;
+        var state = tile.GetComponent<LumiWorld.Acs.TileDisasterState>();
+        if (state != null && (state.HasAnyDisaster || state.hasObstacle || state.isBurned)) return true;
+        return LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasters) && disasters.IsTilePendingFire(tile);
+    }
+
+    /// <summary>The single-tile Rain card of the island that owns this hex (Starter or Wet).</summary>
+    private static CardData ResolveIslandRainCard(HexCoordinates hex)
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (islands != null && islands.Catalog != null)
+        {
+            string islandId = islands.IslandAt(hex) ?? islands.ActiveIslandId;
+            var island = islands.Catalog.Find(islandId);
+            if (island != null && island.rainCard != null) return island.rainCard;
+        }
+        CardCatalog cards = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : null;
+        if (cards != null)
+            foreach (CardData card in cards.All)
+                if (card != null && card.IsRainCard() && !card.isTriangleRain) return card;
+        return null;
+    }
+
+    private static bool ShouldReturnCardFromRestoredTile(CardData card)
+    {
+        if (card == null || card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard()) return false;
+        return card.occupiesTile || card.cardType == CardType.Terrain || card.cardType == CardType.Creature ||
+               card.cardType == CardType.Building || card.IsSettlementCard();
     }
 
     private bool ConfirmTriangleRainPlacement(CardData cardData, int placementFee)
@@ -836,7 +1081,11 @@ public class HexSinglePlacementController : MonoBehaviour
         Vector3 tilePos = oldTileObj.transform.position;
         Quaternion tileRot = oldTileObj.transform.rotation;
         Transform parentTransform = oldTileObj.transform.parent;
-        int previousElevation = oldTileObj.GetComponent<HexTileInfo>()?.ElevationLevel ?? -1;
+        HexTileInfo oldTileInfo = oldTileObj.GetComponent<HexTileInfo>();
+        int previousElevation = oldTileInfo != null ? oldTileInfo.ElevationLevel : -1;
+        if (oldTileInfo != null && !oldTileInfo.hasOriginalTileState)
+            oldTileInfo.CaptureOriginalState(oldTileInfo.sourcePrefab, oldTileInfo.terrainTypeIndex,
+                oldTileInfo.ElevationLevel, oldTileInfo.hasLushEnvironment);
         BiomeAffinity previousAffinity = LumiWorld.Acs.DisasterRuntimeManager.ResolveAffinity(oldTileObj);
 
         // 2. Xóa ô cũ khỏi Scene
@@ -873,11 +1122,16 @@ public class HexSinglePlacementController : MonoBehaviour
             newTileInfo = newTileObj.AddComponent<HexTileInfo>();
         }
         newTileInfo.sourcePrefab = transformedPrefab;
+        if (oldTileInfo != null)
+            newTileInfo.CaptureOriginalState(oldTileInfo.originalSourcePrefab,
+                oldTileInfo.originalTerrainTypeIndex, oldTileInfo.originalElevationLevel,
+                oldTileInfo.originalHasLushEnvironment);
         newTileInfo.elevationLevel = previousElevation;
         newTileInfo.terrainTypeIndex = -1;
         newTileInfo.hasLushEnvironment = true;
         newTileInfo.coordinates = coords;
-        newTileInfo.isOccupied = cardData.occupiesTile; // Rain: occupiesTile = false
+        // Ô đất sau khi tưới nước / biến đổi bằng Rain luôn trống để người chơi đặt Biome hoặc Building lên trên
+        newTileInfo.isOccupied = (cardData != null && cardData.IsTileTransformCard()) ? false : (cardData != null && cardData.occupiesTile);
 
         // 5. TÁI TẠO TileDisasterState cho ô mới.
         //

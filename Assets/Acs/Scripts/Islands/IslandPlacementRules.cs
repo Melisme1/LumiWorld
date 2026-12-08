@@ -11,6 +11,11 @@ namespace LumiWorld.Acs.Islands
         {
             if (card == null) return false;
             string target = string.IsNullOrEmpty(islandId) ? "starter" : islandId;
+            if (card.sharedAcrossUnlockedIslands)
+            {
+                var mgr = IslandRuntimeManager.Instance;
+                return target == "starter" || (mgr != null && mgr.IsUnlocked(target));
+            }
             if (card.IsSharedRainCard())
             {
                 var catalog = IslandRuntimeManager.Instance != null ? IslandRuntimeManager.Instance.Catalog : null;
@@ -134,6 +139,8 @@ namespace LumiWorld.Acs.Islands
                 card == null || Mathf.Abs(directionOverride) != 1 || !world.MapTiles.TryGetValue(hex, out var oldTile) ||
                 !CanTerraformTile(card, hex, oldTile, directionOverride, out _) || CurrencyWallet.Instance == null) return false;
             var info = oldTile.GetComponent<HexTileInfo>();
+            if (!info.hasOriginalTileState)
+                info.CaptureOriginalState(info.sourcePrefab, info.terrainTypeIndex, info.ElevationLevel, info.hasLushEnvironment);
             int level = info.ElevationLevel + directionOverride;
             var island = IslandRuntimeManager.Instance.Catalog.Find("wet");
             var prefab = (info.hasLushEnvironment ? island.lushTiles : island.dryTiles)[level];
@@ -151,6 +158,9 @@ namespace LumiWorld.Acs.Islands
                     CurrencyWallet.Instance.Add(card.placementFee, CoinReason.PlacementFee);
                     return false;
                 }
+                HexTileInfo newInfo = tile.GetComponent<HexTileInfo>();
+                newInfo.CaptureOriginalState(info.originalSourcePrefab, info.originalTerrainTypeIndex,
+                    info.originalElevationLevel, info.originalHasLushEnvironment);
                 var previous = oldTile.GetComponent<TileDisasterState>();
                 if (previous != null)
                 {

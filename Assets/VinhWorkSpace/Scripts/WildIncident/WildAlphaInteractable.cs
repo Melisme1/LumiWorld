@@ -103,18 +103,14 @@ public class WildAlphaInteractable : MonoBehaviour
 
     /// <summary>
     /// Hiển thị Bảng Thông Tin Chi Tiết & Tùy Chọn Hành Động cho Thú Đầu Đàn
-    /// (Thiết kế đồng bộ theo phong cách ấm áp, parchment & forest của LumiWorld)
+    /// (Thiết kế theo hệ LumiWorldUITheme: phân tách hộp Tiêu đề / Thông tin loài / Cảnh báo tác động)
     /// </summary>
     private void ShowInspectionModal()
     {
         CloseModal();
 
-        // Đóng panel Habitat nếu đang mở để tránh chồng chéo giao diện
         var invController = FindAnyObjectByType<LumiWorld.Acs.ResourceInventoryUIController>();
         invController?.CloseHabitatPanel();
-
-        var skin = Resources.Load<LumiWorld.Acs.ResourceInventoryUISkin>("UI/ResourceInventoryUISkin");
-        TMP_FontAsset fontAsset = skin != null && skin.font != null ? skin.font : null;
 
         activeModalCanvasObj = new GameObject("WildAlpha_InspectionModal");
         Canvas canvas = activeModalCanvasObj.AddComponent<Canvas>();
@@ -123,167 +119,269 @@ public class WildAlphaInteractable : MonoBehaviour
 
         CanvasScaler scaler = activeModalCanvasObj.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.referenceResolution = new Vector2(1280f, 720f);
         scaler.matchWidthOrHeight = 0.5f;
 
         activeModalCanvasObj.AddComponent<GraphicRaycaster>();
         EconomyHUD.RegisterWindow(activeModalCanvasObj, CloseModal);
 
-        // 1. Lớp nền mờ (Backdrop) chặn click ra thế giới 3D
-        GameObject backdrop = new GameObject("Backdrop");
+        // 1. Dimmed backdrop
+        GameObject backdrop = new GameObject("Backdrop", typeof(RectTransform), typeof(Image), typeof(Button));
         backdrop.transform.SetParent(activeModalCanvasObj.transform, false);
-        Image bgImg = backdrop.AddComponent<Image>();
-        bgImg.color = new Color(0.12f, 0.16f, 0.14f, 0.60f);
+        Image bgImg = backdrop.GetComponent<Image>();
+        bgImg.color = LumiWorld.Acs.LumiWorldUITheme.Backdrop;
         RectTransform bgRect = backdrop.GetComponent<RectTransform>();
-        bgRect.anchorMin = Vector2.zero;
-        bgRect.anchorMax = Vector2.one;
-        bgRect.sizeDelta = Vector2.zero;
-
-        Button bgBtn = backdrop.AddComponent<Button>();
+        EconomyHUD.Stretch(bgRect);
+        backdrop.AddComponent<LumiWorld.Acs.ResourceUIInputBlocker>();
+        Button bgBtn = backdrop.GetComponent<Button>();
+        bgBtn.transition = Selectable.Transition.None;
         bgBtn.onClick.AddListener(CloseModal);
 
-        // 2. Khung Bảng Thông Tin Chính (Parchment Card - Kích thước lớn 720x600 chuẩn tỷ lệ màn hình)
-        GameObject panel = new GameObject("PanelCard");
-        panel.transform.SetParent(activeModalCanvasObj.transform, false);
-        RectTransform panelRect = panel.AddComponent<RectTransform>();
-        panelRect.sizeDelta = new Vector2(850f, 680f);
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        // 2. Main Parchment Card (560 x 468, harmonious with P-06 & P-08)
+        const float panelW = 560f;
+        const float panelH = 468f;
+        var panelBg = LumiWorld.Acs.LumiWorldUITheme.CreateVectorSurface(
+            activeModalCanvasObj.transform,
+            "PanelCard",
+            LumiWorld.Acs.LumiWorldUITheme.Window,
+            LumiWorld.Acs.LumiWorldUITheme.Edge,
+            radius: 24f,
+            borderThickness: 1.5f,
+            shadowDepth: 6f,
+            shadowAlpha: 0.24f,
+            fullCapsule: false,
+            raycastTarget: true);
+        RectTransform panelRect = panelBg.rectTransform;
+        panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0.5f, 0.5f);
         panelRect.anchoredPosition = Vector2.zero;
+        panelRect.sizeDelta = new Vector2(panelW, panelH);
+        panelBg.gameObject.AddComponent<LumiWorld.Acs.ResourceUIInputBlocker>();
 
-        Image panelImg = panel.AddComponent<Image>();
-        if (skin != null && skin.windowMain != null)
-        {
-            panelImg.sprite = skin.windowMain;
-            panelImg.type = Image.Type.Sliced;
-            panelImg.pixelsPerUnitMultiplier = skin.windowPPU;
-            panelImg.color = Color.white;
-        }
-        else
-        {
-            panelImg.color = new Color32(247, 242, 232, 255);
-            Outline outline = panel.AddComponent<Outline>();
-            outline.effectColor = new Color32(120, 147, 109, 255);
-            outline.effectDistance = new Vector2(2f, -2f);
-        }
+        // --- Header Box ---
+        GameObject hdrIconObj = new GameObject("WarnBadge", typeof(RectTransform), typeof(Image));
+        hdrIconObj.transform.SetParent(panelRect, false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(hdrIconObj.GetComponent<RectTransform>(), 24f, 18f, 30f, 30f);
+        Image hdrIcon = hdrIconObj.GetComponent<Image>();
+        hdrIcon.sprite = LumiWorld.Acs.LumiWorldUITheme.StatusLowSprite;
+        hdrIcon.preserveAspect = true;
+        hdrIcon.color = Color.white;
+        hdrIcon.raycastTarget = false;
 
-        // 3. Header: Tiêu đề chính thanh thoát
-        GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(panel.transform, false);
-        RectTransform titleRect = titleObj.AddComponent<RectTransform>();
-        titleRect.sizeDelta = new Vector2(700f, 44f);
-        titleRect.anchoredPosition = new Vector2(0f, 275f);
-        TextMeshProUGUI titleText = titleObj.AddComponent<TextMeshProUGUI>();
-        if (fontAsset != null) titleText.font = fontAsset;
-        titleText.text = "Wild Alpha";
-        titleText.fontSize = 28f;
-        titleText.fontStyle = FontStyles.Bold;
-        titleText.alignment = TextAlignmentOptions.Center;
-        titleText.color = skin != null ? skin.forest : new Color(0.24f, 0.35f, 0.25f, 1f);
+        TextMeshProUGUI titleText = LumiWorld.Acs.LumiWorldUITheme.CreateLabel(
+            panelRect,
+            "Title",
+            "Wild Alpha Encounter",
+            22f,
+            LumiWorld.Acs.LumiWorldUITheme.Text,
+            headingFont: true,
+            align: TextAlignmentOptions.MidlineLeft);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(titleText.rectTransform, 64f, 17f, 410f, 32f);
 
-        // Nút đóng tròn góc trên bên phải
-        CreateCloseButton(panel.transform, new Vector2(382f, 282f), new Vector2(42f, 42f), skin, fontAsset, CloseModal);
+        Button closeBtn = LumiWorld.Acs.LumiWorldUITheme.CreateCloseButton(panelRect, 20f, 17f, CloseModal, 34f);
+        LumiWorld.Acs.LumiWorldUITheme.AddSoftElevation(closeBtn.gameObject, 2f, 0.14f);
 
-        // 4. Khung Chứa Nội Dung (Surface Inset)
-        GameObject insetObj = new GameObject("ContentInset");
-        insetObj.transform.SetParent(panel.transform, false);
-        RectTransform insetRect = insetObj.AddComponent<RectTransform>();
-        insetRect.sizeDelta = new Vector2(770f, 440f);
-        insetRect.anchoredPosition = new Vector2(0f, 15f);
+        GameObject hdrDiv = new GameObject("HeaderDivider", typeof(RectTransform), typeof(Image));
+        hdrDiv.transform.SetParent(panelRect, false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(hdrDiv.GetComponent<RectTransform>(), 24f, 62f, panelW - 48f, 2f);
+        hdrDiv.GetComponent<Image>().color = LumiWorld.Acs.LumiWorldUITheme.Inset;
+        hdrDiv.GetComponent<Image>().raycastTarget = false;
 
-        Image insetImg = insetObj.AddComponent<Image>();
-        if (skin != null && skin.surfaceInset != null)
-        {
-            insetImg.sprite = skin.surfaceInset;
-            insetImg.type = Image.Type.Sliced;
-            insetImg.pixelsPerUnitMultiplier = skin.insetPPU;
-            insetImg.color = Color.white;
-        }
-        else
-        {
-            insetImg.color = new Color32(240, 235, 225, 255);
-        }
-
-        // A. Thông tin Loài & Địa bàn (Phần trên inset)
+        // --- Box 1: Wild Alpha Identity & Location Card ---
         string speciesName = GetSpeciesDisplayName();
         AnimalRank alphaRank = associatedIncident != null ? associatedIncident.AlphaRank : AnimalRank.Common;
         string rankTitle = GetRankDisplayName(alphaRank);
         string hostBiome = associatedIncident?.HostCluster != null ? associatedIncident.HostCluster.BiomeName : "Wilderness";
+        int satelliteCount = associatedIncident?.SatelliteClusters != null ? associatedIncident.SatelliteClusters.Count : 0;
 
-        GameObject creatureInfoObj = new GameObject("CreatureInfo");
-        creatureInfoObj.transform.SetParent(insetObj.transform, false);
-        RectTransform creatureInfoRect = creatureInfoObj.AddComponent<RectTransform>();
-        creatureInfoRect.sizeDelta = new Vector2(720f, 65f);
-        creatureInfoRect.anchoredPosition = new Vector2(0f, 155f);
+        var idCard = LumiWorld.Acs.LumiWorldUITheme.CreateVectorSurface(
+            panelRect,
+            "AlphaIdentityBox",
+            LumiWorld.Acs.LumiWorldUITheme.Surface,
+            LumiWorld.Acs.LumiWorldUITheme.Edge,
+            radius: 16f,
+            borderThickness: 1.3f,
+            shadowDepth: 2.5f,
+            shadowAlpha: 0.12f,
+            fullCapsule: false,
+            raycastTarget: false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(idCard.rectTransform, 24f, 78f, panelW - 48f, 108f);
 
-        TextMeshProUGUI creatureInfoText = creatureInfoObj.AddComponent<TextMeshProUGUI>();
-        if (fontAsset != null) creatureInfoText.font = fontAsset;
-        creatureInfoText.fontSize = 22f;
-        creatureInfoText.lineSpacing = 6f;
-        creatureInfoText.alignment = TextAlignmentOptions.Center;
-        creatureInfoText.color = skin != null ? skin.forest : new Color(0.24f, 0.35f, 0.25f, 1f);
-        creatureInfoText.text =
-            $"<b>Alpha {speciesName}</b>\n" +
-            $"<size=16><color=#854D0E><b>{rankTitle}</b></color>  •  <color=#4B5563>{hostBiome}</color></size>";
+        // Left biome emblem well inside Identity card
+        var emWell = LumiWorld.Acs.LumiWorldUITheme.CreateVectorSurface(
+            idCard.transform,
+            "BiomeEmblemWell",
+            LumiWorld.Acs.LumiWorldUITheme.Well,
+            LumiWorld.Acs.LumiWorldUITheme.Edge,
+            radius: 14f,
+            borderThickness: 1.1f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: false,
+            raycastTarget: false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(emWell.rectTransform, 16f, 16f, 76f, 76f);
 
-        // B. Hộp Cảnh Báo Phong Tỏa & Hướng Dẫn Tự Nhiên (Phần giữa inset)
-        GameObject alertCardObj = new GameObject("AlertCard");
-        alertCardObj.transform.SetParent(insetObj.transform, false);
-        RectTransform alertCardRect = alertCardObj.AddComponent<RectTransform>();
-        alertCardRect.sizeDelta = new Vector2(710f, 210f);
-        alertCardRect.anchoredPosition = new Vector2(0f, -10f);
+        Sprite cardArt = associatedIncident?.AlphaCreatureCard != null ? associatedIncident.AlphaCreatureCard.cardImage : null;
+        Sprite biomeArt = LumiWorld.Acs.LumiWorldUITheme.BiomeEmblem(hostBiome);
+        GameObject portraitObj = new GameObject("Artwork", typeof(RectTransform), typeof(Image));
+        portraitObj.transform.SetParent(emWell.transform, false);
+        LumiWorld.Acs.LumiWorldUITheme.Stretch(portraitObj.GetComponent<RectTransform>(), 6f);
+        Image pImg = portraitObj.GetComponent<Image>();
+        pImg.sprite = cardArt != null ? cardArt : biomeArt;
+        pImg.preserveAspect = true;
+        pImg.color = pImg.sprite != null ? Color.white : Color.clear;
+        pImg.raycastTarget = false;
 
-        Image alertCardImg = alertCardObj.AddComponent<Image>();
-        alertCardImg.color = new Color(0.96f, 0.94f, 0.90f, 0.95f);
-        Outline alertOutline = alertCardObj.AddComponent<Outline>();
-        alertOutline.effectColor = new Color(0.76f, 0.70f, 0.58f, 0.85f);
-        alertOutline.effectDistance = new Vector2(1f, -1f);
+        TextMeshProUGUI spLbl = LumiWorld.Acs.LumiWorldUITheme.CreateLabel(
+            idCard.transform,
+            "AlphaName",
+            $"Alpha {speciesName}",
+            20f,
+            LumiWorld.Acs.LumiWorldUITheme.Text,
+            headingFont: true,
+            align: TextAlignmentOptions.MidlineLeft);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(spLbl.rectTransform, 108f, 16f, 384f, 28f);
 
-        // Header thẻ tác động
-        GameObject alertHeaderObj = new GameObject("AlertHeader");
-        alertHeaderObj.transform.SetParent(alertCardObj.transform, false);
-        RectTransform alertHeaderRect = alertHeaderObj.AddComponent<RectTransform>();
-        alertHeaderRect.sizeDelta = new Vector2(650f, 28f);
-        alertHeaderRect.anchoredPosition = new Vector2(0f, 68f);
-        TextMeshProUGUI alertHeaderText = alertHeaderObj.AddComponent<TextMeshProUGUI>();
-        if (fontAsset != null) alertHeaderText.font = fontAsset;
-        alertHeaderText.text = "Territory Blocked";
-        alertHeaderText.fontSize = 17.5f;
-        alertHeaderText.fontStyle = FontStyles.Bold;
-        alertHeaderText.alignment = TextAlignmentOptions.TopLeft;
-        alertHeaderText.color = new Color(0.75f, 0.22f, 0.12f, 1f);
+        // Two clean pill tags inside Identity box: Rank + Biome
+        var rankTagBg = LumiWorld.Acs.LumiWorldUITheme.CreateVectorSurface(
+            idCard.transform,
+            "RankPill",
+            new Color(0.97f, 0.94f, 0.87f, 1f),
+            new Color(0.73f, 0.61f, 0.38f, 1f),
+            radius: 13f,
+            borderThickness: 1.2f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: true,
+            raycastTarget: false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(rankTagBg.rectTransform, 108f, 54f, 156f, 28f);
+        TextMeshProUGUI rkTxt = LumiWorld.Acs.LumiWorldUITheme.CreateLabel(
+            rankTagBg.transform,
+            "Label",
+            rankTitle,
+            12.5f,
+            new Color(0.36f, 0.27f, 0.11f, 1f),
+            headingFont: true,
+            align: TextAlignmentOptions.Center);
+        LumiWorld.Acs.LumiWorldUITheme.StretchHorizontal(rkTxt.rectTransform, 8f);
 
-        // Nội dung chi tiết - viết tự nhiên, không ký hiệu thừa
-        GameObject alertTextObj = new GameObject("AlertBody");
-        alertTextObj.transform.SetParent(alertCardObj.transform, false);
-        RectTransform alertTextRect = alertTextObj.AddComponent<RectTransform>();
-        alertTextRect.sizeDelta = new Vector2(650f, 130f);
-        alertTextRect.anchoredPosition = new Vector2(0f, -18f);
+        var biomeTagBg = LumiWorld.Acs.LumiWorldUITheme.CreateVectorSurface(
+            idCard.transform,
+            "BiomePill",
+            new Color(0.90f, 0.94f, 0.88f, 1f),
+            new Color(0.50f, 0.64f, 0.43f, 1f),
+            radius: 13f,
+            borderThickness: 1.2f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: true,
+            raycastTarget: false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(biomeTagBg.rectTransform, 274f, 54f, 198f, 28f);
+        TextMeshProUGUI bmTxt = LumiWorld.Acs.LumiWorldUITheme.CreateLabel(
+            biomeTagBg.transform,
+            "Label",
+            satelliteCount > 0 ? $"{hostBiome} (+{satelliteCount} nearby)" : hostBiome,
+            12.5f,
+            new Color(0.16f, 0.33f, 0.11f, 1f),
+            headingFont: true,
+            align: TextAlignmentOptions.Center);
+        LumiWorld.Acs.LumiWorldUITheme.StretchHorizontal(bmTxt.rectTransform, 8f);
 
-        TextMeshProUGUI alertText = alertTextObj.AddComponent<TextMeshProUGUI>();
-        if (fontAsset != null) alertText.font = fontAsset;
-        alertText.fontSize = 16f;
-        alertText.lineSpacing = 6f;
-        alertText.color = new Color(0.20f, 0.24f, 0.22f, 1f);
-        alertText.alignment = TextAlignmentOptions.TopLeft;
-        alertText.text =
-            $"<b>{hostBiome}</b> production is halted.\n" +
-            $"Tame to clear & earn a creature card.";
+        // --- Box 2: Structured Effect & Instruction Card ---
+        var effectBox = LumiWorld.Acs.LumiWorldUITheme.CreateVectorSurface(
+            panelRect,
+            "TerritoryEffectBox",
+            new Color(0.99f, 0.94f, 0.92f, 1f),
+            new Color(0.80f, 0.35f, 0.28f, 1f),
+            radius: 16f,
+            borderThickness: 1.4f,
+            shadowDepth: 2f,
+            shadowAlpha: 0.10f,
+            fullCapsule: false,
+            raycastTarget: false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(effectBox.rectTransform, 24f, 200f, panelW - 48f, 176f);
 
-        // 5. Nút Bấm Hành Động (Bottom Actions - 2 nút lớn 310x56px cân đối, sang trọng)
-        // Nút Xanh: Thuần Hóa (Lush Forest Emerald Pill, rõ ràng, nổi bật)
-        CreateActionButton(
-            panel.transform,
+        var effectHeaderStrip = LumiWorld.Acs.LumiWorldUITheme.CreateVectorSurface(
+            effectBox.transform,
+            "EffectHeaderStrip",
+            new Color(0.84f, 0.27f, 0.20f, 0.14f),
+            Color.clear,
+            radius: 11f,
+            borderThickness: 0f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: false,
+            raycastTarget: false);
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(effectHeaderStrip.rectTransform, 14f, 14f, panelW - 76f, 34f);
+
+        TextMeshProUGUI alertHeaderText = LumiWorld.Acs.LumiWorldUITheme.CreateLabel(
+            effectHeaderStrip.transform,
+            "AlertHeader",
+            "TERRITORY BLOCKED · -100% PRODUCTION",
+            13.5f,
+            new Color(0.58f, 0.14f, 0.10f, 1f),
+            headingFont: true,
+            align: TextAlignmentOptions.MidlineLeft);
+        EconomyHUD.Stretch(alertHeaderText.rectTransform);
+        alertHeaderText.rectTransform.offsetMin = new Vector2(14f, 0f);
+        alertHeaderText.rectTransform.offsetMax = new Vector2(-14f, 0f);
+
+        string affectedText = satelliteCount > 0
+            ? $"<b>{hostBiome}</b> and <b>{satelliteCount} nearby {(satelliteCount == 1 ? "biome are" : "biomes are")}</b> occupied. Resource production is halted."
+            : $"<b>{hostBiome}</b> is currently occupied by this Wild Pack. Resource production is halted.";
+
+        TextMeshProUGUI effectBody1 = LumiWorld.Acs.LumiWorldUITheme.CreateLabel(
+            effectBox.transform,
+            "EffectLine1",
+            affectedText,
+            14.5f,
+            LumiWorld.Acs.LumiWorldUITheme.Text,
+            headingFont: false,
+            align: TextAlignmentOptions.TopLeft,
+            wrap: true);
+        effectBody1.lineSpacing = 4f;
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(effectBody1.rectTransform, 18f, 58f, panelW - 84f, 52f);
+
+        TextMeshProUGUI effectBody2 = LumiWorld.Acs.LumiWorldUITheme.CreateLabel(
+            effectBox.transform,
+            "EffectLine2",
+            "<b>How to resolve:</b> Complete the taming minigame to calm the pack, resume production, and claim this Creature Card.",
+            14.5f,
+            LumiWorld.Acs.LumiWorldUITheme.Text,
+            headingFont: false,
+            align: TextAlignmentOptions.TopLeft,
+            wrap: true);
+        effectBody2.lineSpacing = 4f;
+        LumiWorld.Acs.LumiWorldUITheme.PlaceTopLeft(effectBody2.rectTransform, 18f, 114f, panelW - 84f, 52f);
+
+        // --- Bottom Capsule Actions ---
+        Button leaveBtn = LumiWorld.Acs.LumiWorldUITheme.CreateVectorPillButton(
+            panelRect,
+            "LeaveButton",
+            "Leave",
+            null,
+            primary: false,
+            fontSize: 15f,
+            onClick: CloseModal,
+            out _,
+            out _,
+            out _,
+            radius: 23f,
+            fullCapsule: true);
+        leaveBtn.gameObject.AddComponent<DialogButtonJuice>();
+        RectTransform lRect = leaveBtn.GetComponent<RectTransform>();
+        lRect.anchorMin = lRect.anchorMax = lRect.pivot = new Vector2(0f, 0f);
+        lRect.anchoredPosition = new Vector2(24f, 22f);
+        lRect.sizeDelta = new Vector2(244f, 46f);
+
+        Button tameBtn = LumiWorld.Acs.LumiWorldUITheme.CreateVectorPillButton(
+            panelRect,
             "TameButton",
-            new Vector2(-175f, -255f),
-            new Vector2(310f, 56f),
-            LumiWorld.Acs.LumiWorldUITheme.PillSprite,
-            1f,
-            new Color(0.22f, 0.50f, 0.28f, 1f),
-            "Tame",
-            fontAsset,
-            Color.white,
-            () => {
+            "Calm & Tame",
+            null,
+            primary: true,
+            fontSize: 15.5f,
+            onClick: () =>
+            {
                 CloseModal();
                 if (associatedIncident != null)
                 {
@@ -317,23 +415,23 @@ public class WildAlphaInteractable : MonoBehaviour
                         }
                     });
                 }
-            }
-        );
-
-        // Nút Cát/Gỗ: Để Lại (Warm Stone Pill, rõ ràng)
-        CreateActionButton(
-            panel.transform,
-            "ObserveButton",
-            new Vector2(175f, -255f),
-            new Vector2(310f, 56f),
-            LumiWorld.Acs.LumiWorldUITheme.PillSprite,
-            1f,
-            new Color(0.88f, 0.85f, 0.78f, 1f),
-            "Leave",
-            fontAsset,
-            new Color(0.24f, 0.35f, 0.25f, 1f),
-            CloseModal
-        );
+            },
+            out _,
+            out _,
+            out _,
+            radius: 23f,
+            fullCapsule: true);
+        LumiWorld.Acs.LumiWorldUITheme.SetVectorPillButtonColors(
+            tameBtn,
+            LumiWorld.Acs.LumiWorldUITheme.Success,
+            Color.clear,
+            Color.white,
+            0f);
+        tameBtn.gameObject.AddComponent<DialogButtonJuice>();
+        RectTransform tRect = tameBtn.GetComponent<RectTransform>();
+        tRect.anchorMin = tRect.anchorMax = tRect.pivot = new Vector2(1f, 0f);
+        tRect.anchoredPosition = new Vector2(-24f, 22f);
+        tRect.sizeDelta = new Vector2(244f, 46f);
     }
 
     private GameObject CreateActionButton(Transform parent, string name, Vector2 pos, Vector2 size, Sprite sprite, float ppu, Color fallbackColor, string label, TMP_FontAsset font, Color textColor, UnityEngine.Events.UnityAction action)

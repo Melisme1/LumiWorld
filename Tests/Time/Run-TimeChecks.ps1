@@ -29,7 +29,9 @@ $response += $references | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $response += $sourceFiles | ForEach-Object { '"' + $_ + '"' }
 $responsePath = Join-Path $outputPath 'time.rsp'
 [IO.File]::WriteAllLines($responsePath, $response)
-[IO.File]::WriteAllText((Join-Path $outputPath 'TimeChecks.runtimeconfig.json'), '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
+$tfmMajor = ($referenceVersion.Name -split '\.')[0]
+$runtimeJson = '{"runtimeOptions":{"tfm":"net' + $tfmMajor + '.0","framework":{"name":"Microsoft.NETCore.App","version":"' + $referenceVersion.Name + '"}}}'
+[IO.File]::WriteAllText((Join-Path $outputPath 'TimeChecks.runtimeconfig.json'), $runtimeJson)
 & $dotnetPath (Join-Path $sdkPath.FullName 'Roslyn/bincore/csc.dll') ('@' + $responsePath)
 if ($LASTEXITCODE -ne 0) { throw 'Time checks compilation failed.' }
 & $dotnetPath (Join-Path $outputPath 'TimeChecks.dll')
@@ -39,6 +41,7 @@ $integrationSources = @(Get-ChildItem (Join-Path $projectRoot 'Assets/Acs/Script
 $integrationSources += @(
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Time/Runtime/GameTimeRuntime.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Islands/IslandAccessService.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HybridCreatureTraitService.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/PendingMarketOp.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/PendingTradeOp.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Economy/OrderBoardSystem.cs'),
@@ -51,7 +54,7 @@ $response = @('/nologo','/target:exe','/langversion:latest',('/out:"' + (Join-Pa
 $response += $references | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $response += $integrationSources | ForEach-Object { '"' + $_ + '"' }
 [IO.File]::WriteAllLines($responsePath, $response)
-[IO.File]::WriteAllText((Join-Path $outputPath 'IntegrationChecks.runtimeconfig.json'), '{"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}')
+[IO.File]::WriteAllText((Join-Path $outputPath 'IntegrationChecks.runtimeconfig.json'), $runtimeJson)
 & $dotnetPath (Join-Path $sdkPath.FullName 'Roslyn/bincore/csc.dll') ('@' + $responsePath)
 if ($LASTEXITCODE -ne 0) { throw 'Integration checks compilation failed.' }
 & $dotnetPath (Join-Path $outputPath 'IntegrationChecks.dll')

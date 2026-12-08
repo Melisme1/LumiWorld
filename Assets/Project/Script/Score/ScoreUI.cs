@@ -61,6 +61,14 @@ public class ScoreUI : MonoBehaviour
     private RectTransform chargeOverflowPill;
     private TextMeshProUGUI chargeOverflowText;
 
+    // Achievement / Milestone claimable notification badge on Harmony hexagon
+    private RectTransform achievementBadgeRect;
+    private TextMeshProUGUI achievementBadgeText;
+    private int claimableAchievementCount;
+    private readonly HashSet<string> knownClaimableIds = new HashSet<string>();
+    private bool hasSeededClaimables;
+    private AchievementManager subscribedAchievementMgr;
+
     // Runtime state
     private int currentScore;
     private float displayedScore;
@@ -92,6 +100,7 @@ public class ScoreUI : MonoBehaviour
         HideLegacyCreateButton();
         SubscribeEvents();
         RefreshMilestoneData(animatePunch: false);
+        RefreshAchievementBadge(notifyIfNew: false);
     }
 
     private void OnDestroy()
@@ -114,6 +123,7 @@ public class ScoreUI : MonoBehaviour
         {
             ScoreManager.Instance.OnScoreChanged += HandleScoreChanged;
             ScoreManager.Instance.OnMilestoneReached += HandleMilestoneReached;
+            ScoreManager.Instance.OnEndlessRewardGranted += HandleEndlessRewardGranted;
         }
 
         if (HexPlacementController.Instance != null)
@@ -126,6 +136,26 @@ public class ScoreUI : MonoBehaviour
         {
             CurrencyWallet.Instance.OnBalanceChanged += HandleWalletBalanceChanged;
         }
+
+        TrySubscribeAchievementManager();
+    }
+
+    private void TrySubscribeAchievementManager()
+    {
+        AchievementManager current = AchievementManager.Instance;
+        if (current == null || current == subscribedAchievementMgr)
+            return;
+
+        if (subscribedAchievementMgr != null)
+        {
+            subscribedAchievementMgr.OnMilestonesChanged -= HandleAchievementsChanged;
+            subscribedAchievementMgr.OnAchievementsUpdated -= HandleAchievementsChanged;
+        }
+
+        subscribedAchievementMgr = current;
+        subscribedAchievementMgr.OnMilestonesChanged += HandleAchievementsChanged;
+        subscribedAchievementMgr.OnAchievementsUpdated += HandleAchievementsChanged;
+        subscribedAchievementMgr.OnNatureCardRewarded += HandleAchievementCardRewarded;
     }
 
     private void UnsubscribeEvents()
@@ -134,6 +164,7 @@ public class ScoreUI : MonoBehaviour
         {
             ScoreManager.Instance.OnScoreChanged -= HandleScoreChanged;
             ScoreManager.Instance.OnMilestoneReached -= HandleMilestoneReached;
+            ScoreManager.Instance.OnEndlessRewardGranted -= HandleEndlessRewardGranted;
         }
 
         if (HexPlacementController.Instance != null)
@@ -145,6 +176,14 @@ public class ScoreUI : MonoBehaviour
         if (CurrencyWallet.HasInstance)
         {
             CurrencyWallet.Instance.OnBalanceChanged -= HandleWalletBalanceChanged;
+        }
+
+        if (subscribedAchievementMgr != null)
+        {
+            subscribedAchievementMgr.OnMilestonesChanged -= HandleAchievementsChanged;
+            subscribedAchievementMgr.OnAchievementsUpdated -= HandleAchievementsChanged;
+            subscribedAchievementMgr.OnNatureCardRewarded -= HandleAchievementCardRewarded;
+            subscribedAchievementMgr = null;
         }
     }
 
@@ -187,10 +226,116 @@ public class ScoreUI : MonoBehaviour
 
     private void HandleMilestoneReached(ScoreRewardMilestone milestone)
     {
-        if (milestone != null && milestone.grantLandExpansion)
+        if (milestone == null) return;
+
+        TriggerCelebration(milestone: true);
+
+        Transform canvasParent = rootRect != null ? rootRect.parent : null;
+        bool hasCards = milestone.rewardCards != null && milestone.rewardCards.Exists(c => c != null && c.cardType != CardType.Creature);
+        if (hasCards)
         {
-            TriggerCelebration(milestone: true);
+            var flyCards = milestone.rewardCards.FindAll(c => c != null && c.cardType != CardType.Creature);
+            string headline = milestone.grantLandExpansion
+                ? $"MILESTONE {milestone.scoreThreshold} PTS · +LAND EXPANSION!"
+                : $"MILESTONE {milestone.scoreThreshold} PTS!";
+            CardRewardFlyFx.Play(flyCards, headline, canvasParent);
         }
+        else if (milestone.grantLandExpansion)
+        {
+            GameAudioManager.Instance?.PlayCard();
+            CardRewardToast.Show(
+                $"MILESTONE {milestone.scoreThreshold} PTS!",
+                "+1 Land Expansion Unlocked",
+                GetToastAnchoredPosition(),
+                null,
+                canvasParent);
+        }
+    }
+
+    private void HandleEndlessRewardGranted(int scoreThreshold, List<CardData> grantedCards)
+    {
+        TriggerCelebration(milestone: true);
+        Transform canvasParent = rootRect != null ? rootRect.parent : null;
+        if (grantedCards != null && grantedCards.Count > 0)
+        {
+            CardRewardFlyFx.Play(grantedCards, $"MILESTONE {scoreThreshold} PTS · +LAND EXPANSION!", canvasParent);
+        }
+        else
+        {
+            CardRewardToast.Show(
+                $"MILESTONE {scoreThreshold} PTS!",
+                "+1 Land Expansion Unlocked",
+                GetToastAnchoredPosition(),
+                null,
+                canvasParent);
+        }
+    }
+
+    private void HandleAchievementCardRewarded(CardData card)
+    {
+        if (card == null) return;
+        CardRewardFlyFx.Play(card, 1, "MILESTONE CARD REWARD!", rootRect != null ? rootRect.parent : null);
+    }
+
+    private void HandleAchievementsChanged()
+    {
+        RefreshAchievementBadge(notifyIfNew: true);
+    }
+
+    private void RefreshAchievementBadge(bool notifyIfNew)
+    {
+        AchievementManager mgr = AchievementManager.Instance;
+        if (mgr == null) return;
+
+        bool worldReady = WorldSaveSystem.Instance == null || WorldSaveSystem.Instance.IsWorldReady;
+        bool canNotify = notifyIfNew && hasSeededClaimables && worldReady;
+
+        int totalClaimable = 0;
+        bool hasNewClaimable = false;
+
+        if (mgr.Milestones != null)
+        {
+            foreach (IslandMilestone m in mgr.Milestones)
+            {
+                if (m == null || !m.isCompleted || m.isClaimed) continue;
+                totalClaimable++;
+                if (knownClaimableIds.Add("M:" + m.id) && canNotify)
+                    hasNewClaimable = true;
+            }
+        }
+
+        if (mgr.Achievements != null)
+        {
+            foreach (AchievementGoal g in mgr.Achievements)
+            {
+                if (g == null || !g.IsCompleted || g.isClaimed) continue;
+                totalClaimable++;
+                if (knownClaimableIds.Add("A:" + g.id) && canNotify)
+                    hasNewClaimable = true;
+            }
+        }
+
+        if (worldReady)
+            hasSeededClaimables = true;
+        claimableAchievementCount = totalClaimable;
+
+        if (achievementBadgeRect != null)
+        {
+            achievementBadgeRect.gameObject.SetActive(totalClaimable > 0);
+            if (achievementBadgeText != null)
+                achievementBadgeText.text = totalClaimable > 9 ? "9+" : totalClaimable.ToString();
+        }
+
+        if (hasNewClaimable)
+        {
+            frontSparkleFx?.TriggerBurst(7);
+        }
+    }
+
+    private Vector2 GetToastAnchoredPosition()
+    {
+        float scale = lastAppliedScale > 0.01f ? lastAppliedScale : 1f;
+        return new Vector2(0f, 232f * scale);
     }
 
     private void HandleExpansionChargesChanged(int newCharges)
@@ -255,6 +400,18 @@ public class ScoreUI : MonoBehaviour
     private void Update()
     {
         float dt = Time.unscaledDeltaTime;
+
+        if (subscribedAchievementMgr == null && AchievementManager.Instance != null)
+        {
+            TrySubscribeAchievementManager();
+            RefreshAchievementBadge(notifyIfNew: false);
+        }
+
+        if (achievementBadgeRect != null && claimableAchievementCount > 0)
+        {
+            float pulse = 1f + Mathf.Sin(Time.unscaledTime * 4.5f) * 0.1f;
+            achievementBadgeRect.localScale = Vector3.one * pulse;
+        }
 
         ApplyResponsiveScale();
 
@@ -525,8 +682,12 @@ public class ScoreUI : MonoBehaviour
         // 4. Compact Overflow Pill when availableCharges > 6
         BuildOverflowPill();
 
+        // 5. Claimable Achievement / Milestone badge on upper-right rim of Harmony
+        BuildAchievementBadge();
+
         ApplyResponsiveScale();
         UpdateVisuals();
+        RefreshAchievementBadge(notifyIfNew: false);
     }
 
     private void BuildTerrainChargeCrown()
@@ -688,6 +849,25 @@ public class ScoreUI : MonoBehaviour
         LumiWorldUITheme.Stretch(chargeOverflowText.rectTransform);
         chargeOverflowText.text = "+1";
         chargeOverflowPill.gameObject.SetActive(false);
+    }
+
+    private void BuildAchievementBadge()
+    {
+        Image badgeImg = LumiWorldUITheme.CreateRoundedSurface(
+            coreHitRect, "AchievementClaimBadge", LumiWorldUITheme.Error, Color.white,
+            radius: 12, borderThickness: 1.5f, shadowDepth: 2f, shadowAlpha: 0.24f, raycastTarget: false);
+        achievementBadgeRect = badgeImg.rectTransform;
+        achievementBadgeRect.anchorMin = achievementBadgeRect.anchorMax = new Vector2(0.5f, 0.5f);
+        achievementBadgeRect.pivot = new Vector2(0.5f, 0.5f);
+        achievementBadgeRect.sizeDelta = new Vector2(28f, 24f);
+        achievementBadgeRect.anchoredPosition = new Vector2(54f, 44f);
+
+        achievementBadgeText = CreateDisplayTMP(
+            "Count", achievementBadgeRect, 12f, Color.white,
+            LumiWorldUITheme.Display, TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(achievementBadgeText.rectTransform);
+        achievementBadgeText.text = "1";
+        achievementBadgeRect.gameObject.SetActive(false);
     }
 
     private void WireCoreHoverEvents(GameObject target)

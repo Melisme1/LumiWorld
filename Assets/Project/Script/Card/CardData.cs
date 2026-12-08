@@ -38,10 +38,16 @@ public class CardData : ScriptableObject
     public string islandId = "starter";
     [Tooltip("When enabled, this card is shared across every unlocked island with allowsRain = true instead of being locked to one islandId.")]
     public bool sharedAcrossRainIslands = false;
+    [Tooltip("When enabled, this card belongs to every unlocked island regardless of islandId.")]
+    public bool sharedAcrossUnlockedIslands = false;
+    [Tooltip("When enabled (for Building cards), at most 1 instance can exist on each island.")]
+    public bool onePerIsland = false;
     public bool reusable;
     [Range(-1, 1)] public int elevationChange;
     public bool isTriangleRain = false;
     public bool isTerraformTool = false;
+    [Tooltip("Using this card restores the target hex to its original terrain and returns cards that occupy the hex.")]
+    public bool isRestoreCard;
 
     [Header("Score")]
     public int baseScore = 1;
@@ -54,9 +60,29 @@ public class CardData : ScriptableObject
     [Min(0)]
     public int shopPrice = 0;
 
+    [Tooltip("Giá mua lá bài này bằng Gem trong Shop. 0 = tự tính theo tỷ giá Coins (mặc định 6 Coins = 1 Gem).")]
+    [Min(0)]
+    public int shopGemPrice = 0;
+
+    [Tooltip("Giá mua lá bài này trong Shop chỉ bằng Gem. > 0 thì bán bằng Gem thay vì Coins.")]
+    [Min(0)]
+    public int gemPrice = 0;
+
+    [Tooltip("Đánh dấu thẻ Xúc Tác Lai Tạo (không đặt lên bản đồ, chỉ dùng trong Creation Lab).")]
+    public bool isBreedingCatalyst = false;
+
     [Tooltip("Phí trả mỗi lần đặt lá bài này lên bản đồ (Coins). Chỉ trừ khi đặt thành công. 0 = miễn phí.")]
     [Min(0)]
     public int placementFee = 0;
+
+    public bool IsGemShopCard => gemPrice > 0;
+
+    public bool IsBreedingCatalyst()
+    {
+        if (isBreedingCatalyst) return true;
+        return string.Equals(cardID, "catalyst_silver", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(cardID, "catalyst_gold", System.StringComparison.OrdinalIgnoreCase);
+    }
 
     [Header("Placement")]
     [Tooltip("Prefab to instantiate on the hex tile when played")]
@@ -89,9 +115,25 @@ public class CardData : ScriptableObject
     [Tooltip("Nếu tích chọn: đây là lá bài Sông Suối (tạo rãnh suối uốn lượn nối các ô và bến nước cho thú)")]
     public bool isRiverCard = false;
 
-    [Header("Settlement / Village Integration")]
-    [Tooltip("Nếu tích chọn: đây là lá bài Khu Dân Cư / Làng Mạc (tự sinh làng ngẫu nhiên và tiến hóa thành đô thị khép kín)")]
+    [Header("Settlement / Building Integration")]
+    [Tooltip("Nếu tích chọn: đây là lá bài Building (đặt trên đất Lush chưa có Biome, sinh cảnh quan bản địa).")]
     public bool isSettlementCard = false;
+
+    [Tooltip("Mã định danh loại Building (ví dụ: granary_post). Chỉ các ô cùng BuildingTypeId và dùng ClusterExpansion mới gộp cụm.")]
+    public string buildingTypeId = "";
+
+    [Tooltip("Tên hiển thị của loại Building trong UI/Tooltip.")]
+    public string buildingDisplayName = "";
+
+    [Tooltip("Phương thức nâng cấp: ClusterExpansion (đặt thêm thẻ cùng loại kế bên) hoặc DirectUpgrade (nâng cấp trực tiếp trong UI).")]
+    public BuildingUpgradeMethod buildingUpgradeMethod = BuildingUpgradeMethod.ClusterExpansion;
+
+    [Tooltip("Chức năng chính của loại Building.")]
+    public BuildingFunctionKind buildingFunctionKind = BuildingFunctionKind.AutoFeeding;
+
+    [Min(1)]
+    [Tooltip("Cấp tối đa của loại Building này (mặc định 5 cho Granary Post).")]
+    public int buildingMaxLevel = BuildingRules.GranaryPostMaxLevel;
 
     [Header("Animal Integration (For Creature Cards)")]
     [Tooltip("Dữ liệu thông số loài động vật nếu lá bài này là Creature (để sinh ra cá thể 1★-5★ với Trait riêng)")]
@@ -142,6 +184,23 @@ public class CardData : ScriptableObject
         return isRiverCard || cardID == "River" || string.Equals(cardName, "River", System.StringComparison.OrdinalIgnoreCase);
     }
 
+    public bool IsRestoreCard() => isRestoreCard;
+
+    public bool TryGetOriginalTilePrefab(GameObject currentTile, out GameObject originalPrefab)
+    {
+        originalPrefab = null;
+        HexTileInfo info = currentTile != null ? currentTile.GetComponent<HexTileInfo>() : null;
+        if (info == null || transformRules == null || transformRules.Count == 0) return false;
+        foreach (var rule in transformRules)
+        {
+            if (rule == null || rule.aridTilePrefab == null || rule.lushTilePrefab == null) continue;
+            if (info.sourcePrefab != rule.lushTilePrefab) continue;
+            originalPrefab = rule.aridTilePrefab;
+            return true;
+        }
+        return false;
+    }
+
     public bool IsTerraformTool()
     {
         return isTerraformTool || elevationChange != 0;
@@ -163,12 +222,59 @@ public class CardData : ScriptableObject
             (string.Equals(cardID, "Rain", System.StringComparison.OrdinalIgnoreCase) && !isTriangleRain);
     }
     /// <summary>
-    /// Kiểm tra lá bài này có phải thẻ Khu Dân Cư / Làng Mạc (Settlement Card) hay không
+    /// Kiểm tra lá bài này có phải thẻ Building dùng hệ thống đất quy hoạch + aura hay không
     /// </summary>
     public bool IsSettlementCard()
     {
-        return isSettlementCard || cardID == "Medieval_Village" || 
+        return isSettlementCard || cardID == "Medieval_Village" ||
                (cardType == CardType.Building && (prefabToPlace == null || string.Equals(cardName, "Village", System.StringComparison.OrdinalIgnoreCase)));
+    }
+
+    public string GetBuildingTypeId()
+    {
+        if (!string.IsNullOrWhiteSpace(buildingTypeId)) return buildingTypeId.Trim();
+        if (IsSettlementCard() && (string.Equals(cardID, "Medieval_Village", System.StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(cardID)))
+            return BuildingRules.GranaryPostTypeId;
+        return !string.IsNullOrWhiteSpace(cardID) ? cardID.Trim() : BuildingRules.GranaryPostTypeId;
+    }
+
+    public string GetBuildingDisplayName()
+    {
+        if (!string.IsNullOrWhiteSpace(buildingDisplayName)) return buildingDisplayName.Trim();
+        string typeId = GetBuildingTypeId();
+        if (string.Equals(typeId, BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingRules.GranaryPostDisplayName;
+        if (string.Equals(typeId, BuildingRules.BreedingTowerTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingRules.BreedingTowerDisplayName;
+        return !string.IsNullOrWhiteSpace(cardName) ? cardName : typeId;
+    }
+
+    public BuildingUpgradeMethod GetBuildingUpgradeMethod() => buildingUpgradeMethod;
+
+    public BuildingFunctionKind GetBuildingFunctionKind()
+    {
+        string typeId = GetBuildingTypeId();
+        if (string.Equals(typeId, BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingFunctionKind.AutoFeeding;
+        if (string.Equals(typeId, BuildingRules.BreedingTowerTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingFunctionKind.Breeding;
+        return buildingFunctionKind;
+    }
+
+    public bool IsBreedingTowerCard()
+    {
+        return IsSettlementCard() && GetBuildingFunctionKind() == BuildingFunctionKind.Breeding;
+    }
+
+    public int GetBuildingMaxLevel()
+    {
+        if (buildingMaxLevel >= 1) return buildingMaxLevel;
+        string typeId = GetBuildingTypeId();
+        if (string.Equals(typeId, BuildingRules.GranaryPostTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingRules.GranaryPostMaxLevel;
+        if (string.Equals(typeId, BuildingRules.BreedingTowerTypeId, System.StringComparison.OrdinalIgnoreCase))
+            return BuildingRules.BreedingTowerMaxLevel;
+        return 1;
     }
 
     /// <summary>

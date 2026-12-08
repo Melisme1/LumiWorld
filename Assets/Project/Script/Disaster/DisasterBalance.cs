@@ -95,6 +95,8 @@ namespace LumiWorld.Acs
         public GameObject cycloneParticlePrefab;
         [Tooltip("Optional separate rain particle prefab emitted with Cyclone.")]
         public GameObject cycloneRainParticlePrefab;
+        [Tooltip("Optional lightning / electricity particle shown under the Cyclone cloud.")]
+        public GameObject cycloneLightningParticlePrefab;
 
         [Header("Ràng buộc theo môi trường")]
         [Tooltip("Quy tắc riêng cho từng loại thiên tai. Loại không có mặt ở đây dùng mặc định an toàn.")]

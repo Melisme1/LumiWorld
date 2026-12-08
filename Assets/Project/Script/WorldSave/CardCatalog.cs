@@ -22,26 +22,51 @@ public class CardCatalog : ScriptableObject
     {
         if (string.IsNullOrEmpty(cardId)) return null;
 
+        if (string.Equals(cardId, "creature_lotusswan", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(cardId, "lotusswan", System.StringComparison.OrdinalIgnoreCase))
+        {
+            cardId = "creature_lotelle";
+        }
+
         CardData card = FindIndexed(cardId);
         if (card != null)
         {
-            if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            BreedingManager.SanitizeNonHybridCardIfCorrupted(card);
+            if (BreedingManager.IsKnownHybridCard(card) || card.cardType == CardType.Creature)
             {
-                BreedingManager.EnsureBraluffCardConfigured(card);
+                BreedingManager.EnsureCardFullyConfigured(card);
             }
             return card;
         }
 
-        if (cardId.IndexOf("braluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        if (cardId.IndexOf("petaluff", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
-            CardData braluff = BreedingManager.GetOrCreateBraluffCard();
-            if (braluff != null)
+            CardData petaluff = Resources.Load<CardData>("Cards/Caterpillar");
+            if (petaluff != null)
             {
-                byId[cardId] = braluff;
-                return braluff;
+                petaluff.cardName = "Petaluff";
+                BreedingManager.EnsureCardFullyConfigured(petaluff);
+                byId[cardId] = petaluff;
+                return petaluff;
             }
         }
 
+        // Danh mục chung trong Resources luôn có trong bản build. Thẻ thêm sau lần xây danh mục save gần nhất
+        // (vd. Breeding_Tower) vẫn tìm được ở đây thay vì rơi xuống thẻ tạm không có prefab.
+        CardCatalog shared = Resources.Load<CardCatalog>("CardCatalog");
+        if (shared != null && shared != this)
+        {
+            CardData fromShared = shared.FindIndexed(cardId);
+            if (fromShared != null)
+            {
+                if (fromShared.prefabToPlace == null && BreedingManager.IsKnownHybridCard(fromShared))
+                {
+                    BreedingManager.EnsureCardFullyConfigured(fromShared);
+                }
+                byId[cardId] = fromShared;
+                return fromShared;
+            }
+        }
         // Fallback for hybrid creatures or any cards loaded in Resources/Cards
         CardData hybrid = Resources.Load<CardData>($"Cards/{cardId}")
                        ?? BreedingManager.ResolveCardSafe(cardId, cardId);
@@ -59,6 +84,11 @@ public class CardCatalog : ScriptableObject
     public CardData FindIndexed(string cardId)
     {
         if (string.IsNullOrEmpty(cardId)) return null;
+        if (string.Equals(cardId, "creature_lotusswan", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(cardId, "lotusswan", System.StringComparison.OrdinalIgnoreCase))
+        {
+            cardId = "creature_lotelle";
+        }
         if (byId == null) Build();
         return byId.TryGetValue(cardId, out CardData card) ? card : null;
     }

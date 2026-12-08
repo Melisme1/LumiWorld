@@ -34,6 +34,46 @@ public class SaveSync : MonoBehaviour
     /// </summary>
     public static bool SavesSuspended { get; private set; }
 
+    /// <summary>Whether the signed-in account already has a world, as the Main Menu needs to know.</summary>
+    public enum CloudSaveState
+    {
+        /// <summary>The server could not be asked (offline, timeout, not signed in).</summary>
+        Unknown,
+        /// <summary>The account has a world on the server or on this computer.</summary>
+        Exists,
+        /// <summary>A brand-new account: no world anywhere yet.</summary>
+        Missing
+    }
+
+    /// <summary>
+    /// Asks the server whether this account already has a save. A 404 counts as Missing only
+    /// when this computer has no local world for the account either, so an island that was
+    /// never uploaded is not mistaken for a new account.
+    /// </summary>
+    public static IEnumerator CheckCloudSave(Action<CloudSaveState> done)
+    {
+        if (!SaveSlot.IsAccount)
+        {
+            done?.Invoke(CloudSaveState.Unknown);
+            yield break;
+        }
+
+        string id = SaveSlot.PlayerId;
+        string body = null;
+        ApiError error = null;
+        yield return ApiClient.GetText(SavesPath, true, text => body = text, err => error = err);
+
+        if (body != null)
+            done?.Invoke(CloudSaveState.Exists);
+        else if (error != null && error.StatusCode == 404)
+            done?.Invoke(HasLocalWorld(id) ? CloudSaveState.Exists : CloudSaveState.Missing);
+        else
+            done?.Invoke(CloudSaveState.Unknown);
+    }
+
+    /// <summary>True when this computer holds a world file for the account.</summary>
+    public static bool HasLocalWorld(string playerId) => File.Exists(FilePath("world_", playerId));
+
     [Serializable]
     private class SaveHeader
     {
@@ -148,7 +188,10 @@ public class SaveSync : MonoBehaviour
     /// Do not enter the game if the server cannot accept the replacement, or the next pull
     /// would silently bring the previous world back.
     /// </summary>
-    public static IEnumerator StartNewGame(Action<bool, string> done)
+    /// <param name="firstWorldOnly">
+    /// true: only create a world for an account that has none yet; an existing save is never replaced.
+    /// </param>
+    public static IEnumerator StartNewGame(Action<bool, string> done, bool firstWorldOnly = false)
     {
         if (instance == null || !SaveSlot.IsAccount)
         {
@@ -172,6 +215,13 @@ public class SaveSync : MonoBehaviour
         {
             instance.resetting = false;
             done?.Invoke(false, "Không kiểm tra được save trên server. World cũ vẫn được giữ nguyên.");
+            yield break;
+        }
+
+        if (firstWorldOnly && (current != null || HasLocalWorld(id)))
+        {
+            instance.resetting = false;
+            done?.Invoke(false, "This account already has a world. Press Continue to keep playing.");
             yield break;
         }
 
