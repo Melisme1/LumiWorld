@@ -26,10 +26,14 @@ foreach ($p in $platforms) {
     $xml = Join-Path $outDir "$p.xml"
     $log = Join-Path $outDir "$p.log"
     Write-Host "Running Unity $p tests..." -ForegroundColor Cyan
-    & $UnityExe -batchmode -nographics -projectPath $projectRoot -runTests -testPlatform $p -testResults $xml -logFile $log
-    if ($LASTEXITCODE -ne 0) {
+    $proc = Start-Process -FilePath $UnityExe -ArgumentList @(
+        '-batchmode', '-nographics', '-projectPath', $projectRoot,
+        '-runTests', '-testPlatform', $p, '-testResults', $xml, '-logFile', $log
+    ) -Wait -PassThru
+    $exitCode = $proc.ExitCode
+    if ($exitCode -ne 0) {
         $failures++
-        Write-Host "[FAIL] Unity $p tests failed (exit $LASTEXITCODE). See $log" -ForegroundColor Red
+        Write-Host "[FAIL] Unity $p tests failed (exit $exitCode). See $log" -ForegroundColor Red
     } else {
         Write-Host "[PASS] Unity $p tests passed. Results: $xml" -ForegroundColor Green
     }

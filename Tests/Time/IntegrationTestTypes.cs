@@ -127,6 +127,7 @@ public class AnimalSpeciesData { public string speciesID; }
 public static class WorldLaunch { public static bool IsVisit; }
 public static class SaveSlot { public const string GuestId = "guest"; public static string PlayerId = "test"; public static bool IsAccount => true; }
 public static class SaveSync { public static bool SavesSuspended; public static void MarkEconomyDirty() { } public static void QueueUpload() { } }
+public class FoodAmountRecord { public string resourceId; public long amount; }
 public class CardData { public string cardID; public string cardName; }
 public static class CardTradeIds
 {
@@ -134,7 +135,13 @@ public static class CardTradeIds
     public static CardData Find(string id) => null;
 }
 public static class HandCards { public static bool Available => false; public static bool AddWithoutSaving(CardData c, int count) => false; public static bool TakeWithoutSaving(string cardId, int count) => false; }
-public static class GemWallet { public static void NotifyPurchased(GemsPurchasedPayload payload) { } }
+public static class GemWallet
+{
+    public static int Balance = 1000;
+    public static bool CanAfford(int amount) => Balance >= amount;
+    public static void Spend(int amount, string reason, Action<bool, string> done) => done?.Invoke(CanAfford(amount), null);
+    public static void NotifyPurchased(GemsPurchasedPayload payload) { }
+}
 public static class TradeSync { public static void NotifyOffered(TradeOfferedPayload p) { } }
 public static class GameDialogUI { public static void ShowNotice(string msg, string title = null) { } }
 public class CoinsFromSalePayload { public int coins; }

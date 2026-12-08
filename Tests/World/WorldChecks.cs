@@ -457,7 +457,7 @@ public static class WorldChecks
             sky.Initialize(RunnerEnvironmentMode.Sky, 5f, 99); // high lives to guarantee surviving random spawns to duration
             for (int i = 0; i < 110; i++) sky.Tick(0.05f);
             AssertTrue(sky.IsFinished && skyWin == true, "Reaching duration ends in Victory");
-            AssertNear(2.45f, sky.SpeedMultiplier, 0.001f, "SpeedMultiplier reaches 2.45x at 100% progress");
+            AssertNear(2.05f, sky.SpeedMultiplier, 0.001f, "SpeedMultiplier reaches 2.05x at 100% progress");
             AssertNear(1.0f, sky.Progress, 0.001f, "Progress reaches 1.0");
             _ = finished;
         });
@@ -468,13 +468,13 @@ public static class WorldChecks
             eng.Initialize(RunnerEnvironmentMode.Sky, 10f, 3);
             eng.SetThrust(true);
             for (int i = 0; i < 40; i++) eng.Tick(0.05f);
-            float maxY = RunnerMinigameEngine.TrackHeight - RunnerMinigameEngine.PlayerSize - 8f;
+            float maxY = RunnerMinigameEngine.TrackHeight - RunnerMinigameEngine.PlayerSize;
             AssertNear(maxY, eng.PlayerY, 0.01f, "Sky Y clamps at ceiling bound");
 
             // Invalid boundary defaults
             var badInit = new RunnerMinigameEngine();
             badInit.Initialize(RunnerEnvironmentMode.Ground, -10f, 0);
-            AssertNear(18f, badInit.Duration, 0.01f, "Duration <= 1s falls back to 18f");
+            AssertNear(24f, badInit.Duration, 0.01f, "Duration <= 1s falls back to 24f");
             AssertEqual(3, badInit.MaxLives, "MaxLives <= 0 falls back to 3");
         });
 

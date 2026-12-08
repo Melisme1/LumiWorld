@@ -21,7 +21,7 @@ static class CareChecks
         public readonly HabitatState habitat = new HabitatState { habitatId = "h", islandId = "i", natureCardId = "leafwood", affinity = BiomeAffinity.Leafwood, island = HabitatIsland.Starter };
         public readonly ProductionRuntimeSettings settings = new ProductionRuntimeSettings { tier1BufferCap = 10000, tier2BufferCap = 10000 };
         public readonly CareProductionSimulation sim = new CareProductionSimulation(new ProductionLedger(), 0);
-        public CreatureCareRules rules = new CreatureCareRules();
+        public CreatureCareRules rules = new CreatureCareRules(60, 90, 120, 50, 10);
         public CreatureFoodRules foods = new CreatureFoodRules(new[] { new CreatureFoodRule(Food, 2) }, null);
         public World()
         {
@@ -86,7 +86,7 @@ static class CareChecks
         var combo = new World(); combo.Add("a1"); combo.Add("b1", "b", CreatureQualityRank.RankII);
         combo.Select("wood"); combo.Select("bloom", index: 1, species: new[] { "b" }); combo.Select("combo", ResourceTier.Tier2, 0, "a", "b");
         combo.Sync(); combo.sim.AdvanceTo(80);
-        Near(60, combo.Amount("wood"), "Hungry A stops T1"); Near(150, combo.Amount("bloom"), "Healthy B continues");
+        Near(60, combo.Amount("wood"), "Hungry A stops T1"); Near(125, combo.Amount("bloom"), "Healthy B continues");
         Near(5, combo.Amount("combo"), "Required A missing stops combo");
         Check(combo.habitat.GetSlot(ResourceTier.Tier2,0).selectedResourceId == "combo", "Keep selection");
         var replacement = new World(); replacement.Add("a1"); replacement.Add("a2", rank: CreatureQualityRank.RankII);
@@ -105,29 +105,23 @@ static class CareChecks
     static void EatingBoundaries()
     {
         var auto = Single(); auto.StockUp(100); auto.sim.AdvanceTo(29.9);
-        Check(auto.View().CanProduce, "Before auto threshold still working"); Near(100, auto.Stock(), "Full creature does not eat");
-        auto.sim.AdvanceTo(30); Check(auto.View().Status == CreatureHungerStatus.Eating, "Starts automatically at 50");
-        Near(50, auto.View().Satiety, "No instant nutrition at bite start"); Near(99, auto.Stock(), "Reserve one whole unit only");
-        Check(!auto.sim.TryFeed("h","one",out _), "Repeated feeding does not restart meal");
-        auto.sim.AdvanceTo(30.05); Near(51, auto.View().Satiety, "Nutrition arrives gradually");
-        auto.sim.AdvanceTo(32.5); Near(100, auto.View().Satiety, "50->100 needs 25 units and 2.5 seconds");
-        Check(auto.View().CanProduce, "Resume at exactly full"); Near(75, auto.Stock(), "Consumes exactly 25");
-        Near(60, auto.Amount("wood"), "No output while eating");
-        auto.sim.AdvanceTo(33.5); Near(62, auto.Amount("wood"), "Continues below 100 after completed meal");
-        var hungry = Single(); hungry.sim.AdvanceTo(60); hungry.StockUp(50); hungry.sim.AdvanceTo(65);
-        Near(100, hungry.View().Satiety, "50 raspberries refill from zero in five seconds");
-        Check(hungry.View().CanProduce, "Full meal completes"); Near(0, hungry.Stock(), "All 50 consumed");
-        Near(120, hungry.Amount("wood"), "Production remains stopped during full meal");
-        var partial = Single(); partial.sim.AdvanceTo(60); partial.StockUp(10); partial.sim.AdvanceTo(120);
-        Near(20, partial.View().Satiety, "Insufficient food preserves partial satiety");
-        Check(partial.View().WaitingForFood && !partial.View().CanProduce, "Wait until full, not resume at 20");
-        Near(120, partial.Amount("wood"), "Waiting resident does not produce");
-        partial.StockUp(40); partial.sim.AdvanceTo(124);
-        Check(partial.View().CanProduce, "Adding remaining food finishes meal"); Near(100, partial.View().Satiety, "No lost progress");
+        Check(auto.View().CanProduce, "Before auto threshold still working"); Near(100, auto.Stock(), "Full creature does not eat above threshold");
+        auto.sim.AdvanceTo(30); Check(auto.View().Status == CreatureHungerStatus.Healthy, "Instant auto-feed at <=50 keeps Healthy");
+        Near(100, auto.View().Satiety, "50->100 refills immediately with 25 units"); Near(75, auto.Stock(), "Consumes exactly 25");
+        Near(60, auto.Amount("wood"), "Produces normally up to 30s");
+        auto.sim.AdvanceTo(31); Near(62, auto.Amount("wood"), "Continues producing after instant meal");
+        var hungry = Single(); hungry.sim.AdvanceTo(60); hungry.StockUp(50);
+        Near(100, hungry.View().Satiety, "50 food units refill from zero immediately");
+        Check(hungry.View().CanProduce, "Resumes Healthy immediately"); Near(0, hungry.Stock(), "All 50 consumed");
+        var partial = Single(); partial.sim.AdvanceTo(60); partial.StockUp(10);
+        Near(20, partial.View().Satiety, "Partial food restores 20% satiety immediately");
+        Check(partial.View().CanProduce, "Partial feed resumes production immediately without Eating lock");
+        partial.StockUp(40);
+        Check(partial.View().CanProduce, "Adding remaining food tops up to 100"); Near(100, partial.View().Satiety, "No lost progress");
         var manual = Single(); manual.sim.AdvanceTo(12); manual.StockUp(10);
         Check(manual.View().CanProduce, "Above threshold no auto eating");
         Check(manual.sim.TryFeed("h","one",out _), "Manual early feeding at 80");
-        manual.sim.AdvanceTo(13); Near(100, manual.View().Satiety, "Early meal takes one second"); Near(24, manual.Amount("wood"), "Early eating stops output");
+        Near(100, manual.View().Satiety, "Manual meal fills immediately to 100");
         Check(!manual.sim.TryFeed("h","one",out _), "Cannot feed full creature");
         Check(!manual.sim.TryFeed("different-habitat","one",out _), "Cannot feed through wrong biome");
         var slow = Single(); slow.StockUp(200); var fast = Single(); fast.StockUp(200);
@@ -145,20 +139,15 @@ static class CareChecks
             new[] { new SpeciesDietRule("a", new[] { Food, favorite }, new[] { favorite }, 2) });
         var w = Single(); w.foods = rules; w.Sync(); w.sim.AdvanceTo(60);
         w.sim.Food.TryAdd("one", Food,50); w.sim.Food.TryAdd("one",favorite,25); w.sim.Food.TryAdd("one",other,50); w.sim.RefreshActivity();
-        Check(w.View().EatingResourceId == favorite, "Favorite chosen before ordinary");
-        w.sim.AdvanceTo(62.5); Near(100,w.View().Satiety,"Favorite needs 25 units");
+        Near(100,w.View().Satiety,"Favorite refills to 100 with 25 units");
         Near(50,w.Stock(),"Ordinary preserved"); Near(0,w.Stock(favorite),"Favorite consumed first"); Near(50,w.Stock(other),"Forbidden item untouched");
         var fallback = Single(); fallback.foods = rules; fallback.Sync(); fallback.sim.AdvanceTo(60);
-        fallback.sim.Food.TryAdd("one",favorite,1); fallback.sim.Food.TryAdd("one",Food,48); fallback.sim.RefreshActivity(); fallback.sim.AdvanceTo(64.9);
+        fallback.sim.Food.TryAdd("one",favorite,1); fallback.sim.Food.TryAdd("one",Food,48); fallback.sim.RefreshActivity();
         Near(100,fallback.View().Satiety,"Favorite exhaustion falls back to allowed ordinary food"); Check(fallback.View().CanProduce,"Fallback meal complete");
         var wrong = Single(); wrong.foods = rules; wrong.Sync(); wrong.sim.AdvanceTo(60); wrong.StockUp(50,other); wrong.sim.AdvanceTo(100);
         Near(0,wrong.View().Satiety,"Unfit food cannot feed resident"); Near(50,wrong.Stock(other),"No wasted forbidden stock");
-        var switchFood = Single(); switchFood.foods = rules; switchFood.Sync(); switchFood.sim.AdvanceTo(60); switchFood.StockUp(50);
-        switchFood.sim.AdvanceTo(60.05); switchFood.StockUp(1,favorite);
-        Check(switchFood.View().EatingResourceId == Food,"Keep already paid bite when favorite arrives");
-        switchFood.sim.AdvanceTo(60.1); Check(switchFood.View().EatingResourceId == favorite,"Next bite switches to favorite");
         var pair = new World(); pair.Add("first"); pair.Add("second"); pair.Select("wood"); pair.Sync(); pair.sim.AdvanceTo(60);
-        pair.StockUp(50, owner: "first"); pair.sim.AdvanceTo(65);
+        pair.StockUp(50, owner: "first");
         Near(100, pair.View("first").Satiety + pair.View("second").Satiety, "Shared stock not duplicated across residents");
         Check(pair.View("first").CanProduce && !pair.View("second").CanProduce, "Only funded creature resumes");
         Near(0,pair.Stock(owner: "first"),"Personal pantry consumed");
@@ -221,31 +210,27 @@ static class CareChecks
         Check(!w.View().CanProduce,"Rank up cannot cure hunger");
         var resident = w.habitat.residents[0]; w.habitat.residents.Clear(); w.Sync(75); w.sim.AdvanceTo(100);
         w.habitat.residents.Add(resident); w.Sync(100); Near(0,w.View().Satiety,"Rebind same ID preserves hunger");
-        var source = new Source(); var clock = new GameClock(source); var paused = Single(); paused.StockUp(50);
+        var source = new Source(); var clock = new GameClock(source); var paused = Single();
         source.now=30; paused.sim.AdvanceTo(clock.Read().GameSeconds); clock.SetPaused(true); paused.sim.AutoFeedingEnabled=false;
+        paused.StockUp(50);
         long stock = paused.Stock(); source.now=300; paused.sim.AdvanceTo(clock.Read().GameSeconds);
-        Near(50,paused.View().Satiety,"Pause freezes nutrition too"); Near(stock,paused.Stock(),"Pause consumes no new food");
-        clock.SetPaused(false); paused.sim.AutoFeedingEnabled=true; source.now=302.5; paused.sim.AdvanceTo(clock.Read().GameSeconds);
-        Near(100,paused.View().Satiety,"Resume without paused-time eating");
-        var stop = Single(); stop.sim.AdvanceTo(60); stop.StockUp(50); stop.sim.Stop(60); stop.sim.AdvanceTo(100);
-        Near(2,stop.View().Satiety,"Stopped runtime finishes only its prepaid bite"); Near(49,stop.Stock(),"Stopped runtime starts no new bites");
-        stop.Sync(100); stop.sim.AdvanceTo(104.9); Near(100,stop.View().Satiety,"Enable resumes meal without resetting");
-        var edited = Single(); edited.sim.AdvanceTo(60); edited.StockUp(50); edited.sim.AdvanceTo(60.05);
-        edited.rules = new CreatureCareRules(foodUnitsPerSecond:5);
-        edited.foods = new CreatureFoodRules(new[] { new CreatureFoodRule(Food,4) },null);
-        edited.Sync(60.05); edited.sim.AdvanceTo(60.1);
-        Near(2,edited.View().Satiety,"Config edits keep nutrition/duration of prepaid bite");
-        edited.sim.AdvanceTo(60.2); Near(4,edited.View().Satiety,"Next bite takes edited nutrition/speed");
+        Near(50,paused.View().Satiety,"Pause freezes satiety"); Near(stock,paused.Stock(),"Pause consumes no food");
+        clock.SetPaused(false); paused.sim.AutoFeedingEnabled=true; paused.sim.RefreshActivity();
+        Near(100,paused.View().Satiety,"Resume auto-feeds immediately to 100");
+        var stop = Single(); stop.sim.AdvanceTo(60); stop.sim.Stop(60); stop.StockUp(50); stop.sim.AdvanceTo(100);
+        Near(0,stop.View().Satiety,"Stopped runtime consumes no food"); Near(50,stop.Stock(),"Stopped stock untouched");
+        stop.Sync(100); Near(100,stop.View().Satiety,"Sync resumes pending auto-feed");
         var pausedStart = Single(); pausedStart.sim.AdvanceTo(60); pausedStart.sim.AutoFeedingEnabled=false;
         pausedStart.StockUp(50); pausedStart.Sync(60);
-        Check(!pausedStart.View().IsTakingBite && pausedStart.Stock()==50,"Config/topology sync while paused starts no bite");
+        Check(pausedStart.Stock()==50,"Config/topology sync while paused consumes no food");
         pausedStart.sim.AutoFeedingEnabled=true; pausedStart.sim.RefreshActivity();
-        Check(pausedStart.View().IsTakingBite && pausedStart.Stock()==49,"Resume starts pending automatic meal");
+        Check(pausedStart.View().Satiety==100 && pausedStart.Stock()==0,"Resume completes pending automatic meal");
         var config = new CreatureCareSettings();
-        Check(config.TryGetRules(out var rules,out _) && rules.AutoFeedAtSatiety == 50 && rules.FoodUnitsPerSecond == 10,"Inspector defaults");
+        Check(config.TryGetRules(out var rules,out _) && rules.AutoFeedAtSatiety == 20 && rules.Threshold(CreatureQualityRank.RankI) == 600 && rules.Threshold(CreatureQualityRank.RankV) == 1500 && rules.FoodUnitsPerSecond == 10,"Inspector defaults (Care v2)");
         Check(config.TryGetFoodRules(out var foods,out _),"Seed food config");
-        Near(50,foods.EvaluateFood("any",Food).SatietyPerUnit,"Seed food gives 100/2 = 50 satiety per unit");
-        Near(100,foods.Choose("any",_ => 50).SatietyPerUnit,"Catalog default chooses highest-sorted normal food (100 satiety)");
+        Check(!foods.ContainsFood(Food), "Raw gathered raspberries must not be creature food");
+        Near(40,foods.EvaluateFood("bramblet","resource.leafwood.dried_raspberries").SatietyPerUnit,"Crafted T1 favorite gives 20 * 2x = 40 satiety");
+        Near(60,foods.EvaluateFood("peacock","resource.food.wild_berry_nut_cake").SatietyPerUnit,"Crafted T3 cake gives 60 satiety");
         config.rankIHungerSeconds = 0; Check(!config.TryGetRules(out _,out _),"Reject invalid rank timing");
         Throws(() => new CreatureCareRules(autoFeedAtSatiety:100),"Threshold must not create infinite feeding");
         Throws(() => new CreatureFoodRule(Food,double.NaN),"Reject invalid nutrition");
@@ -312,12 +297,42 @@ static class CareChecks
         CurrencyWallet.Instance.Balance = 20;
         Check(!mgr.TryRankUp(animal, idObj, out string msgR3Low) && msgR3Low == "Not enough Coins to rank up! Need 30 Coins.", "TC-17-06: Need 30 Coins for Rank III");
 
-        // Upgrade to Rank III cleanly, then TC-17-05: Rank III rejects further upgrade
-        CurrencyWallet.Instance.Balance = 50;
-        Check(mgr.TryRankUp(animal, idObj, out _), "Rank III upgrade succeeds");
-        CurrencyWallet.Instance.Balance = 100;
-        for (int i = 0; i < 4; i++) Check(mgr.CareCreature("pet_01", out _), "Fill Care at Rank III");
-        Check(!mgr.TryRankUp(animal, idObj, out string msgMax) && msgMax == "Creature has reached maximum Rank (Rank III)!", "TC-17-05: Rank III cap");
+        // Upgrade to Rank V cleanly, then TC-17-05: Rank V rejects further upgrade
+        CurrencyWallet.Instance.Balance = 500;
+        for (int rankStep = 3; rankStep <= 5; rankStep++)
+        {
+            if (rankStep > 3)
+            {
+                for (int i = 0; i < 4; i++) Check(mgr.CareCreature("pet_01", out _), $"Fill Care for Rank {rankStep}");
+            }
+            Check(mgr.TryRankUp(animal, idObj, out _), $"Rank {rankStep} upgrade succeeds");
+        }
+        for (int i = 0; i < 4; i++) Check(mgr.CareCreature("pet_01", out _), "Fill Care at Rank V");
+        Check(!mgr.TryRankUp(animal, idObj, out string msgMax) && msgMax == "Creature has reached maximum Rank (Rank V)!", "TC-17-05: Rank V cap");
+
+        // TC-17-09/10: Care from crafted food, Herbal Treat, and Card Enhancement (fodder + recalled guard + failure reset)
+        var enhId = new HabitatPlacementIdentity { PlacementId = "enh_01", QualityRank = CreatureQualityRank.RankI };
+        var enhAnimal = new AnimalIndividual { UniqueID = "enh_01", Identity = enhId, SpeciesData = new AnimalSpeciesData { speciesID = "caterpillar" } };
+        Check(mgr.GrantCareFromFeeding("enh_01", "caterpillar", "resource.leafwood.dried_raspberries", CreatureFoodPreference.Favorite, 1) == 18, "Favorite T1 crafted food grants +18 Care");
+        Check(mgr.GrantCareFromFeeding("enh_01", "caterpillar", Food, CreatureFoodPreference.Normal, 1) == 0, "Raw gathered food grants 0 Care");
+        ResourceInventory.Instance.Add(new ResourceData { resourceID = CreatureEnhancementRules.HerbalFlowerPowderId }, 1);
+        ResourceInventory.Instance.Add(new ResourceData { resourceID = CreatureEnhancementRules.WildHerbalSyrupId }, 2);
+        ResourceInventory.Instance.Add(new ResourceData { resourceID = "resource.bloomfield.nectar_essence" }, 5);
+        Check(mgr.TreatWithHerbal("enh_01", "caterpillar", CreatureEnhancementRules.HerbalFlowerPowderId, out int h1, out _) && h1 == 30, "Herbal Flower Powder grants +30 Care");
+        Check(mgr.TreatWithHerbal("enh_01", "caterpillar", CreatureEnhancementRules.WildHerbalSyrupId, out int h2, out _) && h2 == 52, "Forest Herbal Syrup fills to 100");
+        var catCard = new CardData { cardID = "creature_caterpillar", cardName = "Petaluff", rarity = CardRarity.Common, animalSpeciesData = enhAnimal.SpeciesData };
+        HandCards.Held.Clear();
+        HandCards.AddWithoutSaving(catCard, 3);
+        EconomySaveSystem.Instance.StoredCreatures["creature_caterpillar"] = 1; // 1 recalled -> 2 fresh left
+        Check(CreatureCareManager.GetAvailableFodderCount("creature_caterpillar") == 2, "Recalled creature excluded from fodder count");
+        CurrencyWallet.Instance.Balance = 200;
+        Check(!mgr.TryEnhanceRank(enhAnimal, enhId, "caterpillar", new[] { catCard, catCard, catCard }, out _, out _, out _), "Refuses consuming recalled creature as fodder");
+        Check(mgr.TryEnhanceRank(enhAnimal, enhId, "caterpillar", new[] { catCard }, out bool failWin, out _, out _, rollProvider: () => 0.95) && !failWin, "Forced enhancement failure");
+        Check(enhId.QualityRank == CreatureQualityRank.RankI && mgr.GetCareProgress("enh_01") == 0, "Failed enhancement keeps Rank & resets Care to 0");
+        Check(mgr.TreatWithHerbal("enh_01", "caterpillar", CreatureEnhancementRules.WildHerbalSyrupId, out _, out _), "Refill Care for Rank II enhancement");
+        HandCards.AddWithoutSaving(catCard, 1); // 2 fresh left
+        Check(mgr.TryEnhanceRank(enhAnimal, enhId, "caterpillar", new[] { catCard, catCard }, out bool okWin, out var okEval, out _) && okWin && enhId.QualityRank == CreatureQualityRank.RankII, "2 exact fodder cards promote Rank I -> II cleanly");
+        Check(okEval.TargetRank == CreatureQualityRank.RankII && mgr.GetCareProgress("enh_01") == 0, "Successful enhancement resets Care to 0");
 
         // TC-17-07: Visit mode refuses Care & Rank Up
         WorldLaunch.IsVisit = true;

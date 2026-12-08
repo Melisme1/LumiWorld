@@ -35,7 +35,7 @@ internal static class CraftingChecks
 
     public static int Main()
     {
-        Run("[TC-02-01] All 15 standard recipes registered in CraftingCatalog", TestCatalogRegistration);
+        Run("[TC-02-01] All 17 standard recipes registered in CraftingCatalog", TestCatalogRegistration);
         Run("[TC-02-01] Category grouping matches expected counts", TestCategoryCounts);
         Run("[TC-02-01] Tier 1 direct raw material decomposition", TestTier1Decomposition);
         Run("[TC-02-01] Tier 2 intermediate multi-ingredient decomposition", TestTier2Decomposition);
@@ -58,7 +58,7 @@ internal static class CraftingChecks
     {
         CraftingCatalog.ResetCache();
         var all = CraftingCatalog.All;
-        Equal(15, all.Count, "Total recipes for icon check");
+        Equal(17, all.Count, "Total recipes for icon check");
 
         foreach (var recipe in all)
         {
@@ -79,7 +79,7 @@ internal static class CraftingChecks
     {
         CraftingCatalog.ResetCache();
         var all = CraftingCatalog.All;
-        Equal(15, all.Count, "Total recipe count");
+        Equal(17, all.Count, "Total recipe count");
 
         // Verify key recipes exist
         Assert(CraftingCatalog.Find("recipe.food.crispy_tender_leaves") != null, "Crispy leaves exists");
@@ -96,7 +96,7 @@ internal static class CraftingChecks
         var herbal = CraftingCatalog.GetByCategory(CraftingCategory.Herbal);
         var paper = CraftingCatalog.GetByCategory(CraftingCategory.Paper);
 
-        Equal(7, food.Count, "Food recipes count (edible)");
+        Equal(9, food.Count, "Food recipes count (edible)");
         Equal(3, refined.Count, "Refined intermediate count");
         Equal(2, herbal.Count, "Herbal recipes count");
         Equal(3, paper.Count, "Paper craft recipes count");
@@ -217,7 +217,7 @@ internal static class CraftingChecks
     {
         CraftingCatalog.ResetCache();
         var items = CraftingCatalog.GetWarehouseExtraItems();
-        Equal(17, items.Count, "GetWarehouseExtraItems must have 17 items (2 raw + 15 products)");
+        Equal(19, items.Count, "GetWarehouseExtraItems must have 19 items (2 raw + 17 products)");
 
         var wheat = items.Find(i => i.id == "resource.bloomfield.wheat");
         Assert(wheat.id != null, "Contains wheat");
@@ -242,7 +242,7 @@ internal static class CraftingChecks
                 productCount++;
             }
         }
-        Equal(15, productCount, "15 crafted products have biome 'Workshop'");
+        Equal(17, productCount, "17 crafted products have biome 'Workshop'");
     }
 
     private sealed class FakeTimeSource : LumiWorld.Acs.TimeSystem.ITimeSource
