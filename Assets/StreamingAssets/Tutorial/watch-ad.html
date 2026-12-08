@@ -48,9 +48,6 @@ p{color:var(--muted);margin:0 0 22px}
   background:linear-gradient(135deg,var(--emerald),var(--aqua));color:#04201c;text-decoration:none;
   display:inline-flex;align-items:center;gap:8px;
 }
-.btn-secondary{
-  background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);
-}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .back{display:inline-block;margin-top:20px;color:var(--muted);font-size:13.5px;text-decoration:none}
 .back:hover{color:var(--emerald)}
@@ -69,7 +66,6 @@ p{color:var(--muted);margin:0 0 22px}
 
     <div class="actions">
       <button id="startBtn" class="btn" type="button" onclick="startRewardedAd()">▶ Mở trang quảng cáo (20s)</button>
-      <a id="directFallback" class="btn btn-secondary" href="https://uplcm.com/4/12443860" target="_blank" rel="noopener noreferrer" style="display:none">Mở lại trang quảng cáo ↗</a>
     </div>
     <div><a class="back" href="index.html">← Quay lại trang chủ LumiWorld</a></div>
   </main>
@@ -83,11 +79,12 @@ const AD_CONFIG = {
 
 const params = new URLSearchParams(window.location.search);
 const ticket = params.get("ticket");
+const cbPort = params.get("cb");
+const cbToken = params.get("token");
 
 function startRewardedAd(){
   const btn = document.getElementById("startBtn");
   const status = document.getElementById("statusText");
-  const fallbackLink = document.getElementById("directFallback");
   const progressBox = document.getElementById("progressBox");
   const countdown = document.getElementById("countdownLabel");
   const barFill = document.getElementById("barFill");
@@ -95,14 +92,13 @@ function startRewardedAd(){
   btn.disabled = true;
   if(AD_CONFIG.MONETAG_DIRECT_LINK){
     window.open(AD_CONFIG.MONETAG_DIRECT_LINK, "_blank", "noopener,noreferrer");
-    fallbackLink.style.display = "inline-flex";
   }
 
   progressBox.style.display = "block";
   let left = AD_CONFIG.WATCH_SECONDS;
   countdown.textContent = `${left}s`;
   barFill.style.width = "0%";
-  status.textContent = "Trang quảng cáo đã được mở! Chờ hết 20 giây rồi quay lại cửa sổ game LumiWorld để nhận tăng tốc.";
+  status.textContent = "Trang quảng cáo đã được mở! Vui lòng chờ hết 20 giây để mở khóa thưởng trong LumiWorld.";
 
   const iv = setInterval(() => {
     left--;
@@ -120,6 +116,22 @@ function startRewardedAd(){
 
 async function onAdCompleted(){
   const status = document.getElementById("statusText");
+
+  // Báo xác nhận về cửa sổ game LumiWorld đang chờ (chỉ gọi khi đã bấm nút và chờ đủ 20s trên web)
+  if(cbPort && cbToken){
+    const localUrl = `http://127.0.0.1:${encodeURIComponent(cbPort)}/ad-done?token=${encodeURIComponent(cbToken)}`;
+    try{
+      await fetch(localUrl, { mode: "cors" });
+    }catch(_){
+      try{
+        await fetch(localUrl, { mode: "no-cors" });
+      }catch(__){
+        const beacon = new Image();
+        beacon.src = localUrl;
+      }
+    }
+  }
+
   if(ticket){
     try{
       await fetch(`${AD_CONFIG.API_BASE}/api/v1/ads/sandbox-complete`, {
@@ -129,8 +141,9 @@ async function onAdCompleted(){
       });
     }catch(_){}
   }
+
   status.style.color = "#1be4b5";
-  status.textContent = "✓ Đã hoàn tất! Hãy quay lại cửa sổ game LumiWorld và bấm nhận tăng tốc ấp trứng.";
+  status.textContent = "✓ Đã hoàn tất 20 giây! Hãy quay lại cửa sổ game LumiWorld và bấm nhận tăng tốc ấp trứng.";
 }
 </script>
 </body>
