@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using LumiWorld.Acs;
+using LumiWorld.Economy.Crafting;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -150,6 +151,8 @@ public class MapStructureInfoUI : MonoBehaviour
     private Coroutine sidePopRoutine;
     private Coroutine feedbackFadeRoutine;
     private Coroutine pickerFeedbackRoutine;
+    private MissingFoodRecipePrompt.HoverTooltipController recipeTooltipController;
+    private GameObject missingFoodRecipeModal;
 
     public bool IsOpen => rootModal != null && rootModal.activeSelf;
 
@@ -607,6 +610,12 @@ public class MapStructureInfoUI : MonoBehaviour
 
     private void CloseSlotPicker(bool refreshParent = true)
     {
+        recipeTooltipController?.Hide();
+        if (missingFoodRecipeModal != null)
+        {
+            Destroy(missingFoodRecipeModal);
+            missingFoodRecipeModal = null;
+        }
         editingSlotIndex = -1;
         pendingFoodId = string.Empty;
         pendingBudget = 0;
@@ -982,7 +991,7 @@ public class MapStructureInfoUI : MonoBehaviour
             pickerClearBtn.gameObject.SetActive(hasAssigned);
         }
 
-        // Collect available foods (plus currently assigned food if stock depleted)
+        // Collect all foods (stocked first, then unowned craftable foods for tooltip/Crafting navigation)
         var production = ResourceProductionRuntime.Instance;
         var inventory = production != null ? production.Inventory : null;
         var foodItems = new List<ResourceUIItem>();
@@ -994,11 +1003,9 @@ public class MapStructureInfoUI : MonoBehaviour
             {
                 if (f == null || string.IsNullOrEmpty(f.ResourceId)) continue;
                 int stock = inventory != null ? inventory.GetAmount(f.ResourceId) : 0;
-                bool isCurrent = hasAssigned && string.Equals(f.ResourceId, assignedFoodId, StringComparison.OrdinalIgnoreCase);
-                if (stock <= 0 && !isCurrent) continue;
                 if (!seen.Add(f.ResourceId)) continue;
 
-                var res = ResourceCatalog.Find(f.ResourceId);
+                var res = CraftingCatalog.GetResource(f.ResourceId) ?? ResourceCatalog.Find(f.ResourceId);
                 foodItems.Add(new ResourceUIItem
                 {
                     id = f.ResourceId,
@@ -1011,7 +1018,7 @@ public class MapStructureInfoUI : MonoBehaviour
 
         if (hasAssigned && !seen.Contains(assignedFoodId))
         {
-            var res = ResourceCatalog.Find(assignedFoodId);
+            var res = CraftingCatalog.GetResource(assignedFoodId) ?? ResourceCatalog.Find(assignedFoodId);
             foodItems.Insert(0, new ResourceUIItem
             {
                 id = assignedFoodId,
@@ -1021,19 +1028,30 @@ public class MapStructureInfoUI : MonoBehaviour
             });
         }
 
-        // Ensure valid pending selection if empty or no longer available
-        if (string.IsNullOrEmpty(pendingFoodId) || !foodItems.Exists(f => string.Equals(f.id, pendingFoodId, StringComparison.OrdinalIgnoreCase)))
+        foodItems.Sort((a, b) =>
         {
-            var firstEligible = foodItems.Find(f => FindOtherSlotUsingFood(f.id) < 0);
+            bool aCur = hasAssigned && string.Equals(a.id, assignedFoodId, StringComparison.OrdinalIgnoreCase);
+            bool bCur = hasAssigned && string.Equals(b.id, assignedFoodId, StringComparison.OrdinalIgnoreCase);
+            if (aCur != bCur) return aCur ? -1 : 1;
+            int hasA = a.stock > 0 ? 0 : 1;
+            int hasB = b.stock > 0 ? 0 : 1;
+            if (hasA != hasB) return hasA.CompareTo(hasB);
+            return string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase);
+        });
+
+        // Ensure valid pending selection if empty or no longer available
+        if (string.IsNullOrEmpty(pendingFoodId) || !foodItems.Exists(f => string.Equals(f.id, pendingFoodId, StringComparison.OrdinalIgnoreCase) && f.stock > 0))
+        {
+            var firstEligible = foodItems.Find(f => f.stock > 0 && FindOtherSlotUsingFood(f.id) < 0);
             if (firstEligible != null)
             {
                 pendingFoodId = firstEligible.id;
                 pendingBudget = Mathf.Min(Mathf.Max(1, firstEligible.stock), 20);
             }
-            else if (foodItems.Count > 0)
+            else if (hasAssigned && foodItems.Exists(f => string.Equals(f.id, assignedFoodId, StringComparison.OrdinalIgnoreCase)))
             {
-                pendingFoodId = foodItems[0].id;
-                pendingBudget = Mathf.Min(Mathf.Max(1, foodItems[0].stock), 20);
+                pendingFoodId = assignedFoodId;
+                pendingBudget = assignedBudget;
             }
             else
             {
@@ -1069,10 +1087,13 @@ public class MapStructureInfoUI : MonoBehaviour
             var rowRt = rowObj.GetComponent<RectTransform>();
             LumiWorldUITheme.PlaceTopLeft(rowRt, 4f, curY, rowW, rowH);
 
+            bool isCurrentFood = hasAssigned && string.Equals(item.id, assignedFoodId, StringComparison.OrdinalIgnoreCase);
+            bool isMissingAndCraftable = item.stock <= 0 && !usedElsewhere && !isCurrentFood;
+
             var rowBg = rowObj.GetComponent<Image>();
             rowBg.sprite = LumiWorldUITheme.SurfaceSprite;
             rowBg.type = Image.Type.Sliced;
-            rowBg.color = usedElsewhere ? new Color(0.89f, 0.87f, 0.84f, 0.78f) : LumiWorldUITheme.Surface;
+            rowBg.color = (usedElsewhere || isMissingAndCraftable) ? new Color(0.89f, 0.87f, 0.84f, 0.78f) : LumiWorldUITheme.Surface;
             rowObj.AddComponent<ResourceUIInputBlocker>();
             LumiWorldUITheme.AddSoftElevation(rowObj, 3f, 0.14f);
 
@@ -1087,23 +1108,33 @@ public class MapStructureInfoUI : MonoBehaviour
                 var icImg = icObj.GetComponent<Image>();
                 icImg.sprite = item.icon;
                 icImg.preserveAspect = true;
-                icImg.color = usedElsewhere ? new Color(0.75f, 0.75f, 0.75f, 0.50f) : Color.white;
+                icImg.color = (usedElsewhere || isMissingAndCraftable) ? new Color(0.75f, 0.75f, 0.75f, 0.50f) : Color.white;
                 icImg.raycastTarget = false;
             }
 
-            var nameTmp = LumiWorldUITheme.CreateLabel(rowRt, "Name", item.name, 16.5f, usedElsewhere ? LumiWorldUITheme.Muted : LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
+            var nameTmp = LumiWorldUITheme.CreateLabel(rowRt, "Name", item.name, 16.5f, (usedElsewhere || isMissingAndCraftable) ? LumiWorldUITheme.Muted : LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
             LumiWorldUITheme.PlaceTopLeft(nameTmp.rectTransform, 76f, 12f, 224f, 24f);
 
-            var stockTmp = LumiWorldUITheme.CreateLabel(rowRt, "Stock", item.stock > 0 ? $"Stock: {item.stock:N0} available" : "Out of stock", 13f, item.stock > 0 ? LumiWorldUITheme.Muted : LumiWorldUITheme.Warning, false, TextAlignmentOptions.MidlineLeft);
+            string stockSubText = item.stock > 0
+                ? $"Stock: {item.stock:N0} available"
+                : (isMissingAndCraftable ? "Out of stock · Tap to craft" : "Out of stock");
+            var stockTmp = LumiWorldUITheme.CreateLabel(rowRt, "Stock", stockSubText, 13f, item.stock > 0 ? LumiWorldUITheme.Muted : LumiWorldUITheme.Warning, false, TextAlignmentOptions.MidlineLeft);
             LumiWorldUITheme.PlaceTopLeft(stockTmp.rectTransform, 76f, 36f, 224f, 20f);
 
-            // Status pill on right ("Available" vs "In Slot N")
+            // Status pill on right ("Available" vs "In Slot N" vs "Craft ->")
             if (usedElsewhere)
             {
                 var badgeBg = LumiWorldUITheme.CreateRoundedSurface(rowRt, "UsedBadge", LumiWorldUITheme.Inset, LumiWorldUITheme.Edge, 14, 1f, 0f, 0f);
                 LumiWorldUITheme.PlaceTopRight(badgeBg.rectTransform, 14f, 20f, 96f, 32f);
                 var badgeTxt = LumiWorldUITheme.CreateLabel(badgeBg.transform, "Text", $"In Slot {otherSlotIdx + 1}", 12.5f, LumiWorldUITheme.Muted, true, TextAlignmentOptions.Center);
                 LumiWorldUITheme.Stretch(badgeTxt.rectTransform);
+            }
+            else if (isMissingAndCraftable)
+            {
+                var craftBg = LumiWorldUITheme.CreateRoundedSurface(rowRt, "CraftBadge", new Color(0.98f, 0.92f, 0.86f, 1f), new Color(0.83f, 0.54f, 0.27f, 1f), 14, 1.2f, 0f, 0f);
+                LumiWorldUITheme.PlaceTopRight(craftBg.rectTransform, 14f, 20f, 96f, 32f);
+                var craftTxt = LumiWorldUITheme.CreateLabel(craftBg.transform, "Text", "Craft →", 12.5f, new Color(0.56f, 0.29f, 0.06f, 1f), true, TextAlignmentOptions.Center);
+                LumiWorldUITheme.Stretch(craftTxt.rectTransform);
             }
             else
             {
@@ -1138,7 +1169,16 @@ public class MapStructureInfoUI : MonoBehaviour
             btn.interactable = !usedElsewhere;
             string capturedId = item.id;
             int capturedStock = item.stock;
-            btn.onClick.AddListener(() => OnPickFoodRow(capturedId, capturedStock));
+            if (isMissingAndCraftable)
+            {
+                MissingFoodRecipePrompt.AttachHoverTooltip(rowObj, rowRt, capturedId, recipeTooltipController);
+                btn.onClick.AddListener(() => OpenMissingFoodRecipeModal(capturedId));
+            }
+            else
+            {
+                MissingFoodRecipePrompt.DetachHoverTooltip(rowObj);
+                btn.onClick.AddListener(() => OnPickFoodRow(capturedId, capturedStock));
+            }
 
             curY += rowH + gapY;
         }
@@ -1223,6 +1263,24 @@ public class MapStructureInfoUI : MonoBehaviour
             }
         }
         return -1;
+    }
+
+    private void OpenMissingFoodRecipeModal(string foodId)
+    {
+        recipeTooltipController?.Hide();
+        GameAudioManager.Instance?.PlayClick();
+        if (missingFoodRecipeModal != null)
+        {
+            Destroy(missingFoodRecipeModal);
+        }
+        missingFoodRecipeModal = MissingFoodRecipePrompt.OpenRecipeModalForFood(
+            slotPickerOverlay != null ? slotPickerOverlay.transform : transform,
+            foodId,
+            onBeforeOpenCrafting: () =>
+            {
+                CloseSlotPicker(refreshParent: false);
+                Close();
+            });
     }
 
     private void OnPickFoodRow(string foodId, int stock)
@@ -2121,6 +2179,8 @@ public class MapStructureInfoUI : MonoBehaviour
         pickerEmptyFoodText = LumiWorldUITheme.CreateLabel(scrollObj.transform, "Empty", "No creature food in Inventory.", 15f, LumiWorldUITheme.Muted, true, TextAlignmentOptions.Center, wrap: true);
         LumiWorldUITheme.Stretch(pickerEmptyFoodText.rectTransform, 24f);
         pickerEmptyFoodText.gameObject.SetActive(false);
+
+        recipeTooltipController = new MissingFoodRecipePrompt.HoverTooltipController(slotPickerRect);
 
         // Right Column: Detail Card (372 x 468, matches P-07)
         const float detailW = 372f;

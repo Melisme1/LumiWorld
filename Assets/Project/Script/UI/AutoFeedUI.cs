@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using LumiWorld.Acs;
+using LumiWorld.Economy.Crafting;
 
 /// <summary>
 /// P-08 Automatic Feeding UI — Per-Cluster Granary Post model:
@@ -112,6 +113,8 @@ public class AutoFeedUI : MonoBehaviour
 
     // Unsaved changes confirmation dialog
     private GameObject unsavedConfirmOverlay;
+    private MissingFoodRecipePrompt.HoverTooltipController recipeTooltipController;
+    private GameObject missingFoodRecipeModal;
 
     private float nextAutoTickTime;
     private static Sprite s_SelectionBorderSprite;
@@ -249,6 +252,12 @@ public class AutoFeedUI : MonoBehaviour
     {
         draftsByCluster.Clear();
         modalEditingSlot = -1;
+        recipeTooltipController?.Hide();
+        if (missingFoodRecipeModal != null)
+        {
+            Destroy(missingFoodRecipeModal);
+            missingFoodRecipeModal = null;
+        }
         if (unsavedConfirmOverlay != null && unsavedConfirmOverlay.activeSelf)
         {
             unsavedConfirmOverlay.SetActive(false);
@@ -552,7 +561,32 @@ public class AutoFeedUI : MonoBehaviour
             TryLoadClusterSlots(clusterKey, out data);
             slotsByCluster[clusterKey] = data;
         }
+        PruneUnsupportedFoodIds(clusterKey, data);
         return data;
+    }
+
+    private void PruneUnsupportedFoodIds(string clusterKey, ClusterFeedSlots data)
+    {
+        if (data == null || string.IsNullOrEmpty(clusterKey)) return;
+        var production = ResourceProductionRuntime.Instance;
+        if (production == null || production.FoodTypes == null || production.FoodTypes.Count == 0) return;
+
+        bool changed = false;
+        for (int i = 0; i < 3; i++)
+        {
+            string id = data.foodIds[i];
+            if (string.IsNullOrEmpty(id)) continue;
+            if (production.EvaluateFoodForSpecies(string.Empty, id) == null)
+            {
+                data.foodIds[i] = string.Empty;
+                data.budgets[i] = 0;
+                changed = true;
+            }
+        }
+        if (changed)
+        {
+            SaveClusterSlots(clusterKey);
+        }
     }
 
     private ClusterFeedSlots GetDisplayedSlots()
@@ -648,6 +682,7 @@ public class AutoFeedUI : MonoBehaviour
         BuildLeftFoodListSection();
         BuildRightAssignedSection();
         BuildFooterBar();
+        recipeTooltipController = new MissingFoodRecipePrompt.HoverTooltipController(panel);
 
         window.SetActive(false);
     }
@@ -1211,14 +1246,14 @@ public class AutoFeedUI : MonoBehaviour
         var inventory = production != null ? production.Inventory : null;
         var available = new List<ResourceUIItem>();
 
-        if (inventory != null)
+        if (production != null && production.FoodTypes != null)
         {
             foreach (var food in production.FoodTypes)
             {
+                if (food == null || string.IsNullOrEmpty(food.ResourceId)) continue;
                 string id = food.ResourceId;
-                int stock = inventory.GetAmount(id);
-                if (stock <= 0) continue;
-                var resource = ResourceCatalog.Find(id);
+                int stock = inventory != null ? inventory.GetAmount(id) : 0;
+                var resource = CraftingCatalog.GetResource(id) ?? ResourceCatalog.Find(id);
                 available.Add(new ResourceUIItem
                 {
                     id = id,
@@ -1228,13 +1263,22 @@ public class AutoFeedUI : MonoBehaviour
                     stock = stock
                 });
             }
+
+            available.Sort((a, b) =>
+            {
+                int hasA = a.stock > 0 ? 0 : 1;
+                int hasB = b.stock > 0 ? 0 : 1;
+                if (hasA != hasB) return hasA.CompareTo(hasB);
+                return string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase);
+            });
         }
 
         bool sameRows = available.Count == currentFoodList.Count;
         for (int i = 0; sameRows && i < available.Count; i++)
         {
             sameRows = available[i].id == currentFoodList[i].id && available[i].name == currentFoodList[i].name &&
-                available[i].icon == currentFoodList[i].icon;
+                available[i].icon == currentFoodList[i].icon &&
+                (available[i].stock > 0) == (currentFoodList[i].stock > 0);
         }
         currentFoodList.Clear();
         currentFoodList.AddRange(available);
@@ -1249,7 +1293,14 @@ public class AutoFeedUI : MonoBehaviour
             var curCluster = FindClusterByKey(activeClusterKey);
             var curResidents = CollectAuraResidents(curCluster, production?.HabitatManager);
             foreach (var food in currentFoodList)
-                foodStockLabels[food.id].text = FormatFoodStockSubtitle(production, curResidents, food.id, food.stock);
+            {
+                if (foodStockLabels.TryGetValue(food.id, out var lbl) && lbl != null)
+                {
+                    lbl.text = food.stock > 0
+                        ? FormatFoodStockSubtitle(production, curResidents, food.id, food.stock)
+                        : "Out of stock · Tap to craft";
+                }
+            }
             return;
         }
 
@@ -1264,9 +1315,11 @@ public class AutoFeedUI : MonoBehaviour
             return;
         }
 
-        if (string.IsNullOrEmpty(selectedFoodId) || !currentFoodList.Exists(f => string.Equals(f.id, selectedFoodId, StringComparison.OrdinalIgnoreCase)))
+        var selectedItem = currentFoodList.Find(f => string.Equals(f.id, selectedFoodId, StringComparison.OrdinalIgnoreCase));
+        if (selectedItem == null || selectedItem.stock <= 0)
         {
-            selectedFoodId = currentFoodList[0].id;
+            var firstStocked = currentFoodList.Find(f => f.stock > 0);
+            selectedFoodId = firstStocked != null ? firstStocked.id : string.Empty;
         }
 
         var selectedCluster = FindClusterByKey(activeClusterKey);
@@ -1280,6 +1333,7 @@ public class AutoFeedUI : MonoBehaviour
         for (int i = 0; i < currentFoodList.Count; i++)
         {
             var item = currentFoodList[i];
+            bool hasStock = item.stock > 0;
             float y = -curY;
 
             var rowObj = new GameObject("FoodRow_" + item.id, typeof(RectTransform), typeof(Image), typeof(Button));
@@ -1290,9 +1344,9 @@ public class AutoFeedUI : MonoBehaviour
             var rowBg = rowObj.GetComponent<Image>();
             rowBg.sprite = LumiWorldUITheme.SurfaceSprite;
             rowBg.type = Image.Type.Sliced;
-            rowBg.color = LumiWorldUITheme.Surface;
+            rowBg.color = hasStock ? LumiWorldUITheme.Surface : new Color(0.95f, 0.93f, 0.90f, 0.85f);
             rowObj.AddComponent<ResourceUIInputBlocker>();
-            LumiWorldUITheme.AddSoftElevation(rowObj, 2.5f, 0.14f);
+            LumiWorldUITheme.AddSoftElevation(rowObj, 2.5f, hasStock ? 0.14f : 0.08f);
 
             var icWell = new GameObject("IconBox", typeof(RectTransform), typeof(Image));
             icWell.transform.SetParent(rowRect, false);
@@ -1311,14 +1365,17 @@ public class AutoFeedUI : MonoBehaviour
                 var icImg = icObj.GetComponent<Image>();
                 icImg.sprite = item.icon;
                 icImg.preserveAspect = true;
+                icImg.color = hasStock ? Color.white : new Color(1f, 1f, 1f, 0.45f);
                 icImg.raycastTarget = false;
             }
 
-            var nameTxt = LumiWorldUITheme.CreateLabel(rowRect, "Name", item.name, 16f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+            var nameTxt = LumiWorldUITheme.CreateLabel(rowRect, "Name", item.name, 16f, hasStock ? LumiWorldUITheme.Text : LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
             SetTopLeft(nameTxt.rectTransform, new Vector2(74f, -13f), new Vector2(214f, 24f));
 
-            string subLabel = FormatFoodStockSubtitle(production, clusterResidents, item.id, item.stock);
-            var stockTxt = LumiWorldUITheme.CreateLabel(rowRect, "Stock", subLabel, 12.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+            string subLabel = hasStock
+                ? FormatFoodStockSubtitle(production, clusterResidents, item.id, item.stock)
+                : "Out of stock · Tap to craft";
+            var stockTxt = LumiWorldUITheme.CreateLabel(rowRect, "Stock", subLabel, 12.5f, hasStock ? LumiWorldUITheme.Muted : LumiWorldUITheme.Warning, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
             stockTxt.fontStyle = FontStyles.Normal;
             SetTopLeft(stockTxt.rectTransform, new Vector2(74f, -38f), new Vector2(214f, 20f));
             foodStockLabels[item.id] = stockTxt;
@@ -1331,16 +1388,28 @@ public class AutoFeedUI : MonoBehaviour
             stRt.anchoredPosition = new Vector2(-14f, 0f);
             stRt.sizeDelta = new Vector2(106f, 28f);
 
-            var stIcObj = new GameObject("Check", typeof(RectTransform), typeof(Image));
-            stIcObj.transform.SetParent(stRt, false);
-            SetTopLeft(stIcObj.GetComponent<RectTransform>(), new Vector2(4f, -5f), new Vector2(18f, 18f));
-            var stIc = stIcObj.GetComponent<Image>();
-            stIc.sprite = LumiWorldUITheme.StatusReadySprite;
-            stIc.preserveAspect = true;
-            stIc.raycastTarget = false;
+            if (hasStock)
+            {
+                var stIcObj = new GameObject("Check", typeof(RectTransform), typeof(Image));
+                stIcObj.transform.SetParent(stRt, false);
+                SetTopLeft(stIcObj.GetComponent<RectTransform>(), new Vector2(4f, -5f), new Vector2(18f, 18f));
+                var stIc = stIcObj.GetComponent<Image>();
+                stIc.sprite = LumiWorldUITheme.StatusReadySprite;
+                stIc.preserveAspect = true;
+                stIc.raycastTarget = false;
 
-            var stLbl = LumiWorldUITheme.CreateLabel(stRt, "Text", "Available", 13.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-            SetTopLeft(stLbl.rectTransform, new Vector2(26f, 0f), new Vector2(78f, 28f));
+                var stLbl = LumiWorldUITheme.CreateLabel(stRt, "Text", "Available", 13.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+                SetTopLeft(stLbl.rectTransform, new Vector2(26f, 0f), new Vector2(78f, 28f));
+            }
+            else
+            {
+                var craftPill = LumiWorldUITheme.CreateVectorSurface(
+                    stRt, "CraftTag", new Color(0.98f, 0.92f, 0.86f, 1f), new Color(0.83f, 0.54f, 0.27f, 1f),
+                    radius: 14f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: true, raycastTarget: false);
+                EconomyHUD.Stretch(craftPill.rectTransform);
+                var stLbl = LumiWorldUITheme.CreateLabel(craftPill.transform, "Text", "Craft →", 12.5f, new Color(0.56f, 0.29f, 0.06f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
+                EconomyHUD.Stretch(stLbl.rectTransform);
+            }
 
             RoundedCapsuleGraphic borderImg = LumiWorldUITheme.CreateVectorOutline(rowRect, radius: 20f, thickness: 2.5f);
             foodRowBorders[item.id] = borderImg;
@@ -1349,13 +1418,36 @@ public class AutoFeedUI : MonoBehaviour
             btn.targetGraphic = rowBg;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             string capturedId = item.id;
-            btn.onClick.AddListener(() => OnFoodRowClicked(capturedId));
+            if (hasStock)
+            {
+                MissingFoodRecipePrompt.DetachHoverTooltip(rowObj);
+                btn.onClick.AddListener(() => OnFoodRowClicked(capturedId));
+            }
+            else
+            {
+                MissingFoodRecipePrompt.AttachHoverTooltip(rowObj, rowRect, capturedId, recipeTooltipController);
+                btn.onClick.AddListener(() => OpenMissingFoodRecipe(capturedId));
+            }
 
             curY += rowH + gapY;
         }
 
         foodListContent.sizeDelta = new Vector2(0f, Mathf.Max(346f, curY + 6f));
         UpdateFoodRowBorders();
+    }
+
+    private void OpenMissingFoodRecipe(string foodId)
+    {
+        recipeTooltipController?.Hide();
+        GameAudioManager.Instance?.PlayClick();
+        if (missingFoodRecipeModal != null)
+        {
+            Destroy(missingFoodRecipeModal);
+        }
+        missingFoodRecipeModal = MissingFoodRecipePrompt.OpenRecipeModalForFood(
+            panel != null ? panel : transform,
+            foodId,
+            onBeforeOpenCrafting: Close);
     }
 
     private void OnFoodRowClicked(string foodId)

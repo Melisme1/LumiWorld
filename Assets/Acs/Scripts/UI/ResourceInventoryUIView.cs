@@ -1929,6 +1929,8 @@ namespace LumiWorld.Acs
             switch (recipe.recipeID)
             {
                 case "recipe.food.crispy_tender_leaves": return "Crispy Leaves";
+                case "recipe.food.daisy_pollen_bites": return "Daisy Bites";
+                case "recipe.food.toasted_lichen_crisps": return "Lichen Crisps";
                 case "recipe.food.roasted_acorns": return "Roasted Acorns";
                 case "recipe.food.dried_raspberries": return "Dried Raspberries";
                 case "recipe.food.dried_blueberries": return "Dried Blueberries";

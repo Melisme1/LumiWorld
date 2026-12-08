@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using LumiWorld.Acs;
+using LumiWorld.Economy.Crafting;
 using LumiWorld.WildIncident;
 
 /// <summary>
@@ -139,6 +140,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private RectTransform foodPickerListContent;
     private readonly Dictionary<string, RoundedCapsuleGraphic> foodPickerSelectionBorders = new Dictionary<string, RoundedCapsuleGraphic>(StringComparer.Ordinal);
     private string lastRenderedFoodListSignature;
+    private MissingFoodRecipePrompt.HoverTooltipController recipeTooltipController;
+    private GameObject missingFoodRecipeModal;
 
     // P-06 Herbal Treat Modal
     private GameObject treatOverlay;
@@ -1273,6 +1276,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         BuildEnhanceRankModal(detailPopupOverlay.transform);
 
         BuildBadgeTooltip(detailPopupOverlay.transform);
+        recipeTooltipController = new MissingFoodRecipePrompt.HoverTooltipController(detailPopupOverlay.transform);
 
         detailPopupOverlay.SetActive(false);
     }
@@ -2926,7 +2930,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 if (rule == null || string.IsNullOrEmpty(rule.ResourceId)) continue;
                 var choice = production.EvaluateFoodForSpecies(speciesId, rule.ResourceId);
                 if (choice == null) continue;
-                ResourceData res = ResourceCatalog.Find(rule.ResourceId);
+                ResourceData res = CraftingCatalog.GetResource(rule.ResourceId) ?? ResourceCatalog.Find(rule.ResourceId);
                 string locName = ResourceInventoryUIPresentation.LocalizeResourceName(rule.ResourceId, res != null ? res.resourceName : rule.ResourceId);
                 int stock = inventory != null ? inventory.GetAmount(rule.ResourceId) : 0;
                 entries.Add(new CreatureFoodOptionEntry
@@ -3068,7 +3072,15 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 int gainRounded = Mathf.Max(1, Mathf.RoundToInt((float)selectedEntry.SatietyGain));
                 foodSelectorSubText.text = hasStock
                     ? $"Bag: {selectedEntry.Stock}  ·  +{gainRounded}%"
-                    : $"Empty  ·  +{gainRounded}%";
+                    : $"Empty  ·  +{gainRounded}%  ·  Tap to Craft";
+
+                if (foodSelectorBtn != null)
+                {
+                    if (!hasStock)
+                        MissingFoodRecipePrompt.AttachHoverTooltip(foodSelectorBtn.gameObject, foodSelectorRect, selectedEntry.FoodId, recipeTooltipController);
+                    else
+                        MissingFoodRecipePrompt.DetachHoverTooltip(foodSelectorBtn.gameObject);
+                }
 
                 if (foodSelectorIconImg != null)
                 {
@@ -3225,7 +3237,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         if (foodPickerSubText != null && creatureNameText != null)
         {
-            foodPickerSubText.text = $"{creatureNameText.text} · Select food for manual feeding";
+            foodPickerSubText.text = $"{creatureNameText.text} · Select food, or tap Empty dish to Craft";
         }
 
         var entries = CollectSortedFoodOptions(out _);
@@ -3238,6 +3250,13 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private void CloseFoodPickerModal()
     {
+        recipeTooltipController?.Hide();
+        if (missingFoodRecipeModal != null)
+        {
+            if (Application.isPlaying) Destroy(missingFoodRecipeModal);
+            else DestroyImmediate(missingFoodRecipeModal);
+            missingFoodRecipeModal = null;
+        }
         if (foodPickerOverlay != null && foodPickerOverlay.activeSelf)
         {
             foodPickerOverlay.SetActive(false);
@@ -4554,8 +4573,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 SetTopLeft(nameTmp.rectTransform, new Vector2(64f, -10f), new Vector2(230f, 22f));
 
                 int gainRounded = Mathf.Max(1, Mathf.RoundToInt((float)entry.SatietyGain));
-                string subStr = hasStock ? $"Bag: {entry.Stock}  ·  +{gainRounded}% fullness" : $"Empty  ·  +{gainRounded}% fullness";
-                TextMeshProUGUI subTmp = LumiWorldUITheme.CreateLabel(rowRt, "Sub", subStr, 12f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+                string subStr = hasStock ? $"Bag: {entry.Stock}  ·  +{gainRounded}% fullness" : $"Empty  ·  +{gainRounded}% · Tap to Craft";
+                TextMeshProUGUI subTmp = LumiWorldUITheme.CreateLabel(rowRt, "Sub", subStr, 12f, hasStock ? LumiWorldUITheme.Muted : LumiWorldUITheme.Warning, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
                 subTmp.fontStyle = FontStyles.Normal;
                 SetTopLeft(subTmp.rectTransform, new Vector2(64f, -34f), new Vector2(230f, 18f));
 
@@ -4587,13 +4606,46 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 LumiWorldUITheme.ApplyButtonDisabledNeutral(btn);
                 rowBg.gameObject.AddComponent<DialogButtonJuice>();
                 string capturedId = entry.FoodId;
-                btn.onClick.AddListener(() =>
+                double capturedSatiety = entry.SatietyGain;
+                CreatureFoodPreference capturedPref = entry.Preference;
+
+                if (!hasStock)
                 {
-                    selectedFeedFoodId = capturedId;
-                    GameAudioManager.Instance?.PlayClick();
-                    CloseFoodPickerModal();
-                    RefreshPanel2(false);
-                });
+                    MissingFoodRecipePrompt.AttachHoverTooltip(rowBg.gameObject, rowRt, capturedId, recipeTooltipController);
+                    btn.onClick.AddListener(() =>
+                    {
+                        recipeTooltipController?.Hide();
+                        GameAudioManager.Instance?.PlayClick();
+                        int careGain = CreatureEnhancementRules.GetCareGainFromFood(speciesId, capturedId, capturedPref, 1);
+                        if (missingFoodRecipeModal != null)
+                        {
+                            if (Application.isPlaying) Destroy(missingFoodRecipeModal);
+                            else DestroyImmediate(missingFoodRecipeModal);
+                        }
+                        Transform modalHost = detailPopupOverlay != null ? detailPopupOverlay.transform : transform;
+                        missingFoodRecipeModal = MissingFoodRecipePrompt.OpenRecipeModal(
+                            modalHost,
+                            capturedId,
+                            capturedSatiety,
+                            careGain,
+                            () =>
+                            {
+                                CloseFoodPickerModal();
+                                ClosePanels();
+                            });
+                    });
+                }
+                else
+                {
+                    MissingFoodRecipePrompt.DetachHoverTooltip(rowBg.gameObject);
+                    btn.onClick.AddListener(() =>
+                    {
+                        selectedFeedFoodId = capturedId;
+                        GameAudioManager.Instance?.PlayClick();
+                        CloseFoodPickerModal();
+                        RefreshPanel2(false);
+                    });
+                }
 
                 y += cardH + gap;
             }

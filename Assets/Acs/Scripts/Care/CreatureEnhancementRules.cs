@@ -102,6 +102,8 @@ namespace LumiWorld.Acs
         public const string WildHerbalSyrupId = "resource.forest.wild_herbal_syrup";
 
         private const string FoodCrispyLeaves = "resource.leafwood.tender_leaves_crispy";
+        private const string FoodDaisyPollenBites = "resource.bloomfield.daisy_pollen_bites";
+        private const string FoodToastedLichenCrisps = "resource.windheath.toasted_lichen_crisps";
         private const string FoodRoastedAcorns = "resource.leafwood.roasted_acorns";
         private const string FoodDriedRaspberries = "resource.leafwood.dried_raspberries";
         private const string FoodDriedBlueberries = "resource.windheath.dried_mountain_blueberries";
@@ -118,6 +120,8 @@ namespace LumiWorld.Acs
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
             {
                 { FoodCrispyLeaves, 12 },
+                { FoodDaisyPollenBites, 12 },
+                { FoodToastedLichenCrisps, 12 },
                 { FoodRoastedAcorns, 12 },
                 { FoodDriedRaspberries, 12 },
                 { FoodDriedBlueberries, 12 },

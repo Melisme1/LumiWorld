@@ -33,7 +33,7 @@ namespace LumiWorld.Tests.EditMode
         {
             CraftingCatalog.ResetCache();
             var all = CraftingCatalog.All;
-            Assert.AreEqual(15, all.Count, "Expected 15 standard crafting recipes.");
+            Assert.AreEqual(17, all.Count, "Expected 17 standard crafting recipes.");
 
             foreach (var recipe in all)
             {
@@ -187,13 +187,31 @@ namespace LumiWorld.Tests.EditMode
             Assert.AreEqual(20d, rules.AutoFeedAtSatiety, 0.01d);
 
             Assert.IsTrue(settings.TryGetFoodRules(out var foodRules, out _));
-            var rawChoice = foodRules.EvaluateFood("bramblet", "resource.leafwood.raspberries");
-            Assert.IsNotNull(rawChoice);
-            Assert.AreEqual(40d, rawChoice.SatietyPerUnit, 0.01d); // 20 base * 2x favorite
+            Assert.IsFalse(foodRules.ContainsFood("resource.leafwood.raspberries"), "Raw gathered raspberries must not be creature food.");
+            Assert.IsFalse(foodRules.ContainsFood("resource.leafwood.acorns"), "Raw gathered acorns must not be creature food.");
+            Assert.IsFalse(foodRules.ContainsFood("resource.windheath.mountain_blueberries"), "Raw gathered blueberries must not be creature food.");
+
+            var t1FavChoice = foodRules.EvaluateFood("bramblet", "resource.leafwood.dried_raspberries");
+            Assert.IsNotNull(t1FavChoice);
+            Assert.AreEqual(20d, t1FavChoice.BaseSatietyPerUnit, 0.01d);
+            Assert.AreEqual(40d, t1FavChoice.SatietyPerUnit, 0.01d); // 20 base * 2x favorite
+
+            var bloomStarterChoice = foodRules.EvaluateFood("petaluff", "resource.bloomfield.daisy_pollen_bites");
+            Assert.IsNotNull(bloomStarterChoice);
+            Assert.AreEqual(40d, bloomStarterChoice.SatietyPerUnit, 0.01d);
+
+            var windStarterChoice = foodRules.EvaluateFood("heathorn", "resource.windheath.toasted_lichen_crisps");
+            Assert.IsNotNull(windStarterChoice);
+            Assert.AreEqual(40d, windStarterChoice.SatietyPerUnit, 0.01d);
+
+            var t2Choice = foodRules.EvaluateFood("peacock", "resource.food.dried_wild_berries_mix");
+            Assert.IsNotNull(t2Choice);
+            Assert.AreEqual(35d, t2Choice.BaseSatietyPerUnit, 0.01d);
 
             var cakeChoice = foodRules.EvaluateFood("petaluff", "resource.food.wild_berry_nut_cake");
             Assert.IsNotNull(cakeChoice);
-            Assert.AreEqual(100d, cakeChoice.SatietyPerUnit, 0.01d); // 50 base * 2x favorite fits 0..100 cleanly
+            Assert.AreEqual(60d, cakeChoice.BaseSatietyPerUnit, 0.01d);
+            Assert.AreEqual(120d, cakeChoice.SatietyPerUnit, 0.01d); // 60 base * 2x favorite -> instant full from any deficit
 
             // Verify feeding caps strictly at 100 max and partial feeding immediately resumes work
             var care = new LumiWorld.Acs.CreatureCareService(0);
@@ -234,13 +252,13 @@ namespace LumiWorld.Tests.EditMode
             Assert.AreEqual(1.9f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankIV), 0.001f);
             Assert.AreEqual(2.3f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankV), 0.001f);
 
-            // Care from food: Normal raw & Disliked = 0; Favorite raw & Crafted = positive; hybrids scale slower
+            // Care from food: Non-crafted Normal & Disliked = 0; Crafted T1/T2/T3 = +12/+18/+25 (x1.5 if Favorite); hybrids scale slower
             Assert.AreEqual(0, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
                 "caterpillar", "resource.leafwood.acorns", LumiWorld.Acs.CreatureFoodPreference.Normal, 1));
             Assert.AreEqual(0, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
-                "caterpillar", "resource.windheath.mountain_blueberries", LumiWorld.Acs.CreatureFoodPreference.Disliked, 1));
-            Assert.AreEqual(8, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
-                "caterpillar", "resource.leafwood.raspberries", LumiWorld.Acs.CreatureFoodPreference.Favorite, 1));
+                "caterpillar", "resource.windheath.dried_mountain_blueberries", LumiWorld.Acs.CreatureFoodPreference.Disliked, 1));
+            Assert.AreEqual(12, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
+                "caterpillar", "resource.bloomfield.daisy_pollen_bites", LumiWorld.Acs.CreatureFoodPreference.Normal, 1));
             Assert.AreEqual(18, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
                 "caterpillar", "resource.leafwood.dried_raspberries", LumiWorld.Acs.CreatureFoodPreference.Favorite, 1));
             Assert.AreEqual(25, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(

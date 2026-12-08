@@ -511,11 +511,11 @@ namespace LumiWorld.Tests.Editor
         public IEnumerator TC_08_02_MainMenuController_KeepWorldCancelsNewGameDialog_PlayMode()
         {
             var backup = BackupPrefs(
-                "LumiWorld.Auth.Token",
-                "LumiWorld.Auth.PlayerId",
-                "LumiWorld.Auth.Username",
-                "LumiWorld.Auth.DisplayName",
-                "LumiWorld.Auth.ExpiresAt");
+                "lumi.auth.token",
+                "lumi.auth.playerId",
+                "lumi.auth.username",
+                "lumi.auth.displayName",
+                "lumi.auth.expiresAt");
 
             try
             {
@@ -706,7 +706,7 @@ namespace LumiWorld.Tests.Editor
         [UnityTest]
         public IEnumerator TC_18_02_03_04_07_AutoFeedUI_SlotGuardsAndVisitBlock_PlayMode()
         {
-            const string foodId = "resource.leafwood.raspberries";
+            const string foodId = "resource.leafwood.dried_raspberries";
 
             Spawn<GameTimeRuntime>("TestGameTime");
             var inventory = Spawn<ResourceInventory>("TestInventory");
@@ -948,11 +948,11 @@ namespace LumiWorld.Tests.Editor
         public IEnumerator TC_07_12_08_03_AuthSessionLogoutAndLoggedOutNewGameGuard_PlayMode()
         {
             var backup = BackupPrefs(
-                "LumiWorld.Auth.Token",
-                "LumiWorld.Auth.PlayerId",
-                "LumiWorld.Auth.Username",
-                "LumiWorld.Auth.DisplayName",
-                "LumiWorld.Auth.ExpiresAt");
+                "lumi.auth.token",
+                "lumi.auth.playerId",
+                "lumi.auth.username",
+                "lumi.auth.displayName",
+                "lumi.auth.expiresAt");
 
             try
             {
@@ -1003,7 +1003,7 @@ namespace LumiWorld.Tests.Editor
         [UnityTest]
         public IEnumerator TC_18_01_05_06_AutoFeedUI_FeedingCycleAndGuards_PlayMode()
         {
-            const string mainFoodId = "resource.leafwood.raspberries";
+            const string mainFoodId = "resource.leafwood.dried_raspberries";
 
             Spawn<GameTimeRuntime>("TestGameTime");
             var inventory = Spawn<ResourceInventory>("TestInventory");
@@ -1210,7 +1210,7 @@ namespace LumiWorld.Tests.Editor
         [UnityTest]
         public IEnumerator TC_Care_AntiWasteGuardsAndStatusUI_PlayMode()
         {
-            const string mainFoodId = "resource.leafwood.raspberries";
+            const string mainFoodId = "resource.leafwood.dried_raspberries";
 
             Spawn<GameTimeRuntime>("TestGameTime");
             var inventory = Spawn<ResourceInventory>("TestInventory");
@@ -1407,8 +1407,8 @@ namespace LumiWorld.Tests.Editor
         [UnityTest]
         public IEnumerator TC_Care_HerbalTreatAndCardEnhancement_PlayMode()
         {
-            const string normalAcornFood = "resource.leafwood.acorns";
-            const string favRaspberryFood = "resource.leafwood.raspberries";
+            const string normalAcornFood = "resource.leafwood.roasted_acorns";
+            const string favRaspberryFood = "resource.leafwood.dried_raspberries";
 
             Spawn<GameTimeRuntime>("TestGameTime_Enh");
             var inventory = Spawn<ResourceInventory>("TestInventory_Enh");
@@ -1494,7 +1494,7 @@ namespace LumiWorld.Tests.Editor
             string habitatId = habMgr.Habitats[0].habitatId;
             string residentId = habMgr.Habitats[0].residents[0].individualId;
 
-            // 1. Feeding Normal raw food (Acorns) restores fullness ONLY and gives 0 Care
+            // 1. Feeding Normal crafted T1 food (Roasted Acorns) at 80% feeds 1 unit and grants +12 Care
             ResourceData acornRes = ResourceCatalog.Find(normalAcornFood);
             ResourceData raspRes = ResourceCatalog.Find(favRaspberryFood);
             ResourceData powderRes = ResourceCatalog.Find(CreatureEnhancementRules.HerbalFlowerPowderId);
@@ -1507,28 +1507,26 @@ namespace LumiWorld.Tests.Editor
             Assert.IsNotNull(essenceRes);
 
             inventory.Add(acornRes, 5);
-            SetResidentHungerForTest(prodRuntime, residentId, 50.0, CreatureHungerStatus.Healthy);
-            Assert.IsTrue(prodRuntime.TryManualFeed(habitatId, residentId, normalAcornFood, out _, out _, out _));
-            Assert.AreEqual(0, careMgr.GetCareProgress(residentId), "Normal raw food must give 0 Care.");
+            SetResidentHungerForTest(prodRuntime, residentId, 80.0, CreatureHungerStatus.Healthy);
+            Assert.IsTrue(prodRuntime.TryManualFeed(habitatId, residentId, normalAcornFood, out int normUnits, out _, out _));
+            Assert.AreEqual(1, normUnits); // 80 + 20 = 100
+            Assert.AreEqual(12, careMgr.GetCareProgress(residentId), "Normal crafted T1 food must grant +12 Care.");
 
-            // 2. Feeding Favorite food (Raspberries) grants +8 Care per unit consumed
+            // 2. Feeding Favorite crafted T1 food (Dried Raspberries) grants +18 Care per unit consumed
             inventory.Add(raspRes, 5);
             SetResidentHungerForTest(prodRuntime, residentId, 60.0, CreatureHungerStatus.Healthy);
             Assert.IsTrue(prodRuntime.TryManualFeed(habitatId, residentId, favRaspberryFood, out int favUnits, out _, out _));
             Assert.AreEqual(1, favUnits); // 60 + 40 = 100
-            Assert.AreEqual(8, careMgr.GetCareProgress(residentId), "Favorite raw food must grant +8 Care.");
+            Assert.AreEqual(30, careMgr.GetCareProgress(residentId), "Favorite crafted T1 food must grant +18 Care (total 30).");
 
             // 3. Herbal Treat works even while Satiety == 100 and pushes Care to 100
             inventory.Add(powderRes, 2);
             inventory.Add(syrupRes, 2);
             Assert.IsTrue(careMgr.TreatWithHerbal(residentId, pickedSpecies.SpeciesId, CreatureEnhancementRules.HerbalFlowerPowderId, out int g1, out _));
             Assert.AreEqual(30, g1);
-            Assert.AreEqual(38, careMgr.GetCareProgress(residentId));
+            Assert.AreEqual(60, careMgr.GetCareProgress(residentId));
             Assert.IsTrue(careMgr.TreatWithHerbal(residentId, pickedSpecies.SpeciesId, CreatureEnhancementRules.WildHerbalSyrupId, out int g2, out _));
-            Assert.AreEqual(60, g2);
-            Assert.AreEqual(98, careMgr.GetCareProgress(residentId));
-            Assert.IsTrue(careMgr.TreatWithHerbal(residentId, pickedSpecies.SpeciesId, CreatureEnhancementRules.HerbalFlowerPowderId, out int g3, out _));
-            Assert.AreEqual(2, g3); // Clamps at 100
+            Assert.AreEqual(40, g2); // 60 + 60 clamps at 100
             Assert.AreEqual(100, careMgr.GetCareProgress(residentId));
 
             // 4. Stored/recalled creatures in EconomySaveSystem must NOT count as available enhancement fodder
@@ -1630,6 +1628,129 @@ namespace LumiWorld.Tests.Editor
             var enhanceModal = panelUI.transform.Find("HabitatCreaturePanelModal/DetailPopupOverlay/P06_EnhanceRankModal");
             Assert.IsNotNull(enhanceModal);
             Assert.IsTrue(enhanceModal.gameObject.activeSelf, "Rank Up button must open Card Enhancement modal.");
+        }
+
+        // =========================================================
+        // Crafted-only food enforcement + Missing-food recipe modal -> CraftingUI
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_Care_CraftedOnlyAndMissingFoodPrompt_PlayMode()
+        {
+            Spawn<GameTimeRuntime>("TestGameTime_CraftFood");
+            var inventory = Spawn<ResourceInventory>("TestInventory_CraftFood");
+            Spawn<CurrencyWallet>("TestWallet_CraftFood");
+            Spawn<CreatureCareManager>("TestCareMgr_CraftFood");
+            Spawn<LumiWorld.Economy.Crafting.CraftingQueueSystem>("TestCraftQueue_CraftFood");
+
+            string[] catalogGuids = AssetDatabase.FindAssets("t:ResourceProductionCatalog");
+            Assert.Greater(catalogGuids.Length, 0);
+            var catalog = AssetDatabase.LoadAssetAtPath<ResourceProductionCatalog>(AssetDatabase.GUIDToAssetPath(catalogGuids[0]));
+            Assert.IsNotNull(catalog);
+
+            NatureHabitatDefinition pickedHab = null;
+            SpeciesMappingEntry pickedSpecies = null;
+            foreach (var h in catalog.habitats)
+            {
+                if (h == null || h.natureCard == null || h.affinity == BiomeAffinity.None || h.island == HabitatIsland.Wet) continue;
+                foreach (var s in catalog.speciesRegistry.entries)
+                {
+                    if (s != null && s.IsActive && s.creatureCard != null && s.creatureCard.animalSpeciesData != null &&
+                        s.GetRole(h.affinity) != AffinityRole.None)
+                    {
+                        pickedHab = h;
+                        pickedSpecies = s;
+                        break;
+                    }
+                }
+                if (pickedHab != null) break;
+            }
+            Assert.IsNotNull(pickedHab);
+            Assert.IsNotNull(pickedSpecies);
+
+            var worldGo = new GameObject("TestWorldGen_CraftFood");
+            spawned.Add(worldGo);
+            var worldGen = worldGo.AddComponent<HexWorldGenerator>();
+            var dummyPrefab = new GameObject("TilePrefab_CF");
+            dummyPrefab.SetActive(false);
+            spawned.Add(dummyPrefab);
+            SetPrivateField(worldGen, "terrainPrefabs", new[] { dummyPrefab, dummyPrefab, dummyPrefab });
+
+            var prodHost = new GameObject("TestProductionHost_CraftFood");
+            prodHost.SetActive(false);
+            spawned.Add(prodHost);
+            var habMgr = prodHost.AddComponent<HabitatRuntimeManager>();
+            SetPrivateField(habMgr, "catalog", catalog);
+            var prodRuntime = prodHost.AddComponent<ResourceProductionRuntime>();
+            SetPrivateField(prodRuntime, "habitatManager", habMgr);
+            SetPrivateField(prodRuntime, "inventory", inventory);
+            prodHost.SetActive(true);
+            yield return null;
+
+            HexCoordinates[] hexes = { new HexCoordinates(0, 0), new HexCoordinates(1, 0), new HexCoordinates(0, 1) };
+            for (int i = 0; i < hexes.Length; i++)
+            {
+                var tObj = new GameObject($"BiomeHex_CF_{i}");
+                tObj.transform.SetParent(worldGen.transform, false);
+                var info = tObj.AddComponent<HexTileInfo>();
+                info.coordinates = hexes[i];
+                info.hasLushEnvironment = true;
+                worldGen.MapTiles[hexes[i]] = tObj;
+
+                var natGo = new GameObject("NatureCard_CF_" + i);
+                natGo.transform.SetParent(tObj.transform, false);
+                var pc = natGo.AddComponent<PlacedCard>();
+                pc.cardData = pickedHab.natureCard;
+                pc.placedHex = hexes[i];
+                pc.clusterId = 1;
+            }
+            var creGo = new GameObject("CreatureCard_CF_0");
+            creGo.transform.SetParent(worldGen.MapTiles[hexes[0]].transform, false);
+            var crePc = creGo.AddComponent<PlacedCard>();
+            crePc.cardData = pickedSpecies.creatureCard;
+            crePc.placedHex = hexes[0];
+
+            habMgr.RefreshNow();
+            prodRuntime.ApplySettingsChange();
+            yield return null;
+
+            // 1. Raw gathered resources must NOT be accepted for feeding
+            ResourceData rawRasp = ResourceCatalog.Find("resource.leafwood.raspberries");
+            Assert.IsNotNull(rawRasp);
+            inventory.Add(rawRasp, 10);
+            string habId = habMgr.Habitats[0].habitatId;
+            string resId = habMgr.Habitats[0].residents[0].individualId;
+            SetResidentHungerForTest(prodRuntime, resId, 50.0, CreatureHungerStatus.Healthy);
+            Assert.IsFalse(prodRuntime.TryManualFeed(habId, resId, "resource.leafwood.raspberries", out _, out _, out _),
+                "Raw gathered raspberries must be rejected when feeding.");
+
+            // 2. Clicking a 0-stock food in HabitatCreaturePanelUI opens MissingFoodRecipeModal -> Go to Crafting opens CraftingUI on that recipe
+            var craftingUI = SpawnOnCanvas<LumiWorld.Economy.Crafting.CraftingUI>("TestCraftingUI_CF");
+            var panelUI = SpawnOnCanvas<HabitatCreaturePanelUI>("TestHabitatPanelUI_CF");
+            yield return null;
+
+            panelUI.OpenForHabitat(habMgr.Habitats[0]);
+            yield return null;
+            FindChildComponent<Button>(panelUI.transform, "Resident_0")?.onClick.Invoke();
+            yield return null;
+            FindChildComponent<Button>(panelUI.transform, "SelectedFoodCardBtn")?.onClick.Invoke();
+            yield return null;
+
+            var emptyFoodBtn = FindChildComponent<Button>(panelUI.transform, "FoodOpt_resource.bloomfield.daisy_pollen_bites");
+            Assert.IsNotNull(emptyFoodBtn, "Starter crafted food Daisy Pollen Bites must appear in Choose Food modal.");
+            emptyFoodBtn.onClick.Invoke();
+            yield return null;
+
+            var recipeModal = panelUI.transform.Find("HabitatCreaturePanelModal/DetailPopupOverlay/MissingFoodRecipeModal");
+            Assert.IsNotNull(recipeModal, "Clicking 0-stock food must open MissingFoodRecipeModal.");
+            var goCraftBtn = FindChildComponent<Button>(recipeModal, "GoToCraftingBtn");
+            Assert.IsNotNull(goCraftBtn, "GoToCraftingBtn must exist inside MissingFoodRecipeModal.");
+            goCraftBtn.onClick.Invoke();
+            yield return null;
+
+            Assert.IsTrue(craftingUI.IsOpen, "Go to Crafting must open CraftingUI.");
+            var selectedRecipe = GetPrivateField<LumiWorld.Economy.Crafting.CraftingRecipeData>(craftingUI, "selectedRecipe");
+            Assert.IsNotNull(selectedRecipe);
+            Assert.AreEqual("recipe.food.daisy_pollen_bites", selectedRecipe.recipeID, "CraftingUI must focus Daisy Pollen Bites recipe.");
         }
 
         private static void SetResidentHungerForTest(
