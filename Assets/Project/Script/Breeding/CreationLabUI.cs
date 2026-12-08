@@ -1722,7 +1722,7 @@ public class CreationLabUI : MonoBehaviour
             icon: GetOrCreateVideoIcon(),
             titleText: "Watch Ad",
             titleColor: new Color(0.10f, 0.38f, 0.75f, 1f),
-            subText: "20s Video • Free",
+            subText: "20s • Free",
             btnLabel: "Watch (20s)",
             btnColor: new Color(0.15f, 0.48f, 0.90f, 1f),
             onClick: OnSpeedUpWithAd,
