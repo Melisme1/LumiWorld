@@ -68,6 +68,8 @@ public class EconomyHUD : MonoBehaviour
         CreateOverlay<MarketUI>("MarketUI");
         // Ô Gem (bên trái nút World Map) và bảng nạp Gem; chỉ trên đảo của mình
         CreateOverlay<GemTopupUI>("GemTopupUI");
+        // Bảng xếp hạng (nút Leaderboard bên trái nút Trade offers); chỉ trên đảo của mình
+        CreateOverlay<LeaderboardUI>("LeaderboardUI");
 
         CreateOverlay<AchievementUI>("AchievementUI");
         CreateOverlay<CreatureCareUI>("CreatureCareUI");
