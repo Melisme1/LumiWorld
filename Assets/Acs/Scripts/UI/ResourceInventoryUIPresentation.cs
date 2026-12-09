@@ -30,6 +30,20 @@ namespace LumiWorld.Acs
             if (lower.Contains("scented_paper") || lower.Contains("giay thom") || lower.Contains("giay_thom")) return "Lavender Scented Paper";
             if (lower.Contains("wild_berry_nut_cake") || lower.Contains("banh hat qua rung") || lower.Contains("banh_hat_qua_rung")) return "Forest Berry Nut Cake";
 
+            // 6 Tài nguyên hiếm (Epic/Legend Rare Drops) & 6 Thành phẩm thượng hạng
+            if (lower.Contains("gale_blossom_pollen")) return "Gale Blossom Pollen";
+            if (lower.Contains("aqua_quartz_relic")) return "Aqua-Quartz Relic";
+            if (lower.Contains("sylvan_essence")) return "Sylvan Essence";
+            if (lower.Contains("prism_feather")) return "Prism Feather";
+            if (lower.Contains("lotus_dew_pearl")) return "Lotus Dew Pearl";
+            if (lower.Contains("golden_canopy_fruit")) return "Golden Canopy Fruit";
+            if (lower.Contains("gilded_blossom_tart")) return "Gilded Blossom Tart";
+            if (lower.Contains("sunlit_canopy_compote")) return "Sunlit Canopy Compote";
+            if (lower.Contains("sylvan_elixir")) return "Sylvan Revitalizing Elixir";
+            if (lower.Contains("lotus_dew_perfume")) return "Lotus Dew Perfume";
+            if (lower.Contains("prismatic_parchment")) return "Prismatic Pressed Parchment";
+            if (lower.Contains("aqua_quartz_cameo")) return "Polished Aqua-Quartz Cameo";
+
             // Nguyên liệu thô (Raw Materials)
             if (lower.Contains("oak_wood") || lower.Contains("go_soi") || lower.Contains("oak")) return "Oak Wood";
             if (lower.Contains("sticks") || lower.Contains("canh_cay")) return "Sticks";
@@ -83,6 +97,20 @@ namespace LumiWorld.Acs
             if (lower.Contains("pressed_flower_paper")) return "Artisanal bark parchment delicately embedded with vibrant dried daisy petals.";
             if (lower.Contains("scented_paper")) return "Fine bark paper infused with soothing lavender blossoms, retaining a long-lasting floral fragrance.";
             if (lower.Contains("wild_berry_nut_cake")) return "A masterwork delicacy uniting ingredients from all three biomes: glazed acorns, dried berries, and golden baked flour.";
+
+            // 6 Tài nguyên hiếm & 6 Thành phẩm thượng hạng
+            if (lower.Contains("gale_blossom_pollen")) return "Luminous golden blossom pollen gathered where Breezehorn watches over Bloomfield.";
+            if (lower.Contains("aqua_quartz_relic")) return "Translucent aquamarine crystal cluster unearthed in Streamstone under Karstshell's care.";
+            if (lower.Contains("sylvan_essence")) return "Crystallized emerald vitality formed within Sylvaegis's sanctuary aura.";
+            if (lower.Contains("prism_feather")) return "Iridescent seven-hued plume drifted along Prismagale's gale ward.";
+            if (lower.Contains("lotus_dew_pearl")) return "Rose-tinted pearlescent dewdrop distilled beneath Seraphin's spring blessing.";
+            if (lower.Contains("golden_canopy_fruit")) return "Sun-ripened jewel fruit harvested beneath Tropiflora's sunlit canopy.";
+            if (lower.Contains("gilded_blossom_tart")) return "An artisanal honey-glazed tartlet dusted with Gale Blossom Pollen, prized by gourmands and creatures alike.";
+            if (lower.Contains("sunlit_canopy_compote")) return "Velvety sunlit tropical fruit compote steeped in pure nectar and dried forest berries.";
+            if (lower.Contains("sylvan_elixir")) return "A luminous emerald restorative draught infused with Sylvan Essence and wild herbal syrup.";
+            if (lower.Contains("lotus_dew_perfume")) return "A luxury iridescent floral perfume blended from Lotus Dew Pearl, flower powder, and clear spring water.";
+            if (lower.Contains("prismatic_parchment")) return "A collector's handmade pressed-flower scroll sealed with a shimmering Prism Feather.";
+            if (lower.Contains("aqua_quartz_cameo")) return "A finely polished aquamarine brooch inlaid with golden dried dandelion petals.";
 
             // Nguyên liệu thô
             if (lower.Contains("oak_wood")) return "Sturdy oak timber harvested from ancient Leafwood trees.";

@@ -87,20 +87,22 @@ namespace LumiWorld.Acs
         private static string WorkId(string id) => "work:" + id;
         private static string BiteId(string id) => "bite:" + id;
 
-        public void Register(string id, CreatureQualityRank rank, CreatureCareRules rules)
+        public void Register(string id, CreatureQualityRank rank, CreatureCareRules rules, double hungerDecayMultiplier = 1d)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Individual ID is required.");
-            double threshold = rules.Threshold(rank);
+            double decay = (double.IsNaN(hungerDecayMultiplier) || double.IsInfinity(hungerDecayMultiplier) || hungerDecayMultiplier <= 0.05d)
+                ? 1d : Math.Min(1d, hungerDecayMultiplier);
+            double threshold = rules.Threshold(rank) / decay;
             if (!individuals.TryGetValue(id, out var state))
             {
                 state = new Individual { id = id, rank = rank, threshold = threshold };
                 timers.StartWork(WorkId(id), threshold);
                 individuals.Add(id, state); Revision++;
             }
-            else if (state.rank != rank || state.threshold != threshold)
+            else if (state.rank != rank || Math.Abs(state.threshold - threshold) > 1e-6)
             {
                 state.rank = rank; state.threshold = threshold;
-                // Satiety is authoritative: changing rank changes future decay, never refills food.
+                // Satiety is authoritative: changing rank or aura changes future decay, never refills food.
                 ResetWork(state); Revision++;
             }
         }

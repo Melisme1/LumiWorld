@@ -60,7 +60,24 @@ namespace LumiWorld.Economy.Crafting
             { "resource.windheath.foxtail_plumes", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_foxtail_plumes.png" },
             { "resource.bloomfield.wheat", "Assets/Acs/Icons/Bloomfield/lumi_t2_bloomfield_wheat.png" },
             { "resource.windheath.flax_stalks", "Assets/Acs/Icons/Windheath/lumi_t2_windheath_flax_stalks.png" },
-            { "resource.windheath.lichen", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_lichen.png" }
+            { "resource.windheath.lichen", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_lichen.png" },
+            { "resource.streamstone.spring_water", "Assets/Acs/Icons/Streamstone/lumi_t2_streamstone_spring_water.png" },
+
+            // --- 6 TÀI NGUYÊN HIẾM EPIC / LEGEND (Assets/Acs/Icons/Rare) ---
+            { "resource.rare.gale_blossom_pollen", "Assets/Acs/Icons/Rare/lumi_rare_gale_blossom_pollen.png" },
+            { "resource.rare.aqua_quartz_relic", "Assets/Acs/Icons/Rare/lumi_rare_aqua_quartz_relic.png" },
+            { "resource.rare.sylvan_essence", "Assets/Acs/Icons/Rare/lumi_rare_sylvan_essence.png" },
+            { "resource.rare.prism_feather", "Assets/Acs/Icons/Rare/lumi_rare_prism_feather.png" },
+            { "resource.rare.lotus_dew_pearl", "Assets/Acs/Icons/Rare/lumi_rare_lotus_dew_pearl.png" },
+            { "resource.rare.golden_canopy_fruit", "Assets/Acs/Icons/Rare/lumi_rare_golden_canopy_fruit.png" },
+
+            // --- 6 THÀNH PHẨM THƯỢNG HẠNG (Assets/Acs/Icons/Products) ---
+            { "resource.food.gilded_blossom_tart", "Assets/Acs/Icons/Products/lumi_product_gilded_blossom_tart.png" },
+            { "resource.food.sunlit_canopy_compote", "Assets/Acs/Icons/Products/lumi_product_sunlit_canopy_compote.png" },
+            { "resource.herbal.sylvan_elixir", "Assets/Acs/Icons/Products/lumi_product_sylvan_elixir.png" },
+            { "resource.herbal.lotus_dew_perfume", "Assets/Acs/Icons/Products/lumi_product_lotus_dew_perfume.png" },
+            { "resource.craft.prismatic_parchment", "Assets/Acs/Icons/Products/lumi_product_prismatic_parchment.png" },
+            { "resource.refined.aqua_quartz_cameo", "Assets/Acs/Icons/Products/lumi_product_aqua_quartz_cameo.png" }
         };
 
         public static IReadOnlyList<CraftingRecipeData> All
@@ -208,7 +225,14 @@ namespace LumiWorld.Economy.Crafting
             { "resource.windheath.foxtail_plumes", "Foxtail Plumes" },
             { "resource.bloomfield.wheat", "Wheat" },
             { "resource.windheath.flax_stalks", "Flax Stalks" },
-            { "resource.windheath.lichen", "Mountain Lichen" }
+            { "resource.windheath.lichen", "Mountain Lichen" },
+            { "resource.streamstone.spring_water", "Spring Water" },
+            { "resource.rare.gale_blossom_pollen", "Gale Blossom Pollen" },
+            { "resource.rare.aqua_quartz_relic", "Aqua-Quartz Relic" },
+            { "resource.rare.sylvan_essence", "Sylvan Essence" },
+            { "resource.rare.prism_feather", "Prism Feather" },
+            { "resource.rare.lotus_dew_pearl", "Lotus Dew Pearl" },
+            { "resource.rare.golden_canopy_fruit", "Golden Canopy Fruit" }
         };
 
         public static string GetFallbackRawName(string resourceId)
@@ -321,6 +345,31 @@ namespace LumiWorld.Economy.Crafting
                 icon = wheat?.icon,
                 capacity = wheat != null && wheat.maxStackSize > 0 ? wheat.maxStackSize : 999
             });
+
+            // 1.5 Six Rare Harvest Drops from Epic & Legend Hybrids
+            var rareMeta = new (string id, string fallbackName, string biome, string fallbackDesc)[]
+            {
+                ("resource.rare.gale_blossom_pollen", "Gale Blossom Pollen", "Bloomfield", "Luminous golden pollen gathered where Breezehorn roams Bloomfield."),
+                ("resource.rare.aqua_quartz_relic", "Aqua-Quartz Relic", "Streamstone", "Crystalline river quartz unearthed in Streamstone under Karstshell's care."),
+                ("resource.rare.sylvan_essence", "Sylvan Essence", "Leafwood", "Emerald woodland essence crystallized within Sylvaegis's sanctuary aura."),
+                ("resource.rare.prism_feather", "Prism Feather", "Windheath", "Iridescent wind-spirit plume shed across Prismagale's gale ward."),
+                ("resource.rare.lotus_dew_pearl", "Lotus Dew Pearl", "Lilywater", "Pearlescent lotus dewdrop formed under Seraphin's spring blessing."),
+                ("resource.rare.golden_canopy_fruit", "Golden Canopy Fruit", "Rainleaf", "Sun-ripened jewel fruit harvested beneath Tropiflora's sunlit canopy.")
+            };
+            foreach (var rm in rareMeta)
+            {
+                var rareRes = GetResource(rm.id);
+                list.Add(new WarehouseExtraItem
+                {
+                    id = rm.id,
+                    name = rareRes != null ? rareRes.resourceName : rm.fallbackName,
+                    biome = rm.biome,
+                    tier = "Rare",
+                    description = rareRes != null && !string.IsNullOrEmpty(rareRes.description) ? rareRes.description : rm.fallbackDesc,
+                    icon = rareRes?.icon,
+                    capacity = rareRes != null && rareRes.maxStackSize > 0 ? rareRes.maxStackSize : 999
+                });
+            }
 
             // 2. All 15 crafted goods
             foreach (var recipe in All)

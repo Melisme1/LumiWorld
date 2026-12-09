@@ -600,6 +600,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
             topGrassUV, bevelUV, wallUV,
             midPoint, posA, posB, usePlanarUV
         );
+        if (IsNormalizedTileMaterial(tileMat))
+            SampleTileUVs(bridgeMesh, midPoint, tileA, tileB);
         if (bridgeMesh != null)
             _ownedConnectionMeshes.Add(bridgeMesh);
 
@@ -653,6 +655,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
             cornerFillerRadius, topGrassUV, cornerKey, 6,
             center, posA, posB, posC, usePlanarUV
         );
+        if (IsNormalizedTileMaterial(tileMat))
+            SampleTileUVs(cornerMesh, center, tileA, tileB, tileC);
         if (cornerMesh != null)
             _ownedConnectionMeshes.Add(cornerMesh);
 
@@ -903,6 +907,56 @@ public class HexBiomeClusterConnector : MonoBehaviour
         return null;
     }
 
+    private static bool IsNormalizedTileMaterial(Material material) => material != null &&
+        (material.name.StartsWith("Mat_ST_", StringComparison.Ordinal) ||
+         material.name.StartsWith("Mat_WET_", StringComparison.Ordinal));
+
+    private static void SampleTileUVs(Mesh mesh, Vector3 origin, params GameObject[] tiles)
+    {
+        // The imported atlas has separate top and cliff islands. Read the UV from the
+        // actual rotated ground at each end of the bridge instead of tiling the whole atlas.
+        var colliders = Array.ConvertAll(tiles, tile => tile.GetComponent<MeshCollider>());
+        if (Array.Exists(colliders, collider => collider == null || !collider.enabled)) return;
+        Physics.SyncTransforms();
+        Vector3[] vertices = mesh.vertices;
+        Vector3[] normals = mesh.normals;
+        Vector2[] uv = mesh.uv;
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3 world = origin + vertices[i];
+            MeshCollider nearest = colliders[0];
+            float best = float.PositiveInfinity;
+            foreach (var collider in colliders)
+            {
+                Vector3 offset = world - collider.transform.position;
+                float distance = offset.x * offset.x + offset.z * offset.z;
+                if (distance >= best) continue;
+                best = distance;
+                nearest = collider;
+            }
+
+            var bounds = nearest.bounds;
+            Vector3 sample = world;
+            Ray ray;
+            if (normals[i].y > 0.5f)
+            {
+                sample = Vector3.Lerp(sample, bounds.center, 0.035f);
+                sample.y = bounds.max.y + 1f;
+                ray = new Ray(sample, Vector3.down);
+            }
+            else
+            {
+                Vector3 outward = Vector3.ProjectOnPlane(sample - bounds.center, Vector3.up).normalized;
+                sample.y = Mathf.Clamp(sample.y, bounds.min.y + 0.02f, bounds.max.y - 0.1f);
+                ray = new Ray(sample + outward, -outward);
+            }
+            if (nearest.Raycast(ray, out var hit, bounds.size.magnitude + 2f))
+                uv[i] = hit.textureCoord;
+        }
+        mesh.uv = uv;
+        mesh.RecalculateTangents();
+    }
+
     /// <summary>
     /// Kiểm tra xem ô lục giác có đang dùng chất liệu vân ảnh thực tế (Planar UV) thay cho bảng màu Palette cũ hay không.
     /// </summary>
@@ -911,10 +965,10 @@ public class HexBiomeClusterConnector : MonoBehaviour
         if (mat != null)
         {
             Texture tex = null;
-            if (mat.HasProperty("_MainTex")) tex = mat.GetTexture("_MainTex");
-            else if (mat.HasProperty("_BaseMap")) tex = mat.GetTexture("_BaseMap");
-            else if (mat.HasProperty("_TopTex")) tex = mat.GetTexture("_TopTex");
-            else if (mat.HasProperty("_TopAlbedo")) tex = mat.GetTexture("_TopAlbedo");
+            if (mat.HasProperty("_BaseMap")) tex = mat.GetTexture("_BaseMap");
+            if (tex == null && mat.HasProperty("_MainTex")) tex = mat.GetTexture("_MainTex");
+            if (tex == null && mat.HasProperty("_TopTex")) tex = mat.GetTexture("_TopTex");
+            if (tex == null && mat.HasProperty("_TopAlbedo")) tex = mat.GetTexture("_TopAlbedo");
             if (tex != null && tex.width > 256) return true;
         }
         if (tileObj != null)

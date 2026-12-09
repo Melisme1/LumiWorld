@@ -14,8 +14,9 @@ namespace LumiWorld.EditorTools
     /// <summary>
     /// Dedicated standalone IPreprocessShaders stripper.
     /// Uses LocalKeyword (shader.keywordSpace.FindKeyword) and global ShaderKeyword
-    /// to reliably strip heavy Forward+ / ReflectionProbeAtlas / LightLayers / SSAO /
+    /// to reliably strip heavy Forward+ / ReflectionProbeAtlas / LightLayers /
     /// Lightmap / Decal / Procedural / Deferred keywords and unused passes BEFORE compilation.
+    /// URP strips SSAO variants and depth-normal passes according to the configured renderer features.
     /// </summary>
     public class LumiWorldShaderStripper : IPreprocessShaders
     {
@@ -48,7 +49,6 @@ namespace LumiWorld.EditorTools
             "_DBUFFER_MRT2",
             "_DBUFFER_MRT3",
             "DEBUG_DISPLAY",
-            "_SCREEN_SPACE_OCCLUSION",
             "_WRITE_RENDERING_LAYERS",
             "_ADDITIONAL_LIGHT_SHADOWS",
             "_CASTING_PUNCTUAL_LIGHT_SHADOW",
@@ -100,8 +100,6 @@ namespace LumiWorld.EditorTools
                 passName.IndexOf("Universal2D", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 passName.Equals("GBuffer", StringComparison.OrdinalIgnoreCase) ||
                 passName.Equals("Meta", StringComparison.OrdinalIgnoreCase) ||
-                passName.Equals("DepthNormals", StringComparison.OrdinalIgnoreCase) ||
-                passName.Equals("DepthNormalsOnly", StringComparison.OrdinalIgnoreCase) ||
                 snippet.passType == PassType.Meta ||
                 snippet.passType == PassType.MotionVectors)
             {

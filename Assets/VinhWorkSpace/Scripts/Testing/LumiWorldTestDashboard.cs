@@ -498,6 +498,11 @@ namespace LumiWorld.Testing
             }
             GUILayout.EndHorizontal();
 
+            if (GUILayout.Button("Cấp đủ Hybrid Epic + Legendary", btnPurple))
+            {
+                GrantRareHybridSet();
+            }
+
             GUILayout.EndVertical();
 
             GUILayout.Space(6);
@@ -564,6 +569,55 @@ namespace LumiWorld.Testing
 
             GUILayout.EndScrollView();
             GUILayout.EndVertical();
+        }
+
+        private static List<CardData> GetRareHybridCards()
+        {
+            var cards = new List<CardData>();
+            foreach (var card in Resources.LoadAll<CardData>("Cards"))
+            {
+                if (card.cardType == CardType.Creature &&
+                    (card.rarity == CardRarity.Epic || card.rarity == CardRarity.Legend) &&
+                    BreedingManager.IsNewHybridKey(card.EffectiveCardId))
+                {
+                    cards.Add(card);
+                }
+            }
+            return cards;
+        }
+
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Tools/LumiWorld/Cheats/Cấp đủ Hybrid Epic + Legendary")]
+#endif
+        private static void GrantRareHybridSet()
+        {
+            var desk = CardDeskController.Instance;
+            if (!Application.isPlaying || WorldLaunch.IsVisit || desk == null || !desk.HandReady)
+            {
+                Debug.LogWarning("[Card Cheat] Mở đảo của bạn trong Play Mode và chờ tay bài tải xong.");
+                return;
+            }
+
+            var cards = GetRareHybridCards();
+            if (cards.Count == 0)
+            {
+                Debug.LogWarning("[Card Cheat] Không tìm thấy Hybrid Epic hoặc Legendary.");
+                return;
+            }
+
+            int added = 0;
+            foreach (var card in cards)
+            {
+                string id = card.EffectiveCardId;
+                if (desk.GetHeldCount(id) > 0) continue;
+                desk.AddRewardCard(card);
+                if (desk.GetHeldCount(id) > 0) added++;
+            }
+
+            int held = cards.FindAll(card => desk.GetHeldCount(card.EffectiveCardId) > 0).Count;
+            string message = $"Hybrid Epic + Legendary: {held}/{cards.Count} loại trên tay, thêm {added} lá.";
+            Debug.Log($"[Card Cheat] {message}");
+            HexPlacementPreviewHUD.ShowFeedbackToast(message);
         }
 
         public static void GiveCard(CardData card, int count = 1)

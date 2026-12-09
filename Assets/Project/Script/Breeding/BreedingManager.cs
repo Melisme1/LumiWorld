@@ -457,8 +457,13 @@ public class BreedingManager : MonoBehaviour
 
         if (!string.IsNullOrEmpty(exactId))
         {
-            CardData exact = catalog.Find(exactId);
-            if (exact != null) return exact;
+            // CardCatalog.Find already delegates to this resolver for cards outside the catalog.
+            CardData exact = catalog.FindRegisteredCard(exactId);
+            if (exact != null)
+            {
+                EnsureCardFullyConfigured(exact);
+                return exact;
+            }
         }
 
         var all = catalog.AllCards;

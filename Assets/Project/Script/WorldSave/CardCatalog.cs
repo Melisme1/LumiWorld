@@ -22,8 +22,8 @@ public class CardCatalog : ScriptableObject
     {
         if (string.IsNullOrEmpty(cardId)) return null;
 
-        if (byId == null) Build();
-        if (byId.TryGetValue(cardId, out CardData card) && card != null)
+        CardData card = FindRegisteredCard(cardId);
+        if (card != null)
         {
             BreedingManager.EnsureCardFullyConfigured(card);
             return card;
@@ -40,6 +40,13 @@ public class CardCatalog : ScriptableObject
         }
 
         return null;
+    }
+
+    internal CardData FindRegisteredCard(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return null;
+        if (byId == null) Build();
+        return byId.TryGetValue(cardId, out CardData card) ? card : null;
     }
 
     private void Build()

@@ -56,6 +56,7 @@ namespace LumiWorld.Acs
         public event Action ResidentsChanged;
         public ResourceCollectionReceipt LastCollection { get; private set; }
         public event Action<ResourceCollectionReceipt> ResourcesCollected;
+        public event Action<string, ResourceData, int, string> RareDropAwarded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetInstance() => instance = null;
@@ -173,9 +174,10 @@ namespace LumiWorld.Acs
             // Immutable copy protects settlement from live Inspector edits before their boundary.
             var rateSettings = settings == null ? null : JsonUtility.FromJson<ProductionRuntimeSettings>(JsonUtility.ToJson(settings));
             simulation.Synchronize(habitatManager.Habitats, careRules,
-                h => ApplyDisasterProductivity(h,
-                    ProductionRateCalculator.Calculate(h, habitatManager.Catalog, rateSettings, simulation.Care.CanProduce)),
-                ProductionSeconds, foodRules);
+                h => ApplyHybridProductionBonuses(h, ApplyDisasterProductivity(h,
+                    ProductionRateCalculator.Calculate(h, habitatManager.Catalog, rateSettings, simulation.Care.CanProduce))),
+                ProductionSeconds, foodRules,
+                hId => HybridAuraResolver.TryGetActive(out var aura) ? aura.GetHungerDecayMultiplier(hId) : 1d);
             settingsFingerprint = JsonUtility.ToJson(settings);
             careFingerprint = JsonUtility.ToJson(creatureCare);
             disasterFingerprint = BuildDisasterFingerprint();
@@ -219,6 +221,20 @@ namespace LumiWorld.Acs
                 if (rate.unitsPerMinute > 0)
                     rate.reason = "Cyclone làm giảm năng suất môi trường còn " +
                         (multiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%.";
+            }
+            return rates;
+        }
+
+        private List<ProductionSlotRate> ApplyHybridProductionBonuses(HabitatState habitat, List<ProductionSlotRate> rates)
+        {
+            if (rates == null || habitat == null || !HybridAuraResolver.TryGetActive(out var aura)) return rates;
+            float speedMult = aura.GetProductionSpeedMultiplier(habitat.habitatId);
+            if (speedMult <= 1.001f) return rates;
+
+            foreach (ProductionSlotRate rate in rates)
+            {
+                if (rate == null || rate.unitsPerMinute <= 0) continue;
+                rate.unitsPerMinute *= speedMult;
             }
             return rates;
         }
@@ -412,6 +428,10 @@ namespace LumiWorld.Acs
                     Debug.Log("[LumiWorld Collect] " + item.ResourceName + ": +" + item.Transferred +
                         "; còn " + item.Remaining + "; " + item.Reason, this);
                 // Events see both final stock and final source buffers.
+                if (LastCollection.TotalTransferred > 0)
+                {
+                    ApplyHybridHarvestBonuses(LastCollection, inventory);
+                }
                 PublishState();
                 if (LastCollection.TotalTransferred > 0)
                 {
@@ -426,6 +446,63 @@ namespace LumiWorld.Acs
                 return LastCollection;
             }
             finally { collecting = false; }
+        }
+
+        private void ApplyHybridHarvestBonuses(ResourceCollectionReceipt receipt, ResourceInventory targetInventory)
+        {
+            if (receipt == null || targetInventory == null || receipt.Items == null || receipt.Items.Count == 0) return;
+            if (!HybridAuraResolver.TryGetActive(out var aura)) return;
+
+            var harvestedHabitats = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < receipt.Items.Count; i++)
+            {
+                ResourceCollectionItem item = receipt.Items[i];
+                if (item == null || item.Transferred <= 0 || string.IsNullOrEmpty(item.HabitatId)) continue;
+                harvestedHabitats.Add(item.HabitatId);
+
+                // Tropiflora Bountiful Harvest (x2 yield chance)
+                float doubleChance = aura.GetDoubleHarvestChance(item.HabitatId);
+                if (doubleChance > 0f && UnityEngine.Random.value < doubleChance)
+                {
+                    ResourceData baseRes = ResolveResource(item.ResourceId);
+                    if (baseRes != null)
+                    {
+                        int extra = targetInventory.Add(baseRes, item.Transferred);
+                        if (extra > 0)
+                        {
+                            Debug.Log($"<color=#9CE848>✦ [LumiWorld Bountiful Harvest] Tropiflora doubled {baseRes.resourceName} (+{extra})!</color>", this);
+                        }
+                    }
+                }
+            }
+
+            // Epic & Legend Rare Harvest Drops (once per harvested biome)
+            foreach (string habId in harvestedHabitats)
+            {
+                BiomeHybridAuraSummary summary = aura.GetBiomeSummary(habId);
+                if (summary == null || summary.RareDrops == null || summary.RareDrops.Count == 0) continue;
+
+                for (int r = 0; r < summary.RareDrops.Count; r++)
+                {
+                    RareDropRule rule = summary.RareDrops[r];
+                    if (rule == null || string.IsNullOrEmpty(rule.ResourceId) || rule.Chance <= 0f) continue;
+                    if (UnityEngine.Random.value >= rule.Chance) continue;
+
+                    ResourceData rareRes = ResourceCatalog.Find(rule.ResourceId) ?? ResolveResource(rule.ResourceId);
+                    if (rareRes == null) continue;
+
+                    int added = targetInventory.Add(rareRes, 1);
+                    if (added > 0)
+                    {
+                        Debug.Log($"<color=#FACC15>✦ [LumiWorld Rare Drop] {rule.SourceSpeciesName} granted +{added} {rareRes.resourceName}!</color>", this);
+                        var rareListeners = RareDropAwarded;
+                        if (rareListeners != null)
+                            foreach (Action<string, ResourceData, int, string> listener in rareListeners.GetInvocationList())
+                                try { listener(habId, rareRes, added, rule.SourceSpeciesName); }
+                                catch (Exception ex) { Debug.LogException(ex, this); }
+                    }
+                }
+            }
         }
 
         private ResourceData ResolveResource(string id)
