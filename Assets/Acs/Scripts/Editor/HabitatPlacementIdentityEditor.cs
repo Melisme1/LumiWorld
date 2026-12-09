@@ -23,8 +23,8 @@ namespace LumiWorld.Acs.Editor
                     serializedObject.ApplyModifiedProperties();
                 }
             }
-            EditorGUILayout.HelpBox("Rank I–III chỉ điều chỉnh contribution của production GDD. Sao và trait prototype " +
-                "giữ riêng; care và lưu rank sẽ được nối sau.", MessageType.Info);
+            EditorGUILayout.HelpBox("Rank I–V điều chỉnh contribution của production GDD (1.0x–2.3x) và thời gian đói (600–1500s). " +
+                "Sao và trait prototype giữ riêng; care và nâng Rank I–V được nối qua CreatureCareManager.", MessageType.Info);
         }
     }
 }

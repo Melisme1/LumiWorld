@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 /// <summary>
@@ -371,6 +372,8 @@ public class BreedingManager : MonoBehaviour
     public event Action<int> OnChamberStateChanged;   // chamber index
     public event Action<int, CardData> OnBreedingComplete; // chamber index, offspring
 
+    private EconomySaveSystem subscribedSaveSystem;
+
     private void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -390,6 +393,24 @@ public class BreedingManager : MonoBehaviour
             }
         }
         EnsureDefaultRecipes();
+    }
+
+    private void Start()
+    {
+        if (!WorldLaunch.IsVisit && !SaveSync.SavesSuspended)
+        {
+            LoadFromSave();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (subscribedSaveSystem != null)
+        {
+            subscribedSaveSystem.PreparingSave -= CaptureToSave;
+            subscribedSaveSystem = null;
+        }
+        if (Instance == this) Instance = null;
     }
 
     public static CardData ResolveCardSafe(string cardName, params string[] searchKeys)
@@ -744,6 +765,8 @@ public class BreedingManager : MonoBehaviour
 
     private void Update()
     {
+        if (chambers == null) return;
+        bool anyCompleted = false;
         for (int i = 0; i < totalChambers; i++)
         {
             var ch = chambers[i];
@@ -751,8 +774,209 @@ public class BreedingManager : MonoBehaviour
             ch.Tick(Time.deltaTime);
             OnChamberStateChanged?.Invoke(i);
             if (ch.IsReady)
+            {
+                anyCompleted = true;
                 NotifyComplete(i);
+            }
         }
+        if (anyCompleted)
+        {
+            SaveToEconomy(writeImmediately: true);
+        }
+    }
+
+    // =========================================================
+    // SAVE / RESTORE (EconomySaveData -> SaveSync)
+    // =========================================================
+
+    private static string ResolveCardIdForSave(CardData card)
+    {
+        if (card == null) return string.Empty;
+        return !string.IsNullOrEmpty(card.cardID) ? card.cardID : card.name;
+    }
+
+    private static CardData MatchRecipeOffspringById(BreedingRecipe recipe, string cardId)
+    {
+        if (recipe == null || string.IsNullOrEmpty(cardId)) return null;
+        if (recipe.offspring != null && string.Equals(ResolveCardIdForSave(recipe.offspring), cardId, StringComparison.OrdinalIgnoreCase))
+            return recipe.offspring;
+        if (recipe.epicOffspring != null && string.Equals(ResolveCardIdForSave(recipe.epicOffspring), cardId, StringComparison.OrdinalIgnoreCase))
+            return recipe.epicOffspring;
+        if (recipe.legendOffspring != null && string.Equals(ResolveCardIdForSave(recipe.legendOffspring), cardId, StringComparison.OrdinalIgnoreCase))
+            return recipe.legendOffspring;
+        return null;
+    }
+
+    private BreedingRecipe ResolveRecipeFromSave(string recipeName, CardData parentA, CardData parentB)
+    {
+        EnsureDefaultRecipes();
+        if (!string.IsNullOrEmpty(recipeName))
+        {
+            for (int i = 0; i < recipes.Count; i++)
+            {
+                var r = recipes[i];
+                if (r != null && string.Equals(r.name, recipeName, StringComparison.OrdinalIgnoreCase))
+                    return r;
+            }
+        }
+        return (parentA != null && parentB != null) ? FindRecipe(parentA, parentB) : null;
+    }
+
+    public void LoadFromSave()
+    {
+        if (chambers == null || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return;
+
+        var save = EconomySaveSystem.Instance;
+        if (save == null) return;
+
+        if (subscribedSaveSystem != null && subscribedSaveSystem != save)
+        {
+            subscribedSaveSystem.PreparingSave -= CaptureToSave;
+        }
+        subscribedSaveSystem = save;
+        subscribedSaveSystem.PreparingSave -= CaptureToSave;
+        subscribedSaveSystem.PreparingSave += CaptureToSave;
+
+        EconomySaveData saved = save.Progress;
+        for (int i = 0; i < chambers.Length; i++)
+        {
+            chambers[i]?.Reset();
+        }
+
+        if (saved == null || saved.breedingChambers == null || saved.breedingChambers.Count == 0)
+            return;
+
+        if (!DateTime.TryParse(saved.savedAtUtc, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime savedAtUtc))
+        {
+            savedAtUtc = DateTime.UtcNow;
+        }
+        DateTime now = DateTime.UtcNow;
+
+        for (int rIdx = 0; rIdx < saved.breedingChambers.Count; rIdx++)
+        {
+            BreedingChamberSaveRecord rec = saved.breedingChambers[rIdx];
+            if (rec == null || rec.chamberIndex < 0 || rec.chamberIndex >= chambers.Length) continue;
+            if (rec.status == (int)BreedingChamberState.Status.Empty) continue;
+
+            CardData parentA = !string.IsNullOrEmpty(rec.parentACardId) ? ResolveCardSafe(rec.parentACardId, rec.parentACardId) : null;
+            CardData parentB = !string.IsNullOrEmpty(rec.parentBCardId) ? ResolveCardSafe(rec.parentBCardId, rec.parentBCardId) : null;
+            BreedingRecipe recipe = ResolveRecipeFromSave(rec.recipeName, parentA, parentB);
+            if (parentA == null && recipe != null && recipe.parentA != null &&
+                string.Equals(ResolveCardIdForSave(recipe.parentA), rec.parentACardId, StringComparison.OrdinalIgnoreCase))
+            {
+                parentA = recipe.parentA;
+            }
+            if (parentB == null && recipe != null && recipe.parentB != null &&
+                string.Equals(ResolveCardIdForSave(recipe.parentB), rec.parentBCardId, StringComparison.OrdinalIgnoreCase))
+            {
+                parentB = recipe.parentB;
+            }
+
+            CardData offspring = MatchRecipeOffspringById(recipe, rec.rolledOffspringCardId)
+                ?? (!string.IsNullOrEmpty(rec.rolledOffspringCardId) ? ResolveCardSafe(rec.rolledOffspringCardId, rec.rolledOffspringCardId) : null)
+                ?? recipe?.offspring;
+
+            if (parentA == null && parentB == null && offspring == null) continue;
+            if (offspring != null) EnsureCardFullyConfigured(offspring);
+
+            var ch = chambers[rec.chamberIndex];
+            ch.parentA = parentA;
+            ch.parentB = parentB;
+            ch.recipe = recipe;
+            ch.rolledOffspring = offspring;
+            ch.catalystType = Enum.IsDefined(typeof(BreedingCatalystType), rec.catalystType)
+                ? (BreedingCatalystType)rec.catalystType
+                : BreedingCatalystType.None;
+            ch.hasRerolled = rec.hasRerolled;
+            ch.totalSeconds = Mathf.Max(1f, rec.totalSeconds);
+
+            bool wasIncubating = rec.status == (int)BreedingChamberState.Status.Incubating;
+            if (!wasIncubating)
+            {
+                ch.elapsedSeconds = ch.totalSeconds;
+                ch.progress = 1f;
+                ch.status = BreedingChamberState.Status.Done;
+            }
+            else
+            {
+                double remaining = Math.Min(ch.totalSeconds, Math.Max(0d, ch.totalSeconds - rec.elapsedSeconds));
+                if (now >= savedAtUtc &&
+                    DateTime.TryParse(rec.completeAtUtc, CultureInfo.InvariantCulture,
+                        DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime completeAtUtc))
+                {
+                    remaining = Math.Min(ch.totalSeconds, Math.Max(0d, (completeAtUtc - now).TotalSeconds));
+                }
+
+                ch.elapsedSeconds = Mathf.Clamp((float)(ch.totalSeconds - remaining), 0f, ch.totalSeconds);
+                ch.progress = ch.elapsedSeconds / ch.totalSeconds;
+                ch.status = remaining <= 0d ? BreedingChamberState.Status.Done : BreedingChamberState.Status.Incubating;
+            }
+
+            OnChamberStateChanged?.Invoke(rec.chamberIndex);
+            if (wasIncubating && ch.IsReady)
+            {
+                NotifyComplete(rec.chamberIndex);
+            }
+        }
+    }
+
+    public void CaptureToSave()
+    {
+        if (chambers == null || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return;
+
+        var save = subscribedSaveSystem != null ? subscribedSaveSystem : EconomySaveSystem.Instance;
+        if (save == null || save.Progress == null) return;
+
+        var list = save.Progress.breedingChambers;
+        if (list == null)
+        {
+            list = new List<BreedingChamberSaveRecord>();
+            save.Progress.breedingChambers = list;
+        }
+        list.Clear();
+
+        DateTime now = DateTime.UtcNow;
+        for (int i = 0; i < chambers.Length; i++)
+        {
+            var ch = chambers[i];
+            if (ch == null || ch.IsEmpty) continue;
+
+            float remaining = ch.IsReady ? 0f : ch.RemainingSeconds;
+            list.Add(new BreedingChamberSaveRecord
+            {
+                chamberIndex = i,
+                status = (int)ch.status,
+                parentACardId = ResolveCardIdForSave(ch.parentA),
+                parentBCardId = ResolveCardIdForSave(ch.parentB),
+                recipeName = ch.recipe != null ? ch.recipe.name : string.Empty,
+                rolledOffspringCardId = ResolveCardIdForSave(ch.rolledOffspring ?? ch.recipe?.offspring),
+                catalystType = (int)ch.catalystType,
+                hasRerolled = ch.hasRerolled,
+                totalSeconds = ch.totalSeconds,
+                elapsedSeconds = ch.elapsedSeconds,
+                completeAtUtc = now.AddSeconds(remaining).ToString("o", CultureInfo.InvariantCulture)
+            });
+        }
+    }
+
+    public void SaveToEconomy(bool writeImmediately = true)
+    {
+        if (chambers == null || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return;
+
+        var save = EconomySaveSystem.Instance;
+        if (save == null) return;
+
+        if (subscribedSaveSystem != save)
+        {
+            if (subscribedSaveSystem != null) subscribedSaveSystem.PreparingSave -= CaptureToSave;
+            subscribedSaveSystem = save;
+            subscribedSaveSystem.PreparingSave += CaptureToSave;
+        }
+
+        CaptureToSave();
+        save.MarkDirty();
+        if (writeImmediately) save.SaveNow();
     }
 
     // ---- Public API ----
@@ -1103,6 +1327,7 @@ public class BreedingManager : MonoBehaviour
         }
 
         ch.StartIncubation(parentA, parentB, recipe, GetDurationMultiplier(), catalyst);
+        SaveToEconomy(writeImmediately: true);
         OnChamberStateChanged?.Invoke(chamberIndex);
         return true;
     }
@@ -1178,9 +1403,21 @@ public class BreedingManager : MonoBehaviour
 
         wallet.TrySpend(speedUpCoinCost, CoinReason.PlacementFee);
         ch.SpeedUp(ch.totalSeconds); // complete immediately
+        SaveToEconomy(writeImmediately: true);
         OnChamberStateChanged?.Invoke(chamberIndex);
         if (ch.IsReady) NotifyComplete(chamberIndex);
         return true;
+    }
+
+    public void CompleteChamberByGemSpeedUp(int chamberIndex)
+    {
+        var ch = GetChamber(chamberIndex);
+        if (ch == null || !ch.IsBusy) return;
+
+        ch.SpeedUp(ch.totalSeconds);
+        SaveToEconomy(writeImmediately: true);
+        OnChamberStateChanged?.Invoke(chamberIndex);
+        if (ch.IsReady) NotifyComplete(chamberIndex);
     }
 
     /// <summary>
@@ -1194,6 +1431,7 @@ public class BreedingManager : MonoBehaviour
 
         float skip = ch.totalSeconds * 0.3f;
         ch.SpeedUp(skip);
+        SaveToEconomy(writeImmediately: true);
         OnChamberStateChanged?.Invoke(chamberIndex);
         if (ch.IsReady) NotifyComplete(chamberIndex);
     }
@@ -1254,6 +1492,7 @@ public class BreedingManager : MonoBehaviour
             ch.hasRerolled = true;
             ch.rolledOffspring = ch.recipe.RollOffspring(ch.catalystType);
             if (ch.rolledOffspring != null) EnsureCardFullyConfigured(ch.rolledOffspring);
+            SaveToEconomy(writeImmediately: true);
             OnChamberStateChanged?.Invoke(chamberIndex);
             done?.Invoke(true, ch.rolledOffspring, null);
         });
@@ -1269,6 +1508,7 @@ public class BreedingManager : MonoBehaviour
 
         CardData offspring = ch.rolledOffspring ?? ch.recipe?.offspring;
         ch.Reset();
+        SaveToEconomy(writeImmediately: true);
         OnChamberStateChanged?.Invoke(chamberIndex);
 
         if (offspring != null)

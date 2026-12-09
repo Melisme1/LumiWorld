@@ -162,7 +162,7 @@ namespace LumiWorld.Tests.EditMode
             string json = JsonUtility.ToJson(econ);
             var restored = JsonUtility.FromJson<EconomySaveData>(json);
             Assert.IsNotNull(restored);
-            Assert.AreEqual(4, restored.version);
+            Assert.AreEqual(5, restored.version);
             Assert.AreEqual(450, restored.coins);
             Assert.Contains("inbox-123", restored.appliedInboxIds);
             Assert.Contains("starter:ACH_FIRST_NATURE", restored.claimedAchievementIds);
@@ -269,7 +269,7 @@ namespace LumiWorld.Tests.EditMode
                 LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "caterpillar", out int commonSyrupCare, out _));
             Assert.AreEqual(60, commonSyrupCare);
             Assert.IsTrue(LumiWorld.Acs.CreatureEnhancementRules.TryGetHerbalCareGain(
-                LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "briarfox", out int legendSyrupCare, out _));
+                LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "prismagale", out int legendSyrupCare, out _));
             Assert.AreEqual(33, legendSyrupCare);
 
             // Fodder % scales by lineage/rarity & target Rank difficulty (Rank II..V)
@@ -278,7 +278,7 @@ namespace LumiWorld.Tests.EditMode
             float exactRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "caterpillar");
             float parentForHybridRankII = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
-                "petalwolf", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
+                "braluff", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
             float diffCommonRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "cow");
             Assert.AreEqual(50f, exactRankII, 0.01f);
@@ -300,7 +300,7 @@ namespace LumiWorld.Tests.EditMode
             var commonCost = LumiWorld.Acs.CreatureEnhancementRules.GetEnhancementCost(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankIV);
             var legendCost = LumiWorld.Acs.CreatureEnhancementRules.GetEnhancementCost(
-                "briarfox", LumiWorld.Acs.CreatureQualityRank.RankIV);
+                "prismagale", LumiWorld.Acs.CreatureQualityRank.RankIV);
             Assert.Greater(legendCost.coinsCost, commonCost.coinsCost * 2);
         }
     }

@@ -82,7 +82,7 @@ public class AutoFeedUI : MonoBehaviour
 
     private readonly List<ClusterTabView> clusterTabs = new List<ClusterTabView>();
 
-    // Per-cluster 3-slot config in memory (synced with PlayerPrefs per world + clusterKey)
+    // Per-cluster 3-slot config in memory (synced with EconomySaveData for cloud/save consistency)
     private class ClusterFeedSlots
     {
         public readonly string[] foodIds = new string[3];
@@ -93,6 +93,7 @@ public class AutoFeedUI : MonoBehaviour
     private readonly Dictionary<string, ClusterFeedSlots> draftsByCluster = new Dictionary<string, ClusterFeedSlots>(StringComparer.Ordinal);
     private string activeClusterKey = string.Empty;
     private string loadedWorldScopeKey = string.Empty;
+    private EconomySaveData loadedEconomyData;
 
     // Available foods in Inventory (left column)
     private readonly List<ResourceUIItem> currentFoodList = new List<ResourceUIItem>();
@@ -441,21 +442,49 @@ public class AutoFeedUI : MonoBehaviour
         return $"{player}_{world}";
     }
 
+    private static EconomySaveSystem GetWritableEconomySave()
+    {
+        if (WorldLaunch.IsVisit || SaveSync.SavesSuspended) return null;
+        return EconomySaveSystem.Instance;
+    }
+
     private void EnsureWorldConfigLoaded()
     {
         string currentKey = GetWorldScopeKey();
-        if (string.Equals(loadedWorldScopeKey, currentKey, StringComparison.Ordinal))
+        EconomySaveSystem save = EconomySaveSystem.HasInstance ? EconomySaveSystem.Instance : (!WorldLaunch.IsVisit ? EconomySaveSystem.Instance : null);
+        EconomySaveData progress = save != null ? save.Progress : null;
+        if (string.Equals(loadedWorldScopeKey, currentKey, StringComparison.Ordinal) &&
+            ReferenceEquals(loadedEconomyData, progress))
         {
             return;
         }
 
         loadedWorldScopeKey = currentKey;
+        loadedEconomyData = progress;
         slotsByCluster.Clear();
         draftsByCluster.Clear();
         modalEditingSlot = -1;
         if (quantityModalObj != null) quantityModalObj.SetActive(false);
 
-        activeClusterKey = PlayerPrefs.GetString($"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster", string.Empty);
+        if (progress != null && !string.IsNullOrEmpty(progress.autoFeedActiveClusterKey))
+        {
+            activeClusterKey = progress.autoFeedActiveClusterKey;
+        }
+        else
+        {
+            string legacyActiveKey = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster";
+            activeClusterKey = PlayerPrefs.GetString(legacyActiveKey, string.Empty);
+            if (!string.IsNullOrEmpty(activeClusterKey))
+            {
+                if (progress != null && !WorldLaunch.IsVisit && !SaveSync.SavesSuspended)
+                {
+                    progress.autoFeedActiveClusterKey = activeClusterKey;
+                    save.MarkDirty();
+                }
+                PlayerPrefs.DeleteKey(legacyActiveKey);
+                PlayerPrefs.Save();
+            }
+        }
     }
 
     private void HandleClustersChanged()
@@ -533,7 +562,40 @@ public class AutoFeedUI : MonoBehaviour
         data = new ClusterFeedSlots();
         if (string.IsNullOrEmpty(clusterKey)) return false;
 
-        bool hasAny = false;
+        EconomySaveData progress = loadedEconomyData;
+        if (progress == null)
+        {
+            EconomySaveSystem save = EconomySaveSystem.HasInstance ? EconomySaveSystem.Instance : (!WorldLaunch.IsVisit ? EconomySaveSystem.Instance : null);
+            progress = save != null ? save.Progress : null;
+            loadedEconomyData = progress;
+        }
+
+        AutoFeedClusterSaveRecord savedRec = progress?.autoFeedClusters?.Find(
+            r => r != null && string.Equals(r.clusterKey, clusterKey, StringComparison.Ordinal));
+        if (savedRec != null)
+        {
+            bool hasAny = false;
+            for (int i = 0; i < 3; i++)
+            {
+                string fid = savedRec.foodIds != null && i < savedRec.foodIds.Count ? savedRec.foodIds[i] : string.Empty;
+                int bud = savedRec.budgets != null && i < savedRec.budgets.Count ? Mathf.Max(0, savedRec.budgets[i]) : 0;
+                if (string.IsNullOrEmpty(fid) || bud <= 0)
+                {
+                    data.foodIds[i] = string.Empty;
+                    data.budgets[i] = 0;
+                }
+                else
+                {
+                    data.foodIds[i] = fid;
+                    data.budgets[i] = bud;
+                    hasAny = true;
+                }
+            }
+            return hasAny;
+        }
+
+        // One-time migration from legacy PlayerPrefs keys into EconomySaveData, then purge legacy keys.
+        bool hasLegacy = false;
         for (int i = 0; i < 3; i++)
         {
             string keyPrefix = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_{clusterKey}_{i}";
@@ -546,10 +608,16 @@ public class AutoFeedUI : MonoBehaviour
             }
             else
             {
-                hasAny = true;
+                hasLegacy = true;
             }
         }
-        return hasAny;
+
+        if (hasLegacy)
+        {
+            slotsByCluster[clusterKey] = data;
+            SaveClusterSlots(clusterKey);
+        }
+        return hasLegacy;
     }
 
     private ClusterFeedSlots GetSlotsFor(string clusterKey)
@@ -612,31 +680,92 @@ public class AutoFeedUI : MonoBehaviour
 
     private void SaveClusterSlots(string clusterKey)
     {
-        if (WorldLaunch.IsVisit || string.IsNullOrEmpty(clusterKey)) return;
+        if (WorldLaunch.IsVisit || SaveSync.SavesSuspended || string.IsNullOrEmpty(clusterKey)) return;
         EnsureWorldConfigLoaded();
+
+        EconomySaveSystem save = GetWritableEconomySave();
+        if (save == null) return;
+        EconomySaveData progress = save.Progress;
+        loadedEconomyData = progress;
+        if (progress.autoFeedClusters == null)
+            progress.autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
+
         var data = GetSlotsFor(clusterKey);
+        bool anySlotSet = false;
         for (int i = 0; i < 3; i++)
         {
-            string keyPrefix = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_{clusterKey}_{i}";
-            PlayerPrefs.SetString(keyPrefix + "_Id", data.foodIds[i] ?? string.Empty);
-            PlayerPrefs.SetInt(keyPrefix + "_Budget", Mathf.Max(0, data.budgets[i]));
+            if (!string.IsNullOrEmpty(data.foodIds[i]) && data.budgets[i] > 0)
+            {
+                anySlotSet = true;
+                break;
+            }
         }
+
+        int existingIndex = progress.autoFeedClusters.FindIndex(
+            r => r != null && string.Equals(r.clusterKey, clusterKey, StringComparison.Ordinal));
+        if (!anySlotSet)
+        {
+            if (existingIndex >= 0) progress.autoFeedClusters.RemoveAt(existingIndex);
+        }
+        else
+        {
+            var rec = existingIndex >= 0
+                ? progress.autoFeedClusters[existingIndex]
+                : new AutoFeedClusterSaveRecord { clusterKey = clusterKey };
+            if (rec.foodIds == null) rec.foodIds = new List<string>(3);
+            else rec.foodIds.Clear();
+            if (rec.budgets == null) rec.budgets = new List<int>(3);
+            else rec.budgets.Clear();
+
+            for (int i = 0; i < 3; i++)
+            {
+                rec.foodIds.Add(data.foodIds[i] ?? string.Empty);
+                rec.budgets.Add(Mathf.Max(0, data.budgets[i]));
+            }
+            if (existingIndex < 0) progress.autoFeedClusters.Add(rec);
+        }
+
         if (!string.IsNullOrEmpty(activeClusterKey))
         {
-            PlayerPrefs.SetString($"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster", activeClusterKey);
+            progress.autoFeedActiveClusterKey = activeClusterKey;
         }
-        PlayerPrefs.Save();
+
+        ClearLegacyPrefsClusterSlots(clusterKey);
+        save.MarkDirty();
     }
 
     private void ClearPersistedClusterSlots(string clusterKey)
     {
         if (string.IsNullOrEmpty(clusterKey)) return;
+
+        EconomySaveSystem save = GetWritableEconomySave();
+        if (save != null)
+        {
+            EconomySaveData progress = save.Progress;
+            loadedEconomyData = progress;
+            if (progress.autoFeedClusters != null &&
+                progress.autoFeedClusters.RemoveAll(r => r != null && string.Equals(r.clusterKey, clusterKey, StringComparison.Ordinal)) > 0)
+            {
+                save.MarkDirty();
+            }
+        }
+
+        ClearLegacyPrefsClusterSlots(clusterKey);
+    }
+
+    private void ClearLegacyPrefsClusterSlots(string clusterKey)
+    {
+        if (string.IsNullOrEmpty(clusterKey)) return;
+        bool deleted = false;
         for (int i = 0; i < 3; i++)
         {
             string keyPrefix = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_{clusterKey}_{i}";
-            PlayerPrefs.DeleteKey(keyPrefix + "_Id");
-            PlayerPrefs.DeleteKey(keyPrefix + "_Budget");
+            if (PlayerPrefs.HasKey(keyPrefix + "_Id")) { PlayerPrefs.DeleteKey(keyPrefix + "_Id"); deleted = true; }
+            if (PlayerPrefs.HasKey(keyPrefix + "_Budget")) { PlayerPrefs.DeleteKey(keyPrefix + "_Budget"); deleted = true; }
         }
+        string legacyActiveKey = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster";
+        if (PlayerPrefs.HasKey(legacyActiveKey)) { PlayerPrefs.DeleteKey(legacyActiveKey); deleted = true; }
+        if (deleted) PlayerPrefs.Save();
     }
 
     // =========================================================

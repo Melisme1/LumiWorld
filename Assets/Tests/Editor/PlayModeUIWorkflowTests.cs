@@ -883,9 +883,9 @@ namespace LumiWorld.Tests.Editor
             SetPrivateField(handCtrl, "statusText", statusLbl);
             yield return null;
 
-            InvokePrivate(handCtrl, "SendObstacleToTarget", "ForestFire", new HexCoordinates(0, 0));
+            InvokePrivate(handCtrl, "SendObstacle", "ForestFire", new HexCoordinates(0, 0));
             Assert.AreEqual(
-                "Not enough Coins. Sending Forest Fire costs 20 Coins.",
+                "Not enough Coins. Forest Fire costs 20 Coins.",
                 statusLbl.text,
                 "TC-04-08: VisitObstacleHandController must report insufficient Coins without spending.");
             Assert.AreEqual(10, wallet.Balance, "Coins must remain unchanged.");
@@ -930,7 +930,7 @@ namespace LumiWorld.Tests.Editor
             }
             Assert.IsNotNull(congratsPopup, "congratsPopup must exist.");
             Assert.IsTrue(congratsPopup.activeSelf, "TC-05-01: Congrats popup must open on hatch.");
-            Assert.IsTrue(ch.IsEmpty, "TC-05-01: Chamber 0 must reset Empty after hatch claim.");
+            Assert.IsTrue(ch.IsReady, "TC-05-01: Chamber 0 remains ready until Claim Card is clicked.");
 
             var btnClaimCongrats = GetPrivateField<Button>(ui, "btnClaimCongrats");
             Assert.IsNotNull(btnClaimCongrats, "btnClaimCongrats must exist.");
@@ -938,6 +938,7 @@ namespace LumiWorld.Tests.Editor
             yield return null;
 
             Assert.IsFalse(congratsPopup.activeSelf, "TC-05-01: Claim Card closes Congrats popup.");
+            Assert.IsTrue(ch.IsEmpty, "TC-05-01: Chamber 0 must reset Empty after hatch claim.");
             Assert.AreEqual(60, wallet.Balance, "TC-05-01: Total deducted fee must remain exactly 40 Coins.");
         }
 
@@ -989,7 +990,7 @@ namespace LumiWorld.Tests.Editor
                 });
                 Assert.IsTrue(callbackFired, "TC-08-03: Logged-out StartNewGame must invoke failure callback immediately.");
                 Assert.IsFalse(ok, "TC-08-03: StartNewGame must fail when logged out.");
-                Assert.AreEqual("Cần đăng nhập trước khi tạo world mới.", message, "TC-08-03: Exact guard message expected.");
+                Assert.AreEqual("Please sign in before creating a new world.", message, "TC-08-03: Exact guard message expected.");
             }
             finally
             {
@@ -1392,12 +1393,19 @@ namespace LumiWorld.Tests.Editor
             yield return null;
 
             Assert.IsTrue(window.IsOpen, "TradeOfferWindow must open cleanly.");
-            var giveLabel = GetPrivateField<TMP_Text>(window, "giveLabel");
+            object giveSlot = typeof(TradeOfferWindow)
+                .GetField("giveSlot", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.GetValue(window);
+            Assert.IsNotNull(giveSlot, "giveSlot must exist.");
+            var giveSub = giveSlot.GetType().GetField("sub")?.GetValue(giveSlot) as TMP_Text;
+            var statusTxt = GetPrivateField<TMP_Text>(window, "status");
             var sendBtn = GetPrivateField<Button>(window, "sendButton");
-            Assert.IsNotNull(giveLabel, "giveLabel must exist.");
+            Assert.IsNotNull(giveSub, "giveSlot.sub must exist.");
+            Assert.IsNotNull(statusTxt, "status text must exist.");
             Assert.IsNotNull(sendBtn, "sendButton must exist.");
 
-            Assert.AreEqual("You have no creature cards in your hand.", giveLabel.text, "TC-23-02: Empty-hand prompt must match.");
+            Assert.AreEqual("No creature cards in your hand", giveSub.text, "TC-23-02: Empty-hand slot subtitle must match.");
+            Assert.AreEqual("You need a creature card in your hand to trade.", statusTxt.text, "TC-23-02: Empty-hand status prompt must match.");
             Assert.IsFalse(sendBtn.interactable, "TC-23-02: Send button must be disabled when holding no creatures.");
         }
 
@@ -1613,7 +1621,7 @@ namespace LumiWorld.Tests.Editor
             Assert.IsNotNull(treatBtn);
             treatBtn.onClick.Invoke();
             yield return null;
-            var treatModal = panelUI.transform.Find("HabitatCreaturePanelModal/DetailPopupOverlay/P06_TreatHerbalModal");
+            var treatModal = FindChildComponent<RectTransform>(panelUI.transform, "P06_TreatHerbalModal");
             Assert.IsNotNull(treatModal);
             Assert.IsTrue(treatModal.gameObject.activeSelf, "Treat button must open Herbal Treat modal.");
 
@@ -1625,7 +1633,7 @@ namespace LumiWorld.Tests.Editor
             Assert.IsNotNull(rankUpBtn);
             rankUpBtn.onClick.Invoke();
             yield return null;
-            var enhanceModal = panelUI.transform.Find("HabitatCreaturePanelModal/DetailPopupOverlay/P06_EnhanceRankModal");
+            var enhanceModal = FindChildComponent<RectTransform>(panelUI.transform, "P06_EnhanceRankModal");
             Assert.IsNotNull(enhanceModal);
             Assert.IsTrue(enhanceModal.gameObject.activeSelf, "Rank Up button must open Card Enhancement modal.");
         }
@@ -1740,7 +1748,7 @@ namespace LumiWorld.Tests.Editor
             emptyFoodBtn.onClick.Invoke();
             yield return null;
 
-            var recipeModal = panelUI.transform.Find("HabitatCreaturePanelModal/DetailPopupOverlay/MissingFoodRecipeModal");
+            var recipeModal = FindChildComponent<RectTransform>(panelUI.transform, "MissingFoodRecipeModal");
             Assert.IsNotNull(recipeModal, "Clicking 0-stock food must open MissingFoodRecipeModal.");
             var goCraftBtn = FindChildComponent<Button>(recipeModal, "GoToCraftingBtn");
             Assert.IsNotNull(goCraftBtn, "GoToCraftingBtn must exist inside MissingFoodRecipeModal.");
@@ -1778,6 +1786,136 @@ namespace LumiWorld.Tests.Editor
             var view = runtime.GetCareState(residentId);
             Assert.IsNotNull(view);
             Assert.AreEqual(satiety, view.Satiety, 0.01, "Test helper must update resident satiety.");
+        }
+
+        // =========================================================
+        // WF-18 (TC-18-08 / DEF-18-01): AutoFeedUI persists in EconomySaveData (cross-PC cloud sync)
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_18_08_AutoFeedUI_EconomySavePersistenceAcrossRestart_PlayMode()
+        {
+            const string clusterKey = "granary_cloud_01";
+            const string foodId = "resource.leafwood.dried_raspberries";
+            const string legacyPrefix = "LumiWorld_AutoFeed_v3_playmode_ui_tester_" + clusterKey + "_0";
+
+            Spawn<GameTimeRuntime>("TestGameTime_AFSave");
+            var inventory = Spawn<ResourceInventory>("TestInventory_AFSave");
+            Spawn<CurrencyWallet>("TestWallet_AFSave");
+
+            string[] catalogGuids = AssetDatabase.FindAssets("t:ResourceProductionCatalog");
+            Assert.Greater(catalogGuids.Length, 0, "A ResourceProductionCatalog asset must exist in project.");
+            var catalog = AssetDatabase.LoadAssetAtPath<ResourceProductionCatalog>(AssetDatabase.GUIDToAssetPath(catalogGuids[0]));
+            Assert.IsNotNull(catalog);
+
+            var prodGo = new GameObject("TestProductionHost_AFSave");
+            spawned.Add(prodGo);
+            var habMgr = prodGo.AddComponent<HabitatRuntimeManager>();
+            SetPrivateField(habMgr, "catalog", catalog);
+            var prodRuntime = prodGo.AddComponent<ResourceProductionRuntime>();
+            SetPrivateField(prodRuntime, "habitatManager", habMgr);
+            SetPrivateField(prodRuntime, "inventory", inventory);
+
+            var clusterMgr = Spawn<SettlementClusterManager>("TestClusterMgr_AFSave");
+            RegisterTestBuildingCluster(
+                clusterMgr,
+                new HexCoordinates(0, 0),
+                clusterId: 10,
+                BuildingRules.GranaryPostTypeId,
+                BuildingRules.GranaryPostDisplayName,
+                BuildingFunctionKind.AutoFeeding,
+                level: 2,
+                BuildingRules.GranaryPostMaxLevel,
+                clusterKey);
+
+            ResourceData foodRes = ResourceCatalog.Find(foodId);
+            if (foodRes == null)
+            {
+                foodRes = ScriptableObject.CreateInstance<ResourceData>();
+                foodRes.resourceID = foodId;
+                foodRes.resourceName = "Dried Raspberries";
+                createdAssets.Add(foodRes);
+            }
+            inventory.Add(foodRes, 25);
+
+            var autoFeed1 = SpawnOnCanvas<AutoFeedUI>("TestAutoFeedUI_PC1");
+            yield return null;
+
+            Assert.IsTrue(autoFeed1.SetClusterSlot(clusterKey, 0, foodId, 12, out string msg), $"Expected valid slot save, got: {msg}");
+            Assert.IsTrue(EconomySaveSystem.Instance.SaveNow(), "EconomySaveSystem must flush to store.");
+
+            string savedJson = JsonUtility.ToJson(EconomySaveSystem.Instance.Progress);
+            Assert.IsFalse(PlayerPrefs.HasKey(legacyPrefix + "_Id"), "TC-18-08: Granary setup must no longer be written to PlayerPrefs.");
+
+            // Simulate opening on a 2nd PC: destroy old runtime AutoFeedUI, load server EconomySaveData JSON into fresh EconomySaveSystem
+            UnityEngine.Object.DestroyImmediate(autoFeed1.transform.root.gameObject);
+            CleanupOptionalSingleton<EconomySaveSystem>();
+            yield return null;
+
+            var restoredEcon = JsonUtility.FromJson<EconomySaveData>(savedJson);
+            var freshSave = EconomySaveSystem.Instance;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(EconomySaveSystem).GetField("store", flags)?.SetValue(freshSave, new MemoryEconomySaveStore { Saved = restoredEcon });
+            typeof(EconomySaveSystem).GetField("data", flags)?.SetValue(freshSave, restoredEcon);
+            typeof(EconomySaveSystem).GetField("isDirty", flags)?.SetValue(freshSave, false);
+
+            var autoFeed2 = SpawnOnCanvas<AutoFeedUI>("TestAutoFeedUI_PC2");
+            yield return null;
+
+            Assert.IsTrue(autoFeed2.TryGetClusterSlot(clusterKey, 0, out string loadedFood, out int loadedBudget),
+                "TC-18-08: Granary slot config must restore from cloud EconomySaveData on PC B.");
+            Assert.AreEqual(foodId, loadedFood);
+            Assert.AreEqual(12, loadedBudget);
+
+            // Simulate New Game reset (fresh EconomySaveData) -> old cluster config must NOT resurrect from PlayerPrefs
+            var wipedEcon = new EconomySaveData();
+            typeof(EconomySaveSystem).GetField("data", flags)?.SetValue(freshSave, wipedEcon);
+            Assert.IsFalse(autoFeed2.TryGetClusterSlot(clusterKey, 0, out _, out _),
+                "TC-18-08: New Game reset EconomySaveData must clear Granary setup completely.");
+        }
+
+        // =========================================================
+        // WF-05 (TC-05-13 / DEF-05-02): BreedingManager persists active & offline-completed chambers
+        // =========================================================
+        [UnityTest]
+        public IEnumerator TC_05_13_BreedingManager_EconomySavePersistenceAcrossRestart_PlayMode()
+        {
+            var (_, mgr1, _, pA, pB, recipe) = CreateLabHarness(startCoins: 100);
+            yield return null;
+
+            Assert.IsTrue(mgr1.StartBreeding(0, pA, pB, recipe), "TC-05-13: Breeding must start cleanly in chamber 0.");
+            var ch1 = mgr1.GetChamber(0);
+            Assert.IsNotNull(ch1);
+            Assert.IsTrue(ch1.IsBusy);
+            string expectedOffspringId = (ch1.rolledOffspring ?? recipe.offspring).cardID;
+
+            Assert.IsTrue(EconomySaveSystem.Instance.SaveNow(), "EconomySaveSystem must persist breedingChambers.");
+            string savedJson = JsonUtility.ToJson(EconomySaveSystem.Instance.Progress);
+
+            // Simulate offline elapsed time by shifting completeAtUtc 2 hours into the past before PC B / restart load
+            var restoredEcon = JsonUtility.FromJson<EconomySaveData>(savedJson);
+            Assert.AreEqual(1, restoredEcon.breedingChambers.Count, "TC-05-13: Active chamber must serialize in EconomySaveData.");
+            restoredEcon.savedAtUtc = DateTime.UtcNow.AddHours(-2).ToString("o");
+            restoredEcon.breedingChambers[0].completeAtUtc = DateTime.UtcNow.AddMinutes(-5).ToString("o");
+
+            UnityEngine.Object.DestroyImmediate(mgr1.gameObject);
+            CleanupOptionalSingleton<EconomySaveSystem>();
+            yield return null;
+
+            var freshSave = EconomySaveSystem.Instance;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(EconomySaveSystem).GetField("store", flags)?.SetValue(freshSave, new MemoryEconomySaveStore { Saved = restoredEcon });
+            typeof(EconomySaveSystem).GetField("data", flags)?.SetValue(freshSave, restoredEcon);
+            typeof(EconomySaveSystem).GetField("isDirty", flags)?.SetValue(freshSave, false);
+
+            var mgr2 = Spawn<BreedingManager>("TestBreedingMgr_Restarted");
+            mgr2.SetRecipes(new[] { recipe });
+            yield return null; // Runs BreedingManager.Start() -> LoadFromSave()
+
+            var ch2 = mgr2.GetChamber(0);
+            Assert.IsNotNull(ch2);
+            Assert.IsTrue(ch2.IsReady, "TC-05-13: Active incubation must restore and complete offline progress on restart.");
+            Assert.IsNotNull(ch2.rolledOffspring, "TC-05-13: Rolled offspring must restore safely.");
+            Assert.AreEqual(expectedOffspringId, ch2.rolledOffspring.cardID);
         }
     }
 }

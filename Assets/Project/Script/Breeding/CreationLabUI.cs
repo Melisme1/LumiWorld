@@ -3612,7 +3612,10 @@ public class CreationLabUI : MonoBehaviour
                 return;
             }
             if (speedUpDialog != null) speedUpDialog.SetActive(false);
-            ch.SpeedUp(ch.totalSeconds);
+            if (BreedingManager.Instance != null)
+                BreedingManager.Instance.CompleteChamberByGemSpeedUp(activeChamberIndex);
+            else
+                ch.SpeedUp(ch.totalSeconds);
             GameDialogUI.ShowNotice($"Instant Hatch Ready! (-{gemCost} Gems)");
             if (currentViewMode == 0) RefreshShelfView();
             else RefreshProgressView();
