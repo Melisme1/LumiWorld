@@ -188,7 +188,7 @@ public class WildAlphaInteractable : MonoBehaviour
 
         // --- Box 1: Wild Alpha Identity & Location Card ---
         string speciesName = GetSpeciesDisplayName();
-        AnimalRank alphaRank = associatedIncident != null ? associatedIncident.AlphaRank : AnimalRank.Common;
+        AnimalDifficulty alphaRank = associatedIncident != null ? associatedIncident.AlphaRank : AnimalDifficulty.Easy;
         string rankTitle = GetRankDisplayName(alphaRank);
         string hostBiome = associatedIncident?.HostCluster != null ? associatedIncident.HostCluster.BiomeName : "Wilderness";
         int satelliteCount = associatedIncident?.SatelliteClusters != null ? associatedIncident.SatelliteClusters.Count : 0;
@@ -558,15 +558,15 @@ public class WildAlphaInteractable : MonoBehaviour
         return "Creature";
     }
 
-    private static string GetRankDisplayName(AnimalRank rank)
+    private static string GetRankDisplayName(AnimalDifficulty rank)
     {
         return rank switch
         {
-            AnimalRank.Common => "Tier 1 - Common",
-            AnimalRank.Uncommon => "Tier 2 - Uncommon",
-            AnimalRank.Rare => "Tier 3 - Rare",
-            AnimalRank.Epic => "Tier 4 - Epic",
-            AnimalRank.Legendary => "Tier 5 - Legendary",
+            AnimalDifficulty.Easy => "Tier 1 - Easy",
+            AnimalDifficulty.Normal => "Tier 2 - Normal",
+            AnimalDifficulty.Hard => "Tier 3 - Hard",
+            AnimalDifficulty.Expert => "Tier 4 - Expert",
+            AnimalDifficulty.Master => "Tier 5 - Master",
             _ => $"Tier {(int)rank}"
         };
     }

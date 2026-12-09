@@ -536,7 +536,7 @@ public class OrderBoardSystem : MonoBehaviour
             }
         }
 
-        // 3. Dự phòng: Thú riêng lẻ trên ô đất
+        // 3. Dự phòng: Thú riêng lẻ trên ô đất (tự đọc Terrain PlacedCard trên cùng ô đất)
         if (ids.Count == 0)
         {
             var animals = UnityEngine.Object.FindObjectsByType<AnimalIndividual>(FindObjectsInactive.Exclude);
@@ -544,9 +544,16 @@ public class OrderBoardSystem : MonoBehaviour
             {
                 foreach (var animal in animals)
                 {
-                    if (animal != null && animal.ActiveResource != null && !string.IsNullOrEmpty(animal.ActiveResource.resourceID))
+                    if (animal == null) continue;
+                    Transform tileRoot = animal.transform.parent != null ? animal.transform.parent : animal.transform;
+                    foreach (var pc in tileRoot.GetComponentsInChildren<PlacedCard>())
                     {
-                        ids.Add(animal.ActiveResource.resourceID);
+                        if (pc != null && pc.cardData != null && pc.cardData.cardType == CardType.Terrain &&
+                            pc.cardData.producedResource != null && !string.IsNullOrEmpty(pc.cardData.producedResource.resourceID))
+                        {
+                            ids.Add(pc.cardData.producedResource.resourceID);
+                            break;
+                        }
                     }
                 }
             }

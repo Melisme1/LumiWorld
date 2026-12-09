@@ -104,17 +104,17 @@ public class RunnerMinigameEngine
     private readonly List<RunnerMissileWarningState> missileWarnings = new List<RunnerMissileWarningState>();
 
     public RunnerEnvironmentMode Mode { get; private set; } = RunnerEnvironmentMode.Ground;
-    public AnimalRank TargetRank { get; private set; } = AnimalRank.Common;
+    public AnimalDifficulty TargetRank { get; private set; } = AnimalDifficulty.Easy;
     public float Duration { get; private set; } = 24f;
     public float Elapsed { get; private set; } = 0f;
     public float Progress => Duration > 0f ? Math.Min(1f, Math.Max(0f, Elapsed / Duration)) : 1f;
 
     private float RankSpeedScale => TargetRank switch
     {
-        AnimalRank.Uncommon => 1.04f,
-        AnimalRank.Rare => 1.08f,
-        AnimalRank.Epic => 1.12f,
-        AnimalRank.Legendary => 1.16f,
+        AnimalDifficulty.Normal => 1.04f,
+        AnimalDifficulty.Hard => 1.08f,
+        AnimalDifficulty.Expert => 1.12f,
+        AnimalDifficulty.Master => 1.16f,
         _ => 1.00f
     };
 
@@ -169,7 +169,7 @@ public class RunnerMinigameEngine
     public event Action<float, float> OnProgressChanged; // (progress 0..1, speedMult)
     public event Action<bool, string> OnSessionFinished;
 
-    public void Initialize(RunnerEnvironmentMode mode, float duration = 24f, int maxLives = 3, AnimalRank rank = AnimalRank.Common)
+    public void Initialize(RunnerEnvironmentMode mode, float duration = 24f, int maxLives = 3, AnimalDifficulty rank = AnimalDifficulty.Easy)
     {
         Mode = mode;
         TargetRank = rank;

@@ -318,7 +318,7 @@ public class AnimalVisualEnhancer : MonoBehaviour
     /// <summary>
     /// Đồng bộ hiệu ứng màu sắc của Chấm ngọc trên đầu và Viền sáng theo Cấp sao (1★ - 5★)
     /// </summary>
-    public void ApplyRankVisuals(AnimalRank rank, int starLevel, Color rankColor)
+    public void ApplyRankVisuals(int starLevel, Color rankColor)
     {
         this.crestColor = rankColor;
 

@@ -355,7 +355,7 @@ public static class WorldChecks
             var eng = new RhythmMinigameEngine();
             bool? finishedSuccess = null;
             eng.OnSessionFinished += (ok, _) => finishedSuccess = ok;
-            eng.Initialize(AnimalRank.Common, 25f);
+            eng.Initialize(AnimalDifficulty.Easy, 25f);
             float beforeStart = eng.TimeRemaining;
             eng.Tick(1.0f);
             AssertNear(beforeStart, eng.TimeRemaining, 0.001f, "ReadyCountdown pauses session clock until StartPlaying");
@@ -383,7 +383,7 @@ public static class WorldChecks
         Record("WF-16", "TC_16_01b", "TC-16-01", "M", "Rhythm timing window boundaries & premature SPACE guard", () =>
         {
             var eng = new RhythmMinigameEngine();
-            eng.Initialize(AnimalRank.Rare, 25f);
+            eng.Initialize(AnimalDifficulty.Hard, 25f);
             eng.StartPlaying();
 
             // Premature strike BEFORE completing arrows must NOT penalize Miss
@@ -411,7 +411,7 @@ public static class WorldChecks
             var eng = new RhythmMinigameEngine();
             bool? finishedSuccess = null;
             eng.OnSessionFinished += (ok, _) => finishedSuccess = ok;
-            eng.Initialize(AnimalRank.Common, 10f);
+            eng.Initialize(AnimalDifficulty.Easy, 10f);
             eng.StartPlaying();
 
             var first = eng.CurrentSequence[0];
@@ -876,7 +876,7 @@ public static class WorldChecks
         Record("WF-16", "TC_16_03/04", "TC-16-03/04", "E", "Runner 3-life defeat retains active WildPack disruption for retry", () =>
         {
             var host = new IncidentClusterTarget { ClusterId = "hab_1", HexCount = 3, IsProducing = true };
-            var incident = new WildPackIncident("INC-2", host, null, AnimalRank.Common, null, null, null);
+            var incident = new WildPackIncident("INC-2", host, null, AnimalDifficulty.Easy, null, null, null);
             var runner = new RunnerMinigameEngine();
             runner.Initialize(RunnerEnvironmentMode.Ground, 18f, 3);
             var obsField = typeof(RunnerMinigameEngine).GetField("obstacles", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -990,7 +990,7 @@ public static class WorldChecks
         Record("WF-16", "TC_16_01d", "TC-16-01", "M", "STATE-09: ActivePack -> Inspecting -> AttemptRunning (Owner)", () =>
         {
             var host = new IncidentClusterTarget { ClusterId = "hab_s", HexCount = 3, IsProducing = true };
-            var inc = new WildPackIncident("INC-S1", host, null, AnimalRank.Common, null, null, null);
+            var inc = new WildPackIncident("INC-S1", host, null, AnimalDifficulty.Easy, null, null, null);
             AssertTrue(inc.IsActive && host.IsDisrupted, "State ActivePack halts host production");
 
             var eng = new RhythmMinigameEngine();
@@ -1009,7 +1009,7 @@ public static class WorldChecks
                 ClusterId = "hab_r", HexCount = 3, IsProducing = true,
                 SetDisruptedAction = _ => stateChanges++
             };
-            var inc = new WildPackIncident("INC-S2", host, null, AnimalRank.Common, null, null, null);
+            var inc = new WildPackIncident("INC-S2", host, null, AnimalDifficulty.Easy, null, null, null);
             AssertEqual(1, stateChanges, "Spawn triggers disrupt once");
 
             inc.Resolve();
@@ -1022,7 +1022,7 @@ public static class WorldChecks
         {
             bool isVisitMode = true; // Guard matching WildAlphaInteractable.HandleMouseClickDetection (WorldLaunch.IsVisit)
             var host = new IncidentClusterTarget { ClusterId = "hab_v", HexCount = 3, IsProducing = true };
-            var inc = new WildPackIncident("INC-S3", host, null, AnimalRank.Uncommon, null, null, null);
+            var inc = new WildPackIncident("INC-S3", host, null, AnimalDifficulty.Normal, null, null, null);
 
             bool attemptAllowed = !isVisitMode && inc.IsActive;
             AssertTrue(!attemptAllowed, "Visitor cannot transition ActivePack/Inspecting into AttemptRunning");
