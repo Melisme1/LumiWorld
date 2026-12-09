@@ -13,8 +13,10 @@ namespace LumiWorld.Acs
             if (string.IsNullOrEmpty(id)) return fallback ?? "";
             string lower = id.ToLowerInvariant();
 
-            // 15 Thành phẩm chế biến (Crafted Products)
+            // 17 Thành phẩm chế biến (Crafted Products)
             if (lower.Contains("tender_leaves_crispy") || lower.Contains("la non rang") || lower.Contains("la_non_rang")) return "Crispy Roasted Leaves";
+            if (lower.Contains("daisy_pollen_bites")) return "Daisy Pollen Bites";
+            if (lower.Contains("toasted_lichen_crisps")) return "Toasted Lichen Crisps";
             if (lower.Contains("roasted_acorns") || lower.Contains("hat soi rang") || lower.Contains("hat_soi_rang")) return "Roasted Acorns";
             if (lower.Contains("dried_raspberries") || lower.Contains("mam xoi say") || lower.Contains("mam_xoi_say")) return "Dried Raspberries";
             if (lower.Contains("dried_mountain_blueberries") || lower.Contains("viet quat say") || lower.Contains("viet_quat_say")) return "Dried Mountain Blueberries";
@@ -67,8 +69,10 @@ namespace LumiWorld.Acs
             if (string.IsNullOrEmpty(id)) return fallback ?? "";
             string lower = id.ToLowerInvariant();
 
-            // 15 Thành phẩm chế biến
+            // 17 Thành phẩm chế biến
             if (lower.Contains("tender_leaves_crispy")) return "Crispy, aromatic roasted leaves, a favorite crunchy snack for flying squirrels and forest creatures.";
+            if (lower.Contains("daisy_pollen_bites")) return "Warm golden baked bites dusted with sweet daisy pollen, a nourishing starter meal for meadow creatures.";
+            if (lower.Contains("toasted_lichen_crisps")) return "Crisp toasted highland lichen chips with a savory earthy aroma for breezy plateau creatures.";
             if (lower.Contains("roasted_acorns")) return "Aromatic, toasted wild acorns rich in healthy fats and energizing nutrients for creatures.";
             if (lower.Contains("dried_raspberries")) return "Sweet and tangy wild raspberries concentrated with nutrients through gentle breeze drying.";
             if (lower.Contains("dried_mountain_blueberries")) return "Tender, chewy dried highland blueberries that stimulate the appetite of winged creatures.";

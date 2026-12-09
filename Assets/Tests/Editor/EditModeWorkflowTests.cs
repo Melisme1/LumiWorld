@@ -33,7 +33,7 @@ namespace LumiWorld.Tests.EditMode
         {
             CraftingCatalog.ResetCache();
             var all = CraftingCatalog.All;
-            Assert.AreEqual(15, all.Count, "Expected 15 standard crafting recipes.");
+            Assert.AreEqual(17, all.Count, "Expected 17 standard crafting recipes.");
 
             foreach (var recipe in all)
             {
@@ -162,7 +162,7 @@ namespace LumiWorld.Tests.EditMode
             string json = JsonUtility.ToJson(econ);
             var restored = JsonUtility.FromJson<EconomySaveData>(json);
             Assert.IsNotNull(restored);
-            Assert.AreEqual(4, restored.version);
+            Assert.AreEqual(5, restored.version);
             Assert.AreEqual(450, restored.coins);
             Assert.Contains("inbox-123", restored.appliedInboxIds);
             Assert.Contains("starter:ACH_FIRST_NATURE", restored.claimedAchievementIds);
@@ -187,13 +187,31 @@ namespace LumiWorld.Tests.EditMode
             Assert.AreEqual(20d, rules.AutoFeedAtSatiety, 0.01d);
 
             Assert.IsTrue(settings.TryGetFoodRules(out var foodRules, out _));
-            var rawChoice = foodRules.EvaluateFood("bramblet", "resource.leafwood.raspberries");
-            Assert.IsNotNull(rawChoice);
-            Assert.AreEqual(40d, rawChoice.SatietyPerUnit, 0.01d); // 20 base * 2x favorite
+            Assert.IsFalse(foodRules.ContainsFood("resource.leafwood.raspberries"), "Raw gathered raspberries must not be creature food.");
+            Assert.IsFalse(foodRules.ContainsFood("resource.leafwood.acorns"), "Raw gathered acorns must not be creature food.");
+            Assert.IsFalse(foodRules.ContainsFood("resource.windheath.mountain_blueberries"), "Raw gathered blueberries must not be creature food.");
+
+            var t1FavChoice = foodRules.EvaluateFood("bramblet", "resource.leafwood.dried_raspberries");
+            Assert.IsNotNull(t1FavChoice);
+            Assert.AreEqual(20d, t1FavChoice.BaseSatietyPerUnit, 0.01d);
+            Assert.AreEqual(40d, t1FavChoice.SatietyPerUnit, 0.01d); // 20 base * 2x favorite
+
+            var bloomStarterChoice = foodRules.EvaluateFood("petaluff", "resource.bloomfield.daisy_pollen_bites");
+            Assert.IsNotNull(bloomStarterChoice);
+            Assert.AreEqual(40d, bloomStarterChoice.SatietyPerUnit, 0.01d);
+
+            var windStarterChoice = foodRules.EvaluateFood("heathorn", "resource.windheath.toasted_lichen_crisps");
+            Assert.IsNotNull(windStarterChoice);
+            Assert.AreEqual(40d, windStarterChoice.SatietyPerUnit, 0.01d);
+
+            var t2Choice = foodRules.EvaluateFood("peacock", "resource.food.dried_wild_berries_mix");
+            Assert.IsNotNull(t2Choice);
+            Assert.AreEqual(35d, t2Choice.BaseSatietyPerUnit, 0.01d);
 
             var cakeChoice = foodRules.EvaluateFood("petaluff", "resource.food.wild_berry_nut_cake");
             Assert.IsNotNull(cakeChoice);
-            Assert.AreEqual(100d, cakeChoice.SatietyPerUnit, 0.01d); // 50 base * 2x favorite fits 0..100 cleanly
+            Assert.AreEqual(60d, cakeChoice.BaseSatietyPerUnit, 0.01d);
+            Assert.AreEqual(120d, cakeChoice.SatietyPerUnit, 0.01d); // 60 base * 2x favorite -> instant full from any deficit
 
             // Verify feeding caps strictly at 100 max and partial feeding immediately resumes work
             var care = new LumiWorld.Acs.CreatureCareService(0);
@@ -234,13 +252,13 @@ namespace LumiWorld.Tests.EditMode
             Assert.AreEqual(1.9f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankIV), 0.001f);
             Assert.AreEqual(2.3f, prodSettings.GetContribution(LumiWorld.Acs.CreatureQualityRank.RankV), 0.001f);
 
-            // Care from food: Normal raw & Disliked = 0; Favorite raw & Crafted = positive; hybrids scale slower
+            // Care from food: Non-crafted Normal & Disliked = 0; Crafted T1/T2/T3 = +12/+18/+25 (x1.5 if Favorite); hybrids scale slower
             Assert.AreEqual(0, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
                 "caterpillar", "resource.leafwood.acorns", LumiWorld.Acs.CreatureFoodPreference.Normal, 1));
             Assert.AreEqual(0, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
-                "caterpillar", "resource.windheath.mountain_blueberries", LumiWorld.Acs.CreatureFoodPreference.Disliked, 1));
-            Assert.AreEqual(8, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
-                "caterpillar", "resource.leafwood.raspberries", LumiWorld.Acs.CreatureFoodPreference.Favorite, 1));
+                "caterpillar", "resource.windheath.dried_mountain_blueberries", LumiWorld.Acs.CreatureFoodPreference.Disliked, 1));
+            Assert.AreEqual(12, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
+                "caterpillar", "resource.bloomfield.daisy_pollen_bites", LumiWorld.Acs.CreatureFoodPreference.Normal, 1));
             Assert.AreEqual(18, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
                 "caterpillar", "resource.leafwood.dried_raspberries", LumiWorld.Acs.CreatureFoodPreference.Favorite, 1));
             Assert.AreEqual(25, LumiWorld.Acs.CreatureEnhancementRules.GetCareGainFromFood(
@@ -251,7 +269,7 @@ namespace LumiWorld.Tests.EditMode
                 LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "caterpillar", out int commonSyrupCare, out _));
             Assert.AreEqual(60, commonSyrupCare);
             Assert.IsTrue(LumiWorld.Acs.CreatureEnhancementRules.TryGetHerbalCareGain(
-                LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "briarfox", out int legendSyrupCare, out _));
+                LumiWorld.Acs.CreatureEnhancementRules.WildHerbalSyrupId, "prismagale", out int legendSyrupCare, out _));
             Assert.AreEqual(33, legendSyrupCare);
 
             // Fodder % scales by lineage/rarity & target Rank difficulty (Rank II..V)
@@ -260,7 +278,7 @@ namespace LumiWorld.Tests.EditMode
             float exactRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "caterpillar");
             float parentForHybridRankII = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
-                "petalwolf", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
+                "braluff", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
             float diffCommonRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "cow");
             Assert.AreEqual(50f, exactRankII, 0.01f);
@@ -282,7 +300,7 @@ namespace LumiWorld.Tests.EditMode
             var commonCost = LumiWorld.Acs.CreatureEnhancementRules.GetEnhancementCost(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankIV);
             var legendCost = LumiWorld.Acs.CreatureEnhancementRules.GetEnhancementCost(
-                "briarfox", LumiWorld.Acs.CreatureQualityRank.RankIV);
+                "prismagale", LumiWorld.Acs.CreatureQualityRank.RankIV);
             Assert.Greater(legendCost.coinsCost, commonCost.coinsCost * 2);
         }
     }

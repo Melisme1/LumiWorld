@@ -311,7 +311,7 @@ MonoBehaviour:
     autoFeedAtSatiety: 20
     foodUnitsPerSecond: 10
     food: {fileID: 0}
-    fallbackFoodResourceId: resource.leafwood.raspberries
+    fallbackFoodResourceId: resource.leafwood.tender_leaves_crispy
     seedFoodUnitsToFull: 5
     additionalFoods: []
     useDefaultSpeciesDiets: 1

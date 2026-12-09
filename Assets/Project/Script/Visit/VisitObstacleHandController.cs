@@ -467,12 +467,15 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     {
         if (statusText == null) return;
         statusText.text = message;
-        statusPill.color = tone switch
+        if (statusPill != null)
         {
-            Tone.Success => new Color32(46, 104, 64, 225),
-            Tone.Error => new Color32(150, 52, 42, 225),
-            _ => new Color32(28, 36, 32, 205),
-        };
+            statusPill.color = tone switch
+            {
+                Tone.Success => new Color32(46, 104, 64, 225),
+                Tone.Error => new Color32(150, 52, 42, 225),
+                _ => new Color32(28, 36, 32, 205),
+            };
+        }
     }
 
     private static string DisplayName(string kind)

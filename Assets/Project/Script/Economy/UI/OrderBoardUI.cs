@@ -70,6 +70,7 @@ public class OrderBoardUI : MonoBehaviour
         public GameObject root;
         public Image icon;
         public TextMeshProUGUI name;
+        public TextMeshProUGUI owned;
         public Image pillBg;
         public TextMeshProUGUI count;
     }
@@ -135,6 +136,7 @@ public class OrderBoardUI : MonoBehaviour
     private Image sellDetailArt;
     private TextMeshProUGUI sellDetailName;
     private TextMeshProUGUI sellDetailUnitPrice;
+    private TextMeshProUGUI sellDetailOwnedText;
     private TMP_InputField sellQtyInput;
     private TextMeshProUGUI sellTotalReceivedText;
     private Button sellExecuteButton;
@@ -444,7 +446,7 @@ public class OrderBoardUI : MonoBehaviour
                 firstRes != null ? firstRes.resourceName : first.resourceId);
         }
 
-        // Strict P-10 rule: Art + Resource name + fraction ONLY (NO "owned" label)
+        // Art + Resource name + Owned count + clamped fraction pill
         for (int i = 0; i < detailReqs.Count; i++)
         {
             ReqPillView req = detailReqs[i];
@@ -476,6 +478,10 @@ public class OrderBoardUI : MonoBehaviour
         int clamped = Mathf.Min(have, required);
         pill.count.text = $"{clamped} / {required}";
         pill.count.color = met ? LumiWorldUITheme.Success : LumiWorldUITheme.Error;
+        if (pill.owned != null)
+        {
+            pill.owned.text = $"Owned: {FormatNumber(have)}";
+        }
         if (pill.pillBg != null)
         {
             pill.pillBg.sprite = met ? GetGreenReqPillSprite() : GetRedReqPillSprite();
@@ -646,6 +652,7 @@ public class OrderBoardUI : MonoBehaviour
         {
             sellDetailName.text = "No resources available";
             sellDetailUnitPrice.text = "-";
+            if (sellDetailOwnedText != null) sellDetailOwnedText.text = "-";
             sellTotalReceivedText.text = "-";
             sellExecuteButton.interactable = false;
             sellExecuteBg.color = new Color(0.62f, 0.59f, 0.55f, 1f);
@@ -665,6 +672,10 @@ public class OrderBoardUI : MonoBehaviour
 
         int unit = NpcMerchant.GetUnitPrice(selectedSellResource);
         sellDetailUnitPrice.text = $"{FormatNumber(unit)} coins each";
+        if (sellDetailOwnedText != null)
+        {
+            sellDetailOwnedText.text = $"Owned: {FormatNumber(stock)}";
+        }
 
         int totalCoins = unit * sellQuantity;
         sellTotalReceivedText.text = $"{FormatNumber(totalCoins)} coins";
@@ -972,7 +983,7 @@ public class OrderBoardUI : MonoBehaviour
         row.tagText = LumiWorldUITheme.CreateLabel(activeObj.transform, "Tag", "Basic order", 11f, LumiWorldUITheme.Muted, false);
         LumiWorldUITheme.PlaceTopLeft(row.tagText.rectTransform, 90f, 88f, 180f, 18f);
 
-        // Requirements inside row (art + name + min(have, req)/req pill; NO "Ready/Short")
+        // Requirements inside row (art + name + min(have, req)/req pill)
         for (int i = 0; i < 3; i++)
         {
             ReqPillView req = CreateCompactRequirementRow(activeObj.transform, 90f, 36f + i * 24f, 276f);
@@ -1129,7 +1140,11 @@ public class OrderBoardUI : MonoBehaviour
         ic.raycastTarget = false;
 
         TextMeshProUGUI nameTxt = LumiWorldUITheme.CreateLabel(root.transform, "Name", "Resource", 12.5f, LumiWorldUITheme.Text, false, TextAlignmentOptions.MidlineLeft);
-        LumiWorldUITheme.PlaceTopLeft(nameTxt.rectTransform, 40f, 4f, width - 122f, 24f);
+        nameTxt.overflowMode = TextOverflowModes.Ellipsis;
+        LumiWorldUITheme.PlaceTopLeft(nameTxt.rectTransform, 40f, 1f, width - 122f, 17f);
+
+        TextMeshProUGUI ownedTxt = LumiWorldUITheme.CreateLabel(root.transform, "Owned", "Owned: 0", 10.5f, LumiWorldUITheme.Muted, false, TextAlignmentOptions.MidlineLeft);
+        LumiWorldUITheme.PlaceTopLeft(ownedTxt.rectTransform, 40f, 16f, width - 122f, 14f);
 
         GameObject pillObj = new GameObject("FracPill", typeof(RectTransform), typeof(Image));
         pillObj.transform.SetParent(root.transform, false);
@@ -1140,7 +1155,7 @@ public class OrderBoardUI : MonoBehaviour
         TextMeshProUGUI countTxt = LumiWorldUITheme.CreateLabel(pillObj.transform, "Count", "0 / 10", 12f, LumiWorldUITheme.Success, true, TextAlignmentOptions.Center);
         LumiWorldUITheme.Stretch(countTxt.rectTransform);
 
-        return new ReqPillView { root = root, icon = ic, name = nameTxt, pillBg = pillBg, count = countTxt };
+        return new ReqPillView { root = root, icon = ic, name = nameTxt, owned = ownedTxt, pillBg = pillBg, count = countTxt };
     }
 
     private void BuildSellPane()
@@ -1223,6 +1238,9 @@ public class OrderBoardUI : MonoBehaviour
         upCoinImg.raycastTarget = false;
         sellDetailUnitPrice = LumiWorldUITheme.CreateLabel(upBg.rectTransform, "Val", "3 coins each", 12.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
         LumiWorldUITheme.PlaceTopLeft(sellDetailUnitPrice.rectTransform, 36f, 3f, RightPaneWidth - 150f, 24f);
+
+        sellDetailOwnedText = LumiWorldUITheme.CreateLabel(sellDetailPane, "OwnedLabel", "Owned: 0", 12f, LumiWorldUITheme.Muted, false, TextAlignmentOptions.Center);
+        LumiWorldUITheme.PlaceTopLeft(sellDetailOwnedText.rectTransform, 20f, 203f, RightPaneWidth - 40f, 18f);
 
         // Quantity Stepper
         float stepY = 226f;

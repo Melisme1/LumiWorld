@@ -177,6 +177,26 @@ namespace UnityEngine
 
 namespace LumiWorld.Acs
 {
+    public class SpeciesMappingEntry
+    {
+        public string gddKey;
+        public AnimalSpeciesData species;
+        public CardData creatureCard;
+        public SpeciesIntegrationStatus integrationStatus = SpeciesIntegrationStatus.Active;
+        public bool IsActive => integrationStatus == SpeciesIntegrationStatus.Active;
+        public AffinityRole GetRole(BiomeAffinity affinity) => AffinityRole.Primary;
+    }
+
+    public class SpeciesMappingRegistry : UnityEngine.ScriptableObject
+    {
+        public List<SpeciesMappingEntry> entries = new List<SpeciesMappingEntry>();
+        public bool TryGetActiveBySpeciesId(string speciesId, out SpeciesMappingEntry entry)
+        {
+            entry = entries.Find(e => e != null && e.IsActive && e.species != null && string.Equals(e.species.speciesID, speciesId, StringComparison.OrdinalIgnoreCase));
+            return entry != null;
+        }
+    }
+
     public class BiomeSurface { }
     public class TileDisasterState
     {
@@ -192,6 +212,7 @@ namespace LumiWorld.Acs
     public class HabitatCatalogStub
     {
         public readonly Dictionary<string, HabitatDefStub> Map = new Dictionary<string, HabitatDefStub>(StringComparer.Ordinal);
+        public SpeciesMappingRegistry speciesRegistry = new SpeciesMappingRegistry();
         public bool TryGetHabitat(string cardId, out HabitatDefStub def) => Map.TryGetValue(cardId ?? string.Empty, out def);
     }
     public class HabitatRuntimeManager

@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using LumiWorld.Acs;
+using LumiWorld.Economy.Crafting;
 
 /// <summary>
 /// P-08 Automatic Feeding UI — Per-Cluster Granary Post model:
@@ -42,6 +43,7 @@ public class AutoFeedUI : MonoBehaviour
     private TextMeshProUGUI feedbackNotifyText;
     private Coroutine feedbackFadeRoutine;
     private Button applySetupButton;
+    private TextMeshProUGUI applySetupBtnLabel;
 
     // 3 Slot views for the currently selected Granary Post cluster
     private readonly DispenserSlotView[] slotViews = new DispenserSlotView[3];
@@ -80,7 +82,7 @@ public class AutoFeedUI : MonoBehaviour
 
     private readonly List<ClusterTabView> clusterTabs = new List<ClusterTabView>();
 
-    // Per-cluster 3-slot config in memory (synced with PlayerPrefs per world + clusterKey)
+    // Per-cluster 3-slot config in memory (synced with EconomySaveData for cloud/save consistency)
     private class ClusterFeedSlots
     {
         public readonly string[] foodIds = new string[3];
@@ -91,6 +93,7 @@ public class AutoFeedUI : MonoBehaviour
     private readonly Dictionary<string, ClusterFeedSlots> draftsByCluster = new Dictionary<string, ClusterFeedSlots>(StringComparer.Ordinal);
     private string activeClusterKey = string.Empty;
     private string loadedWorldScopeKey = string.Empty;
+    private EconomySaveData loadedEconomyData;
 
     // Available foods in Inventory (left column)
     private readonly List<ResourceUIItem> currentFoodList = new List<ResourceUIItem>();
@@ -111,6 +114,8 @@ public class AutoFeedUI : MonoBehaviour
 
     // Unsaved changes confirmation dialog
     private GameObject unsavedConfirmOverlay;
+    private MissingFoodRecipePrompt.HoverTooltipController recipeTooltipController;
+    private GameObject missingFoodRecipeModal;
 
     private float nextAutoTickTime;
     private static Sprite s_SelectionBorderSprite;
@@ -248,6 +253,12 @@ public class AutoFeedUI : MonoBehaviour
     {
         draftsByCluster.Clear();
         modalEditingSlot = -1;
+        recipeTooltipController?.Hide();
+        if (missingFoodRecipeModal != null)
+        {
+            Destroy(missingFoodRecipeModal);
+            missingFoodRecipeModal = null;
+        }
         if (unsavedConfirmOverlay != null && unsavedConfirmOverlay.activeSelf)
         {
             unsavedConfirmOverlay.SetActive(false);
@@ -394,6 +405,11 @@ public class AutoFeedUI : MonoBehaviour
             lastFailureReason = "Granary Post not found.";
             return 0;
         }
+        if (cluster.IsUnderConstruction)
+        {
+            lastFailureReason = "Granary Post is upgrading — locked until complete.";
+            return 0;
+        }
 
         int deposited = ExecuteClusterFeeding(cluster, out matchingCreatures, out lastFailureReason);
         SyncGlobalUIIfVisible(clusterKey);
@@ -426,21 +442,49 @@ public class AutoFeedUI : MonoBehaviour
         return $"{player}_{world}";
     }
 
+    private static EconomySaveSystem GetWritableEconomySave()
+    {
+        if (WorldLaunch.IsVisit || SaveSync.SavesSuspended) return null;
+        return EconomySaveSystem.Instance;
+    }
+
     private void EnsureWorldConfigLoaded()
     {
         string currentKey = GetWorldScopeKey();
-        if (string.Equals(loadedWorldScopeKey, currentKey, StringComparison.Ordinal))
+        EconomySaveSystem save = EconomySaveSystem.HasInstance ? EconomySaveSystem.Instance : (!WorldLaunch.IsVisit ? EconomySaveSystem.Instance : null);
+        EconomySaveData progress = save != null ? save.Progress : null;
+        if (string.Equals(loadedWorldScopeKey, currentKey, StringComparison.Ordinal) &&
+            ReferenceEquals(loadedEconomyData, progress))
         {
             return;
         }
 
         loadedWorldScopeKey = currentKey;
+        loadedEconomyData = progress;
         slotsByCluster.Clear();
         draftsByCluster.Clear();
         modalEditingSlot = -1;
         if (quantityModalObj != null) quantityModalObj.SetActive(false);
 
-        activeClusterKey = PlayerPrefs.GetString($"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster", string.Empty);
+        if (progress != null && !string.IsNullOrEmpty(progress.autoFeedActiveClusterKey))
+        {
+            activeClusterKey = progress.autoFeedActiveClusterKey;
+        }
+        else
+        {
+            string legacyActiveKey = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster";
+            activeClusterKey = PlayerPrefs.GetString(legacyActiveKey, string.Empty);
+            if (!string.IsNullOrEmpty(activeClusterKey))
+            {
+                if (progress != null && !WorldLaunch.IsVisit && !SaveSync.SavesSuspended)
+                {
+                    progress.autoFeedActiveClusterKey = activeClusterKey;
+                    save.MarkDirty();
+                }
+                PlayerPrefs.DeleteKey(legacyActiveKey);
+                PlayerPrefs.Save();
+            }
+        }
     }
 
     private void HandleClustersChanged()
@@ -518,7 +562,40 @@ public class AutoFeedUI : MonoBehaviour
         data = new ClusterFeedSlots();
         if (string.IsNullOrEmpty(clusterKey)) return false;
 
-        bool hasAny = false;
+        EconomySaveData progress = loadedEconomyData;
+        if (progress == null)
+        {
+            EconomySaveSystem save = EconomySaveSystem.HasInstance ? EconomySaveSystem.Instance : (!WorldLaunch.IsVisit ? EconomySaveSystem.Instance : null);
+            progress = save != null ? save.Progress : null;
+            loadedEconomyData = progress;
+        }
+
+        AutoFeedClusterSaveRecord savedRec = progress?.autoFeedClusters?.Find(
+            r => r != null && string.Equals(r.clusterKey, clusterKey, StringComparison.Ordinal));
+        if (savedRec != null)
+        {
+            bool hasAny = false;
+            for (int i = 0; i < 3; i++)
+            {
+                string fid = savedRec.foodIds != null && i < savedRec.foodIds.Count ? savedRec.foodIds[i] : string.Empty;
+                int bud = savedRec.budgets != null && i < savedRec.budgets.Count ? Mathf.Max(0, savedRec.budgets[i]) : 0;
+                if (string.IsNullOrEmpty(fid) || bud <= 0)
+                {
+                    data.foodIds[i] = string.Empty;
+                    data.budgets[i] = 0;
+                }
+                else
+                {
+                    data.foodIds[i] = fid;
+                    data.budgets[i] = bud;
+                    hasAny = true;
+                }
+            }
+            return hasAny;
+        }
+
+        // One-time migration from legacy PlayerPrefs keys into EconomySaveData, then purge legacy keys.
+        bool hasLegacy = false;
         for (int i = 0; i < 3; i++)
         {
             string keyPrefix = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_{clusterKey}_{i}";
@@ -531,10 +608,16 @@ public class AutoFeedUI : MonoBehaviour
             }
             else
             {
-                hasAny = true;
+                hasLegacy = true;
             }
         }
-        return hasAny;
+
+        if (hasLegacy)
+        {
+            slotsByCluster[clusterKey] = data;
+            SaveClusterSlots(clusterKey);
+        }
+        return hasLegacy;
     }
 
     private ClusterFeedSlots GetSlotsFor(string clusterKey)
@@ -546,7 +629,32 @@ public class AutoFeedUI : MonoBehaviour
             TryLoadClusterSlots(clusterKey, out data);
             slotsByCluster[clusterKey] = data;
         }
+        PruneUnsupportedFoodIds(clusterKey, data);
         return data;
+    }
+
+    private void PruneUnsupportedFoodIds(string clusterKey, ClusterFeedSlots data)
+    {
+        if (data == null || string.IsNullOrEmpty(clusterKey)) return;
+        var production = ResourceProductionRuntime.Instance;
+        if (production == null || production.FoodTypes == null || production.FoodTypes.Count == 0) return;
+
+        bool changed = false;
+        for (int i = 0; i < 3; i++)
+        {
+            string id = data.foodIds[i];
+            if (string.IsNullOrEmpty(id)) continue;
+            if (production.EvaluateFoodForSpecies(string.Empty, id) == null)
+            {
+                data.foodIds[i] = string.Empty;
+                data.budgets[i] = 0;
+                changed = true;
+            }
+        }
+        if (changed)
+        {
+            SaveClusterSlots(clusterKey);
+        }
     }
 
     private ClusterFeedSlots GetDisplayedSlots()
@@ -572,31 +680,92 @@ public class AutoFeedUI : MonoBehaviour
 
     private void SaveClusterSlots(string clusterKey)
     {
-        if (WorldLaunch.IsVisit || string.IsNullOrEmpty(clusterKey)) return;
+        if (WorldLaunch.IsVisit || SaveSync.SavesSuspended || string.IsNullOrEmpty(clusterKey)) return;
         EnsureWorldConfigLoaded();
+
+        EconomySaveSystem save = GetWritableEconomySave();
+        if (save == null) return;
+        EconomySaveData progress = save.Progress;
+        loadedEconomyData = progress;
+        if (progress.autoFeedClusters == null)
+            progress.autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
+
         var data = GetSlotsFor(clusterKey);
+        bool anySlotSet = false;
         for (int i = 0; i < 3; i++)
         {
-            string keyPrefix = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_{clusterKey}_{i}";
-            PlayerPrefs.SetString(keyPrefix + "_Id", data.foodIds[i] ?? string.Empty);
-            PlayerPrefs.SetInt(keyPrefix + "_Budget", Mathf.Max(0, data.budgets[i]));
+            if (!string.IsNullOrEmpty(data.foodIds[i]) && data.budgets[i] > 0)
+            {
+                anySlotSet = true;
+                break;
+            }
         }
+
+        int existingIndex = progress.autoFeedClusters.FindIndex(
+            r => r != null && string.Equals(r.clusterKey, clusterKey, StringComparison.Ordinal));
+        if (!anySlotSet)
+        {
+            if (existingIndex >= 0) progress.autoFeedClusters.RemoveAt(existingIndex);
+        }
+        else
+        {
+            var rec = existingIndex >= 0
+                ? progress.autoFeedClusters[existingIndex]
+                : new AutoFeedClusterSaveRecord { clusterKey = clusterKey };
+            if (rec.foodIds == null) rec.foodIds = new List<string>(3);
+            else rec.foodIds.Clear();
+            if (rec.budgets == null) rec.budgets = new List<int>(3);
+            else rec.budgets.Clear();
+
+            for (int i = 0; i < 3; i++)
+            {
+                rec.foodIds.Add(data.foodIds[i] ?? string.Empty);
+                rec.budgets.Add(Mathf.Max(0, data.budgets[i]));
+            }
+            if (existingIndex < 0) progress.autoFeedClusters.Add(rec);
+        }
+
         if (!string.IsNullOrEmpty(activeClusterKey))
         {
-            PlayerPrefs.SetString($"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster", activeClusterKey);
+            progress.autoFeedActiveClusterKey = activeClusterKey;
         }
-        PlayerPrefs.Save();
+
+        ClearLegacyPrefsClusterSlots(clusterKey);
+        save.MarkDirty();
     }
 
     private void ClearPersistedClusterSlots(string clusterKey)
     {
         if (string.IsNullOrEmpty(clusterKey)) return;
+
+        EconomySaveSystem save = GetWritableEconomySave();
+        if (save != null)
+        {
+            EconomySaveData progress = save.Progress;
+            loadedEconomyData = progress;
+            if (progress.autoFeedClusters != null &&
+                progress.autoFeedClusters.RemoveAll(r => r != null && string.Equals(r.clusterKey, clusterKey, StringComparison.Ordinal)) > 0)
+            {
+                save.MarkDirty();
+            }
+        }
+
+        ClearLegacyPrefsClusterSlots(clusterKey);
+    }
+
+    private void ClearLegacyPrefsClusterSlots(string clusterKey)
+    {
+        if (string.IsNullOrEmpty(clusterKey)) return;
+        bool deleted = false;
         for (int i = 0; i < 3; i++)
         {
             string keyPrefix = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_{clusterKey}_{i}";
-            PlayerPrefs.DeleteKey(keyPrefix + "_Id");
-            PlayerPrefs.DeleteKey(keyPrefix + "_Budget");
+            if (PlayerPrefs.HasKey(keyPrefix + "_Id")) { PlayerPrefs.DeleteKey(keyPrefix + "_Id"); deleted = true; }
+            if (PlayerPrefs.HasKey(keyPrefix + "_Budget")) { PlayerPrefs.DeleteKey(keyPrefix + "_Budget"); deleted = true; }
         }
+        string legacyActiveKey = $"LumiWorld_AutoFeed_v3_{loadedWorldScopeKey}_ActiveCluster";
+        if (PlayerPrefs.HasKey(legacyActiveKey)) { PlayerPrefs.DeleteKey(legacyActiveKey); deleted = true; }
+        if (deleted) PlayerPrefs.Save();
     }
 
     // =========================================================
@@ -642,6 +811,7 @@ public class AutoFeedUI : MonoBehaviour
         BuildLeftFoodListSection();
         BuildRightAssignedSection();
         BuildFooterBar();
+        recipeTooltipController = new MissingFoodRecipePrompt.HoverTooltipController(panel);
 
         window.SetActive(false);
     }
@@ -1177,7 +1347,7 @@ public class AutoFeedUI : MonoBehaviour
             onClick: OnApplyFeedingSetupClicked,
             out _,
             out _,
-            out _,
+            out applySetupBtnLabel,
             radius: 23);
         applySetupButton.gameObject.AddComponent<DialogButtonJuice>();
         RectTransform apRect = applySetupButton.GetComponent<RectTransform>();
@@ -1205,14 +1375,14 @@ public class AutoFeedUI : MonoBehaviour
         var inventory = production != null ? production.Inventory : null;
         var available = new List<ResourceUIItem>();
 
-        if (inventory != null)
+        if (production != null && production.FoodTypes != null)
         {
             foreach (var food in production.FoodTypes)
             {
+                if (food == null || string.IsNullOrEmpty(food.ResourceId)) continue;
                 string id = food.ResourceId;
-                int stock = inventory.GetAmount(id);
-                if (stock <= 0) continue;
-                var resource = ResourceCatalog.Find(id);
+                int stock = inventory != null ? inventory.GetAmount(id) : 0;
+                var resource = CraftingCatalog.GetResource(id) ?? ResourceCatalog.Find(id);
                 available.Add(new ResourceUIItem
                 {
                     id = id,
@@ -1222,13 +1392,22 @@ public class AutoFeedUI : MonoBehaviour
                     stock = stock
                 });
             }
+
+            available.Sort((a, b) =>
+            {
+                int hasA = a.stock > 0 ? 0 : 1;
+                int hasB = b.stock > 0 ? 0 : 1;
+                if (hasA != hasB) return hasA.CompareTo(hasB);
+                return string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase);
+            });
         }
 
         bool sameRows = available.Count == currentFoodList.Count;
         for (int i = 0; sameRows && i < available.Count; i++)
         {
             sameRows = available[i].id == currentFoodList[i].id && available[i].name == currentFoodList[i].name &&
-                available[i].icon == currentFoodList[i].icon;
+                available[i].icon == currentFoodList[i].icon &&
+                (available[i].stock > 0) == (currentFoodList[i].stock > 0);
         }
         currentFoodList.Clear();
         currentFoodList.AddRange(available);
@@ -1243,7 +1422,14 @@ public class AutoFeedUI : MonoBehaviour
             var curCluster = FindClusterByKey(activeClusterKey);
             var curResidents = CollectAuraResidents(curCluster, production?.HabitatManager);
             foreach (var food in currentFoodList)
-                foodStockLabels[food.id].text = FormatFoodStockSubtitle(production, curResidents, food.id, food.stock);
+            {
+                if (foodStockLabels.TryGetValue(food.id, out var lbl) && lbl != null)
+                {
+                    lbl.text = food.stock > 0
+                        ? FormatFoodStockSubtitle(production, curResidents, food.id, food.stock)
+                        : "Out of stock · Tap to craft";
+                }
+            }
             return;
         }
 
@@ -1258,9 +1444,11 @@ public class AutoFeedUI : MonoBehaviour
             return;
         }
 
-        if (string.IsNullOrEmpty(selectedFoodId) || !currentFoodList.Exists(f => string.Equals(f.id, selectedFoodId, StringComparison.OrdinalIgnoreCase)))
+        var selectedItem = currentFoodList.Find(f => string.Equals(f.id, selectedFoodId, StringComparison.OrdinalIgnoreCase));
+        if (selectedItem == null || selectedItem.stock <= 0)
         {
-            selectedFoodId = currentFoodList[0].id;
+            var firstStocked = currentFoodList.Find(f => f.stock > 0);
+            selectedFoodId = firstStocked != null ? firstStocked.id : string.Empty;
         }
 
         var selectedCluster = FindClusterByKey(activeClusterKey);
@@ -1274,6 +1462,7 @@ public class AutoFeedUI : MonoBehaviour
         for (int i = 0; i < currentFoodList.Count; i++)
         {
             var item = currentFoodList[i];
+            bool hasStock = item.stock > 0;
             float y = -curY;
 
             var rowObj = new GameObject("FoodRow_" + item.id, typeof(RectTransform), typeof(Image), typeof(Button));
@@ -1284,9 +1473,9 @@ public class AutoFeedUI : MonoBehaviour
             var rowBg = rowObj.GetComponent<Image>();
             rowBg.sprite = LumiWorldUITheme.SurfaceSprite;
             rowBg.type = Image.Type.Sliced;
-            rowBg.color = LumiWorldUITheme.Surface;
+            rowBg.color = hasStock ? LumiWorldUITheme.Surface : new Color(0.95f, 0.93f, 0.90f, 0.85f);
             rowObj.AddComponent<ResourceUIInputBlocker>();
-            LumiWorldUITheme.AddSoftElevation(rowObj, 2.5f, 0.14f);
+            LumiWorldUITheme.AddSoftElevation(rowObj, 2.5f, hasStock ? 0.14f : 0.08f);
 
             var icWell = new GameObject("IconBox", typeof(RectTransform), typeof(Image));
             icWell.transform.SetParent(rowRect, false);
@@ -1305,14 +1494,17 @@ public class AutoFeedUI : MonoBehaviour
                 var icImg = icObj.GetComponent<Image>();
                 icImg.sprite = item.icon;
                 icImg.preserveAspect = true;
+                icImg.color = hasStock ? Color.white : new Color(1f, 1f, 1f, 0.45f);
                 icImg.raycastTarget = false;
             }
 
-            var nameTxt = LumiWorldUITheme.CreateLabel(rowRect, "Name", item.name, 16f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+            var nameTxt = LumiWorldUITheme.CreateLabel(rowRect, "Name", item.name, 16f, hasStock ? LumiWorldUITheme.Text : LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
             SetTopLeft(nameTxt.rectTransform, new Vector2(74f, -13f), new Vector2(214f, 24f));
 
-            string subLabel = FormatFoodStockSubtitle(production, clusterResidents, item.id, item.stock);
-            var stockTxt = LumiWorldUITheme.CreateLabel(rowRect, "Stock", subLabel, 12.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+            string subLabel = hasStock
+                ? FormatFoodStockSubtitle(production, clusterResidents, item.id, item.stock)
+                : "Out of stock · Tap to craft";
+            var stockTxt = LumiWorldUITheme.CreateLabel(rowRect, "Stock", subLabel, 12.5f, hasStock ? LumiWorldUITheme.Muted : LumiWorldUITheme.Warning, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
             stockTxt.fontStyle = FontStyles.Normal;
             SetTopLeft(stockTxt.rectTransform, new Vector2(74f, -38f), new Vector2(214f, 20f));
             foodStockLabels[item.id] = stockTxt;
@@ -1325,16 +1517,28 @@ public class AutoFeedUI : MonoBehaviour
             stRt.anchoredPosition = new Vector2(-14f, 0f);
             stRt.sizeDelta = new Vector2(106f, 28f);
 
-            var stIcObj = new GameObject("Check", typeof(RectTransform), typeof(Image));
-            stIcObj.transform.SetParent(stRt, false);
-            SetTopLeft(stIcObj.GetComponent<RectTransform>(), new Vector2(4f, -5f), new Vector2(18f, 18f));
-            var stIc = stIcObj.GetComponent<Image>();
-            stIc.sprite = LumiWorldUITheme.StatusReadySprite;
-            stIc.preserveAspect = true;
-            stIc.raycastTarget = false;
+            if (hasStock)
+            {
+                var stIcObj = new GameObject("Check", typeof(RectTransform), typeof(Image));
+                stIcObj.transform.SetParent(stRt, false);
+                SetTopLeft(stIcObj.GetComponent<RectTransform>(), new Vector2(4f, -5f), new Vector2(18f, 18f));
+                var stIc = stIcObj.GetComponent<Image>();
+                stIc.sprite = LumiWorldUITheme.StatusReadySprite;
+                stIc.preserveAspect = true;
+                stIc.raycastTarget = false;
 
-            var stLbl = LumiWorldUITheme.CreateLabel(stRt, "Text", "Available", 13.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-            SetTopLeft(stLbl.rectTransform, new Vector2(26f, 0f), new Vector2(78f, 28f));
+                var stLbl = LumiWorldUITheme.CreateLabel(stRt, "Text", "Available", 13.5f, LumiWorldUITheme.Success, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+                SetTopLeft(stLbl.rectTransform, new Vector2(26f, 0f), new Vector2(78f, 28f));
+            }
+            else
+            {
+                var craftPill = LumiWorldUITheme.CreateVectorSurface(
+                    stRt, "CraftTag", new Color(0.98f, 0.92f, 0.86f, 1f), new Color(0.83f, 0.54f, 0.27f, 1f),
+                    radius: 14f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: true, raycastTarget: false);
+                EconomyHUD.Stretch(craftPill.rectTransform);
+                var stLbl = LumiWorldUITheme.CreateLabel(craftPill.transform, "Text", "Craft →", 12.5f, new Color(0.56f, 0.29f, 0.06f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
+                EconomyHUD.Stretch(stLbl.rectTransform);
+            }
 
             RoundedCapsuleGraphic borderImg = LumiWorldUITheme.CreateVectorOutline(rowRect, radius: 20f, thickness: 2.5f);
             foodRowBorders[item.id] = borderImg;
@@ -1343,13 +1547,36 @@ public class AutoFeedUI : MonoBehaviour
             btn.targetGraphic = rowBg;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             string capturedId = item.id;
-            btn.onClick.AddListener(() => OnFoodRowClicked(capturedId));
+            if (hasStock)
+            {
+                MissingFoodRecipePrompt.DetachHoverTooltip(rowObj);
+                btn.onClick.AddListener(() => OnFoodRowClicked(capturedId));
+            }
+            else
+            {
+                MissingFoodRecipePrompt.AttachHoverTooltip(rowObj, rowRect, capturedId, recipeTooltipController);
+                btn.onClick.AddListener(() => OpenMissingFoodRecipe(capturedId));
+            }
 
             curY += rowH + gapY;
         }
 
         foodListContent.sizeDelta = new Vector2(0f, Mathf.Max(346f, curY + 6f));
         UpdateFoodRowBorders();
+    }
+
+    private void OpenMissingFoodRecipe(string foodId)
+    {
+        recipeTooltipController?.Hide();
+        GameAudioManager.Instance?.PlayClick();
+        if (missingFoodRecipeModal != null)
+        {
+            Destroy(missingFoodRecipeModal);
+        }
+        missingFoodRecipeModal = MissingFoodRecipePrompt.OpenRecipeModalForFood(
+            panel != null ? panel : transform,
+            foodId,
+            onBeforeOpenCrafting: Close);
     }
 
     private void OnFoodRowClicked(string foodId)
@@ -1367,6 +1594,11 @@ public class AutoFeedUI : MonoBehaviour
         if (cluster == null)
         {
             ShowFeedback("Place a Granary Post first.", LumiWorldUITheme.Warning);
+            return;
+        }
+        if (IsClusterLockedForUpgrade(cluster, out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
             return;
         }
         if (slotIndex >= cluster.UnlockedFoodSlots)
@@ -1406,6 +1638,11 @@ public class AutoFeedUI : MonoBehaviour
         if (slotIndex < 0 || slotIndex >= 3) return;
         var cluster = FindClusterByKey(activeClusterKey);
         if (cluster == null || slotIndex >= cluster.UnlockedFoodSlots) return;
+        if (IsClusterLockedForUpgrade(cluster, out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
 
         var slots = GetDisplayedSlots();
 
@@ -1441,6 +1678,11 @@ public class AutoFeedUI : MonoBehaviour
     private void ClearSlot(int slotIndex)
     {
         if (slotIndex < 0 || slotIndex >= 3) return;
+        if (IsClusterLockedForUpgrade(FindClusterByKey(activeClusterKey), out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
         GameAudioManager.Instance?.PlayClick();
 
         var slots = EditActiveSlots();
@@ -1454,6 +1696,11 @@ public class AutoFeedUI : MonoBehaviour
     private void ChangeSlotAmount(int slotIndex, int delta)
     {
         if (slotIndex < 0 || slotIndex >= 3) return;
+        if (IsClusterLockedForUpgrade(FindClusterByKey(activeClusterKey), out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
+            return;
+        }
         var slots = GetDisplayedSlots();
         string foodId = slots.foodIds[slotIndex];
         if (string.IsNullOrEmpty(foodId)) return;
@@ -1472,6 +1719,11 @@ public class AutoFeedUI : MonoBehaviour
     private void CommitSlotAmountInput(int slotIndex, string raw)
     {
         if (slotIndex < 0 || slotIndex >= 3) return;
+        if (IsClusterLockedForUpgrade(FindClusterByKey(activeClusterKey), out _))
+        {
+            RefreshSlotsAndBudgetUI();
+            return;
+        }
         var slots = GetDisplayedSlots();
         string foodId = slots.foodIds[slotIndex];
         if (string.IsNullOrEmpty(foodId)) return;
@@ -1523,10 +1775,20 @@ public class AutoFeedUI : MonoBehaviour
         MapStructureInfoUI.Instance?.OpenForBuilding(targetHex);
     }
 
+    private static bool IsClusterLockedForUpgrade(SettlementClusterManager.BuildingClusterInfo cluster, out float remainingSec)
+    {
+        remainingSec = 0f;
+        if (cluster == null || !cluster.IsUnderConstruction) return false;
+        if (BuildingConstructionRuntime.HasInstance)
+            remainingSec = BuildingConstructionRuntime.Instance.GetRemainingSeconds(cluster.ClusterKey);
+        return true;
+    }
+
     private void RefreshSlotsAndBudgetUI()
     {
         var cluster = FindClusterByKey(activeClusterKey);
         int unlockedSlots = cluster != null ? Mathf.Clamp(cluster.UnlockedFoodSlots, 0, 3) : 0;
+        bool isLockedUpgrade = IsClusterLockedForUpgrade(cluster, out float buildRem);
 
         if (locateClusterBtn != null)
         {
@@ -1535,14 +1797,25 @@ public class AutoFeedUI : MonoBehaviour
 
         if (clusterStatusPillText != null)
         {
-            clusterStatusPillText.text = cluster != null
-                ? $"Lv.{cluster.Level} · {unlockedSlots}/3 slots · {cluster.AuraRadius} hex"
-                : "No Granary Post";
+            if (cluster == null)
+                clusterStatusPillText.text = "No Granary Post";
+            else if (cluster.IsInitialConstruction)
+                clusterStatusPillText.text = $"Building Lv.1 · {BuildingRules.FormatDurationCompact(buildRem)}";
+            else if (isLockedUpgrade)
+                clusterStatusPillText.text = $"Upgrading → Lv.{cluster.TargetLevel} · {BuildingRules.FormatDurationCompact(buildRem)}";
+            else
+                clusterStatusPillText.text = $"Lv.{cluster.Level} · {unlockedSlots}/3 slots · {cluster.AuraRadius} hex";
         }
 
         if (applySetupButton != null)
         {
-            applySetupButton.interactable = cluster != null;
+            applySetupButton.interactable = cluster != null && !isLockedUpgrade;
+        }
+        if (applySetupBtnLabel != null)
+        {
+            applySetupBtnLabel.text = isLockedUpgrade
+                ? (cluster.IsInitialConstruction ? "Building..." : "Locked while upgrading")
+                : "Apply feeding setup";
         }
 
         var slots = GetDisplayedSlots();
@@ -1563,7 +1836,9 @@ public class AutoFeedUI : MonoBehaviour
                 {
                     view.lockedText.text = cluster == null
                         ? "Requires Granary Post"
-                        : $"Unlocks at Lv. {BuildingRules.GetRequiredLevelForFoodSlot(i)}";
+                        : (cluster.IsInitialConstruction
+                            ? $"Building Lv.1 · {BuildingRules.FormatDurationCompact(buildRem)}"
+                            : $"Unlocks at Lv. {BuildingRules.GetRequiredLevelForFoodSlot(i)}");
                 }
                 continue;
             }
@@ -1580,6 +1855,10 @@ public class AutoFeedUI : MonoBehaviour
                 if (view.shadow != null) view.shadow.enabled = false;
                 view.emptyContainer.SetActive(true);
                 view.occupiedContainer.SetActive(false);
+                var emptyBtn = view.emptyContainer.GetComponent<Button>();
+                if (emptyBtn != null) emptyBtn.interactable = !isLockedUpgrade;
+                if (view.addFoodButton != null) view.addFoodButton.interactable = !isLockedUpgrade;
+                if (view.addFoodLabel != null) view.addFoodLabel.text = isLockedUpgrade ? "Locked" : "Assign";
             }
             else
             {
@@ -1598,15 +1877,20 @@ public class AutoFeedUI : MonoBehaviour
                 view.iconImage.sprite = icon;
                 view.iconImage.color = icon != null ? Color.white : Color.clear;
                 view.nameText.text = dispName;
-                view.subText.text = currentStock > 0 ? $"Stock: {currentStock} in stock" : "Out of stock";
-                view.subText.color = currentStock > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning;
+                view.subText.text = isLockedUpgrade
+                    ? $"Budget {budget} · Auto-Feed active"
+                    : (currentStock > 0 ? $"Stock: {currentStock} in stock" : "Out of stock");
+                view.subText.color = isLockedUpgrade
+                    ? LumiWorldUITheme.Muted
+                    : (currentStock > 0 ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning);
                 if (view.amountInput != null)
                 {
                     view.amountInput.SetTextWithoutNotify(budget.ToString());
-                    view.amountInput.interactable = Mathf.Max(budget, currentStock) >= 1;
+                    view.amountInput.interactable = !isLockedUpgrade && Mathf.Max(budget, currentStock) >= 1;
                 }
-                view.decButton.interactable = budget > 1;
-                view.incButton.interactable = budget < currentStock;
+                view.decButton.interactable = !isLockedUpgrade && budget > 1;
+                view.incButton.interactable = !isLockedUpgrade && budget < currentStock;
+                if (view.removeButton != null) view.removeButton.interactable = !isLockedUpgrade;
             }
         }
     }
@@ -1622,6 +1906,11 @@ public class AutoFeedUI : MonoBehaviour
         if (cluster == null)
         {
             ShowFeedback("Place a Granary Post first.", LumiWorldUITheme.Warning);
+            return;
+        }
+        if (IsClusterLockedForUpgrade(cluster, out _))
+        {
+            ShowFeedback("This Granary Post is upgrading — locked until complete.", LumiWorldUITheme.Warning);
             return;
         }
 

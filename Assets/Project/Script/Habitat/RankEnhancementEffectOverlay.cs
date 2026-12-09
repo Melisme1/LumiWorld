@@ -79,19 +79,24 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
     private Image cardFlashImg;
     private TextMeshProUGUI cardNameText;
     private RoundedCapsuleGraphic cardRankBadge;
-    private TextMeshProUGUI cardRankBadgeText;
+    private readonly List<Image> cardRankStars = new List<Image>(5);
+    private CanvasGroup rollChanceCg;
     private TextMeshProUGUI rollChanceText;
 
     // Layers for particles & orbiting fodders
     private RectTransform fodderLayerRect;
     private RectTransform particleLayerRect;
 
-    // Outcome banner & footer controls
+    // Outcome sheet & footer controls
     private RectTransform resultBannerRect;
     private CanvasGroup resultBannerCg;
+    private RoundedCapsuleGraphic resultSheetBg;
     private TextMeshProUGUI resultTitleText;
-    private RoundedCapsuleGraphic resultPillGraphic;
-    private TextMeshProUGUI resultPillText;
+    private RoundedCapsuleGraphic resultOldStarsBg;
+    private readonly List<Image> resultOldStars = new List<Image>(5);
+    private Image resultArrowImg;
+    private RoundedCapsuleGraphic resultNewStarsBg;
+    private readonly List<Image> resultNewStars = new List<Image>(5);
     private TextMeshProUGUI resultSubText;
     private Button continueBtn;
     private CanvasGroup continueBtnCg;
@@ -190,14 +195,14 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         stageRect.sizeDelta = new Vector2(560f, 560f);
 
         // Soft radial glow behind card
-        radialAuraImg = CreateFxImage(stageRect, "RadialAura", s_GlowSprite, new Vector2(0f, 66f), new Vector2(510f, 510f), Color.clear);
+        radialAuraImg = CreateFxImage(stageRect, "RadialAura", s_GlowSprite, new Vector2(0f, 82f), new Vector2(490f, 490f), Color.clear);
 
         // Rotating sunburst rays behind card
-        sunburstImg = CreateFxImage(stageRect, "SunburstRays", s_SunburstSprite, new Vector2(0f, 66f), new Vector2(490f, 490f), Color.clear);
+        sunburstImg = CreateFxImage(stageRect, "SunburstRays", s_SunburstSprite, new Vector2(0f, 82f), new Vector2(460f, 460f), Color.clear);
 
         // Charge halo progress ring
-        chargeRingBgImg = CreateFxImage(stageRect, "ChargeRingBg", s_RingSprite, new Vector2(0f, 66f), new Vector2(316f, 316f), Color.clear);
-        chargeRingFillImg = CreateFxImage(stageRect, "ChargeRingFill", s_RingSprite, new Vector2(0f, 66f), new Vector2(316f, 316f), Color.clear);
+        chargeRingBgImg = CreateFxImage(stageRect, "ChargeRingBg", s_RingSprite, new Vector2(0f, 82f), new Vector2(326f, 326f), Color.clear);
+        chargeRingFillImg = CreateFxImage(stageRect, "ChargeRingFill", s_RingSprite, new Vector2(0f, 82f), new Vector2(326f, 326f), Color.clear);
         chargeRingFillImg.type = Image.Type.Filled;
         chargeRingFillImg.fillMethod = Image.FillMethod.Radial360;
         chargeRingFillImg.fillOrigin = (int)Image.Origin360.Top;
@@ -205,10 +210,10 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         chargeRingFillImg.fillAmount = 0f;
 
         // Expanding reveal shockwave rings
-        shockwaveRingA = CreateFxImage(stageRect, "ShockwaveA", s_RingSprite, new Vector2(0f, 66f), new Vector2(210f, 210f), Color.clear);
-        shockwaveRingB = CreateFxImage(stageRect, "ShockwaveB", s_RingSprite, new Vector2(0f, 66f), new Vector2(210f, 210f), Color.clear);
+        shockwaveRingA = CreateFxImage(stageRect, "ShockwaveA", s_RingSprite, new Vector2(0f, 82f), new Vector2(214f, 214f), Color.clear);
+        shockwaveRingB = CreateFxImage(stageRect, "ShockwaveB", s_RingSprite, new Vector2(0f, 82f), new Vector2(214f, 214f), Color.clear);
 
-        // Particle layer (under & around banner)
+        // Particle layer (under & around sheet)
         GameObject pLayerObj = new GameObject("ParticleLayer", typeof(RectTransform));
         pLayerObj.transform.SetParent(stageRect, false);
         particleLayerRect = pLayerObj.GetComponent<RectTransform>();
@@ -219,8 +224,8 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         pivotObj.transform.SetParent(stageRect, false);
         cardPivotRect = pivotObj.GetComponent<RectTransform>();
         cardPivotRect.anchorMin = cardPivotRect.anchorMax = cardPivotRect.pivot = new Vector2(0.5f, 0.5f);
-        cardPivotRect.anchoredPosition = new Vector2(0f, 66f);
-        cardPivotRect.sizeDelta = new Vector2(204f, 276f);
+        cardPivotRect.anchoredPosition = new Vector2(0f, 82f);
+        cardPivotRect.sizeDelta = new Vector2(212f, 282f);
 
         cardSurface = LumiWorldUITheme.CreateVectorSurface(
             cardPivotRect,
@@ -228,9 +233,9 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
             LumiWorldUITheme.Surface,
             LumiWorldUITheme.Edge,
             radius: 20f,
-            borderThickness: 2.2f,
+            borderThickness: 2f,
             shadowDepth: 6f,
-            shadowAlpha: 0.24f,
+            shadowAlpha: 0.22f,
             fullCapsule: false,
             raycastTarget: false);
         Stretch(cardSurface.rectTransform);
@@ -242,14 +247,14 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
             LumiWorldUITheme.Well,
             LumiWorldUITheme.Edge,
             radius: 14f,
-            borderThickness: 1f,
+            borderThickness: 1.2f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
             fullCapsule: false,
             raycastTarget: false);
         artWell.rectTransform.anchorMin = artWell.rectTransform.anchorMax = artWell.rectTransform.pivot = new Vector2(0.5f, 1f);
         artWell.rectTransform.anchoredPosition = new Vector2(0f, -14f);
-        artWell.rectTransform.sizeDelta = new Vector2(174f, 174f);
+        artWell.rectTransform.sizeDelta = new Vector2(182f, 182f);
         cardPortraitBg = artWell;
 
         // Clip sheen & art nicely inside well with RectMask2D
@@ -270,45 +275,35 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         cardSheenImg = CreateFxImage(artWell.rectTransform, "SheenBar", s_SheenSprite, new Vector2(-200f, 0f), new Vector2(96f, 260f), new Color(1f, 0.98f, 0.88f, 0f));
         cardSheenImg.rectTransform.localEulerAngles = new Vector3(0f, 0f, -24f);
 
-        // Card Name
+        // Card Name (consistent Nunito-ExtraBold Heading font — no mixed Display serif)
         cardNameText = LumiWorldUITheme.CreateLabel(
             cardSurface.rectTransform,
             "CardName",
             "Creature",
-            17f,
+            17.5f,
             LumiWorldUITheme.Text,
             headingFont: true,
             align: TextAlignmentOptions.Center);
-        cardNameText.font = LumiWorldUITheme.Display;
         cardNameText.rectTransform.anchorMin = cardNameText.rectTransform.anchorMax = cardNameText.rectTransform.pivot = new Vector2(0.5f, 0f);
-        cardNameText.rectTransform.anchoredPosition = new Vector2(0f, 52f);
-        cardNameText.rectTransform.sizeDelta = new Vector2(182f, 24f);
+        cardNameText.rectTransform.anchoredPosition = new Vector2(0f, 48f);
+        cardNameText.rectTransform.sizeDelta = new Vector2(186f, 24f);
 
-        // Rank Badge Pill inside card
+        // 5-Star Rank Pill inside card
         cardRankBadge = LumiWorldUITheme.CreateVectorSurface(
             cardSurface.rectTransform,
             "CardRankBadge",
             LumiWorldUITheme.Well,
             LumiWorldUITheme.Edge,
             radius: 14f,
-            borderThickness: 1.4f,
+            borderThickness: 1.2f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
             fullCapsule: true,
             raycastTarget: false);
         cardRankBadge.rectTransform.anchorMin = cardRankBadge.rectTransform.anchorMax = cardRankBadge.rectTransform.pivot = new Vector2(0.5f, 0f);
-        cardRankBadge.rectTransform.anchoredPosition = new Vector2(0f, 18f);
-        cardRankBadge.rectTransform.sizeDelta = new Vector2(116f, 28f);
-
-        cardRankBadgeText = LumiWorldUITheme.CreateLabel(
-            cardRankBadge.rectTransform,
-            "RankText",
-            "Rank I",
-            13f,
-            LumiWorldUITheme.Text,
-            headingFont: true,
-            align: TextAlignmentOptions.Center);
-        Stretch(cardRankBadgeText.rectTransform);
+        cardRankBadge.rectTransform.anchoredPosition = new Vector2(0f, 15f);
+        cardRankBadge.rectTransform.sizeDelta = new Vector2(126f, 28f);
+        PopulateStarRow(cardRankBadge.rectTransform, cardRankStars, starSize: 15f, spacing: 4f);
 
         // Card impact flash overlay (clipped cleanly inside card bounds)
         GameObject flashObj = new GameObject("CardFlash", typeof(RectTransform), typeof(Image));
@@ -319,18 +314,33 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         cardFlashImg.color = Color.clear;
         cardFlashImg.raycastTarget = false;
 
-        // Roll percentage pill above card during charge
-        rollChanceText = LumiWorldUITheme.CreateLabel(
+        // Cozy Warm Stone Pill above card during charge
+        var chanceBg = LumiWorldUITheme.CreateVectorSurface(
             stageRect,
+            "RollChancePill",
+            LumiWorldUITheme.Surface,
+            LumiWorldUITheme.Edge,
+            radius: 14f,
+            borderThickness: 1.3f,
+            shadowDepth: 2f,
+            shadowAlpha: 0.14f,
+            fullCapsule: true,
+            raycastTarget: false);
+        chanceBg.rectTransform.anchorMin = chanceBg.rectTransform.anchorMax = chanceBg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        chanceBg.rectTransform.anchoredPosition = new Vector2(0f, 248f);
+        chanceBg.rectTransform.sizeDelta = new Vector2(180f, 28f);
+        rollChanceCg = chanceBg.gameObject.AddComponent<CanvasGroup>();
+        rollChanceCg.alpha = 0f;
+
+        rollChanceText = LumiWorldUITheme.CreateLabel(
+            chanceBg.rectTransform,
             "RollChanceText",
-            "Success Rate: 50%",
-            13f,
-            new Color(0.98f, 0.94f, 0.85f, 0.95f),
+            "Chance: 50%",
+            12.5f,
+            LumiWorldUITheme.Text,
             headingFont: true,
             align: TextAlignmentOptions.Center);
-        rollChanceText.rectTransform.anchorMin = rollChanceText.rectTransform.anchorMax = rollChanceText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        rollChanceText.rectTransform.anchoredPosition = new Vector2(0f, 224f);
-        rollChanceText.rectTransform.sizeDelta = new Vector2(280f, 24f);
+        Stretch(rollChanceText.rectTransform);
 
         // Orbiting fodder cards layer (above card during Beat 1)
         GameObject fLayerObj = new GameObject("FodderLayer", typeof(RectTransform));
@@ -338,79 +348,101 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         fodderLayerRect = fLayerObj.GetComponent<RectTransform>();
         Stretch(fodderLayerRect);
 
-        // Outcome Banner below card (clear 24px gap below card bottom edge)
-        GameObject bannerObj = new GameObject("ResultBanner", typeof(RectTransform), typeof(CanvasGroup));
-        bannerObj.transform.SetParent(stageRect, false);
-        resultBannerRect = bannerObj.GetComponent<RectTransform>();
+        // Cozy Warm Stone Result Sheet below card (matches LumiWorld card language)
+        resultSheetBg = LumiWorldUITheme.CreateVectorSurface(
+            stageRect,
+            "ResultBanner",
+            LumiWorldUITheme.Window,
+            LumiWorldUITheme.Edge,
+            radius: 20f,
+            borderThickness: 1.6f,
+            shadowDepth: 5f,
+            shadowAlpha: 0.22f,
+            fullCapsule: false,
+            raycastTarget: false);
+        resultBannerRect = resultSheetBg.rectTransform;
         resultBannerRect.anchorMin = resultBannerRect.anchorMax = resultBannerRect.pivot = new Vector2(0.5f, 0.5f);
         resultBannerRect.anchoredPosition = new Vector2(0f, -148f);
-        resultBannerRect.sizeDelta = new Vector2(460f, 108f);
-        resultBannerCg = bannerObj.GetComponent<CanvasGroup>();
+        resultBannerRect.sizeDelta = new Vector2(368f, 124f);
+        resultBannerCg = resultSheetBg.gameObject.AddComponent<CanvasGroup>();
         resultBannerCg.alpha = 0f;
 
         resultTitleText = LumiWorldUITheme.CreateLabel(
             resultBannerRect,
             "ResultTitle",
-            "RANK UP!",
-            28f,
-            new Color(1f, 0.92f, 0.58f, 1f),
-            headingFont: true,
-            align: TextAlignmentOptions.Center);
-        resultTitleText.font = LumiWorldUITheme.Display;
-        resultTitleText.rectTransform.anchorMin = resultTitleText.rectTransform.anchorMax = resultTitleText.rectTransform.pivot = new Vector2(0.5f, 1f);
-        resultTitleText.rectTransform.anchoredPosition = new Vector2(0f, 0f);
-        resultTitleText.rectTransform.sizeDelta = new Vector2(440f, 36f);
-
-        resultPillGraphic = LumiWorldUITheme.CreateVectorSurface(
-            resultBannerRect,
-            "ResultPill",
-            LumiWorldUITheme.Surface,
-            LumiWorldUITheme.Edge,
-            radius: 16f,
-            borderThickness: 1.5f,
-            shadowDepth: 2f,
-            shadowAlpha: 0.14f,
-            fullCapsule: true,
-            raycastTarget: false);
-        resultPillGraphic.rectTransform.anchorMin = resultPillGraphic.rectTransform.anchorMax = resultPillGraphic.rectTransform.pivot = new Vector2(0.5f, 1f);
-        resultPillGraphic.rectTransform.anchoredPosition = new Vector2(0f, -40f);
-        resultPillGraphic.rectTransform.sizeDelta = new Vector2(236f, 32f);
-
-        resultPillText = LumiWorldUITheme.CreateLabel(
-            resultPillGraphic.rectTransform,
-            "ResultPillText",
-            "Rank I -> Rank II",
-            14f,
+            "Rank Enhanced",
+            18.5f,
             LumiWorldUITheme.Text,
             headingFont: true,
             align: TextAlignmentOptions.Center);
-        Stretch(resultPillText.rectTransform);
+        resultTitleText.rectTransform.anchorMin = resultTitleText.rectTransform.anchorMax = resultTitleText.rectTransform.pivot = new Vector2(0.5f, 1f);
+        resultTitleText.rectTransform.anchoredPosition = new Vector2(0f, -12f);
+        resultTitleText.rectTransform.sizeDelta = new Vector2(336f, 26f);
 
-        // Clear readable pill behind subtext
-        var subBg = LumiWorldUITheme.CreateVectorSurface(
-            resultBannerRect,
-            "ResultSubBg",
-            new Color(0.08f, 0.07f, 0.06f, 0.78f),
-            new Color(1f, 1f, 1f, 0.14f),
-            radius: 12f,
-            borderThickness: 1f,
+        // Star Transition Row inside Result Sheet
+        GameObject starRowObj = new GameObject("StarTransitionRow", typeof(RectTransform));
+        starRowObj.transform.SetParent(resultBannerRect, false);
+        RectTransform starRowRt = starRowObj.GetComponent<RectTransform>();
+        starRowRt.anchorMin = starRowRt.anchorMax = starRowRt.pivot = new Vector2(0.5f, 1f);
+        starRowRt.anchoredPosition = new Vector2(0f, -44f);
+        starRowRt.sizeDelta = new Vector2(320f, 32f);
+
+        resultOldStarsBg = LumiWorldUITheme.CreateVectorSurface(
+            starRowRt,
+            "OldStarsPill",
+            LumiWorldUITheme.Surface,
+            LumiWorldUITheme.Edge,
+            radius: 15f,
+            borderThickness: 1.3f,
             shadowDepth: 0f,
             shadowAlpha: 0f,
             fullCapsule: true,
             raycastTarget: false);
-        subBg.rectTransform.anchorMin = subBg.rectTransform.anchorMax = subBg.rectTransform.pivot = new Vector2(0.5f, 1f);
-        subBg.rectTransform.anchoredPosition = new Vector2(0f, -79f);
-        subBg.rectTransform.sizeDelta = new Vector2(310f, 24f);
+        resultOldStarsBg.rectTransform.anchorMin = resultOldStarsBg.rectTransform.anchorMax = resultOldStarsBg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        resultOldStarsBg.rectTransform.anchoredPosition = new Vector2(-74f, 0f);
+        resultOldStarsBg.rectTransform.sizeDelta = new Vector2(114f, 30f);
+        PopulateStarRow(resultOldStarsBg.rectTransform, resultOldStars, starSize: 13.5f, spacing: 3.5f);
+
+        GameObject arrowObj = new GameObject("TransitionArrow", typeof(RectTransform), typeof(Image));
+        arrowObj.transform.SetParent(starRowRt, false);
+        RectTransform arrowRt = arrowObj.GetComponent<RectTransform>();
+        arrowRt.anchorMin = arrowRt.anchorMax = arrowRt.pivot = new Vector2(0.5f, 0.5f);
+        arrowRt.anchoredPosition = Vector2.zero;
+        arrowRt.sizeDelta = new Vector2(18f, 18f);
+        resultArrowImg = arrowObj.GetComponent<Image>();
+        resultArrowImg.sprite = LumiWorldUITheme.GetRightArrowSprite();
+        resultArrowImg.preserveAspect = true;
+        resultArrowImg.color = new Color(0.84f, 0.54f, 0.14f, 1f);
+        resultArrowImg.raycastTarget = false;
+
+        resultNewStarsBg = LumiWorldUITheme.CreateVectorSurface(
+            starRowRt,
+            "NewStarsPill",
+            new Color(1f, 0.98f, 0.92f, 1f),
+            new Color(0.86f, 0.62f, 0.20f, 1f),
+            radius: 15f,
+            borderThickness: 1.6f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: true,
+            raycastTarget: false);
+        resultNewStarsBg.rectTransform.anchorMin = resultNewStarsBg.rectTransform.anchorMax = resultNewStarsBg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        resultNewStarsBg.rectTransform.anchoredPosition = new Vector2(74f, 0f);
+        resultNewStarsBg.rectTransform.sizeDelta = new Vector2(114f, 30f);
+        PopulateStarRow(resultNewStarsBg.rectTransform, resultNewStars, starSize: 13.5f, spacing: 3.5f);
 
         resultSubText = LumiWorldUITheme.CreateLabel(
-            subBg.rectTransform,
+            resultBannerRect,
             "ResultSub",
-            "Care reset to 0%",
-            12f,
-            new Color(0.96f, 0.93f, 0.88f, 0.98f),
-            headingFont: true,
+            "Care reset to 0",
+            12.2f,
+            LumiWorldUITheme.Muted,
+            headingFont: false,
             align: TextAlignmentOptions.Center);
-        Stretch(resultSubText.rectTransform);
+        resultSubText.fontStyle = FontStyles.Normal;
+        resultSubText.rectTransform.anchorMin = resultSubText.rectTransform.anchorMax = resultSubText.rectTransform.pivot = new Vector2(0.5f, 1f);
+        resultSubText.rectTransform.anchoredPosition = new Vector2(0f, -86f);
+        resultSubText.rectTransform.sizeDelta = new Vector2(336f, 22f);
 
         // Continue Button
         continueBtn = LumiWorldUITheme.CreatePillButton(
@@ -427,8 +459,8 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
             radius: 22);
         RectTransform cbRt = continueBtn.GetComponent<RectTransform>();
         cbRt.anchorMin = cbRt.anchorMax = cbRt.pivot = new Vector2(0.5f, 0.5f);
-        cbRt.anchoredPosition = new Vector2(0f, -240f);
-        cbRt.sizeDelta = new Vector2(188f, 44f);
+        cbRt.anchoredPosition = new Vector2(0f, -242f);
+        cbRt.sizeDelta = new Vector2(188f, 42f);
         LumiWorldUITheme.SetPillButtonColors(continueBtn, LumiWorldUITheme.Primary, LumiWorldUITheme.Edge, Color.white, 22);
         continueBtn.gameObject.AddComponent<DialogButtonJuice>();
         continueBtnCg = continueBtn.gameObject.AddComponent<CanvasGroup>();
@@ -438,13 +470,13 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         tapHintText = LumiWorldUITheme.CreateLabel(
             stageRect,
             "TapHint",
-            "Tap anywhere to fast-forward",
+            "Tap anywhere to skip",
             11.5f,
-            new Color(0.90f, 0.86f, 0.80f, 0.78f),
+            new Color(0.95f, 0.92f, 0.87f, 0.80f),
             headingFont: false,
             align: TextAlignmentOptions.Center);
         tapHintText.rectTransform.anchorMin = tapHintText.rectTransform.anchorMax = tapHintText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        tapHintText.rectTransform.anchoredPosition = new Vector2(0f, -240f);
+        tapHintText.rectTransform.anchoredPosition = new Vector2(0f, -242f);
         tapHintText.rectTransform.sizeDelta = new Vector2(280f, 22f);
     }
 
@@ -453,15 +485,15 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         // Configure initial visual state (old rank before reveal)
         ApplyCardAppearance(currentRequest.OldRank, isPostReveal: false);
         cardNameText.text = string.IsNullOrEmpty(currentRequest.CreatureName) ? "Creature" : currentRequest.CreatureName;
-        rollChanceText.text = $"Success Roll · {currentRequest.SuccessChancePct:0.#}%";
-        rollChanceText.color = new Color(0.98f, 0.94f, 0.85f, 0f);
+        rollChanceText.text = $"Chance · {currentRequest.SuccessChancePct:0.#}%";
+        rollChanceCg.alpha = 0f;
 
         Sprite heroSprite = currentRequest.CutoutSprite != null ? currentRequest.CutoutSprite : currentRequest.CardSprite;
         cardImageView.sprite = heroSprite;
         cardImageView.enabled = heroSprite != null;
         cardImageView.color = Color.white;
 
-        cardPivotRect.anchoredPosition = new Vector2(0f, 66f);
+        cardPivotRect.anchoredPosition = new Vector2(0f, 82f);
         cardPivotRect.localScale = Vector3.one * 0.78f;
         cardPivotRect.localRotation = Quaternion.identity;
 
@@ -481,7 +513,7 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         continueBtnCg.alpha = 0f;
         continueBtn.interactable = false;
         tapHintText.gameObject.SetActive(true);
-        tapHintText.text = "Tap to fast-forward";
+        tapHintText.text = "Tap anywhere to skip";
 
         // Spawn fodder miniature cards for Beat 1 convergence
         List<FodderOrbiter> orbiters = SpawnFodderOrbiters(currentRequest.FodderSprites);
@@ -510,11 +542,11 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
             }
 
             float introT = Mathf.Clamp01(elapsed / 0.22f);
-            backdropImg.color = new Color(0.06f, 0.05f, 0.05f, Mathf.Lerp(0f, 0.88f, introT));
-            rollChanceText.color = new Color(0.98f, 0.94f, 0.85f, Mathf.Clamp01(elapsed / 0.24f) * 0.95f);
+            backdropImg.color = new Color(0.16f, 0.14f, 0.12f, Mathf.Lerp(0f, 0.72f, introT));
+            rollChanceCg.alpha = Mathf.Clamp01(elapsed / 0.24f);
 
             // Beat 1: Fodder convergence (0 -> 0.52s)
-            Vector2 cardCenter = new Vector2(0f, 66f);
+            Vector2 cardCenter = new Vector2(0f, 82f);
             for (int i = 0; i < orbiters.Count; i++)
             {
                 FodderOrbiter orb = orbiters[i];
@@ -595,12 +627,12 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         // Beat 3: Climax Reveal!
         canSkipToReveal = false;
         skipRequested = false;
-        backdropImg.color = new Color(0.06f, 0.05f, 0.05f, 0.90f);
-        cardPivotRect.anchoredPosition = new Vector2(0f, 66f);
+        backdropImg.color = new Color(0.16f, 0.14f, 0.12f, 0.74f);
+        cardPivotRect.anchoredPosition = new Vector2(0f, 82f);
         cardSheenImg.color = Color.clear;
         chargeRingBgImg.color = Color.clear;
         chargeRingFillImg.color = Color.clear;
-        rollChanceText.color = Color.clear;
+        rollChanceCg.alpha = 0f;
         tapHintText.gameObject.SetActive(false);
 
         if (currentRequest.Succeeded)
@@ -618,19 +650,23 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         GameAudioManager.Instance?.PlayOneShotClip(GetOrCreateSuccessFanfareClip(), 0.95f);
 
         // Card Flash + radial starburst confetti
-        Color goldAura = new Color(1f, 0.84f, 0.36f, 1f);
+        Color goldAura = new Color(0.98f, 0.82f, 0.36f, 1f);
         Color rankAccent = GetRankAccentColor(currentRequest.NewRank);
-        SpawnRankUpConfetti(new Vector2(0f, 66f), rankAccent);
+        SpawnRankUpConfetti(new Vector2(0f, 82f), rankAccent);
 
-        resultTitleText.text = currentRequest.NewRank == CreatureQualityRank.RankV ? "MAX RANK V!" : "RANK UP!";
-        resultTitleText.color = new Color(1f, 0.92f, 0.56f, 1f);
-        resultPillText.text = $"Rank {CreatureEnhancementRules.GetRankRoman(currentRequest.OldRank)}  →  Rank {CreatureEnhancementRules.GetRankRoman(currentRequest.NewRank)}";
-        resultSubText.text = $"Roll {currentRequest.SuccessChancePct:0.#}% succeeded · Care reset to 0%";
+        resultTitleText.text = currentRequest.NewRank == CreatureQualityRank.RankV ? "Max 5 Stars Reached" : "Rank Enhanced";
+        resultTitleText.color = new Color(0.46f, 0.27f, 0.06f, 1f);
+        resultSheetBg.SetStyleColors(LumiWorldUITheme.Window, new Color(0.84f, 0.65f, 0.26f, 1f), 1.8f);
 
-        Color pillFill, pillBorder, pillFg;
-        GetRankBadgePalette(currentRequest.NewRank, out pillFill, out pillBorder, out pillFg);
-        resultPillGraphic.SetStyleColors(pillFill, pillBorder, 1.6f);
-        resultPillText.color = pillFg;
+        resultOldStarsBg.rectTransform.anchoredPosition = new Vector2(-74f, 0f);
+        resultOldStarsBg.SetStyleColors(LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 1.3f);
+        ApplyStarRowState(resultOldStars, (int)currentRequest.OldRank, new Color(0.94f, 0.68f, 0.14f, 1f));
+        resultArrowImg.gameObject.SetActive(true);
+        resultArrowImg.color = new Color(0.84f, 0.54f, 0.14f, 1f);
+        resultNewStarsBg.gameObject.SetActive(true);
+        resultNewStarsBg.SetStyleColors(new Color(1f, 0.98f, 0.92f, 1f), new Color(0.86f, 0.62f, 0.20f, 1f), 1.7f);
+        ApplyStarRowState(resultNewStars, (int)currentRequest.NewRank, new Color(0.96f, 0.66f, 0.10f, 1f));
+        resultSubText.text = $"{currentRequest.SuccessChancePct:0.#}% chance succeeded · Care reset to 0";
 
         // First half of Y-flip (scaleX: 1.07 -> 0)
         float t = 0f;
@@ -672,12 +708,12 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
             UpdateShockwave(shockwaveRingA, n, 200f, 470f, goldAura, 0.85f);
             UpdateShockwave(shockwaveRingB, Mathf.Clamp01((n - 0.08f) / 0.92f), 200f, 420f, Color.white, 0.55f);
 
-            // Sunburst glow
-            radialAuraImg.color = new Color(goldAura.r, goldAura.g, goldAura.b, Mathf.Lerp(0.75f, 0.48f, n));
-            sunburstImg.color = new Color(1f, 0.94f, 0.68f, Mathf.Lerp(0.85f, 0.56f, n));
+            // Sunburst glow (softer storybook halo)
+            radialAuraImg.color = new Color(goldAura.r, goldAura.g, goldAura.b, Mathf.Lerp(0.55f, 0.36f, n));
+            sunburstImg.color = new Color(1f, 0.94f, 0.68f, Mathf.Lerp(0.50f, 0.32f, n));
             sunburstImg.rectTransform.Rotate(0f, 0f, -20f * dt);
 
-            // Banner pop-in
+            // Result sheet pop-in
             float bT = Mathf.Clamp01((n - 0.18f) / 0.45f);
             resultBannerCg.alpha = bT;
             resultBannerRect.anchoredPosition = new Vector2(0f, Mathf.Lerp(-166f, -148f, EaseOutBack(bT)));
@@ -712,7 +748,7 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
             {
                 sparkleTimer = 0f;
                 float a = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                Vector2 pos = new Vector2(0f, 66f) + new Vector2(Mathf.Cos(a) * UnityEngine.Random.Range(95f, 155f), Mathf.Sin(a) * UnityEngine.Random.Range(110f, 165f));
+                Vector2 pos = new Vector2(0f, 82f) + new Vector2(Mathf.Cos(a) * UnityEngine.Random.Range(95f, 155f), Mathf.Sin(a) * UnityEngine.Random.Range(110f, 165f));
                 SpawnParticle(
                     pos,
                     new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * UnityEngine.Random.Range(18f, 45f),
@@ -734,14 +770,18 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
         GameAudioManager.Instance?.PlayOneShotClip(GetOrCreateFailSoftClip(), 0.78f);
 
         Color warmMuted = new Color(0.74f, 0.67f, 0.59f, 1f);
-        SpawnBurstParticles(new Vector2(0f, 66f), 14, warmMuted, 60f, 155f, 0.55f, 0.90f, gravity: 180f);
+        SpawnBurstParticles(new Vector2(0f, 82f), 14, warmMuted, 60f, 155f, 0.55f, 0.90f, gravity: 180f);
 
-        resultTitleText.text = "Enhancement Failed";
-        resultTitleText.color = new Color(0.95f, 0.82f, 0.68f, 1f);
-        resultPillText.text = $"Rank {CreatureEnhancementRules.GetRankRoman(currentRequest.OldRank)} Safe · Intact";
-        resultPillGraphic.SetStyleColors(LumiWorldUITheme.Well, LumiWorldUITheme.Edge, 1.4f);
-        resultPillText.color = LumiWorldUITheme.Text;
-        resultSubText.text = $"Roll {currentRequest.SuccessChancePct:0.#}% missed · Care reset to 0%";
+        resultTitleText.text = "Enhancement Missed";
+        resultTitleText.color = LumiWorldUITheme.Text;
+        resultSheetBg.SetStyleColors(LumiWorldUITheme.Window, LumiWorldUITheme.Edge, 1.6f);
+
+        resultOldStarsBg.rectTransform.anchoredPosition = Vector2.zero;
+        resultOldStarsBg.SetStyleColors(LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, 1.3f);
+        ApplyStarRowState(resultOldStars, (int)currentRequest.OldRank, new Color(0.94f, 0.68f, 0.14f, 1f));
+        resultArrowImg.gameObject.SetActive(false);
+        resultNewStarsBg.gameObject.SetActive(false);
+        resultSubText.text = $"{currentRequest.SuccessChancePct:0.#}% chance missed · Stars kept safe, Care reset to 0";
 
         float t = 0f;
         const float failDur = 0.58f;
@@ -815,14 +855,49 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
 
     private void ApplyCardAppearance(CreatureQualityRank rank, bool isPostReveal)
     {
-        GetRankBadgePalette(rank, out Color pillFill, out Color pillBorder, out Color pillFg);
-        cardRankBadge.SetStyleColors(pillFill, pillBorder, 1.5f);
-        cardRankBadgeText.color = pillFg;
-        cardRankBadgeText.text = $"Rank {CreatureEnhancementRules.GetRankRoman(rank)}";
+        GetRankBadgePalette(rank, out Color pillFill, out Color pillBorder, out _);
+        cardRankBadge.SetStyleColors(pillFill, pillBorder, 1.4f);
+        ApplyStarRowState(cardRankStars, (int)rank, new Color(0.94f, 0.68f, 0.14f, 1f));
 
-        Color cardBorder = (int)rank >= 2 || isPostReveal ? pillBorder : LumiWorldUITheme.Edge;
-        cardSurface.SetStyleColors(LumiWorldUITheme.Surface, cardBorder, (int)rank >= 3 ? 2.8f : 2.2f);
-        cardPortraitBg.SetStyleColors(LumiWorldUITheme.Well, pillBorder * new Color(1f, 1f, 1f, 0.45f), 1f);
+        Color cardBorder = isPostReveal && (int)rank >= 2 ? pillBorder : LumiWorldUITheme.Edge;
+        cardSurface.SetStyleColors(LumiWorldUITheme.Surface, cardBorder, (int)rank >= 3 && isPostReveal ? 2.4f : 2.0f);
+        cardPortraitBg.SetStyleColors(LumiWorldUITheme.Well, LumiWorldUITheme.Edge, 1.2f);
+    }
+
+    private static void PopulateStarRow(RectTransform parent, List<Image> outStars, float starSize, float spacing)
+    {
+        outStars.Clear();
+        float totalW = 5 * starSize + 4 * spacing;
+        float startX = -totalW * 0.5f + starSize * 0.5f;
+        for (int i = 0; i < 5; i++)
+        {
+            GameObject sObj = new GameObject($"Star_{i + 1}", typeof(RectTransform), typeof(Image));
+            sObj.transform.SetParent(parent, false);
+            RectTransform rt = sObj.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(startX + i * (starSize + spacing), 0f);
+            rt.sizeDelta = new Vector2(starSize, starSize);
+            Image img = sObj.GetComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            outStars.Add(img);
+        }
+    }
+
+    private static void ApplyStarRowState(List<Image> stars, int litCount, Color litColor)
+    {
+        int clamped = Mathf.Clamp(litCount, 0, stars.Count);
+        Color unlitColor = new Color(0.76f, 0.72f, 0.66f, 0.45f);
+        for (int i = 0; i < stars.Count; i++)
+        {
+            Image s = stars[i];
+            if (s == null) continue;
+            bool lit = i < clamped;
+            s.sprite = lit
+                ? LumiWorldUITheme.GetOrCreateLitFivePointStarSprite()
+                : LumiWorldUITheme.GetOrCreateUnlitFivePointStarSprite();
+            s.color = lit ? litColor : unlitColor;
+        }
     }
 
     private List<FodderOrbiter> SpawnFodderOrbiters(List<Sprite> sprites)
@@ -836,8 +911,8 @@ public sealed class RankEnhancementEffectOverlay : MonoBehaviour
             float t = count == 1 ? 0.5f : i / (float)(count - 1);
             float angleDeg = Mathf.Lerp(-54f, 54f, t);
             float rad = angleDeg * Mathf.Deg2Rad;
-            Vector2 start = new Vector2(Mathf.Sin(rad) * 190f, -125f + Mathf.Cos(rad) * 32f);
-            Vector2 mid = Vector2.Lerp(start, new Vector2(0f, 66f), 0.45f) + new Vector2(-start.x * 0.25f, 45f);
+            Vector2 start = new Vector2(Mathf.Sin(rad) * 190f, -110f + Mathf.Cos(rad) * 32f);
+            Vector2 mid = Vector2.Lerp(start, new Vector2(0f, 82f), 0.45f) + new Vector2(-start.x * 0.25f, 45f);
 
             var cardTile = LumiWorldUITheme.CreateVectorSurface(
                 fodderLayerRect,

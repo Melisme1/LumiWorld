@@ -149,6 +149,12 @@ public static class SaveSync
     public static bool SavesSuspended;
 }
 
+public class FoodAmountRecord
+{
+    public string resourceId;
+    public long amount;
+}
+
 public class EconomySaveSystem
 {
     public static EconomySaveSystem Instance;

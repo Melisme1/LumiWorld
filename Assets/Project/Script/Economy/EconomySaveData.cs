@@ -69,6 +69,12 @@ public class EconomySaveData
     public bool unlockedLabChamber3;
     public bool unlockedOrderSlot4;
 
+    // Cấu hình Granary Post Auto-Feeding (WF-18 / DEF-18-01) và buồng ấp Creation Lab (WF-05 / DEF-05-02).
+    // Lưu trong EconomySaveData để đồng bộ xuyên máy qua SaveSync và reset sạch khi New Game.
+    public string autoFeedActiveClusterKey;
+    public List<AutoFeedClusterSaveRecord> autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
+    public List<BreedingChamberSaveRecord> breedingChambers = new List<BreedingChamberSaveRecord>();
+
     // ISO 8601 (UTC), chỉ để dễ đọc file khi debug.
     public string savedAtUtc;
 
@@ -197,4 +203,35 @@ public class OrderSlotRefill
 {
     public int slot;
     public string refillAtUtc;
+}
+
+/// <summary>
+/// Cấu hình tối đa 3 ô thức ăn và budget của một cụm Granary Post (WF-18).
+/// </summary>
+[Serializable]
+public class AutoFeedClusterSaveRecord
+{
+    public string clusterKey;
+    public List<string> foodIds = new List<string>();
+    public List<int> budgets = new List<int>();
+}
+
+/// <summary>
+/// Trạng thái một buồng lai tạo Creation Lab đang ấp hoặc đã nở chờ nhận (WF-05).
+/// Lưu kèm giờ hoàn thành UTC để tiếp tục đếm thời gian khi tắt game.
+/// </summary>
+[Serializable]
+public class BreedingChamberSaveRecord
+{
+    public int chamberIndex;
+    public int status;                  // BreedingChamberState.Status (0 Empty, 1 Incubating, 2 Done)
+    public string parentACardId;
+    public string parentBCardId;
+    public string recipeName;
+    public string rolledOffspringCardId;
+    public int catalystType;            // BreedingCatalystType
+    public bool hasRerolled;
+    public float totalSeconds;
+    public float elapsedSeconds;
+    public string completeAtUtc;        // ISO 8601 UTC
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -508,6 +508,8 @@ public class EconomySaveSystem : MonoBehaviour
         if (data.storedCreatures == null) data.storedCreatures = new List<StoredCreatureRecord>();
         if (data.discoveredCreatureIds == null) data.discoveredCreatureIds = new List<string>();
         if (data.craftingJobs == null) data.craftingJobs = new List<CraftingJobRecord>();
+        if (data.autoFeedClusters == null) data.autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
+        if (data.breedingChambers == null) data.breedingChambers = new List<BreedingChamberSaveRecord>();
     }
 
     public bool IsCreatureDiscovered(string cardId)

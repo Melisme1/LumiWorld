@@ -625,7 +625,7 @@ namespace LumiWorld.Tests.Editor
 
             // Care & Feeding blocked in Visit mode
             Assert.IsFalse(careMgr.CareCreature("any_pet", out _), "TC-04-12: CreatureCareManager must block care during Visit.");
-            bool fed = prodRuntime.DepositCreatureFood("hab_1", "pet_1", "resource.leafwood.raspberries", 1, out string feedReason);
+            bool fed = prodRuntime.DepositCreatureFood("hab_1", "pet_1", "resource.leafwood.dried_raspberries", 1, out string feedReason);
             Assert.IsFalse(fed, "TC-04-12: Feeding from warehouse must fail during Visit.");
             Assert.AreEqual("Không thể cho sinh vật trên đảo người khác ăn.", feedReason);
 

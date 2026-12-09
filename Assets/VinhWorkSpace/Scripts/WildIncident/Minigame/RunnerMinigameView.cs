@@ -92,7 +92,6 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
     private CanvasGroup playerCanvasGroup;
     private RectTransform jetpackGearRect;
     private RectTransform rightWingRect;
-    private Image jetpackFlameGlowImg;
     private readonly List<RectTransform> playerTrailDots = new List<RectTransform>();
     private readonly List<Image> playerTrailImgs = new List<Image>();
     private readonly Queue<Vector2> trailHistory = new Queue<Vector2>();
@@ -349,17 +348,17 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
         RectTransform auraRt = null;
         Image auraImg = null;
-        if (obs.Kind == RunnerObstacleKind.ZapperBeam)
+        if (obs.Kind == RunnerObstacleKind.WindVortex || obs.Kind == RunnerObstacleKind.ZapperBeam)
         {
-            GameObject auraObj = new GameObject("VineAura", typeof(RectTransform), typeof(Image));
+            GameObject auraObj = new GameObject("WindAura", typeof(RectTransform), typeof(Image));
             auraObj.transform.SetParent(obsObj.transform, false);
             auraRt = auraObj.GetComponent<RectTransform>();
             EconomyHUD.Stretch(auraRt);
-            auraRt.offsetMin = new Vector2(-8f, -12f);
-            auraRt.offsetMax = new Vector2(8f, 12f);
+            auraRt.offsetMin = new Vector2(-10f, -10f);
+            auraRt.offsetMax = new Vector2(10f, 10f);
             auraImg = auraObj.GetComponent<Image>();
-            auraImg.sprite = RunnerProceduralSprites.ZapperAura;
-            auraImg.color = new Color(0.62f, 0.88f, 0.42f, 0.42f);
+            auraImg.sprite = RunnerProceduralSprites.SoftGlow;
+            auraImg.color = new Color(0.76f, 0.95f, 0.92f, 0.32f);
             auraImg.raycastTarget = false;
         }
         else if (obs.Kind == RunnerObstacleKind.StormCloud)
@@ -428,27 +427,29 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
         float yPos = GetBaseOffset() + warning.Y;
 
-        GameObject lineObj = new GameObject("WarningSightline", typeof(RectTransform), typeof(Image));
+        // Soft wind-draft hint ribbon on the right edge (replaces full-screen laser sightline)
+        GameObject lineObj = new GameObject("WindDraftHint", typeof(RectTransform), typeof(Image));
         lineObj.transform.SetParent(root.transform, false);
         RectTransform lineRt = lineObj.GetComponent<RectTransform>();
         lineRt.anchorMin = Vector2.zero;
         lineRt.anchorMax = Vector2.zero;
-        lineRt.pivot = new Vector2(0f, 0.5f);
-        lineRt.anchoredPosition = new Vector2(0f, yPos);
-        lineRt.sizeDelta = new Vector2(RunnerMinigameEngine.TrackWidth - 52f, 4f);
+        lineRt.pivot = new Vector2(1f, 0.5f);
+        lineRt.anchoredPosition = new Vector2(RunnerMinigameEngine.TrackWidth - 46f, yPos);
+        lineRt.sizeDelta = new Vector2(124f, 6f);
         Image lineImg = lineObj.GetComponent<Image>();
-        lineImg.color = new Color(0.98f, 0.62f, 0.16f, 0.24f);
+        lineImg.sprite = RunnerProceduralSprites.SpeedStreak;
+        lineImg.color = new Color(0.95f, 0.98f, 1f, 0.36f);
         lineImg.raycastTarget = false;
 
         var badgeSurface = LumiWorldUITheme.CreateVectorSurface(
             root.transform,
             "WarningBadge",
-            new Color(1f, 0.94f, 0.80f, 0.98f),
-            new Color(0.94f, 0.52f, 0.12f, 1f),
+            new Color(0.99f, 0.96f, 0.88f, 0.98f),
+            new Color(0.84f, 0.54f, 0.16f, 1f),
             radius: 21f,
-            borderThickness: 2.8f,
+            borderThickness: 2.5f,
             shadowDepth: 3f,
-            shadowAlpha: 0.25f,
+            shadowAlpha: 0.22f,
             fullCapsule: true,
             raycastTarget: false);
         RectTransform badgeRt = badgeSurface.rectTransform;
@@ -672,38 +673,28 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
                 float targetAngle;
                 if (engine.IsHoldingThrust)
                 {
-                    targetAngle = -10f + Mathf.Sin(Time.unscaledTime * 28f) * 34f;
+                    targetAngle = -6f + Mathf.Sin(Time.unscaledTime * 20f) * 26f;
                 }
                 else if (engine.IsGrounded)
                 {
-                    targetAngle = -14f + Mathf.Sin(animClock * 9f) * 4f;
+                    targetAngle = -10f + Mathf.Sin(animClock * 9f) * 3f;
                 }
                 else
                 {
-                    // Glide / dive posture responding smoothly to vertical velocity
+                    // Gentle natural glide/soar posture matching vertical speed
                     float velNorm = Mathf.Clamp(engine.VelocityY / 415f, -1f, 1f);
-                    targetAngle = Mathf.Lerp(32f, 14f, (velNorm + 1f) * 0.5f);
+                    targetAngle = Mathf.Lerp(22f, 6f, (velNorm + 1f) * 0.5f);
                 }
 
                 float curZ = jetpackGearRect.localEulerAngles.z;
-                float nextZ = Mathf.LerpAngle(curZ, targetAngle, dt * 16f);
+                float nextZ = Mathf.LerpAngle(curZ, targetAngle, dt * 15f);
                 jetpackGearRect.localEulerAngles = new Vector3(0f, 0f, nextZ);
 
                 if (rightWingRect != null)
                 {
-                    float mirrorAngle = engine.IsHoldingThrust
-                        ? -(-10f + Mathf.Sin(Time.unscaledTime * 28f - 0.35f) * 34f)
-                        : -targetAngle;
                     float curRZ = rightWingRect.localEulerAngles.z;
-                    rightWingRect.localEulerAngles = new Vector3(0f, 0f, Mathf.LerpAngle(curRZ, mirrorAngle, dt * 16f));
+                    rightWingRect.localEulerAngles = new Vector3(0f, 0f, Mathf.LerpAngle(curRZ, -nextZ, dt * 15f));
                 }
-            }
-            if (jetpackFlameGlowImg != null)
-            {
-                float targetGlowA = engine.IsHoldingThrust ? (0.45f + 0.18f * Mathf.Sin(Time.unscaledTime * 28f)) : 0f;
-                Color gc = jetpackFlameGlowImg.color;
-                gc.a = Mathf.Lerp(gc.a, targetGlowA, dt * 14f);
-                jetpackFlameGlowImg.color = gc;
             }
         }
 
@@ -790,7 +781,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
                 jetpackPuffCooldown -= dt;
                 if (jetpackPuffCooldown <= 0f)
                 {
-                    jetpackPuffCooldown = 0.032f;
+                    jetpackPuffCooldown = 0.075f;
                     SpawnJetpackFlameParticle();
                 }
             }
@@ -813,11 +804,11 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
                 }
             }
 
-            // Đuôi khói tên lửa bão
+            // Gentle wind-draft streaks behind diving gale hawk
             missileTrailCooldown -= dt;
             if (missileTrailCooldown <= 0f)
             {
-                missileTrailCooldown = 0.040f;
+                missileTrailCooldown = 0.055f;
                 var list = engine.Obstacles;
                 float baseOffset = GetBaseOffset();
                 for (int i = 0; i < list.Count; i++)
@@ -825,17 +816,16 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
                     RunnerObstacleState obs = list[i];
                     if (obs.Kind == RunnerObstacleKind.SkyMissile)
                     {
-                        bool sparkle = UnityEngine.Random.value < 0.38f;
                         SpawnParticle(
-                            sparkle ? RhythmProceduralSprites.SparkleStar : RunnerProceduralSprites.DustPuff,
-                            new Vector2(obs.X + obs.Width - 6f, baseOffset + obs.Y + obs.Height * 0.5f + UnityEngine.Random.Range(-4f, 4f)),
-                            new Vector2(UnityEngine.Random.Range(45f, 115f), UnityEngine.Random.Range(-22f, 22f)),
-                            startSize: sparkle ? 12f : 16f,
-                            endSize: 4f,
-                            lifetime: 0.26f,
-                            sparkle ? new Color(0.54f, 0.90f, 0.78f, 0.88f) : new Color(0.92f, 0.97f, 0.96f, 0.65f),
+                            RunnerProceduralSprites.SpeedStreak,
+                            new Vector2(obs.X + obs.Width - 6f, baseOffset + obs.Y + obs.Height * 0.5f + UnityEngine.Random.Range(-6f, 6f)),
+                            new Vector2(UnityEngine.Random.Range(40f, 95f), UnityEngine.Random.Range(-10f, 10f)),
+                            startSize: 22f,
+                            endSize: 8f,
+                            lifetime: 0.22f,
+                            new Color(0.95f, 0.99f, 1f, 0.55f),
                             gravity: 0f,
-                            spinDeg: 180f);
+                            spinDeg: 0f);
                     }
                 }
             }
@@ -868,21 +858,20 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
     private void SpawnJetpackFlameParticle()
     {
-        bool isSpark = UnityEngine.Random.value < 0.45f;
-        Vector2 wingPos = new Vector2(
-            RunnerMinigameEngine.PlayerX + UnityEngine.Random.Range(-2f, 16f),
-            GetBaseOffset() + engine.PlayerY + UnityEngine.Random.Range(14f, 34f));
+        Vector2 breezePos = new Vector2(
+            RunnerMinigameEngine.PlayerX + UnityEngine.Random.Range(2f, 18f),
+            GetBaseOffset() + engine.PlayerY + UnityEngine.Random.Range(14f, 32f));
 
         SpawnParticle(
-            isSpark ? RhythmProceduralSprites.SparkleStar : RunnerProceduralSprites.DustPuff,
-            wingPos,
-            new Vector2(UnityEngine.Random.Range(-240f, -140f), UnityEngine.Random.Range(-180f, -80f)),
-            startSize: isSpark ? UnityEngine.Random.Range(12f, 18f) : UnityEngine.Random.Range(14f, 22f),
-            endSize: 4f,
-            lifetime: UnityEngine.Random.Range(0.22f, 0.34f),
-            isSpark ? new Color(0.98f, 0.92f, 0.52f, 0.90f) : new Color(0.94f, 0.98f, 1f, 0.76f),
-            gravity: -90f,
-            spinDeg: isSpark ? 220f : 70f);
+            RunnerProceduralSprites.SpeedStreak,
+            breezePos,
+            new Vector2(UnityEngine.Random.Range(-180f, -110f), UnityEngine.Random.Range(-40f, 10f)),
+            startSize: UnityEngine.Random.Range(18f, 26f),
+            endSize: 6f,
+            lifetime: UnityEngine.Random.Range(0.20f, 0.30f),
+            new Color(0.96f, 0.99f, 1f, 0.45f),
+            gravity: -20f,
+            spinDeg: 0f);
     }
 
     private void SpawnDustBurst(Vector2 origin, int count, Color color, float upBias)
@@ -1028,14 +1017,15 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
             switch (obs.Kind)
             {
+                case RunnerObstacleKind.WindVortex:
                 case RunnerObstacleKind.ZapperBeam:
                 {
-                    float sway = 1f + 0.03f * Mathf.Sin(t * 9f + obs.Id);
-                    rt.localScale = new Vector3(1f, sway, 1f);
+                    float sway = 1f + 0.05f * Mathf.Sin(t * 7f + obs.Id);
+                    rt.localScale = new Vector3(sway, sway, 1f);
                     if (entry.AuraImg != null)
                     {
                         Color ac = entry.AuraImg.color;
-                        ac.a = 0.24f + 0.18f * Mathf.Abs(Mathf.Sin(t * 7f + obs.Id));
+                        ac.a = 0.22f + 0.14f * Mathf.Abs(Mathf.Sin(t * 5f + obs.Id));
                         entry.AuraImg.color = ac;
                     }
                     break;
@@ -1101,25 +1091,25 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
             if (view.LineRect != null)
             {
-                view.LineRect.anchoredPosition = new Vector2(0f, yPos);
+                view.LineRect.anchoredPosition = new Vector2(RunnerMinigameEngine.TrackWidth - 46f, yPos);
             }
 
             if (w.IsLocked)
             {
-                bool blink = Mathf.Sin(t * 34f) > 0f;
+                bool blink = Mathf.Sin(t * 24f) > 0f;
                 view.BadgeSurface?.SetStyleColors(
-                    blink ? new Color(1f, 0.88f, 0.86f, 1f) : new Color(0.94f, 0.24f, 0.22f, 1f),
-                    new Color(0.84f, 0.14f, 0.14f, 1f),
-                    3.0f);
+                    blink ? new Color(1f, 0.94f, 0.80f, 1f) : new Color(0.92f, 0.44f, 0.14f, 1f),
+                    new Color(0.76f, 0.34f, 0.10f, 1f),
+                    2.6f);
                 if (view.BangText != null)
-                    view.BangText.color = blink ? new Color(0.84f, 0.14f, 0.14f, 1f) : Color.white;
+                    view.BangText.color = blink ? new Color(0.78f, 0.34f, 0.08f, 1f) : Color.white;
                 if (view.LineImg != null)
-                    view.LineImg.color = new Color(0.96f, 0.24f, 0.20f, blink ? 0.46f : 0.18f);
+                    view.LineImg.color = new Color(0.99f, 0.94f, 0.78f, blink ? 0.56f : 0.26f);
             }
             else
             {
                 if (view.LineImg != null)
-                    view.LineImg.color = new Color(0.98f, 0.62f, 0.16f, 0.24f);
+                    view.LineImg.color = new Color(0.95f, 0.98f, 1f, 0.34f);
             }
         }
     }
@@ -1587,7 +1577,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
     private void BuildPlayerToken(Transform parent, RunnerEnvironmentMode mode)
     {
-        GameObject tokenObj = new GameObject("PlayerCreatureToken", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+        GameObject tokenObj = new GameObject("PlayerCreatureToken", typeof(RectTransform), typeof(CanvasGroup));
         tokenObj.transform.SetParent(parent, false);
         playerTokenRect = tokenObj.GetComponent<RectTransform>();
         playerTokenRect.anchorMin = Vector2.zero;
@@ -1599,22 +1589,21 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
         jetpackGearRect = null;
         rightWingRect = null;
-        jetpackFlameGlowImg = null;
         if (mode == RunnerEnvironmentMode.Sky)
         {
-            // Đôi cánh thiên nhiên gắn 2 bên biểu tượng thú bay (tương tác theo nhịp vỗ cánh & lượn)
+            // Render wings cleanly BEHIND the circular creature medallion shoulders
             GameObject rwObj = new GameObject("RightWing", typeof(RectTransform), typeof(Image));
             rwObj.transform.SetParent(tokenObj.transform, false);
             rightWingRect = rwObj.GetComponent<RectTransform>();
             rightWingRect.anchorMin = Vector2.zero;
             rightWingRect.anchorMax = Vector2.zero;
-            rightWingRect.pivot = new Vector2(0.86f, 0.46f);
+            rightWingRect.pivot = new Vector2(0.86f, 0.54f);
             rightWingRect.sizeDelta = new Vector2(54f, 44f);
-            rightWingRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerSize - 6f, 36f);
-            rightWingRect.localScale = new Vector3(-0.88f, 0.90f, 1f);
+            rightWingRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerSize * 0.5f + 12f, 34f);
+            rightWingRect.localScale = new Vector3(-1f, 1f, 1f);
             Image rwImg = rwObj.GetComponent<Image>();
             rwImg.sprite = RunnerProceduralSprites.JetpackGear;
-            rwImg.color = new Color(0.95f, 0.92f, 0.85f, 0.92f);
+            rwImg.color = new Color(0.96f, 0.94f, 0.90f, 0.98f);
             rwImg.raycastTarget = false;
 
             GameObject lwObj = new GameObject("LeftWing", typeof(RectTransform), typeof(Image));
@@ -1622,26 +1611,19 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
             jetpackGearRect = lwObj.GetComponent<RectTransform>();
             jetpackGearRect.anchorMin = Vector2.zero;
             jetpackGearRect.anchorMax = Vector2.zero;
-            jetpackGearRect.pivot = new Vector2(0.86f, 0.46f);
-            jetpackGearRect.sizeDelta = new Vector2(58f, 48f);
-            jetpackGearRect.anchoredPosition = new Vector2(6f, 36f);
+            jetpackGearRect.pivot = new Vector2(0.86f, 0.54f);
+            jetpackGearRect.sizeDelta = new Vector2(54f, 44f);
+            jetpackGearRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerSize * 0.5f - 12f, 34f);
             Image lwImg = lwObj.GetComponent<Image>();
             lwImg.sprite = RunnerProceduralSprites.JetpackGear;
+            lwImg.color = Color.white;
             lwImg.raycastTarget = false;
-
-            GameObject fgObj = new GameObject("WingWindGlow", typeof(RectTransform), typeof(Image));
-            fgObj.transform.SetParent(jetpackGearRect, false);
-            RectTransform fgRt = fgObj.GetComponent<RectTransform>();
-            fgRt.anchorMin = fgRt.anchorMax = new Vector2(0.45f, 0.45f);
-            fgRt.pivot = new Vector2(0.5f, 0.5f);
-            fgRt.sizeDelta = new Vector2(46f, 46f);
-            jetpackFlameGlowImg = fgObj.GetComponent<Image>();
-            jetpackFlameGlowImg.sprite = RunnerProceduralSprites.SoftGlow;
-            jetpackFlameGlowImg.color = new Color(0.92f, 0.98f, 0.84f, 0f);
-            jetpackFlameGlowImg.raycastTarget = false;
         }
 
-        Image bgImg = tokenObj.GetComponent<Image>();
+        GameObject backingObj = new GameObject("OrbBacking", typeof(RectTransform), typeof(Image));
+        backingObj.transform.SetParent(tokenObj.transform, false);
+        EconomyHUD.Stretch(backingObj.GetComponent<RectTransform>());
+        Image bgImg = backingObj.GetComponent<Image>();
         bgImg.sprite = RhythmProceduralSprites.PearlOrb;
         bgImg.color = new Color(1f, 0.97f, 0.90f, 1f);
         bgImg.raycastTarget = false;

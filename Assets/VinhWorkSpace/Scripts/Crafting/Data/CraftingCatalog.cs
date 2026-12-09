@@ -22,8 +22,10 @@ namespace LumiWorld.Economy.Crafting
         /// </summary>
         public static readonly Dictionary<string, string> IconAssetPaths = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            // --- 15 THÀNH PHẨM CHẾ BIẾN (Assets/Acs/Icons/Products) ---
+            // --- 17 THÀNH PHẨM CHẾ BIẾN (Assets/Acs/Icons/Products) ---
             { "resource.leafwood.tender_leaves_crispy", "Assets/Acs/Icons/Products/lumi_product_crispy_roasted_leaves.png" },
+            { "resource.bloomfield.daisy_pollen_bites", "Assets/Acs/Icons/Products/lumi_product_daisy_pollen_bites.png" },
+            { "resource.windheath.toasted_lichen_crisps", "Assets/Acs/Icons/Products/lumi_product_toasted_lichen_crisps.png" },
             { "resource.leafwood.roasted_acorns", "Assets/Acs/Icons/Products/lumi_product_roasted_acorns.png" },
             { "resource.leafwood.dried_raspberries", "Assets/Acs/Icons/Products/lumi_product_dried_raspberries.png" },
             { "resource.windheath.dried_mountain_blueberries", "Assets/Acs/Icons/Products/lumi_product_dried_blueberries.png" },
@@ -435,6 +437,18 @@ namespace LumiWorld.Economy.Crafting
                 new (string, int)[] { ("resource.leafwood.tender_leaves", 3) },
                 new Color(0.35f, 0.75f, 0.30f, 1f));
 
+            AddFallback("recipe.food.daisy_pollen_bites", "Daisy Pollen Bites",
+                "Warm golden baked bites dusted with sweet daisy pollen, a nourishing starter meal for meadow creatures.",
+                CraftingCategory.Food, "resource.bloomfield.daisy_pollen_bites", 1, true, 5f, 30,
+                new (string, int)[] { ("resource.bloomfield.wild_daisies", 3) },
+                new Color(0.94f, 0.78f, 0.30f, 1f));
+
+            AddFallback("recipe.food.toasted_lichen_crisps", "Toasted Lichen Crisps",
+                "Crisp toasted highland lichen chips with a savory earthy aroma for breezy plateau creatures.",
+                CraftingCategory.Food, "resource.windheath.toasted_lichen_crisps", 1, true, 5f, 30,
+                new (string, int)[] { ("resource.windheath.lichen", 3) },
+                new Color(0.62f, 0.68f, 0.42f, 1f));
+
             AddFallback("recipe.food.roasted_acorns", "Roasted Acorns",
                 "Aromatic, toasted wild acorns rich in healthy fats and energizing nutrients for creatures.",
                 CraftingCategory.Food, "resource.leafwood.roasted_acorns", 1, true, 5f, 35,
@@ -488,13 +502,13 @@ namespace LumiWorld.Economy.Crafting
             // Tier 2 - Food
             AddFallback("recipe.food.dried_wild_fruit_mix", "Dried Forest Fruit Mix",
                 "A delightful blend of sweet wild raspberries and tangy highland blueberries.",
-                CraftingCategory.Food, "resource.food.dried_wild_berries_mix", 1, true, 10f, 80,
+                CraftingCategory.Food, "resource.food.dried_wild_berries_mix", 2, true, 10f, 80,
                 new (string, int)[] { ("resource.leafwood.dried_raspberries", 1), ("resource.windheath.dried_mountain_blueberries", 1) },
                 new Color(0.60f, 0.25f, 0.65f, 1f));
 
             AddFallback("recipe.food.honey_glazed_acorns", "Honey-Glazed Acorns",
                 "Crunchy roasted acorns glazed with sweet floral nectar essence, irresistible and wholesome.",
-                CraftingCategory.Food, "resource.leafwood.honey_glazed_acorns", 1, true, 12f, 90,
+                CraftingCategory.Food, "resource.leafwood.honey_glazed_acorns", 2, true, 12f, 90,
                 new (string, int)[] { ("resource.leafwood.acorns", 2), ("resource.bloomfield.nectar_essence", 1) },
                 new Color(0.85f, 0.55f, 0.15f, 1f));
 
@@ -520,7 +534,7 @@ namespace LumiWorld.Economy.Crafting
             // Tier 3 - Master Food
             AddFallback("recipe.food.wild_berry_nut_cake", "Forest Berry Nut Cake",
                 "A masterwork delicacy uniting ingredients from all three biomes: glazed acorns, dried berries, and golden baked flour.",
-                CraftingCategory.Food, "resource.food.wild_berry_nut_cake", 1, true, 20f, 250,
+                CraftingCategory.Food, "resource.food.wild_berry_nut_cake", 2, true, 20f, 250,
                 new (string, int)[] {
                     ("resource.leafwood.honey_glazed_acorns", 1),
                     ("resource.food.dried_wild_berries_mix", 1),
