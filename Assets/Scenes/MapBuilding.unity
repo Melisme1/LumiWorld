@@ -2658,6 +2658,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 8
     rewardCards:
@@ -2667,11 +2668,14 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 15
     rewardCards:
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 24
     rewardCards:
@@ -2680,13 +2684,16 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 35
     rewardCards:
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
-    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 48
     rewardCards:
@@ -2694,6 +2701,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
+    - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 64
     rewardCards:
@@ -2702,6 +2711,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 82
     rewardCards:
@@ -2709,22 +2720,29 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 102
     rewardCards:
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 125
     rewardCards:
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 74ba9719ce170694e8e3a1f13be43848, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 150
     rewardCards:
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 178
@@ -2741,6 +2759,7 @@ MonoBehaviour:
   - scoreThreshold: 245
     rewardCards:
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 285
@@ -2772,16 +2791,19 @@ MonoBehaviour:
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 560
     rewardCards:
     - {fileID: 11400000, guid: 47dd17781634437418e2e7ddba6a2317, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 560
     rewardCards:
     - {fileID: 11400000, guid: 47dd17781634437418e2e7ddba6a2317, type: 2}
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     grantLandExpansion: 1

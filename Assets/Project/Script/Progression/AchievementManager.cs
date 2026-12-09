@@ -687,6 +687,13 @@ public class AchievementManager : MonoBehaviour
             EconomySaveSystem.Instance.MarkDirty();
         }
 
+        // Harmony chưa dùng cho việc gì khác: cộng thẳng vào điểm đảo (điểm ngoài thẻ, được lưu cùng đảo),
+        // nên nhận thành tựu cũng giúp đạt mốc thưởng thẻ của ScoreManager.
+        if (ScoreManager.Instance != null)
+            ScoreManager.Instance.AddBonusScore(amount);
+        else
+            Debug.LogWarning($"[LumiWorld Achievement] Không có ScoreManager trong scene, +{amount} điểm Harmony chưa được cộng vào điểm đảo.");
+
         OnHarmonyChanged?.Invoke(totalHarmony, nextIslandThreshold);
         OnAchievementsUpdated?.Invoke();
     }

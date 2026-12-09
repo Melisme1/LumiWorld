@@ -320,6 +320,14 @@ public class ShopCatalog : UnityEngine.ScriptableObject
     public List<CardData> testCards = new List<CardData>();
 }
 
+// Stub: AchievementManager.AddHarmony cộng Harmony vào điểm đảo qua ScoreManager.
+public class ScoreManager : UnityEngine.MonoBehaviour
+{
+    public static ScoreManager Instance { get; set; }
+    public int BonusScore { get; private set; }
+    public void AddBonusScore(int points) { if (points != 0) BonusScore = System.Math.Max(0, BonusScore + points); }
+}
+
 public class CardDeskController : UnityEngine.MonoBehaviour
 {
     public static CardDeskController Instance { get; set; }
