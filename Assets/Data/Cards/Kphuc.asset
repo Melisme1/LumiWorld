@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b12995f0b94ac36498b536349c9d9af6, type: 3}
   m_Name: Kphuc
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardID: Kphuc
-  cardName: Kphuc
+  cardID: Return
+  cardName: Return
   cardImage: {fileID: -1359890187, guid: 0f7019d85d7fe9f4597686fe62fc3f14, type: 3}
   cardType: 3
   rarity: 0
@@ -29,6 +29,9 @@ MonoBehaviour:
   baseScore: 0
   alwaysBaseScore: 0
   shopPrice: 0
+  shopGemPrice: 0
+  gemPrice: 0
+  isBreedingCatalyst: 0
   placementFee: 0
   prefabToPlace: {fileID: 0}
   useEffectPrefab: {fileID: 0}
