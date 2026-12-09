@@ -14,14 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
   recipeID: recipe.paper.bark_paper
   recipeName: "Bark Paper"
-  description: "Sturdy rustic parchment handcrafted from fallen oak bark and wood fibers."
+  description: "Sturdy rustic parchment handcrafted from oak wood fibers."
   category: 3
   recipeIcon: {fileID: 21300000, guid: d89c1cca52994c059e4a066d50399016, type: 3}
   outputResource: {fileID: 11400000, guid: f0010001000100010001000100010011, type: 2}
   outputAmount: 1
   inputs:
-  - resourceId: resource.leafwood.fallen_bark
-    amount: 2
   - resourceId: resource.leafwood.oak_wood
     amount: 1
   isEdible: 0

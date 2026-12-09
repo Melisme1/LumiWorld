@@ -80,7 +80,7 @@ namespace LumiWorld.Acs
             if (lower.Contains("nectar_essence")) return "Distilled floral nectar condensed into luminous, fragrant golden drops.";
             if (lower.Contains("wheat_flour")) return "Finely milled golden wheat flour, the fundamental base for hearty baked goods.";
             if (lower.Contains("herbal_flower_powder")) return "Finely ground blend of wild daisies and dandelions, soothing and calming for wild creatures.";
-            if (lower.Contains("bark_paper")) return "Sturdy rustic parchment handcrafted from fallen oak bark and wood fibers.";
+            if (lower.Contains("bark_paper")) return "Sturdy rustic parchment handcrafted from oak wood fibers.";
             if (lower.Contains("dried_wild_berries_mix") || lower.Contains("berries_mix")) return "A delightful blend of sweet wild raspberries and tangy highland blueberries.";
             if (lower.Contains("honey_glazed_acorns")) return "Crunchy roasted acorns glazed with sweet floral nectar essence, irresistible and wholesome.";
             if (lower.Contains("wild_herbal_syrup") || lower.Contains("forest_syrup")) return "Concocted from nectar essence, aromatic rosemary, and juniper berries to restore vigor.";

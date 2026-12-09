@@ -494,9 +494,9 @@ namespace LumiWorld.Economy.Crafting
                 new Color(0.85f, 0.80f, 0.40f, 1f));
 
             AddFallback("recipe.paper.bark_paper", "Bark Paper",
-                "Sturdy rustic parchment handcrafted from fallen oak bark and wood fibers.",
+                "Sturdy rustic parchment handcrafted from oak wood fibers.",
                 CraftingCategory.Paper, "resource.leafwood.bark_paper", 1, false, 10f, 0,
-                new (string, int)[] { ("resource.leafwood.fallen_bark", 2), ("resource.leafwood.oak_wood", 1) },
+                new (string, int)[] { ("resource.leafwood.oak_wood", 1) },
                 new Color(0.80f, 0.72f, 0.58f, 1f));
 
             // Tier 2 - Food
