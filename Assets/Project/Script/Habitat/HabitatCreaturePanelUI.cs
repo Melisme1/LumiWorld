@@ -4383,18 +4383,19 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     private HabitatPlacementIdentity FindIdentityForSelectedResident()
     {
+        if (currentSelectedResident != null && !string.IsNullOrEmpty(currentSelectedResident.individualId))
+        {
+            var all = FindObjectsByType<HabitatPlacementIdentity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && string.Equals(all[i].PlacementId, currentSelectedResident.individualId, StringComparison.Ordinal))
+                    return all[i];
+            }
+        }
         if (currentSelectedAnimal != null)
         {
             var idComp = currentSelectedAnimal.GetComponentInParent<HabitatPlacementIdentity>();
             if (idComp != null) return idComp;
-        }
-        if (currentSelectedResident == null) return null;
-
-        var all = FindObjectsByType<HabitatPlacementIdentity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < all.Length; i++)
-        {
-            if (all[i] != null && string.Equals(all[i].PlacementId, currentSelectedResident.individualId, StringComparison.Ordinal))
-                return all[i];
         }
         return null;
     }
@@ -4924,12 +4925,24 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private AnimalIndividual FindAnimalIndividual(string individualId, string speciesId)
     {
         var allAnimals = FindObjectsByType<AnimalIndividual>(FindObjectsInactive.Exclude);
+        if (!string.IsNullOrEmpty(individualId))
+        {
+            foreach (var a in allAnimals)
+            {
+                if (a == null) continue;
+                if (string.Equals(CreatureCareManager.KeyOf(a, null), individualId, StringComparison.Ordinal) ||
+                    string.Equals(a.UniqueID, individualId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return a;
+                }
+            }
+            return null;
+        }
+
         foreach (var a in allAnimals)
         {
-            if (a == null) continue;
-            if (string.Equals(CreatureCareManager.KeyOf(a, null), individualId, StringComparison.Ordinal) ||
-                string.Equals(a.UniqueID, individualId, StringComparison.OrdinalIgnoreCase)) return a;
-            if (a.SpeciesData != null && string.Equals(a.SpeciesData.speciesID, speciesId, StringComparison.OrdinalIgnoreCase)) return a;
+            if (a != null && a.SpeciesData != null && string.Equals(a.SpeciesData.speciesID, speciesId, StringComparison.OrdinalIgnoreCase))
+                return a;
         }
         return null;
     }
