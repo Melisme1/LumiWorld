@@ -27,7 +27,11 @@ namespace UnityEngine
         public Transform transform = new Transform();
         public GameObject gameObject = new GameObject("test");
     }
-    public class Transform { public Transform parent; }
+    public class Transform
+    {
+        public Transform parent;
+        public T[] GetComponentsInChildren<T>() => Array.Empty<T>();
+    }
     public class GameObject : Object
     {
         public GameObject(string value) { name = value; }
@@ -122,13 +126,15 @@ public class ScoreManager
 }
 public class BiomeHarvestManager : UnityEngine.Object { public List<BiomeHarvestCluster> Clusters = new List<BiomeHarvestCluster>(); }
 public class BiomeHarvestCluster { public ResourceData ResourceData; public List<object> Animals = new List<object>(); }
-public class AnimalIndividual : UnityEngine.Object { public AnimalSpeciesData speciesData; public ResourceData ActiveResource; }
+public enum CardType { Creature, Terrain, Building, Special }
+public class PlacedCard { public CardData cardData; }
+public class AnimalIndividual : UnityEngine.MonoBehaviour { public AnimalSpeciesData speciesData; }
 public class AnimalSpeciesData { public string speciesID; }
 public static class WorldLaunch { public static bool IsVisit; }
 public static class SaveSlot { public const string GuestId = "guest"; public static string PlayerId = "test"; public static bool IsAccount => true; }
 public static class SaveSync { public static bool SavesSuspended; public static void MarkEconomyDirty() { } public static void QueueUpload() { } }
 public class FoodAmountRecord { public string resourceId; public long amount; }
-public class CardData { public string cardID; public string cardName; }
+public class CardData { public string cardID; public string cardName; public CardType cardType; public ResourceData producedResource; }
 public static class CardTradeIds
 {
     public static bool IsCardId(string id) => id != null && id.StartsWith("card.", StringComparison.Ordinal);
