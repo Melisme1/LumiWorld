@@ -69,6 +69,8 @@ public class LeaderboardUI : MonoBehaviour
         window.SetActive(true);
         EconomyHUD.BringWindowToFront(window);
         // Điểm Harmony trên server lấy từ save: ghi save trước để bảng thấy số mới nhất của mình
+        if (ScoreManager.Instance != null && AchievementManager.HasInstance)
+            AchievementManager.Instance.SyncHarmonyFromIslandScore(ScoreManager.Instance.CurrentScore);
         if (EconomySaveSystem.Instance != null) EconomySaveSystem.Instance.SaveNow();
         Load();
     }

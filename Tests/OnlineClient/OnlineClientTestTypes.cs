@@ -408,6 +408,7 @@ public class WorldSaveSystem
     public static readonly WorldSaveSystem Instance = new WorldSaveSystem();
     public readonly CardCatalog Cards = new CardCatalog();
     public bool IsWorldReady => true;
+    public bool SavesBlocked => false;
 }
 
 public class CreatureCareManager

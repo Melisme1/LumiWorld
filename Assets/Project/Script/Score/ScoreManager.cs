@@ -123,6 +123,9 @@ public class ScoreManager : MonoBehaviour
         if (grantedMilestoneIndices.Count != grantedBefore || nextEndlessThreshold != endlessBefore || nextRewardScore != rewardBefore)
             WorldSaveSystem.MarkDirty();
 
+        // Bảng xếp hạng Harmony đọc từ bản lưu kinh tế: giữ nó bằng đúng điểm đảo.
+        if (AchievementManager.HasInstance) AchievementManager.Instance.SyncHarmonyFromIslandScore(currentScore);
+
         OnScoreChanged?.Invoke(currentScore);
     }
 
