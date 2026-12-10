@@ -372,7 +372,16 @@ public class OrderBoardSystem : MonoBehaviour
         }
 
         // Làm tròn .5 lên (Mathf.RoundToInt làm tròn 82,5 thành 82)
-        order.rewardCoins = Mathf.Max(1, Mathf.FloorToInt(baseValueTotal * template.rewardMultiplier + 0.5f));
+        float coinBonusMult = 1f;
+        if (LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var orderAura))
+        {
+            orderAura.GetActiveOrderBonuses(out _, out float starterCoinBonus, out _);
+            if (starterCoinBonus > 0f && ContainsStarterOrderResource(template))
+            {
+                coinBonusMult += starterCoinBonus;
+            }
+        }
+        order.rewardCoins = Mathf.Max(1, Mathf.FloorToInt(baseValueTotal * template.rewardMultiplier * coinBonusMult + 0.5f));
         orders.Add(order);
         refills.RemoveAll(refill => refill.slot == slot);
         refillTimers.Cancel(RefillId(slot));
@@ -410,7 +419,52 @@ public class OrderBoardSystem : MonoBehaviour
         List<OrderTemplate> pool = diverseBiome.Count > 0
             ? diverseBiome
             : (notOnBoard.Count > 0 ? notOnBoard : candidates);
-        return pool.Count > 0 ? pool[UnityEngine.Random.Range(0, pool.Count)] : null;
+        if (pool.Count == 0) return null;
+
+        float vipWeightBonus = 0f;
+        if (slot != BaselineSlot && LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var aura))
+        {
+            aura.GetActiveOrderBonuses(out vipWeightBonus, out _, out _);
+        }
+
+        if (vipWeightBonus > 0f)
+        {
+            float totalWeight = 0f;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                totalWeight += pool[i].isVipOrder ? (1f + vipWeightBonus * 2f) : 1f;
+            }
+            float roll = UnityEngine.Random.Range(0f, totalWeight);
+            float cursor = 0f;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                cursor += pool[i].isVipOrder ? (1f + vipWeightBonus * 2f) : 1f;
+                if (roll <= cursor) return pool[i];
+            }
+        }
+
+        return pool[UnityEngine.Random.Range(0, pool.Count)];
+    }
+
+    private static bool ContainsStarterOrderResource(OrderTemplate template)
+    {
+        if (template == null || template.requirements == null) return false;
+        for (int i = 0; i < template.requirements.Count; i++)
+        {
+            var req = template.requirements[i];
+            string id = req?.resource?.resourceID;
+            if (string.IsNullOrEmpty(id)) continue;
+            string low = id.ToLowerInvariant();
+            if (low.Contains("leafwood") || low.Contains("bloomfield") || low.Contains("windheath") ||
+                low.Contains("plain.wheat") || low.Contains("gale_blossom_pollen") ||
+                low.Contains("sylvan_essence") || low.Contains("prism_feather") ||
+                low.Contains("gilded_blossom_tart") || low.Contains("sylvan_elixir") ||
+                low.Contains("prismatic_parchment"))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private HashSet<string> GetActivePrimaryBiomes(int excludeSlot)
@@ -559,6 +613,15 @@ public class OrderBoardSystem : MonoBehaviour
             }
         }
 
+        // 4. Tài nguyên hiếm từ Epic/Legend đang kích hoạt trên đảo
+        if (LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var rareAura))
+        {
+            foreach (string rareId in rareAura.GetActiveRareDropResourceIds())
+            {
+                if (!string.IsNullOrEmpty(rareId)) ids.Add(rareId);
+            }
+        }
+
         return ids;
     }
 
@@ -593,9 +656,16 @@ public class OrderBoardSystem : MonoBehaviour
 
     private void SetRefillWait(int slot)
     {
+        float refillMult = 1f;
+        if (LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var aura))
+        {
+            aura.GetActiveOrderBonuses(out _, out _, out refillMult);
+        }
+        float effectiveRefillSeconds = Mathf.Max(0f, refillSeconds * refillMult);
+
         string id = RefillId(slot);
         refillTimers.Cancel(id);
-        refillTimers.StartCountdown(id, Mathf.Max(0, refillSeconds));
+        refillTimers.StartCountdown(id, effectiveRefillSeconds);
         refills.RemoveAll(refill => refill.slot == slot);
         refills.Add(new OrderSlotRefill { slot = slot });
         CaptureRefillDeadlines();

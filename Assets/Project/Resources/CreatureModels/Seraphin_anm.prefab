@@ -97,7 +97,10 @@ Animation:
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 8513874004014098567, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
-  m_Animations: []
+  m_Animations:
+  - {fileID: 8513874004014098567, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
+  - {fileID: 2113812383101728488, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
+  - {fileID: -1881101361428871385, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
   m_WrapMode: 2
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0

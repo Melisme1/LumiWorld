@@ -42,6 +42,9 @@ public class OrderTemplate : ScriptableObject
     [Min(0)]
     public int minScoreRequired = 0;
 
+    [Tooltip("Đánh dấu đơn hàng VIP / Hiếm (được tăng tỉ lệ xuất hiện khi Epic Breezehorn/Karstshell hoạt động).")]
+    public bool isVipOrder = false;
+
     private void OnValidate()
     {
         if (requirements == null) return;

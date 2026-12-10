@@ -24,7 +24,8 @@ namespace LumiWorld.Acs
         { Ledger = ledger ?? throw new ArgumentNullException(nameof(ledger)); Care = new CreatureCareService(gameSeconds); }
 
         public void Synchronize(IReadOnlyList<HabitatState> current, CreatureCareRules rules,
-            Func<HabitatState, List<ProductionSlotRate>> rateFactory, double gameSeconds, CreatureFoodRules foods = null)
+            Func<HabitatState, List<ProductionSlotRate>> rateFactory, double gameSeconds, CreatureFoodRules foods = null,
+            Func<string, double> hungerDecayResolver = null)
         {
             AdvanceTo(gameSeconds); // Previous topology, ranks, config and cached rates.
             habitats = CopyHabitats(current);
@@ -32,7 +33,11 @@ namespace LumiWorld.Acs
             FoodRules = foods;
             Food.Synchronize(habitats);
             foreach (var habitat in habitats)
-                foreach (var resident in habitat.residents) Care.Register(resident.individualId, resident.qualityRank, rules, resident.speciesId);
+            {
+                double decayMultiplier = hungerDecayResolver != null ? hungerDecayResolver(habitat.habitatId) : 1d;
+                foreach (var resident in habitat.residents)
+                    Care.Register(resident.individualId, resident.qualityRank, rules, resident.speciesId, decayMultiplier);
+            }
             buildRates = rateFactory; producing = true;
             PrepareEating(); RefreshRates();
         }

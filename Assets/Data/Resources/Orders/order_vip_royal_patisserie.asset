@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7b7652ee60c4d19a56e9a81cc64e26d, type: 3}
+  m_Name: order_vip_royal_patisserie
+  m_EditorClassIdentifier: Assembly-CSharp::OrderTemplate
+  templateId: order_vip_royal_patisserie
+  customerName: Royal Patissier
+  portrait: {fileID: 0}
+  portraitColor: {r: 0.9607843, g: 0.61960787, b: 0.043137256, a: 1}
+  requirements:
+  - resource: {fileID: 11400000, guid: efe50535cf0398643bd0c70730d6a690, type: 2}
+    minAmount: 1
+    maxAmount: 2
+  rewardMultiplier: 2.2
+  isBaseline: 0
+  minScoreRequired: 0
+  isVipOrder: 1

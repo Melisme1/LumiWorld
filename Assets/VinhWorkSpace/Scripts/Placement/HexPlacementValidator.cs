@@ -678,6 +678,9 @@ public class HexPlacementValidator : MonoBehaviour
         safeTileObj = null;
         if (worldGen == null || worldGen.MapTiles == null || terrainCard == null) return false;
 
+        var habitat = LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitats)
+            ? habitats.FindHabitatByHex(excludedHex) : null;
+
         GameObject fallbackTile = null;
         HexCoordinates fallbackHex = default;
         HashSet<HexCoordinates> visited = new HashSet<HexCoordinates> { excludedHex };
@@ -686,6 +689,7 @@ public class HexPlacementValidator : MonoBehaviour
         for (int dir = 0; dir < 6; dir++)
         {
             HexCoordinates nHex = excludedHex.GetNeighbor(dir);
+            if (habitat != null && !habitat.ContainsHex(nHex)) continue;
             if (worldGen.MapTiles.TryGetValue(nHex, out GameObject nTile) && nTile != null && !HasSettlement(nTile))
             {
                 CardData nTerrain = GetPlacedTerrainCard(nTile);
@@ -719,6 +723,7 @@ public class HexPlacementValidator : MonoBehaviour
             {
                 HexCoordinates nextHex = current.GetNeighbor(dir);
                 if (visited.Contains(nextHex)) continue;
+                if (habitat != null && !habitat.ContainsHex(nextHex)) continue;
                 if (worldGen.MapTiles.TryGetValue(nextHex, out GameObject nextTile) && nextTile != null && !HasSettlement(nextTile))
                 {
                     CardData nextTerrain = GetPlacedTerrainCard(nextTile);

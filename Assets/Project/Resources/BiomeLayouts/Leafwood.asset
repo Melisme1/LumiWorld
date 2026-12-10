@@ -1,0 +1,832 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31790e2e0ed856418ca2b0557e820c4, type: 3}
+  m_Name: Leafwood
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
+  biomeId: leafwood_001
+  designNotes: Two irregular pine groves with soft understory, a connected grassy
+    clearing and coverage on each dry tile.
+  waterMask1Hex: {fileID: 0}
+  waterMask3Hex: {fileID: 0}
+  waterMask6Hex: {fileID: 0}
+  waterMask10Hex: {fileID: 0}
+  surfaceSettings:
+    tileHeight: 0
+    outerBevelWidth: 0
+    outerBevelDrop: 0
+    dryInteriorSeamDepth: 0
+    dryInteriorSeamWidth: 0
+    shoreStartMask: 0
+    waterThresholdMask: 0
+    maxBasinDepth: 0
+    waterSurfaceDrop: 0
+    streamSlopeDrop: 0
+    streamSlopeDir: {x: 0, y: 0}
+    radialSubdivisions: 0
+  minSwimWaterDepthMeters: 0.06
+  walkableSampleSpacing: 0.65
+  swimmableSampleSpacing: 0.48
+  creatureAgentRadius: 0.34
+  layers:
+  - roleId: Canopy
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.34
+      v: 0.57
+    - u: 0.69
+      v: 0.63
+    - u: 0.42
+      v: 0.3
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.94
+    obstacleRadius: 0.15
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.27
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 1.2348
+        targetMax: 1.4616
+        minHeight: 0.015
+        maxHeight: 2.85
+        minFootprint: 0.08
+        maxFootprint: 1.74
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 4834312425760665445, guid: 3c80f1d305b7f614e8faafbc6112f149, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.47
+        targetMax: 1.74
+        minHeight: 0.015
+        maxHeight: 2.85
+        minFootprint: 0.08
+        maxFootprint: 1.74
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 4834312425760665445, guid: 3c80f1d305b7f614e8faafbc6112f149, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.47
+        targetMax: 1.74
+        minHeight: 0.015
+        maxHeight: 2.85
+        minFootprint: 0.08
+        maxFootprint: 1.74
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 4834312425760665445, guid: 3c80f1d305b7f614e8faafbc6112f149, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.47
+        targetMax: 1.74
+        minHeight: 0.015
+        maxHeight: 2.85
+        minFootprint: 0.08
+        maxFootprint: 1.74
+  - roleId: Cedar
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.38
+      v: 0.64
+    - u: 0.73
+      v: 0.56
+    - u: 0.35
+      v: 0.29
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.78
+    obstacleRadius: 0.15
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.25
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.87359995
+        targetMax: 1.134
+        minHeight: 0.015
+        maxHeight: 2.8
+        minFootprint: 0.08
+        maxFootprint: 1.35
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 7161896716008289426, guid: e8b874d03905d564f84f4bb0283ee4b5, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.04
+        targetMax: 1.35
+        minHeight: 0.015
+        maxHeight: 2.8
+        minFootprint: 0.08
+        maxFootprint: 1.35
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 7161896716008289426, guid: e8b874d03905d564f84f4bb0283ee4b5, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.04
+        targetMax: 1.35
+        minHeight: 0.015
+        maxHeight: 2.8
+        minFootprint: 0.08
+        maxFootprint: 1.35
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 7161896716008289426, guid: e8b874d03905d564f84f4bb0283ee4b5, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.04
+        targetMax: 1.35
+        minHeight: 0.015
+        maxHeight: 2.8
+        minFootprint: 0.08
+        maxFootprint: 1.35
+  - roleId: Saplings
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.37
+      v: 0.55
+    - u: 0.65
+      v: 0.51
+    - u: 0.49
+      v: 0.28
+    - u: 0.26
+      v: 0.48
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.44
+    obstacleRadius: 0.15
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.36
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 13367853473269733, guid: 2529769b4af35354586d5d269986ba11, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.46199998
+        targetMax: 0.6048
+        minHeight: 0.015
+        maxHeight: 1.3
+        minFootprint: 0.08
+        maxFootprint: 0.72
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 13367853473269733, guid: 2529769b4af35354586d5d269986ba11, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.55
+        targetMax: 0.72
+        minHeight: 0.015
+        maxHeight: 1.3
+        minFootprint: 0.08
+        maxFootprint: 0.72
+    hex6:
+      enabled: 1
+      count: 4
+      assets:
+      - {fileID: 13367853473269733, guid: 2529769b4af35354586d5d269986ba11, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.55
+        targetMax: 0.72
+        minHeight: 0.015
+        maxHeight: 1.3
+        minFootprint: 0.08
+        maxFootprint: 0.72
+    hex10:
+      enabled: 1
+      count: 6
+      assets:
+      - {fileID: 13367853473269733, guid: 2529769b4af35354586d5d269986ba11, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.55
+        targetMax: 0.72
+        minHeight: 0.015
+        maxHeight: 1.3
+        minFootprint: 0.08
+        maxFootprint: 0.72
+  - roleId: MossyBoulders
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.18
+      v: 0.5
+    - u: 0.77
+      v: 0.43
+    - u: 0.57
+      v: 0.74
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.81
+    obstacleRadius: 0.15
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.6
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.5124
+        targetMax: 0.66359997
+        minHeight: 0.015
+        maxHeight: 0.65
+        minFootprint: 0.08
+        maxFootprint: 0.79
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1452939549286174774, guid: 1c902e38dc79a7444abe5e9cfe4174cd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.61
+        targetMax: 0.79
+        minHeight: 0.015
+        maxHeight: 0.65
+        minFootprint: 0.08
+        maxFootprint: 0.79
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 1452939549286174774, guid: 1c902e38dc79a7444abe5e9cfe4174cd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.61
+        targetMax: 0.79
+        minHeight: 0.015
+        maxHeight: 0.65
+        minFootprint: 0.08
+        maxFootprint: 0.79
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 1452939549286174774, guid: 1c902e38dc79a7444abe5e9cfe4174cd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.61
+        targetMax: 0.79
+        minHeight: 0.015
+        maxHeight: 0.65
+        minFootprint: 0.08
+        maxFootprint: 0.79
+  - roleId: FallenWood
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.32
+      v: 0.25
+    - u: 0.74
+      v: 0.55
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 1
+    obstacleRadius: 0.15
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.46
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.756
+        targetMax: 0.95759994
+        minHeight: 0.015
+        maxHeight: 0.56
+        minFootprint: 0.08
+        maxFootprint: 1.14
+    hex3:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.9
+        targetMax: 1.14
+        minHeight: 0.015
+        maxHeight: 0.56
+        minFootprint: 0.08
+        maxFootprint: 1.14
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1691939178868905678, guid: c2eac842d96a8c74dabcd5e3ea7b9811, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.9
+        targetMax: 1.14
+        minHeight: 0.015
+        maxHeight: 0.56
+        minFootprint: 0.08
+        maxFootprint: 1.14
+    hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 1691939178868905678, guid: c2eac842d96a8c74dabcd5e3ea7b9811, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.9
+        targetMax: 1.14
+        minHeight: 0.015
+        maxHeight: 0.56
+        minFootprint: 0.08
+        maxFootprint: 1.14
+  - roleId: FernPockets
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides: []
+    clusterAroundParentRole:
+    - Canopy
+    - Cedar
+    - Saplings
+    radiusMin: 0.38
+    radiusMax: 1
+    spread: 0.16
+    spacing: 0.3
+    obstacleRadius: 0
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.4536
+        targetMax: 0.672
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.8
+    hex3:
+      enabled: 1
+      count: 5
+      assets:
+      - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
+      - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.54
+        targetMax: 0.8
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.8
+    hex6:
+      enabled: 1
+      count: 11
+      assets:
+      - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
+      - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.54
+        targetMax: 0.8
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.8
+    hex10:
+      enabled: 1
+      count: 17
+      assets:
+      - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
+      - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.54
+        targetMax: 0.8
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.8
+  - roleId: FloorDetail
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides: []
+    clusterAroundParentRole:
+    - Canopy
+    - Cedar
+    - Saplings
+    radiusMin: 0.43
+    radiusMax: 0.95
+    spread: 0.16
+    spacing: 0.3
+    obstacleRadius: 0
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.294
+        targetMax: 0.43679997
+        minHeight: 0.015
+        maxHeight: 0.4
+        minFootprint: 0.08
+        maxFootprint: 0.52
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 3513984167394885012, guid: 7b0d78544c3cf2e4e8aa81aff0a03f80, type: 3}
+      - {fileID: 8492332285185004960, guid: 87d8bb535b61cf14f882de94047f225b, type: 3}
+      - {fileID: 1452939549286174774, guid: 1c902e38dc79a7444abe5e9cfe4174cd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.35
+        targetMax: 0.52
+        minHeight: 0.015
+        maxHeight: 0.4
+        minFootprint: 0.08
+        maxFootprint: 0.52
+    hex6:
+      enabled: 1
+      count: 4
+      assets:
+      - {fileID: 3513984167394885012, guid: 7b0d78544c3cf2e4e8aa81aff0a03f80, type: 3}
+      - {fileID: 8492332285185004960, guid: 87d8bb535b61cf14f882de94047f225b, type: 3}
+      - {fileID: 1452939549286174774, guid: 1c902e38dc79a7444abe5e9cfe4174cd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.35
+        targetMax: 0.52
+        minHeight: 0.015
+        maxHeight: 0.4
+        minFootprint: 0.08
+        maxFootprint: 0.52
+    hex10:
+      enabled: 1
+      count: 6
+      assets:
+      - {fileID: 3513984167394885012, guid: 7b0d78544c3cf2e4e8aa81aff0a03f80, type: 3}
+      - {fileID: 8492332285185004960, guid: 87d8bb535b61cf14f882de94047f225b, type: 3}
+      - {fileID: 1452939549286174774, guid: 1c902e38dc79a7444abe5e9cfe4174cd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.35
+        targetMax: 0.52
+        minHeight: 0.015
+        maxHeight: 0.4
+        minFootprint: 0.08
+        maxFootprint: 0.52
+  - roleId: Toadstools
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides: []
+    clusterAroundParentRole:
+    - FallenWood
+    - Canopy
+    radiusMin: 0.48
+    radiusMax: 0.84
+    spread: 0.16
+    spacing: 0.42
+    obstacleRadius: 0
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.20159999
+        targetMax: 0.31919998
+        minHeight: 0.015
+        maxHeight: 0.26
+        minFootprint: 0.08
+        maxFootprint: 0.38
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 7883828930958558702, guid: d8e930b08a5fc4a43b03b8f0e194010e, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.24
+        targetMax: 0.38
+        minHeight: 0.015
+        maxHeight: 0.26
+        minFootprint: 0.08
+        maxFootprint: 0.38
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 7883828930958558702, guid: d8e930b08a5fc4a43b03b8f0e194010e, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.24
+        targetMax: 0.38
+        minHeight: 0.015
+        maxHeight: 0.26
+        minFootprint: 0.08
+        maxFootprint: 0.38
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 7883828930958558702, guid: d8e930b08a5fc4a43b03b8f0e194010e, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.24
+        targetMax: 0.38
+        minHeight: 0.015
+        maxHeight: 0.26
+        minFootprint: 0.08
+        maxFootprint: 0.38
+  - roleId: ForestGround
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.44
+      v: 0.39
+    - u: 0.63
+      v: 0.48
+    - u: 0.24
+      v: 0.38
+    - u: 0.61
+      v: 0.69
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.54
+    obstacleRadius: 0
+    yOffset: -0.012
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
+      - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.5208
+        targetMax: 0.7812
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.93
+    hex3:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
+      - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.62
+        targetMax: 0.93
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.93
+    hex6:
+      enabled: 1
+      count: 6
+      assets:
+      - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
+      - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.62
+        targetMax: 0.93
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.93
+    hex10:
+      enabled: 1
+      count: 10
+      assets:
+      - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
+      - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.62
+        targetMax: 0.93
+        minHeight: 0.015
+        maxHeight: 0.64
+        minFootprint: 0.08
+        maxFootprint: 0.93
+  dryCorridorWidth: 0.88
+  tileCoverRole: ForestGround
+  minimumTileCoverage: 0.5
+  sizingVersion: 0

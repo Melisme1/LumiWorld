@@ -760,7 +760,29 @@ public class HexSinglePlacementController : MonoBehaviour
 
             // 4. Cập nhật hệ thống Habitat theo dõi sản xuất
             LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
-            if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var currentHabitatManager)) currentHabitatManager.RefreshNow();
+            if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var currentHabitatManager))
+            {
+                currentHabitatManager.RefreshNow();
+                if (cardData.cardType == CardType.Creature)
+                {
+                    var placedHabitat = currentHabitatManager.FindHabitatByHex(currentHoverHex);
+                    if (placedHabitat != null)
+                    {
+                        LumiWorld.Acs.LegendSummonAuraVfx.TryPlaySummonForPlacedCard(cardData, spawnWorldPos, placedHabitat.habitatId);
+                        if (LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var auraResolver))
+                        {
+                            var summary = auraResolver.GetBiomeSummary(placedHabitat.habitatId);
+                            if (summary?.ResidentEffect != null)
+                            {
+                                var eff = summary.ResidentEffect;
+                                Debug.Log(eff.IsEffectActive
+                                    ? $"<color=#FACC15>✦ [LumiWorld Hybrid] {eff.DisplayName} ({eff.Tier}) activated {eff.EffectTitle} in {placedHabitat.affinity}!</color>"
+                                    : $"<color=#F59E0B>⚠ [LumiWorld Hybrid] {eff.DisplayName} placed in {placedHabitat.affinity}; move to {eff.PrimaryAffinity} to activate {eff.EffectTitle}.</color>");
+                            }
+                        }
+                    }
+                }
+            }
 
             // Đặt thành công: trừ phí đặt thẻ (đã kiểm tra đủ Coins ở trên)
             if (placementFee > 0)
@@ -1173,7 +1195,10 @@ public class HexSinglePlacementController : MonoBehaviour
         placedCard.placedHex = coords;
 
         // 8. Hiệu ứng pop-in nảy nhẹ khi đất được tưới nước tươi tốt
-        StartCoroutine(AnimatePopIn(newTileObj.transform));
+        // Authored tile colliders must stay at full size while Rain effects play.
+        // Nature placements parent their props to this transform immediately.
+        if (transformedPrefab.GetComponent<MeshCollider>() == null)
+            StartCoroutine(AnimatePopIn(newTileObj.transform));
 
         return placedCard;
     }
@@ -1342,7 +1367,6 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             if (animals[i] != null && animals[i].IsOnHex(buildingHex))
             {
-                animals[i].transform.SetParent(safeTileObj.transform, true);
                 animals[i].FleeToSafeHex(safeHex, safeTileObj, isUrgent: true);
             }
         }

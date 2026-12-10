@@ -106,7 +106,9 @@ Animation:
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000105, type: 3}
-  m_Animations: []
+  m_Animations:
+  - {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000105, type: 3}
+  - {fileID: 2113812383101728488, guid: c1c2d3e4f5a600040001000000000105, type: 3}
   m_WrapMode: 2
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0
@@ -202,7 +204,7 @@ MonoBehaviour:
   maxIdleTime: 3
   idleTurnChance: 0.3
   preferCameraFacingGlade: 1
-  personalRadius: 0.34
+  personalRadius: 0.42
   avoidanceWeight: 1.4
   separationSpeed: 2.2
 --- !u!114 &4943600977486648823
@@ -324,7 +326,9 @@ Animation:
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000105, type: 3}
-  m_Animations: []
+  m_Animations:
+  - {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000105, type: 3}
+  - {fileID: 2113812383101728488, guid: c1c2d3e4f5a600040001000000000105, type: 3}
   m_WrapMode: 2
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0
@@ -423,7 +427,9 @@ Animation:
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000105, type: 3}
-  m_Animations: []
+  m_Animations:
+  - {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000105, type: 3}
+  - {fileID: 2113812383101728488, guid: c1c2d3e4f5a600040001000000000105, type: 3}
   m_WrapMode: 2
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0

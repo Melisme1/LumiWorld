@@ -21,7 +21,7 @@ MonoBehaviour:
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05
   flightAltitude: 1.35
-  personalRadius: 0.34
+  personalRadius: 0.42
   yOffset: 0
   baseResourceAmount: 1
   baseProductionInterval: 25

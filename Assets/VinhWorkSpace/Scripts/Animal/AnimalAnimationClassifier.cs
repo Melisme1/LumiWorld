@@ -62,13 +62,13 @@ public static class AnimalAnimationClassifier
             }
         }
 
-        // KIỂM TRA ĐIỀU KIỆN BAY: Chỉ loài nào có animation clip "Flap" (đập cánh) mới là sinh vật bay (Flying).
-        // Bất kỳ loài nào không có animation này đều được ép buộc di chuyển trên mặt đất bình thường (Ground).
+        // The Flap requirement applies only to flight. Swimming and amphibious locomotion retain their authored mode.
         bool hasFlapClip = HasFlapAnimation(anim);
 
         if (!hasFlapClip)
         {
-            locomotionType = AnimalLocomotionType.Ground;
+            if (locomotionType == AnimalLocomotionType.Flying)
+                locomotionType = AnimalLocomotionType.Ground;
             isAirborne = false;
             targetAltitudeOffset = yOffset;
             currentAltitudeOffset = yOffset;

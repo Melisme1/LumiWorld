@@ -26,6 +26,7 @@ namespace LumiWorld.Acs
         private bool dirty = true;
         private float nextRefresh;
         private string fingerprint;
+        private readonly HabitatDiorama dioramas = new HabitatDiorama();
         public ResourceProductionCatalog Catalog => catalog;
         public IReadOnlyList<HabitatState> Habitats => habitats;
         public IReadOnlyList<string> Diagnostics => diagnostics;
@@ -69,6 +70,10 @@ namespace LumiWorld.Acs
             }
             instance = this;
             dirty = true;
+            if (Application.isPlaying)
+            {
+                HybridAuraResolver.EnsureFor(this);
+            }
         }
 
         private void Start()
@@ -85,7 +90,11 @@ namespace LumiWorld.Acs
             dirty = false;
         }
 
-        private void OnDisable() { if (instance == this) instance = null; }
+        private void OnDisable()
+        {
+            dioramas.Clear();
+            if (instance == this) instance = null;
+        }
 
         [ContextMenu("Refresh Habitats")]
         public void RefreshNow()
@@ -168,7 +177,12 @@ namespace LumiWorld.Acs
             }
 
             string nextFingerprint = BuildFingerprint(members, residents);
-            if (!force && nextFingerprint == fingerprint) return;
+            if (!force && nextFingerprint == fingerprint)
+            {
+                // A tile can be replaced or burned without changing the habitat membership.
+                dioramas.Refresh(worldGenerator, habitats);
+                return;
+            }
             BeforeStateChanged?.Invoke(habitats);
             var rebuilt = HabitatTopologyService.Rebuild(members, habitats);
             foreach (var habitat in rebuilt)
@@ -176,6 +190,7 @@ namespace LumiWorld.Acs
                     if (habitat.ContainsHex(resident.homeHex)) habitat.residents.Add(resident);
             habitats = rebuilt;
             fingerprint = nextFingerprint;
+            dioramas.Refresh(worldGenerator, habitats);
             HabitatsChanged?.Invoke();
         }
 
@@ -254,6 +269,28 @@ namespace LumiWorld.Acs
                     reason = maxAllowed >= 6 ? "This biome is full (max 6 creatures)." : $"Expand this biome to {nextMilestone} connected tiles to add more creatures.";
                     return false;
                 }
+
+                // Rule: Each biome can house at most ONE Epic or ONE Legend creature.
+                if (HybridAuraResolver.IsEpicOrLegendCard(creature) && homeHabitat.residents != null)
+                {
+                    for (int i = 0; i < homeHabitat.residents.Count; i++)
+                    {
+                        var existing = homeHabitat.residents[i];
+                        if (existing != null && HybridAuraResolver.IsEpicOrLegendSpecies(existing.speciesId, catalog.speciesRegistry))
+                        {
+                            reason = "Each biome can only house one Epic or Legend creature.";
+                            return false;
+                        }
+                    }
+                }
+
+                // Rule: AquaticOnly (Swimming) creatures require an open water surface in the target biome.
+                if (creature.animalSpeciesData.locomotionType == AnimalLocomotionType.Swimming &&
+                    !HasOpenWaterSurface(homeHabitat, homeHex))
+                {
+                    reason = "Aquatic creatures require a biome with an open water surface.";
+                    return false;
+                }
             }
             else
             {
@@ -264,6 +301,72 @@ namespace LumiWorld.Acs
             }
             reason = string.Empty;
             return true;
+        }
+
+        private bool HasOpenWaterSurface(HabitatState habitat, HexCoordinates homeHex)
+        {
+            if (habitat == null) return false;
+            if (worldGenerator == null) worldGenerator = FindAnyObjectByType<HexWorldGenerator>();
+            if (worldGenerator == null || worldGenerator.MapTiles == null)
+                return habitat.island == HabitatIsland.Wet && habitat.affinity == BiomeAffinity.Lilywater;
+
+            bool foundAnyBiomeSurface = false;
+
+            if (worldGenerator.MapTiles.TryGetValue(homeHex, out GameObject targetTile) && targetTile != null)
+            {
+                var info = targetTile.GetComponent<HexTileInfo>();
+                if (info != null && info.biomeSurface != null)
+                {
+                    foundAnyBiomeSurface = true;
+                    if (info.biomeSurface.HasWaterSurface) return true;
+                }
+            }
+
+            if (habitat.members != null)
+            {
+                for (int i = 0; i < habitat.members.Count; i++)
+                {
+                    var member = habitat.members[i];
+                    if (member == null || !worldGenerator.MapTiles.TryGetValue(member.hex, out GameObject tile) || tile == null)
+                        continue;
+                    var info = tile.GetComponent<HexTileInfo>();
+                    if (info != null && info.biomeSurface != null)
+                    {
+                        foundAnyBiomeSurface = true;
+                        if (info.biomeSurface.HasWaterSurface) return true;
+                    }
+                }
+            }
+
+            // If a BiomeSurface prefab exists on this biome and none has Water_Surface, reject cleanly.
+            if (foundAnyBiomeSurface) return false;
+
+            // Only allow before WetBiomePresentation finishes instantiating on a freshly confirmed Lilywater biome.
+            return habitat.island == HabitatIsland.Wet && habitat.affinity == BiomeAffinity.Lilywater;
+        }
+
+        /// <summary>
+        /// Returns an optional placement recommendation hint for Epic/Legend creatures (Active on Primary vs Secondary warning).
+        /// </summary>
+        public string GetPlacementAuraHint(CardData creature, CardData nature, out bool isPrimaryActive)
+        {
+            isPrimaryActive = false;
+            if (!IsConfigured || creature == null || nature == null || creature.animalSpeciesData == null)
+                return string.Empty;
+            if (!catalog.TryGetHabitat(nature.cardID, out var habitat))
+                return string.Empty;
+            if (!HybridPassiveCatalog.LoadOrDefault().TryFind(creature.animalSpeciesData.speciesID, out var def))
+                return string.Empty;
+            if (def.rarity != CardRarity.Epic && def.rarity != CardRarity.Legend)
+                return string.Empty;
+
+            isPrimaryActive = !def.requiresPrimaryBiome || habitat.affinity == def.primaryAffinity;
+            string tierLabel = def.rarity == CardRarity.Legend ? "Legend Aura" : "Epic Buff";
+            if (isPrimaryActive)
+            {
+                return $"★ Primary Biome: {tierLabel} ({def.effectTitle}) ACTIVE!";
+            }
+            return $"⚠ Secondary Biome: Allowed, but place in {def.primaryAffinity} to activate {tierLabel}.";
         }
 
         public bool TrySelectResource(string habitatId, ResourceTier tier, int index, string resourceId, out string reason)
