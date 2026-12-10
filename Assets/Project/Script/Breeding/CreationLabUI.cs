@@ -2,7 +2,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.Video;
@@ -184,6 +188,7 @@ public class CreationLabUI : MonoBehaviour
     };
     private const int MaxDailyAdViews = 2;
     private const float AdRequiredWatchSeconds = 20f;
+    private const string WebRewardedAdUrl = "https://lumiworld.vercel.app/watch-ad.html";
     private const string PrefDailyAdDateKey = "LumiWorld_BreedingAd_Date";
     private const string PrefDailyAdCountKey = "LumiWorld_BreedingAd_Count";
     private string lastPlayedSpotlightVideo = "";
@@ -196,12 +201,20 @@ public class CreationLabUI : MonoBehaviour
     private Button btnAdCloseEarly;
     private Image adCreatureSpotlight;
     private GameObject adFallbackContent;
+    private TextMeshProUGUI adFallbackHeadline;
+    private TextMeshProUGUI adFallbackSubhead;
+    private TextMeshProUGUI adFallbackFeatures;
+    private TextMeshProUGUI adFooterText;
     private RawImage adVideoSurface;
     private VideoPlayer adVideoPlayer;
     private AudioSource adVideoAudioSource;
     private RenderTexture adVideoRenderTexture;
     private bool adVideoFailed;
     private Coroutine adRoutine;
+    private HttpListener webAdListener;
+    private Thread webAdListenerThread;
+    private string webAdExpectedToken;
+    private volatile bool webAdVerified;
 
     // Congrats Popup
     private GameObject congratsPopup;
@@ -260,6 +273,7 @@ public class CreationLabUI : MonoBehaviour
             adVideoPlayer.errorReceived -= OnAdVideoError;
         }
         StopSpotlightVideo();
+        StopWebAdLoopbackListener();
         if (adVideoRenderTexture != null)
         {
             adVideoRenderTexture.Release();
@@ -1708,7 +1722,7 @@ public class CreationLabUI : MonoBehaviour
             icon: GetOrCreateVideoIcon(),
             titleText: "Watch Ad",
             titleColor: new Color(0.10f, 0.38f, 0.75f, 1f),
-            subText: "20s Video • Free",
+            subText: "20s • Free",
             btnLabel: "Watch (20s)",
             btnColor: new Color(0.15f, 0.48f, 0.90f, 1f),
             onClick: OnSpeedUpWithAd,
@@ -1934,40 +1948,32 @@ public class CreationLabUI : MonoBehaviour
         adVideoSurface.raycastTarget = false;
         videoSurfRect.gameObject.SetActive(false);
 
-        // Fallback UI container (shown when local MP4 is absent or fails to prepare)
+        // Fallback / Web Ad Waiting UI container (no square avatar)
         RectTransform fallbackRect = EconomyHUD.CreateRect("FallbackContent", monitor);
         EconomyHUD.Stretch(fallbackRect);
         adFallbackContent = fallbackRect.gameObject;
-
-        // Creature Spotlight inside monitor fallback
-        RectTransform spotRect = EconomyHUD.CreateRect("Spotlight", fallbackRect);
-        spotRect.anchorMin = spotRect.anchorMax = spotRect.pivot = new Vector2(0.5f, 0.5f);
-        spotRect.anchoredPosition = new Vector2(0f, 44f);
-        spotRect.sizeDelta = new Vector2(86f, 86f);
-        adCreatureSpotlight = spotRect.gameObject.AddComponent<Image>();
-        adCreatureSpotlight.preserveAspect = true;
-        adCreatureSpotlight.raycastTarget = false;
+        adCreatureSpotlight = null;
 
         // Headline
-        TextMeshProUGUI head = EconomyHUD.CreateText("Headline", fallbackRect, 18f, new Color(0.98f, 0.84f, 0.32f, 1f), TextAlignmentOptions.Center);
-        head.rectTransform.anchorMin = head.rectTransform.anchorMax = head.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        head.rectTransform.anchoredPosition = new Vector2(0f, -14f);
-        head.rectTransform.sizeDelta = new Vector2(540f, 26f);
-        head.text = "<b>LUMIWORLD ADVENTURE</b>";
+        adFallbackHeadline = EconomyHUD.CreateText("Headline", fallbackRect, 20f, new Color(0.98f, 0.84f, 0.32f, 1f), TextAlignmentOptions.Center);
+        adFallbackHeadline.rectTransform.anchorMin = adFallbackHeadline.rectTransform.anchorMax = adFallbackHeadline.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        adFallbackHeadline.rectTransform.anchoredPosition = new Vector2(0f, 22f);
+        adFallbackHeadline.rectTransform.sizeDelta = new Vector2(580f, 30f);
+        adFallbackHeadline.text = "<b>WAITING FOR SPONSOR AD</b>";
 
         // Subheadline
-        TextMeshProUGUI subhead = EconomyHUD.CreateText("Subhead", fallbackRect, 12.5f, new Color(0.85f, 0.90f, 0.98f, 1f), TextAlignmentOptions.Center);
-        subhead.rectTransform.anchorMin = subhead.rectTransform.anchorMax = subhead.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        subhead.rectTransform.anchoredPosition = new Vector2(0f, -38f);
-        subhead.rectTransform.sizeDelta = new Vector2(540f, 20f);
-        subhead.text = "\"Breed and discover magnificent hybrid creatures!\"";
+        adFallbackSubhead = EconomyHUD.CreateText("Subhead", fallbackRect, 13.5f, new Color(0.88f, 0.94f, 0.98f, 1f), TextAlignmentOptions.Center);
+        adFallbackSubhead.rectTransform.anchorMin = adFallbackSubhead.rectTransform.anchorMax = adFallbackSubhead.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        adFallbackSubhead.rectTransform.anchoredPosition = new Vector2(0f, -12f);
+        adFallbackSubhead.rectTransform.sizeDelta = new Vector2(580f, 40f);
+        adFallbackSubhead.text = "Click <b>\"Mở trang quảng cáo (20s)\"</b> in your browser and wait until the timer completes.";
 
-        // Features badge
-        TextMeshProUGUI feat = EconomyHUD.CreateText("Features", fallbackRect, 11.5f, new Color(0.55f, 0.75f, 0.98f, 1f), TextAlignmentOptions.Center);
-        feat.rectTransform.anchorMin = feat.rectTransform.anchorMax = feat.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        feat.rectTransform.anchoredPosition = new Vector2(0f, -60f);
-        feat.rectTransform.sizeDelta = new Vector2(540f, 18f);
-        feat.text = "10+ Special Hybrids  •  Cozy Sanctuary Building";
+        // Features / status hint
+        adFallbackFeatures = EconomyHUD.CreateText("Features", fallbackRect, 12f, new Color(0.45f, 0.88f, 0.80f, 1f), TextAlignmentOptions.Center);
+        adFallbackFeatures.rectTransform.anchorMin = adFallbackFeatures.rectTransform.anchorMax = adFallbackFeatures.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        adFallbackFeatures.rectTransform.anchoredPosition = new Vector2(0f, -54f);
+        adFallbackFeatures.rectTransform.sizeDelta = new Vector2(580f, 24f);
+        adFallbackFeatures.text = "Reward unlocks automatically as soon as the web page finishes 20s.";
 
         // Playback Progress Bar (Horizontal line at bottom of monitor, rendered above VideoSurface)
         RectTransform barTrack = EconomyHUD.CreateRect("BarTrack", monitor);
@@ -1988,12 +1994,12 @@ public class CreationLabUI : MonoBehaviour
         adProgressBar.fillAmount = 0f;
 
         // Bottom Footer
-        TextMeshProUGUI foot = EconomyHUD.CreateText("Footer", box, 11.5f, new Color(0.55f, 0.62f, 0.72f, 1f), TextAlignmentOptions.Center);
-        foot.rectTransform.anchorMin = foot.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-        foot.rectTransform.pivot = new Vector2(0.5f, 0f);
-        foot.rectTransform.anchoredPosition = new Vector2(0f, 10f);
-        foot.rectTransform.sizeDelta = new Vector2(660f, 20f);
-        foot.text = "<i>Watch 20s video to accelerate your incubation progress!</i>";
+        adFooterText = EconomyHUD.CreateText("Footer", box, 11.5f, new Color(0.55f, 0.62f, 0.72f, 1f), TextAlignmentOptions.Center);
+        adFooterText.rectTransform.anchorMin = adFooterText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        adFooterText.rectTransform.pivot = new Vector2(0.5f, 0f);
+        adFooterText.rectTransform.anchoredPosition = new Vector2(0f, 10f);
+        adFooterText.rectTransform.sizeDelta = new Vector2(660f, 20f);
+        adFooterText.text = "<i>Finish the 20s sponsor ad in your browser to accelerate incubation!</i>";
 
         // Spotlight VideoPlayer + AudioSource (hidden driver inside adOverlay)
         GameObject vpGo = new GameObject("SpotlightVideoPlayer", typeof(AudioSource), typeof(VideoPlayer));
@@ -3696,17 +3702,135 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        StartAdSequence();
+        if (adRoutine != null) StopCoroutine(adRoutine);
+        adRoutine = StartCoroutine(LaunchWebAdOrFallbackRoutine());
     }
 
-    private void StartAdSequence()
+    private IEnumerator LaunchWebAdOrFallbackRoutine()
+    {
+        bool webAdReachable = false;
+        if (!string.IsNullOrEmpty(WebRewardedAdUrl))
+        {
+            using (var req = UnityWebRequest.Head(WebRewardedAdUrl))
+            {
+                req.timeout = 4;
+                yield return req.SendWebRequest();
+                webAdReachable = req.result == UnityWebRequest.Result.Success &&
+                                 req.responseCode >= 200 && req.responseCode < 400;
+            }
+        }
+
+        if (webAdReachable)
+        {
+            // Bật local loopback listener để chỉ nhận thưởng khi trang watch-ad.html thật sự bấm nút và chạy hết 20s
+            int port = StartWebAdLoopbackListener(out string token);
+            if (port > 0)
+            {
+                string targetUrl = $"{WebRewardedAdUrl}?cb={port}&token={token}";
+                Application.OpenURL(targetUrl);
+                StartAdSequence(playLocalVideo: false);
+                yield break;
+            }
+        }
+
+        // Chỉ khi trang quảng cáo Web bị lỗi / mất mạng (hoặc không mở được cổng xác nhận) mới chiếu video Spotlight sẵn có trong game
+        StartAdSequence(playLocalVideo: true);
+    }
+
+    private int StartWebAdLoopbackListener(out string token)
+    {
+        StopWebAdLoopbackListener();
+        webAdVerified = false;
+        token = Guid.NewGuid().ToString("N");
+        webAdExpectedToken = token;
+
+        try
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            int freePort = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+
+            var listener = new HttpListener();
+            listener.Prefixes.Add($"http://127.0.0.1:{freePort}/");
+            listener.Start();
+            webAdListener = listener;
+
+            string expected = token;
+            webAdListenerThread = new Thread(() =>
+            {
+                try
+                {
+                    while (listener.IsListening)
+                    {
+                        var ctx = listener.GetContext();
+                        var req = ctx.Request;
+                        var resp = ctx.Response;
+                        resp.Headers.Add("Access-Control-Allow-Origin", "*");
+                        resp.Headers.Add("Access-Control-Allow-Methods", "GET, OPTIONS");
+                        resp.Headers.Add("Access-Control-Allow-Private-Network", "true");
+
+                        if (string.Equals(req.HttpMethod, "OPTIONS", StringComparison.OrdinalIgnoreCase))
+                        {
+                            resp.StatusCode = 204;
+                            resp.Close();
+                            continue;
+                        }
+
+                        string qToken = req.QueryString["token"];
+                        if (string.Equals(qToken, expected, StringComparison.Ordinal))
+                        {
+                            webAdVerified = true;
+                        }
+
+                        byte[] okBytes = System.Text.Encoding.UTF8.GetBytes("ok");
+                        resp.StatusCode = 200;
+                        resp.ContentLength64 = okBytes.Length;
+                        resp.OutputStream.Write(okBytes, 0, okBytes.Length);
+                        resp.Close();
+
+                        if (webAdVerified) break;
+                    }
+                }
+                catch { }
+            })
+            {
+                IsBackground = true
+            };
+            webAdListenerThread.Start();
+            return freePort;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[CreationLabUI] Could not start web ad loopback listener: " + ex.Message);
+            return -1;
+        }
+    }
+
+    private void StopWebAdLoopbackListener()
+    {
+        try
+        {
+            if (webAdListener != null)
+            {
+                if (webAdListener.IsListening) webAdListener.Stop();
+                webAdListener.Close();
+                webAdListener = null;
+            }
+        }
+        catch { }
+        webAdListenerThread = null;
+        webAdExpectedToken = null;
+    }
+
+    private void StartAdSequence(bool playLocalVideo)
     {
         if (adOverlay == null) return;
         adOverlay.SetActive(true);
         adOverlay.transform.SetAsLastSibling();
 
         if (adRoutine != null) StopCoroutine(adRoutine);
-        adRoutine = StartCoroutine(AdWatchRoutine());
+        adRoutine = StartCoroutine(AdWatchRoutine(playLocalVideo));
     }
 
     private void OnAdVideoError(VideoPlayer source, string message)
@@ -3784,7 +3908,7 @@ public class CreationLabUI : MonoBehaviour
         GameAudioManager.Instance?.SetBgmPaused(false);
     }
 
-    private IEnumerator AdWatchRoutine()
+    private IEnumerator AdWatchRoutine(bool playLocalVideo)
     {
         // Reset UI: hide Skip button completely until full 20s elapsed
         if (btnAdSkip != null)
@@ -3814,7 +3938,7 @@ public class CreationLabUI : MonoBehaviour
             }
         }
 
-        bool usingVideo = TryPrepareSpotlightVideo();
+        bool usingVideo = playLocalVideo && TryPrepareSpotlightVideo();
         if (usingVideo)
         {
             float prepWait = 0f;
@@ -3834,10 +3958,58 @@ public class CreationLabUI : MonoBehaviour
                 usingVideo = false;
             }
         }
-        else if (adFallbackContent != null)
+        else
         {
-            adFallbackContent.SetActive(true);
+            StopSpotlightVideo();
+            if (adFallbackContent != null) adFallbackContent.SetActive(true);
         }
+
+        // Chế độ Web Ad (playLocalVideo == false): KHÔNG đếm giờ trong game!
+        // Chỉ mở khóa nhận thưởng khi trang watch-ad.html thật sự bấm nút xem và chạy xong 20s gửi xác nhận về.
+        if (!playLocalVideo)
+        {
+            if (adTimerText != null) adTimerText.gameObject.SetActive(false);
+            if (adProgressBar != null && adProgressBar.transform.parent != null)
+                adProgressBar.transform.parent.gameObject.SetActive(false);
+
+            if (adFallbackHeadline != null) adFallbackHeadline.text = "<b>WAITING FOR SPONSOR AD</b>";
+            if (adFallbackSubhead != null) adFallbackSubhead.text = "Click <b>\"Mở trang quảng cáo (20s)\"</b> in your browser and finish the 20s countdown.";
+            if (adFallbackFeatures != null) adFallbackFeatures.text = "Reward unlocks automatically only after the web timer finishes.";
+            if (adFooterText != null) adFooterText.text = "<i>Complete the 20s sponsor countdown in your browser to claim your speed up!</i>";
+
+            while (!webAdVerified)
+            {
+                yield return null;
+            }
+
+            StopWebAdLoopbackListener();
+
+            if (adFallbackHeadline != null) adFallbackHeadline.text = "<b><color=#4ADE80>AD COMPLETED!</color></b>";
+            if (adFallbackSubhead != null) adFallbackSubhead.text = "Your sponsor ad was verified. Click <b>Claim Reward</b> to accelerate incubation!";
+            if (adFallbackFeatures != null) adFallbackFeatures.text = "";
+
+            if (adTimerText != null)
+            {
+                adTimerText.gameObject.SetActive(true);
+                adTimerText.text = "<b><color=#4ADE80>Reward Ready!</color></b>";
+            }
+            if (btnAdSkip != null)
+            {
+                btnAdSkip.gameObject.SetActive(true);
+                btnAdSkip.interactable = true;
+                if (adSkipBg != null) adSkipBg.color = new Color(0.18f, 0.75f, 0.32f, 1f);
+            }
+            if (adSkipLabel != null) adSkipLabel.text = "<b>Claim Reward</b>";
+
+            adRoutine = null;
+            yield break;
+        }
+
+        // Chế độ Fallback Offline (chỉ chạy khi trang quảng cáo Web bị lỗi / mất mạng)
+        if (adTimerText != null) adTimerText.gameObject.SetActive(true);
+        if (adProgressBar != null && adProgressBar.transform.parent != null)
+            adProgressBar.transform.parent.gameObject.SetActive(true);
+        if (adFooterText != null) adFooterText.text = "<i>Watch 20s video to accelerate your incubation progress!</i>";
 
         float totalSeconds = (usingVideo && adVideoPlayer.length > 5.0)
             ? Mathf.Min(AdRequiredWatchSeconds, (float)adVideoPlayer.length)
@@ -3881,6 +4053,7 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnAdCompleted()
     {
+        StopWebAdLoopbackListener();
         if (adRoutine != null)
         {
             StopCoroutine(adRoutine);
@@ -3902,6 +4075,7 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
+        StopWebAdLoopbackListener();
         if (adRoutine != null)
         {
             StopCoroutine(adRoutine);
@@ -3909,7 +4083,7 @@ public class CreationLabUI : MonoBehaviour
         }
         StopSpotlightVideo();
         if (adOverlay != null) adOverlay.SetActive(false);
-        GameDialogUI.ShowNotice("Ad cancelled. Watch full 20s video to claim reward.");
+        GameDialogUI.ShowNotice("Ad cancelled. Finish the 20s sponsor ad in your browser to claim reward.");
     }
 
     private void ApplySpeedUpBoost(string sourceLabel)
