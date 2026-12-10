@@ -436,6 +436,12 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             Canvas canvas = GetComponentInParent<Canvas>();
             if (tradesTf != null)
                 TradeOffersButton.Attach(tradesTf.gameObject, canvas != null ? canvas.rootCanvas.transform : transform);
+
+            // 5. Leaderboard (left of Trade offers), own island only
+            BuildTopRightIconButton("Btn_Leaderboard", "Rank1", "Leaderboard", new Vector2(-524f, 0f), () =>
+            {
+                (LeaderboardUI.Instance ?? FindAnyObjectByType<LeaderboardUI>(FindObjectsInactive.Include))?.Toggle();
+            });
         }
     }
 
