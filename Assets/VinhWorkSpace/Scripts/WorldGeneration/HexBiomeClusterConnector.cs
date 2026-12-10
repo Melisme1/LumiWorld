@@ -434,12 +434,16 @@ public class HexBiomeClusterConnector : MonoBehaviour
                     string edgeKey = GetEdgeKey(centerHex, neighborHex);
                     if (!_createdEdgeBridges.Contains(edgeKey))
                     {
-                        _createdEdgeBridges.Add(edgeKey);
                         CardData bridgeHabitatData = centerHabitatData != null ? centerHabitatData : (neighborCard != null ? neighborCard.cardData : null);
-                        CreateEdgeSeamBridge(centerHex, centerTile, neighborHex, neighborTile, edgeKey, bridgeHabitatData, worldGen);
+                        if (riverCrossesEdge || !UsesNativeStarterEdges(bridgeHabitatData, centerTile, neighborTile))
+                        {
+                            _createdEdgeBridges.Add(edgeKey);
+                            CreateEdgeSeamBridge(centerHex, centerTile, neighborHex, neighborTile, edgeKey, bridgeHabitatData, worldGen);
+                        }
 
                         bool isSettlement = bridgeHabitatData != null && bridgeHabitatData.IsSettlementCard();
-                        if (!riverCrossesEdge && spawnConnectorProps && !clusterEdgeKeys.Contains(edgeKey) && !isSettlement)
+                        if (!riverCrossesEdge && spawnConnectorProps && !clusterEdgeKeys.Contains(edgeKey) && !isSettlement &&
+                            !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(bridgeHabitatData))
                         {
                             HexClusterVegetationSpawner.SpawnEdgeConnectorProps(this, ConnectionsContainer, centerTile, neighborTile, bridgeHabitatData, GetVegetationConfig());
                         }
@@ -451,11 +455,14 @@ public class HexBiomeClusterConnector : MonoBehaviour
         for (int i = 0; i < newCorners.Count; i++)
         {
             var corner = newCorners[i];
-            _createdCornerFillers.Add(corner.cornerKey);
-            CreateCornerFiller(centerTile, corner.tileB, corner.tileC, corner.cornerKey, centerHabitatData);
+            if (!UsesNativeStarterEdges(centerHabitatData, centerTile, corner.tileB, corner.tileC))
+            {
+                _createdCornerFillers.Add(corner.cornerKey);
+                CreateCornerFiller(centerTile, corner.tileB, corner.tileC, corner.cornerKey, centerHabitatData);
+            }
 
             bool isSettlement = centerHabitatData != null && centerHabitatData.IsSettlementCard();
-            if (spawnCornerProps && !isSettlement)
+            if (spawnCornerProps && !isSettlement && !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(centerHabitatData))
             {
                 HexClusterVegetationSpawner.SpawnClusterCornerProps(this, ConnectionsContainer, centerTile, corner.tileB, corner.tileC, centerHabitatData, GetVegetationConfig());
             }
@@ -620,7 +627,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
         StartCoroutine(AnimateBridgePopIn(bridgeGo.transform));
 
         bool isSettlement = habitatData != null && habitatData.IsSettlementCard();
-        if (spawnSeamMicroGrass && !isSettlement && !IsPositionNearRiver(midPoint, 0.40f))
+        if (spawnSeamMicroGrass && !isSettlement && !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(habitatData) &&
+            !IsPositionNearRiver(midPoint, 0.40f))
         {
             HexClusterVegetationSpawner.SpawnBorderMicroGrass(this, ConnectionsContainer, midPoint, u, v, halfEdge, elevatedTopY, habitatData, GetVegetationConfig());
         }
@@ -675,7 +683,7 @@ public class HexBiomeClusterConnector : MonoBehaviour
         StartCoroutine(AnimateBridgePopIn(cornerGo.transform));
 
         bool isSettlement = habitatData != null && habitatData.IsSettlementCard();
-        if (spawnSeamMicroGrass && !isSettlement)
+        if (spawnSeamMicroGrass && !isSettlement && !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(habitatData))
         {
             HexClusterVegetationSpawner.SpawnCornerMicroGrass(this, ConnectionsContainer, center, surfaceY, habitatData, GetVegetationConfig());
         }
@@ -910,6 +918,28 @@ public class HexBiomeClusterConnector : MonoBehaviour
     private static bool IsNormalizedTileMaterial(Material material) => material != null &&
         (material.name.StartsWith("Mat_ST_", StringComparison.Ordinal) ||
          material.name.StartsWith("Mat_WET_", StringComparison.Ordinal));
+
+    private static bool UsesNativeStarterEdges(CardData card, params GameObject[] tiles)
+    {
+        if (!LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(card)) return false;
+        Material material = GetTileMaterial(tiles[0]);
+        MeshFilter first = GetTileMeshFilter(tiles[0]);
+        Mesh mesh = first != null ? first.sharedMesh : null;
+        if (mesh == null || !mesh.name.StartsWith("ST_", StringComparison.Ordinal) ||
+            mesh.name.IndexOf("_Lush_", StringComparison.Ordinal) < 0 || material == null ||
+            !material.name.StartsWith("Mat_ST_", StringComparison.Ordinal)) return false;
+
+        // The imported base hexes meet at full width. Leave their narrow bevel visible
+        // instead of covering the tile tops with the old 0.20 m connector strip.
+        for (int index = 1; index < tiles.Length; index++)
+        {
+            MeshFilter next = GetTileMeshFilter(tiles[index]);
+            if (next == null || next.sharedMesh != mesh || GetTileMaterial(tiles[index]) != material ||
+                Mathf.Abs(first.transform.position.y - next.transform.position.y) > .01f ||
+                (first.transform.lossyScale - next.transform.lossyScale).sqrMagnitude > .0001f) return false;
+        }
+        return true;
+    }
 
     private static void SampleTileUVs(Mesh mesh, Vector3 origin, params GameObject[] tiles)
     {

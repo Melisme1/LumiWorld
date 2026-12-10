@@ -14,9 +14,9 @@ namespace LumiWorld.EditorTools
     /// <summary>
     /// Dedicated standalone IPreprocessShaders stripper.
     /// Uses LocalKeyword (shader.keywordSpace.FindKeyword) and global ShaderKeyword
-    /// to reliably strip heavy Forward+ / ReflectionProbeAtlas / LightLayers /
+    /// to reliably strip heavy Forward+ / ReflectionProbeAtlas /
     /// Lightmap / Decal / Procedural / Deferred keywords and unused passes BEFORE compilation.
-    /// URP strips SSAO variants and depth-normal passes according to the configured renderer features.
+    /// URP filters SSAO and rendering-layer variants according to the active pipeline assets.
     /// </summary>
     public class LumiWorldShaderStripper : IPreprocessShaders
     {
@@ -25,7 +25,6 @@ namespace LumiWorld.EditorTools
         private static readonly string[] StrippedKeywordNames = new[]
         {
             "_CLUSTER_LIGHT_LOOP",
-            "_LIGHT_LAYERS",
             "_LIGHT_COOKIES",
             "_REFLECTION_PROBE_ATLAS",
             "_REFLECTION_PROBE_BLENDING",
@@ -49,7 +48,6 @@ namespace LumiWorld.EditorTools
             "_DBUFFER_MRT2",
             "_DBUFFER_MRT3",
             "DEBUG_DISPLAY",
-            "_WRITE_RENDERING_LAYERS",
             "_ADDITIONAL_LIGHT_SHADOWS",
             "_CASTING_PUNCTUAL_LIGHT_SHADOW",
             "_DEFERRED_FIRST_LIGHT",

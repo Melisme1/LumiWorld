@@ -1112,7 +1112,6 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             if (animals[i] != null && animals[i].IsOnHex(buildingHex))
             {
-                animals[i].transform.SetParent(safeTileObj.transform, true);
                 animals[i].FleeToSafeHex(safeHex, safeTileObj, isUrgent: true);
             }
         }

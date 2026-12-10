@@ -26,6 +26,7 @@ namespace LumiWorld.Acs
         private bool dirty = true;
         private float nextRefresh;
         private string fingerprint;
+        private readonly HabitatDiorama dioramas = new HabitatDiorama();
         public ResourceProductionCatalog Catalog => catalog;
         public IReadOnlyList<HabitatState> Habitats => habitats;
         public IReadOnlyList<string> Diagnostics => diagnostics;
@@ -89,7 +90,11 @@ namespace LumiWorld.Acs
             dirty = false;
         }
 
-        private void OnDisable() { if (instance == this) instance = null; }
+        private void OnDisable()
+        {
+            dioramas.Clear();
+            if (instance == this) instance = null;
+        }
 
         [ContextMenu("Refresh Habitats")]
         public void RefreshNow()
@@ -172,7 +177,12 @@ namespace LumiWorld.Acs
             }
 
             string nextFingerprint = BuildFingerprint(members, residents);
-            if (!force && nextFingerprint == fingerprint) return;
+            if (!force && nextFingerprint == fingerprint)
+            {
+                // A tile can be replaced or burned without changing the habitat membership.
+                dioramas.Refresh(worldGenerator, habitats);
+                return;
+            }
             BeforeStateChanged?.Invoke(habitats);
             var rebuilt = HabitatTopologyService.Rebuild(members, habitats);
             foreach (var habitat in rebuilt)
@@ -180,6 +190,7 @@ namespace LumiWorld.Acs
                     if (habitat.ContainsHex(resident.homeHex)) habitat.residents.Add(resident);
             habitats = rebuilt;
             fingerprint = nextFingerprint;
+            dioramas.Refresh(worldGenerator, habitats);
             HabitatsChanged?.Invoke();
         }
 

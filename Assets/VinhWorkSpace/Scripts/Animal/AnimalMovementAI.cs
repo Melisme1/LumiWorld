@@ -97,7 +97,7 @@ public class AnimalMovementAI : MonoBehaviour
     [Range(0.2f, 0.65f)]
     [SerializeField] private float maxWanderRadius = 0.45f;
 
-    [Tooltip("Bán kính an toàn tuyệt đối từ tâm ô (mét).")]
+    [Tooltip("Bán kính lấy mẫu vị trí bơi bên trong ô (mét).")]
     [SerializeField] private float safeHexRadius = 0.78f;
 
     [Tooltip("Thời gian nghỉ tối thiểu giữa các hành động (giây)")]
@@ -249,58 +249,40 @@ public class AnimalMovementAI : MonoBehaviour
 
     public bool IsOnHex(HexCoordinates hex)
     {
-        return currentHex == hex || HexMetrics.WorldToHex(transform.position) == hex;
+        return HexMetrics.WorldToHex(transform.position) == hex;
     }
 
-    private Coroutine _fleeCoroutine;
+    private PlacedCard residence;
+    private Vector3? pendingFleeTarget;
+    private float pendingFleeSpeed;
+    private IReadOnlyList<HabitatState> habitatSnapshot;
+    private HabitatState cachedHabitat;
+    private HexCoordinates cachedHome;
+    private HexCoordinates cachedCurrent;
+    private HexCoordinates ResidenceHex => residence != null ? residence.placedHex : homeHex;
+    internal bool HasPendingFlee => pendingFleeTarget.HasValue;
 
     /// <summary>
     /// Cho thú chạy nhanh/lánh sang ô Biome an toàn (dùng khi người chơi ướm hoặc đặt Building lên ô thú đang đứng).
     /// </summary>
     public void FleeToSafeHex(HexCoordinates safeHex, GameObject safeTileObj, bool isUrgent)
     {
-        if (safeTileObj == null) return;
+        if (safeTileObj == null || !CanMoveToHex(safeHex)) return;
+        Vector3 target = HexMetrics.HexToWorldPosition(safeHex, transform.position.y);
+        if (!IsPointTraversable(target)) target = FindNearestTraversablePoint(target, safeHex);
+        if (HexMetrics.WorldToHex(target) != safeHex || !IsPointTraversable(target)) return;
+        pendingFleeTarget = target;
+        pendingFleeSpeed = Mathf.Max(0.4f, runSpeed) * (isUrgent ? 1.85f : 1.15f);
         InterruptWandering();
-        currentHex = safeHex;
-
-        if (_fleeCoroutine != null)
-        {
-            StopCoroutine(_fleeCoroutine);
-        }
-        _fleeCoroutine = StartCoroutine(FleeToSafeHexCoroutine(safeTileObj, isUrgent));
     }
 
-    private System.Collections.IEnumerator FleeToSafeHexCoroutine(GameObject safeTileObj, bool isUrgent)
+    internal bool TryConsumeFlee(out Vector3 target, out float speed)
     {
-        Vector3 targetPos = safeTileObj.transform.position;
-        float speed = Mathf.Max(0.4f, runSpeed) * (isUrgent ? 1.85f : 1.15f);
-        float timeout = 1.6f;
-        float elapsed = 0f;
-
-        while (elapsed < timeout && safeTileObj != null)
-        {
-            elapsed += Time.deltaTime;
-            Vector3 currentPos = transform.position;
-            Vector3 flatDelta = new Vector3(targetPos.x - currentPos.x, 0f, targetPos.z - currentPos.z);
-            float dist = flatDelta.magnitude;
-            if (dist <= 0.18f) break;
-
-            Vector3 dir = flatDelta / dist;
-            Vector3 nextPos = currentPos + dir * (speed * Time.deltaTime);
-            nextPos.y = currentPos.y;
-            transform.position = nextPos;
-
-            if (dir.sqrMagnitude > 0.0001f)
-            {
-                Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, rotationSpeed * 2.5f * Time.deltaTime);
-            }
-
-            UpdateElevationAndBanking(nextPos, dir);
-            yield return null;
-        }
-
-        _fleeCoroutine = null;
+        target = pendingFleeTarget.GetValueOrDefault();
+        speed = pendingFleeSpeed;
+        bool pending = pendingFleeTarget.HasValue;
+        pendingFleeTarget = null;
+        return pending && IsPointTraversable(target);
     }
 
     /// <summary>
@@ -396,7 +378,8 @@ public class AnimalMovementAI : MonoBehaviour
 
         farmAI = GetComponent<FarmAnimalAI>();
 
-        personalRadius = Mathf.Clamp(personalRadius, 0.15f, 0.22f);
+        bool aquaticFlock = locomotionType == AnimalLocomotionType.Swimming && GetComponent<FlockCompanionAnimator>() != null;
+        personalRadius = Mathf.Clamp(personalRadius, 0.15f, aquaticFlock ? 0.42f : 0.22f);
         separationSpeed = Mathf.Clamp(separationSpeed, 1.2f, 2.0f);
         rotationSpeed = Mathf.Clamp(rotationSpeed, 130f, 180f);
         turnThresholdAngle = Mathf.Max(turnThresholdAngle, 55f);
@@ -419,11 +402,6 @@ public class AnimalMovementAI : MonoBehaviour
             anim, moveClips, idleClips,
             ref locomotionType, ref isAirborne, ref targetAltitudeOffset, ref currentAltitudeOffset,
             yOffset, flightAltitude, autoDetectFlying);
-
-        if (locomotionType == AnimalLocomotionType.Flying && !HasFlapAnimation())
-        {
-            locomotionType = AnimalLocomotionType.Ground;
-        }
 
         // Tự động xác định năng lực nước / lưỡng cư dựa trên clip thực tế của model
         bool hasWalk = AnimalAnimationClassifier.HasGroundWalk(moveClips);
@@ -474,10 +452,11 @@ public class AnimalMovementAI : MonoBehaviour
             }
         }
 
-        PlacedCard pc = GetComponent<PlacedCard>();
-        if (pc != null)
+        PlacedCard pc = GetComponentInParent<PlacedCard>();
+        if (pc != null && pc.CardType == CardType.Creature) residence = pc;
+        if (residence != null)
         {
-            currentHex = pc.placedHex;
+            currentHex = residence.placedHex;
         }
         else
         {
@@ -504,15 +483,15 @@ public class AnimalMovementAI : MonoBehaviour
         }
         homeHex = currentHex;
 
-        Vector3 curPos = transform.position;
-        Vector3 clampedPos = ClampToValidHabitat(curPos, curPos);
-        if (locomotionType != AnimalLocomotionType.Flying && !IsPointTraversable(clampedPos))
+        Vector3 clampedPos = transform.position;
+        if (!IsPointTraversable(clampedPos))
         {
             clampedPos = FindNearestTraversablePoint(clampedPos);
         }
         UpdateWaterStateAt(clampedPos, forceImmediate: true);
         currentWorldY = ComputeTargetWorldYAt(clampedPos);
         transform.position = new Vector3(clampedPos.x, currentWorldY, clampedPos.z);
+        UpdateCurrentHex();
 
         AnimalLocomotionRunner.SeparateInitialPosition(this);
 
@@ -649,26 +628,35 @@ public class AnimalMovementAI : MonoBehaviour
     public HabitatState GetMyHabitat()
     {
         if (!HabitatRuntimeManager.TryGetActive(out var habitatMgr)) return null;
-        var hab = habitatMgr.FindHabitatByHex(homeHex);
-        if (hab == null && currentHex != homeHex)
-            hab = habitatMgr.FindHabitatByHex(currentHex);
-        return hab;
+        HexCoordinates anchor = ResidenceHex;
+        if (habitatSnapshot != habitatMgr.Habitats || cachedHome != anchor ||
+            (residence == null && cachedCurrent != currentHex))
+        {
+            habitatSnapshot = habitatMgr.Habitats;
+            cachedHome = anchor;
+            cachedCurrent = currentHex;
+            cachedHabitat = habitatMgr.FindHabitatByHex(anchor);
+            if (cachedHabitat == null && residence == null && currentHex != anchor)
+                cachedHabitat = habitatMgr.FindHabitatByHex(currentHex);
+        }
+        return cachedHabitat;
     }
 
     public void GetRoamableHexes(List<HexCoordinates> results)
     {
         results.Clear();
         var hab = GetMyHabitat();
-        if (hab != null && hab.IsFormedBiome && hab.members != null && hab.members.Count > 0)
+        if (hab != null && (hab.IsFormedBiome || residence != null) && hab.members != null && hab.members.Count > 0)
         {
             for (int i = 0; i < hab.members.Count; i++)
             {
-                if (hab.members[i] != null) results.Add(hab.members[i].hex);
+                if (hab.members[i] != null && CanMoveToHex(hab.members[i].hex)) results.Add(hab.members[i].hex);
             }
             return;
         }
 
-        results.Add(currentHex);
+        results.Add(residence != null ? ResidenceHex : currentHex);
+        if (residence != null) return;
         for (int dir = 0; dir < 6; dir++)
         {
             HexCoordinates nHex = currentHex.GetNeighbor(dir);
@@ -690,7 +678,8 @@ public class AnimalMovementAI : MonoBehaviour
             var s = curObj.GetComponent<HexTileInfo>()?.biomeSurface;
             if (s != null) return s;
         }
-        if (homeHex != currentHex && worldGen.MapTiles.TryGetValue(homeHex, out GameObject homeObj) && homeObj != null)
+        HexCoordinates anchor = ResidenceHex;
+        if (anchor != currentHex && worldGen.MapTiles.TryGetValue(anchor, out GameObject homeObj) && homeObj != null)
         {
             var s = homeObj.GetComponent<HexTileInfo>()?.biomeSurface;
             if (s != null) return s;
@@ -711,7 +700,8 @@ public class AnimalMovementAI : MonoBehaviour
     public bool IsPointTraversable(Vector3 worldPos)
     {
         HexCoordinates hex = HexMetrics.WorldToHex(worldPos);
-        if (!CanMoveToHex(hex)) return false;
+        if (!CanMoveToHex(hex) || AnimalLocomotionRunner.GetBoundaryClearance(this, worldPos, out _) < BoundaryMargin)
+            return false;
 
         if (locomotionType == AnimalLocomotionType.Flying && isAirborne)
             return true;
@@ -720,11 +710,12 @@ public class AnimalMovementAI : MonoBehaviour
             return true;
 
         var surface = GetBiomeSurfaceAt(worldPos);
+        bool requiresWater = locomotionType == AnimalLocomotionType.Swimming && waterCapability == AnimalWaterCapability.AquaticOnly;
         if (surface == null || !surface.HasWaterSurface)
-            return true;
+            return !requiresWater;
 
         if (!surface.TrySampleSurface(worldPos, out _, out _, out bool hasWater, out float waterDepth))
-            return true;
+            return !requiresWater;
 
         if (waterCapability == AnimalWaterCapability.LandOnly)
         {
@@ -815,7 +806,7 @@ public class AnimalMovementAI : MonoBehaviour
         return GetSurfaceYAt(flatPos) + currentAltitudeOffset;
     }
 
-    public Vector3 FindNearestTraversablePoint(Vector3 originPos)
+    public Vector3 FindNearestTraversablePoint(Vector3 originPos, HexCoordinates? requiredHex = null)
     {
         List<HexCoordinates> hexes = new List<HexCoordinates>();
         GetRoamableHexes(hexes);
@@ -826,6 +817,7 @@ public class AnimalMovementAI : MonoBehaviour
 
         for (int h = 0; h < hexes.Count; h++)
         {
+            if (requiredHex.HasValue && hexes[h] != requiredHex.Value) continue;
             Vector3 center = HexMetrics.HexToWorldPosition(hexes[h], originPos.y);
             // Sample center + 2 concentric rings across each biome hex
             for (int ring = 0; ring < 3; ring++)
@@ -858,10 +850,12 @@ public class AnimalMovementAI : MonoBehaviour
 
         // Authoritative path: use the creature's formed HabitatState (works identically for all 3/6/10 Starter & Wet biomes)
         var myHabitat = GetMyHabitat();
-        if (myHabitat != null && myHabitat.IsFormedBiome)
+        if (myHabitat != null && (myHabitat.IsFormedBiome || residence != null))
         {
             return myHabitat.ContainsHex(hex);
         }
+
+        if (residence != null) return hex == ResidenceHex;
 
         if (hex == currentHex) return true;
 
@@ -889,6 +883,8 @@ public class AnimalMovementAI : MonoBehaviour
 
         return false;
     }
+
+    internal float BoundaryMargin => Mathf.Clamp(personalRadius * 0.42f, 0.06f, 0.16f);
 
     private CardData GetCurrentHabitat()
     {

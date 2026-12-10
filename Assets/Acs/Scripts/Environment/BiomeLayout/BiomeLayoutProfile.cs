@@ -43,6 +43,9 @@ namespace LumiWorld.Acs
         public float minSwimWaterDepthMeters=.06f, walkableSampleSpacing=.65f, swimmableSampleSpacing=.48f, creatureAgentRadius=.32f;
         public BiomePropLayer[] layers;
         [Min(0)] public float dryCorridorWidth;
+        [Tooltip("Passable layer used to dress sparse dry tiles in a Starter Island habitat.")]
+        public string tileCoverRole;
+        [Range(0f, 1f)] public float minimumTileCoverage;
         [HideInInspector] public int sizingVersion;
     }
 }

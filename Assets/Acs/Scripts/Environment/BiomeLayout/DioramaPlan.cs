@@ -75,7 +75,7 @@ namespace LumiWorld.Acs
         }
 
         public static List<Prop> Place(Surface surface, DioramaRule[] rules, Variant[][] variants,
-            int tier, int seed, List<Prop> locked)
+            int tier, int seed, List<Prop> locked, Func<Cell, float, float, bool> fitsReservedSpace = null)
         {
             if (tier != 1 && tier != 3 && tier != 6 && tier != 10) throw new ArgumentOutOfRangeException(nameof(tier));
             var result = new List<Prop>(locked);
@@ -91,7 +91,10 @@ namespace LumiWorld.Acs
                 List<Prop> parents = result.FindAll(p => Array.IndexOf(rule.clusterAroundParentRole ?? Array.Empty<string>(), p.role) >= 0);
                 bool satellites = rule.clusterAroundParentRole != null && rule.clusterAroundParentRole.Length > 0;
                 if (satellites && parents.Count == 0)
+                {
+                    if (fitsReservedSpace != null) continue;
                     throw new InvalidOperationException("Enable a parent layer or disable its satellites: " + rule.roleId);
+                }
                 for (int slot = 0; slot < count; slot++)
                 {
                     if (result.Exists(p => p.role == rule.roleId && p.slot == slot)) continue;
@@ -103,7 +106,22 @@ namespace LumiWorld.Acs
                     float visualRadius = variant.footprint * scale * .5f;
                     float radius = variant.measured && rule.obstacleRadius > 0
                         ? visualRadius * rule.solidFootprintFraction : rule.obstacleRadius;
-                    Cell cell = FindCell(surface, rule, parent, result, targetX, targetZ, radius, visualRadius);
+                    int cellIndex = FindCell(surface, rule, parent, result, targetX, targetZ, radius, visualRadius, fitsReservedSpace);
+                    if (cellIndex < 0 && fitsReservedSpace != null && variant.measured && scale > variant.scaleMin)
+                    {
+                        scale = variant.scaleMin;
+                        visualRadius = variant.footprint * scale * .5f;
+                        radius = rule.obstacleRadius > 0 ? visualRadius * rule.solidFootprintFraction : 0f;
+                        cellIndex = FindCell(surface, rule, parent, result, targetX, targetZ, radius, visualRadius, fitsReservedSpace);
+                    }
+                    if (cellIndex < 0)
+                    {
+                        // Existing authored layouts treat a missing slot as a configuration error.
+                        // Runtime reservations can leave too little room for decoration on a valid plot.
+                        if (fitsReservedSpace != null) continue;
+                        throw new InvalidOperationException("No space for " + rule.roleId + ". Reduce count/size or adjust guides.");
+                    }
+                    Cell cell = surface.cells[cellIndex];
                     var prop = new Prop
                     {
                         role = rule.roleId, slot = slot, variant = variant.sourceIndex,
@@ -145,8 +163,8 @@ namespace LumiWorld.Acs
             z = surface.minZ + guide.v * surface.length + Between(random, -rule.spread, rule.spread);
         }
 
-        private static Cell FindCell(Surface surface, DioramaRule rule, Prop parent, List<Prop> placed,
-            double targetX, double targetZ, float radius, float visualRadius)
+        private static int FindCell(Surface surface, DioramaRule rule, Prop parent, List<Prop> placed,
+            double targetX, double targetZ, float radius, float visualRadius, Func<Cell, float, float, bool> fitsReservedSpace)
         {
             int best = -1;
             double bestCost = double.MaxValue;
@@ -157,6 +175,7 @@ namespace LumiWorld.Acs
                     (rule.ground == HabitatGround.Water && (!cell.wet || (rule.crossingLength <= 0 && cell.shore < visualRadius * .65f))) ||
                     ((rule.ground == HabitatGround.Land || rule.ground == HabitatGround.Bank) && cell.wet) ||
                     (rule.ground == HabitatGround.Bank && cell.shore > .27f)) continue;
+                if (fitsReservedSpace != null && !fitsReservedSpace(cell, radius, visualRadius)) continue;
                 if (parent != null)
                 {
                     double distance = Dist(cell.x, cell.z, parent.x, parent.z);
@@ -171,7 +190,8 @@ namespace LumiWorld.Acs
                     if (other != parent && radius > 0 && other.radius > 0)
                         clearance = Math.Max(clearance, radius + other.radius);
                     if (distance < clearance) { blocked = true; break; }
-                    if (other != parent && other.role == rule.roleId)
+                    bool solidPair = fitsReservedSpace != null && radius > 0 && other.radius > 0;
+                    if (other != parent && (other.role == rule.roleId || solidPair))
                     {
                         double overlap = (visualRadius + other.visualRadius) * (1 - rule.allowedVisualOverlap) - distance;
                         if (overlap > 0) cost += overlap * overlap * 12;
@@ -179,8 +199,7 @@ namespace LumiWorld.Acs
                 }
                 if (!blocked && cost < bestCost) { best = index; bestCost = cost; }
             }
-            if (best < 0) throw new InvalidOperationException("No space for " + rule.roleId + ". Reduce count/size or adjust guides.");
-            return surface.cells[best];
+            return best;
         }
 
         private static float Facing(Surface surface, DioramaRule rule, Cell cell, Random random)
