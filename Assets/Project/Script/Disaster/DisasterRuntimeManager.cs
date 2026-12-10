@@ -746,51 +746,35 @@ namespace LumiWorld.Acs
         /// <summary>
         /// Kiểm tra ô có phải ô Nước (River, Water, Lilywater, Streamstone...) hay không.
         /// </summary>
-        public bool IsWaterTile(GameObject tileObj)
+        public bool IsWaterTile(GameObject tileObj) => WaterReason(tileObj) != null;
+
+        /// <summary>Lý do ô bị coi là nước (null = không phải nước). Dùng chung cho IsWaterTile và log chẩn đoán.</summary>
+        public static string WaterReason(GameObject tileObj)
         {
-            if (tileObj == null) return false;
-            if (tileObj.GetComponentInChildren<RiverTileSegment>() != null) return true;
+            if (tileObj == null) return null;
+            if (tileObj.GetComponentInChildren<RiverTileSegment>() != null) return "có RiverTileSegment (thẻ River)";
 
             string name = tileObj.name;
-            if (name.IndexOf("water", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                name.IndexOf("river", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                name.IndexOf("ocean", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                name.IndexOf("lake", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
+            foreach (string word in new[] { "water", "river", "ocean", "lake" })
+                if (name.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0) return $"tên ô chứa '{word}'";
 
             var state = tileObj.GetComponent<TileDisasterState>();
-            if (state != null)
-            {
-                if (state.affinity == BiomeAffinity.Lilywater ||
-                    state.affinity == BiomeAffinity.Streamstone ||
-                    state.affinity == BiomeAffinity.Reedmarsh)
-                {
-                    return true;
-                }
-            }
+            if (state != null && (state.affinity == BiomeAffinity.Lilywater ||
+                                  state.affinity == BiomeAffinity.Streamstone ||
+                                  state.affinity == BiomeAffinity.Reedmarsh))
+                return $"biome {state.affinity}";
 
-            var placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
-            for (int i = 0; i < placedCards.Length; i++)
+            foreach (var pc in tileObj.GetComponentsInChildren<PlacedCard>())
             {
-                var pc = placedCards[i];
-                if (pc != null && pc.cardData != null)
-                {
-                    string cName = pc.cardData.cardName;
-                    if (cName != null && (
-                        cName.IndexOf("water", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        cName.IndexOf("river", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        cName.IndexOf("lake", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        cName.IndexOf("stream", StringComparison.OrdinalIgnoreCase) >= 0))
-                    {
-                        return true;
-                    }
-                }
+                string cName = pc != null && pc.cardData != null ? pc.cardData.cardName : null;
+                if (string.IsNullOrEmpty(cName)) continue;
+                foreach (string word in new[] { "water", "river", "lake", "stream" })
+                    if (cName.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return $"thẻ '{cName}' trên ô (tên chứa '{word}')";
             }
-
-            return false;
+            return null;
         }
+
 
         /// <summary>Suy ra môi trường của ô từ state, thẻ Terrain đặt trên ô, tên tile hoặc terrainTypeIndex.</summary>
         public static BiomeAffinity ResolveAffinity(GameObject tileObj)
@@ -2057,9 +2041,20 @@ namespace LumiWorld.Acs
                 }
             }
 
-            string waterNote = protectedByWater > 0
-                ? $"  • Số ô Lush được BẢO VỆ bởi nguồn Nước tiếp giáp: {protectedByWater} (không thể bén lửa theo quy tắc sinh thái)\n"
-                : string.Empty;
+            string waterNote = string.Empty;
+            if (protectedByWater > 0)
+            {
+                waterNote = $"  • Số ô Lush được BẢO VỆ bởi nguồn Nước tiếp giáp: {protectedByWater} (không thể bén lửa theo quy tắc sinh thái)\n";
+                int listed = 0, waterCount = 0;
+                foreach (var pair in worldGenerator.MapTiles)
+                {
+                    string reason = WaterReason(pair.Value);
+                    if (reason == null) continue;
+                    waterCount++;
+                    if (listed++ < 8) waterNote += $"      - Ô nước {pair.Key} '{pair.Value.name}': {reason}\n";
+                }
+                waterNote += $"  • Tổng số ô bị coi là NƯỚC: {waterCount}\n";
+            }
 
             return "[LumiWorld Disaster] Cháy rừng không thể bắt đầu: không có ô LUSH nào hợp lệ để bùng phát.\n" +
                 $"  • Tổng số ô trên bản đồ: {total}\n" +
