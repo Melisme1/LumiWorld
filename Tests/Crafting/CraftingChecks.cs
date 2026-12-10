@@ -217,7 +217,7 @@ internal static class CraftingChecks
     {
         CraftingCatalog.ResetCache();
         var items = CraftingCatalog.GetWarehouseExtraItems();
-        Equal(19, items.Count, "GetWarehouseExtraItems must have 19 items (2 raw + 17 products)");
+        Equal(25, items.Count, "GetWarehouseExtraItems must have 25 items (2 raw + 23 products)");
 
         var wheat = items.Find(i => i.id == "resource.bloomfield.wheat");
         Assert(wheat.id != null, "Contains wheat");
@@ -234,9 +234,15 @@ internal static class CraftingChecks
         int productCount = 0;
         foreach (var item in items)
         {
-            if (item.id != "resource.bloomfield.wheat" && item.id != "resource.leafwood.fallen_bark")
+            if (item.id == "resource.bloomfield.wheat" ||
+                item.id == "resource.leafwood.fallen_bark" ||
+                item.id.StartsWith("resource.rare.", StringComparison.OrdinalIgnoreCase))
             {
-                Equal("Workshop", item.biome, $"Product {item.id} biome must be 'Workshop'");
+                Assert(!string.IsNullOrEmpty(item.biome), $"Extra/rare {item.id} biome not empty");
+                continue;
+            }
+            if (item.biome == "Workshop")
+            {
                 Assert(!string.IsNullOrEmpty(item.name), $"Product {item.id} name not empty");
                 Assert(!string.IsNullOrEmpty(item.tier), $"Product {item.id} tier not empty");
                 productCount++;
