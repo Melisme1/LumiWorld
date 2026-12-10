@@ -418,6 +418,29 @@ public class RiverNetworkManager : MonoBehaviour
     /// Chá»n láº¡i hÃ¬nh vÃ  gÃ³c xoay cho má»i Ã´ sÃ´ng, má»—i Ã´ má»™t láº§n, Ä‘i tá»« Ä‘áº§u nguá»“n xuá»‘ng (flowStep tÄƒng dáº§n).
     /// </summary>
     [ContextMenu("Refresh All Rivers")]
+    /// <summary>
+    /// Gỡ đoạn suối tại một ô (thẻ Return khôi phục ô) rồi tính lại các đoạn còn lại,
+    /// để ô suối bên cạnh không còn vẽ phần nối về phía ô đã gỡ.
+    /// </summary>
+    public void RemoveRiver(HexCoordinates coords)
+    {
+        if (_riverMap.TryGetValue(coords, out RiverTileSegment seg) && seg != null)
+            seg.gameObject.SetActive(false); // Destroy của ô cha chỉ xoá vào cuối frame
+        _riverMap.Remove(coords);
+        if (_continuousRiverObjects.TryGetValue(coords, out GameObject continuous) && continuous != null)
+            Destroy(continuous);
+        _continuousRiverObjects.Remove(coords);
+
+        RefreshAllRivers();
+        // Ô láng giềng: vẽ lại hình đầu nối (RefreshAllRivers chỉ vẽ từng ô, không kèm láng giềng).
+        for (int dir = 0; dir < 6; dir++)
+        {
+            HexCoordinates neighbor = coords.GetNeighbor(dir);
+            if (_riverMap.TryGetValue(neighbor, out RiverTileSegment nSeg) && nSeg != null)
+                RefreshTileAndNeighbors(neighbor, nSeg.transform.position, includeNeighbors: false);
+        }
+    }
+
     public void RefreshAllRivers()
     {
         List<RiverTileSegment> segments = new List<RiverTileSegment>();

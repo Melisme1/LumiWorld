@@ -150,6 +150,9 @@ namespace LumiWorld.Acs
                 if (record.CardType != CardType.Terrain || !catalog.TryGetHabitat(record.CardID, out var definition)) continue;
                 if (record.GetComponentInParent<SettlementTile>() != null) continue;
                 var identity = identities[record];
+                // Ô đã cháy không còn là môi trường: không tính vào biome (cụm nối cũng đã bỏ qua ô cháy).
+                if (worldGenerator.MapTiles.TryGetValue(identity.HomeHex, out var burnedGround) && burnedGround != null &&
+                    TileDisasterState.TryGet(burnedGround, out var burnState) && burnState.isBurned) continue;
                 if (terrainByHex.ContainsKey(identity.HomeHex))
                 { diagnostics.Add("Hai Nature cards tại " + identity.HomeHex + "; kiểm tra placement."); continue; }
                 if (record.clusterId <= 0) HexBiomeClusterConnector.Instance.AssignCluster(record);

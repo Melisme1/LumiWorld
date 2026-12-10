@@ -882,6 +882,14 @@ public class HexSinglePlacementController : MonoBehaviour
         Quaternion rotation = oldTile.transform.rotation;
         HexCoordinates coords = currentHoverHex;
 
+        // Nhớ các ô của biome chứa ô này TRƯỚC khi khôi phục, để sau đó trả bớt thú nếu biome co lại quá nhỏ.
+        var shrinkScope = new HashSet<HexCoordinates>();
+        if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var scopeManager))
+        {
+            var before = scopeManager.FindHabitatByHex(coords);
+            if (before != null && before.members != null)
+                foreach (var member in before.members) shrinkScope.Add(member.hex);
+        }
         LumiWorld.Acs.HabitatRuntimeManager.PrepareForWorldChange();
         HexBiomeClusterConnector connector = HexBiomeClusterConnector.Instance;
         if (connector != null) connector.DetachTerrainClusterFromHex(coords);
@@ -912,8 +920,18 @@ public class HexSinglePlacementController : MonoBehaviour
         removedPlacements.AddRange(removedRecords);
         WorldSaveSystem.ForgetPlacements(removedPlacements);
 
+        bool hadRiver = oldTile.GetComponentInChildren<RiverTileSegment>(true) != null;
+        bool hadSettlement = oldTile.GetComponent<SettlementTile>() != null;
         Destroy(oldTile);
-        if (RiverNetworkManager.Instance != null) RiverNetworkManager.Instance.RefreshAllRivers();
+        // Building: tường rào và hạ tầng nằm ngoài ô, phải gỡ theo cụm rồi dựng lại phần cụm còn lại.
+        if (hadSettlement && SettlementClusterManager.Instance != null)
+            SettlementClusterManager.Instance.RemoveSettlement(coords);
+        // River: bỏ ô khỏi mạng suối để các ô suối bên cạnh không còn nối về đây.
+        if (RiverNetworkManager.Instance != null)
+        {
+            if (hadRiver) RiverNetworkManager.Instance.RemoveRiver(coords);
+            else RiverNetworkManager.Instance.RefreshAllRivers();
+        }
 
         foreach (PlacedCard placed in occupying)
         {
@@ -930,6 +948,12 @@ public class HexSinglePlacementController : MonoBehaviour
         if (ScoreCalculator.Instance != null) ScoreCalculator.Instance.RecalculateScore();
         LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
         if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager)) habitatManager.RefreshNow();
+        // Biome co lại: số thú vượt sức chứa (hoặc biome dưới 3 ô) thì trả bớt thẻ thú về bộ bài.
+        int excessReturned = CreatureRecall.ReturnExcessCreatures(shrinkScope);
+        if (excessReturned > 0)
+            HexPlacementPreviewHUD.ShowFeedbackToast(excessReturned == 1
+                ? "The biome got smaller, so 1 creature returned to your deck."
+                : $"The biome got smaller, so {excessReturned} creatures returned to your deck.");
         WorldSaveSystem.MarkDirty();
         CancelPreview();
         return true;
@@ -966,7 +990,8 @@ public class HexSinglePlacementController : MonoBehaviour
 
     private static bool ShouldReturnCardFromRestoredTile(CardData card)
     {
-        if (card == null || card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard()) return false;
+        if (card == null || card.IsRestoreCard() || card.IsTileTransformCard()) return false;
+        if (card.IsRiverCard()) return true; // Thẻ River được hoàn như mọi thẻ khác trên ô
         return card.occupiesTile || card.cardType == CardType.Terrain || card.cardType == CardType.Creature ||
                card.cardType == CardType.Building || card.IsSettlementCard();
     }

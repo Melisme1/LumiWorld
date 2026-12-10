@@ -107,6 +107,18 @@ namespace LumiWorld.Acs
         public event Action<ActiveHybridEffectViewModel, DisasterKind, HexCoordinates> LegendBlockedDisaster;
 
         public IReadOnlyList<DisasterInstance> ActiveDisasters => activeList;
+
+        /// <summary>Đang có cháy rừng trên đảo (thú hoang không xuất hiện trong lúc này).</summary>
+        public static bool HasActiveFire
+        {
+            get
+            {
+                if (!TryGetActive(out var manager)) return false;
+                foreach (var disaster in manager.activeList)
+                    if (disaster != null && disaster.kind == DisasterKind.ForestFire) return true;
+                return false;
+            }
+        }
         public DisasterBalance Balance => balance;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -328,6 +340,7 @@ namespace LumiWorld.Acs
                 if (state.isBurned) SuppressHabitatOnTile(tileObj);
                 state.RefreshVisual();
             }
+            HabitatRuntimeManager.NotifyWorldChanged();
 
             // 2. Thiên tai đang chạy
             int maxCounter = Math.Max(instanceCounter, data.instanceCounter);
@@ -901,6 +914,14 @@ namespace LumiWorld.Acs
             }
 #endif
 
+            // Cháy rừng bùng lên: đàn thú hoang đang có trên đảo bỏ chạy (không thưởng).
+            if (kind == DisasterKind.ForestFire && WildPackIncidentManager.HasActiveIncident &&
+                WildPackIncidentManager.Instance != null)
+            {
+                WildPackIncidentManager.Instance.ResolveAllIncidents();
+                Debug.Log("[LumiWorld Disaster] Cháy rừng bùng phát: đàn thú hoang bỏ chạy khỏi đảo.");
+            }
+
             DisasterStarted?.Invoke(instance);
             DisasterChanged?.Invoke(instance);
             return instance;
@@ -1436,6 +1457,15 @@ namespace LumiWorld.Acs
             WorldSaveSystem.MarkDirty();
             instance.destroyedCount++;
 
+            // Nhớ các ô của biome chứa ô này TRƯỚC khi cháy: ô cháy rời khỏi biome nên biome có thể co lại.
+            var shrinkScope = new HashSet<HexCoordinates>();
+            if (TryResolveTileHex(tileObj, out var burnedHex) && HabitatRuntimeManager.TryGetActive(out var habitatsBefore))
+            {
+                var before = habitatsBefore.FindHabitatByHex(burnedHex);
+                if (before != null && before.members != null)
+                    foreach (var member in before.members) shrinkScope.Add(member.hex);
+            }
+
             ReturnCreaturesOnTile(tileObj);
 
             var burned = TileDisasterState.Ensure(tileObj);
@@ -1459,6 +1489,15 @@ namespace LumiWorld.Acs
 
             // Ẩn môi trường (props hệ sinh thái) của ô bị cháy.
             SuppressHabitatOnTile(tileObj);
+
+            // Tính lại biome không còn ô cháy, rồi trả bớt thú nếu biome còn lại vượt sức chứa.
+            HabitatRuntimeManager.NotifyWorldChanged();
+            if (HabitatRuntimeManager.TryGetActive(out var habitatsAfter)) habitatsAfter.RefreshNow();
+            int excessReturned = CreatureRecall.ReturnExcessCreatures(shrinkScope);
+            if (excessReturned > 0)
+                HexPlacementPreviewHUD.ShowFeedbackToast(excessReturned == 1
+                    ? "Fire shrank the biome, so 1 creature returned to your deck."
+                    : $"Fire shrank the biome, so {excessReturned} creatures returned to your deck.");
         }
 
         private void ReturnCreaturesOnTile(GameObject tileObj)
@@ -1475,6 +1514,9 @@ namespace LumiWorld.Acs
                 WorldSaveSystem.ForgetPlacement(card);
                 if (CardDeskController.Instance != null)
                     CardDeskController.Instance.AddRewardCard(card.cardData);
+                // Tách khỏi ô và tắt ngay: Destroy chỉ xoá vào cuối frame, mà biome được tính lại ngay sau đây.
+                card.transform.SetParent(null, true);
+                card.gameObject.SetActive(false);
                 Destroy(card.gameObject);
             }
         }
