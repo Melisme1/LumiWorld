@@ -1561,7 +1561,9 @@ namespace LumiWorld.Acs
             HideSelectorCreatureTooltip();
 
             var creatures = option.requiredCreatures;
-            int count = Mathf.Min(creatures.Count, 2);
+            // Vẽ đủ mọi loài yêu cầu (tài nguyên tầng 2 có thể cần 3 loài); popup tự rộng theo số thẻ.
+            int count = creatures.Count;
+            if (count == 0) return;
             const float padX = 14f;
             const float padTop = 14f;
             const float padBottom = 12f;

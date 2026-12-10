@@ -136,6 +136,18 @@ public class CardDeskController : MonoBehaviour
 
     private void Start()
     {
+        // Khi đi thăm đảo, khay thẻ không được dựng nhưng Image của CardDesk trong scene vẫn bật
+        // raycast và nằm đè lên tay thẻ chướng ngại, làm không kéo được thẻ. Tắt nó đi.
+        if (WorldLaunch.IsVisit)
+        {
+            Image deskImg = GetComponent<Image>();
+            if (deskImg != null)
+            {
+                deskImg.raycastTarget = false;
+                deskImg.enabled = false;
+            }
+        }
+
         BuildCardTrayUI();
         StartCoroutine(SpawnCards());
     }

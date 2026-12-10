@@ -184,11 +184,11 @@ internal static class CraftingChecks
         Equal(2, syrupRaw["resource.windheath.rosemary"], "2 rosemary");
         Equal(2, syrupRaw["resource.windheath.juniper_berries"], "2 juniper");
 
-        // Pressed flower paper = 1 bark paper (2 fallen bark + 1 oak wood) + 2 wild daisies
+        // Pressed flower paper = 1 bark paper (1 oak wood) + 2 wild daisies
         var pressedPaper = CraftingCatalog.Find("recipe.paper.pressed_flower_paper");
         var paperRaw = CraftingCalculator.CalculateRawBreakdown(pressedPaper);
-        Equal(3, paperRaw.Count, "Pressed paper decomposes into 3 raw ingredients");
-        Equal(2, paperRaw["resource.leafwood.fallen_bark"], "2 fallen bark");
+        Equal(2, paperRaw.Count, "Pressed paper decomposes into 2 raw ingredients");
+        Assert(!paperRaw.ContainsKey("resource.leafwood.fallen_bark"), "Bark paper no longer needs fallen bark");
         Equal(1, paperRaw["resource.leafwood.oak_wood"], "1 oak wood");
         Equal(2, paperRaw["resource.bloomfield.wild_daisies"], "2 wild daisies");
     }

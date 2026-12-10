@@ -52,6 +52,10 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     private string[] allowedKinds = DefaultKinds;
     private int feeCoins = 20;
 
+    // Ô Nature của đảo đang thăm, lấy từ snapshot của chủ đảo (null = chưa dựng).
+    private HashSet<HexCoordinates> snapshotBiomeHexes;
+    private bool overLandNotBiome;
+
     private VisitObstacleCardView hovered;
     private VisitObstacleCardView dragged;
 
@@ -280,7 +284,9 @@ public sealed class VisitObstacleHandController : MonoBehaviour
 
         if (!hasTarget)
         {
-            SetStatus("Drop the card directly onto a hex of this island.", Tone.Info);
+            SetStatus(overLandNotBiome
+                ? "Obstacles can only land on Nature tiles (not buildings, rivers or bare land)."
+                : "Drop the card directly onto a Nature tile of this island.", Tone.Info);
             return;
         }
         SendObstacle(kind, target);
@@ -326,6 +332,7 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     {
         target = default;
         tile = null;
+        overLandNotBiome = false;
         if (visitedWorld == null) visitedWorld = FindAnyObjectByType<HexWorldGenerator>();
         Camera camera = Camera.main;
         if (visitedWorld == null || camera == null) return false;
@@ -337,13 +344,53 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             HexTileInfo info = hit.collider.GetComponentInParent<HexTileInfo>();
             if (info == null || !visitedWorld.MapTiles.TryGetValue(info.coordinates, out GameObject found) || found == null)
                 continue;
-            if (!LumiWorld.Acs.DisasterRuntimeManager.IsBiomeTile(info.coordinates, found))
+            if (!IsTargetableTile(info.coordinates, found))
+            {
+                overLandNotBiome = true;
                 continue;
+            }
             closest = hit.distance;
             target = info.coordinates;
             tile = found;
         }
+        if (tile != null) overLandNotBiome = false;
         return tile != null;
+    }
+
+    /// <summary>
+    /// Ô nhận được chướng ngại: ô Nature (không phải nhà, sông). Ở chế độ thăm, đạo cụ trên ô có thể
+    /// không dựng lại được, nên ngoài việc dò object trong scene còn đối chiếu thẳng với snapshot của chủ đảo.
+    /// </summary>
+    private bool IsTargetableTile(HexCoordinates hex, GameObject tileObj)
+    {
+        if (LumiWorld.Acs.DisasterRuntimeManager.IsBiomeTile(hex, tileObj)) return true;
+        if (LumiWorld.Acs.DisasterRuntimeManager.HasBuilding(tileObj)) return false;
+        if (snapshotBiomeHexes == null) snapshotBiomeHexes = BuildSnapshotBiomeHexes();
+        return snapshotBiomeHexes.Contains(hex);
+    }
+
+    private static HashSet<HexCoordinates> BuildSnapshotBiomeHexes()
+    {
+        var nature = new HashSet<HexCoordinates>();
+        var blocked = new HashSet<HexCoordinates>();
+        CardCatalog catalog = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : null;
+        if (!VisitSession.Active || VisitSession.Snapshot.placements == null || catalog == null) return nature;
+
+        foreach (SnapshotPlacement placement in VisitSession.Snapshot.placements)
+        {
+            if (placement == null) continue;
+            CardData card = catalog.Find(placement.cardID);
+            if (card == null) continue;
+            var hex = new HexCoordinates(placement.q, placement.r);
+            if (card.IsRiverCard() || card.IsSettlementCard() || card.cardType == CardType.Building)
+                blocked.Add(hex);
+            else if (card.cardType == CardType.Terrain)
+                nature.Add(hex);
+        }
+        nature.ExceptWith(blocked);
+        if (nature.Count == 0)
+            Debug.LogWarning($"[LumiWorld Visit] Snapshot của đảo đang thăm không có ô Nature nào ({VisitSession.Snapshot.placements.Count} thẻ). Không thả được chướng ngại.");
+        return nature;
     }
 
     private void SetCameraDragging(bool on)
