@@ -439,8 +439,18 @@ namespace LumiWorld.Acs
         /// Applies an inbox obstacle on the owner's loaded island and commits both the effect
         /// and its deduplication id to the world save before the caller acknowledges the inbox.
         /// </summary>
-        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string inboxItemId)
+        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string inboxItemId) =>
+            ApplyInboxObstacle(payload, inboxItemId, out _);
+
+        /// <summary>
+        /// Áp chướng ngại người khác gửi. Trả false khi chưa áp; khi đó <paramref name="discard"/> = true nghĩa là
+        /// mục này KHÔNG BAO GIỜ áp được (ô không còn, đã cháy, không phải ô Nature, ô chống cháy, kind lạ):
+        /// bên gọi nên xác nhận (ack) để bỏ khỏi hộp thư, nếu không nó nằm mãi trên server và làm đầy hàng chờ.
+        /// discard = false: lỗi tạm (chưa sẵn sàng, ô đang có cùng loại, lưu lỗi), giữ lại để thử lần sau.
+        /// </summary>
+        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string inboxItemId, out bool discard)
         {
+            discard = false;
             if (!runtimeReady || WorldLaunch.IsVisit || payload == null || string.IsNullOrWhiteSpace(inboxItemId))
                 return false;
 
@@ -449,28 +459,43 @@ namespace LumiWorld.Acs
 
             if (!Enum.TryParse(payload.kind, true, out DisasterKind kind) || !Enum.IsDefined(typeof(DisasterKind), kind))
             {
-                Debug.LogWarning($"[LumiWorld Inbox] Obstacle {inboxItemId} có kind không hỗ trợ: '{payload.kind}'.");
+                Debug.LogWarning($"[LumiWorld Inbox] Obstacle {inboxItemId} có kind không hỗ trợ: '{payload.kind}'. Bỏ mục này.");
+                discard = true;
                 return false;
             }
 
             var target = new HexCoordinates(payload.q, payload.r);
             if (worldGenerator == null || !worldGenerator.MapTiles.TryGetValue(target, out GameObject tile) || tile == null)
             {
-                Debug.LogWarning($"[LumiWorld Inbox] Không tìm thấy ô ({payload.q}, {payload.r}) cho obstacle {inboxItemId}.");
+                Debug.LogWarning($"[LumiWorld Inbox] Không tìm thấy ô ({payload.q}, {payload.r}) cho obstacle {inboxItemId}. Bỏ mục này.");
+                discard = true;
                 return false;
             }
 
             var tileState = TileDisasterState.Ensure(tile);
             bool alreadyHasKind = tileState != null &&
                 (kind == DisasterKind.Obstacle ? tileState.hasObstacle : tileState.Has(kind));
-            if (tileState == null || alreadyHasKind || tileState.isBurned)
+            if (tileState != null && tileState.isBurned)
             {
-                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) đã có cùng loại tác động hoặc đã cháy; giữ obstacle {inboxItemId} trên server.");
+                // Ô đã cháy thành tro: không còn gì để tác động. Giữ lại thì mục này nằm mãi trên server.
+                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) đã cháy; bỏ obstacle {inboxItemId}.");
+                discard = true;
+                return false;
+            }
+            if (tileState == null || alreadyHasKind)
+            {
+                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) đang có cùng loại tác động; giữ obstacle {inboxItemId} trên server để thử lại sau.");
                 return false;
             }
 
             DisasterInstance instance = SpawnDisaster(kind, target);
-            if (instance == null) return false;
+            if (instance == null)
+            {
+                // Ô không phải ô Nature (đã thành nhà, sông, đất trống) hoặc Forest Fire gặp ô chống cháy (đảo Wet, nhà).
+                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) không nhận được {kind} (không phải ô Nature hoặc ô chống cháy); bỏ obstacle {inboxItemId}.");
+                discard = true;
+                return false;
+            }
 
             double duration = payload.durationSeconds > 0
                 ? payload.durationSeconds

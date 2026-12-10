@@ -54,7 +54,10 @@ public sealed class VisitObstacleHandController : MonoBehaviour
 
     // Ô Nature của đảo đang thăm, lấy từ snapshot của chủ đảo (null = chưa dựng).
     private HashSet<HexCoordinates> snapshotBiomeHexes;
+    private HashSet<HexCoordinates> snapshotBurnedHexes;
+    private HashSet<HexCoordinates> snapshotFireProofHexes;
     private bool overLandNotBiome;
+    private string draggedKind;
 
     private VisitObstacleCardView hovered;
     private VisitObstacleCardView dragged;
@@ -260,6 +263,7 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             eventData.button != PointerEventData.InputButton.Left) return;
 
         dragged = card;
+        draggedKind = card.Kind;
         hovered = null;
         card.SetRaycastBlocking(false);
         card.SetHighlighted(true);
@@ -285,7 +289,7 @@ public sealed class VisitObstacleHandController : MonoBehaviour
         if (!hasTarget)
         {
             SetStatus(overLandNotBiome
-                ? "Obstacles can only land on Nature tiles (not buildings, rivers or bare land)."
+                ? "That tile can't take this card: pick a Nature tile that isn't burned (Forest Fire can't burn Wet Island tiles)."
                 : "Drop the card directly onto a Nature tile of this island.", Tone.Info);
             return;
         }
@@ -363,10 +367,45 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     /// </summary>
     private bool IsTargetableTile(HexCoordinates hex, GameObject tileObj)
     {
+        if (snapshotBiomeHexes == null) snapshotBiomeHexes = BuildSnapshotBiomeHexes();
+        if (snapshotBurnedHexes == null) snapshotBurnedHexes = BuildSnapshotBurnedHexes();
+        if (snapshotFireProofHexes == null) snapshotFireProofHexes = BuildSnapshotFireProofHexes();
+
+        // Chủ đảo sẽ bỏ các mục này (ô đã cháy; Forest Fire trên ô chống cháy), nên không cho thả để khỏi mất lượt.
+        if (snapshotBurnedHexes.Contains(hex)) return false;
+        if (string.Equals(draggedKind, "ForestFire", System.StringComparison.OrdinalIgnoreCase) &&
+            (snapshotFireProofHexes.Contains(hex) || LumiWorld.Acs.DisasterRuntimeManager.IsFireProofTile(hex, tileObj)))
+            return false;
+
         if (LumiWorld.Acs.DisasterRuntimeManager.IsBiomeTile(hex, tileObj)) return true;
         if (LumiWorld.Acs.DisasterRuntimeManager.HasBuilding(tileObj)) return false;
-        if (snapshotBiomeHexes == null) snapshotBiomeHexes = BuildSnapshotBiomeHexes();
         return snapshotBiomeHexes.Contains(hex);
+    }
+
+    private static HashSet<HexCoordinates> BuildSnapshotBurnedHexes()
+    {
+        var burned = new HashSet<HexCoordinates>();
+        if (!VisitSession.Active) return burned;
+        foreach (HexPointRecord point in VisitSession.BurnedTiles)
+            if (point != null) burned.Add(new HexCoordinates(point.q, point.r));
+        return burned;
+    }
+
+    /// <summary>Ô Nature của đảo Wet (thẻ có islandId "wet"): không bao giờ cháy.</summary>
+    private static HashSet<HexCoordinates> BuildSnapshotFireProofHexes()
+    {
+        var wet = new HashSet<HexCoordinates>();
+        CardCatalog catalog = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : null;
+        if (!VisitSession.Active || VisitSession.Snapshot.placements == null || catalog == null) return wet;
+        foreach (SnapshotPlacement placement in VisitSession.Snapshot.placements)
+        {
+            if (placement == null) continue;
+            CardData card = catalog.Find(placement.cardID);
+            if (card != null && card.cardType == CardType.Terrain &&
+                string.Equals(card.islandId, "wet", System.StringComparison.OrdinalIgnoreCase))
+                wet.Add(new HexCoordinates(placement.q, placement.r));
+        }
+        return wet;
     }
 
     private static HashSet<HexCoordinates> BuildSnapshotBiomeHexes()

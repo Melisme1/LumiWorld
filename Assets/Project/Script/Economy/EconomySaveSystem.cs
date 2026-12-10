@@ -265,8 +265,7 @@ public class EconomySaveSystem : MonoBehaviour
                 }
 
                 if (obstacle == null || string.IsNullOrWhiteSpace(obstacle.kind) ||
-                    !LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasterManager) ||
-                    !disasterManager.ApplyInboxObstacle(obstacle, itemId))
+                    !LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasterManager))
                 {
                     return false;
                 }
@@ -276,6 +275,15 @@ public class EconomySaveSystem : MonoBehaviour
                     ? LumiWorld.Acs.DisasterCatalog.DisplayName(obstacleKind)
                     : obstacle.kind;
                 string senderName = string.IsNullOrWhiteSpace(obstacle.senderName) ? "Another player" : obstacle.senderName;
+
+                if (!disasterManager.ApplyInboxObstacle(obstacle, itemId, out bool discard))
+                {
+                    // Lỗi tạm: giữ trên server. Không bao giờ áp được: vẫn ghi id và ack để mục được bỏ khỏi hàng chờ.
+                    if (!discard) return false;
+                    appliedObstacleNotice = $"{senderName} sent {obstacleName} to [{obstacle.q}:{obstacle.r}], but it had no effect on that tile.";
+                    break;
+                }
+
                 appliedObstacleNotice = $"{senderName} sent {obstacleName} to your island at [{obstacle.q}:{obstacle.r}].";
                 break;
             }
