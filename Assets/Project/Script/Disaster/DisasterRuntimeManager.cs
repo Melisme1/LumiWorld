@@ -108,6 +108,22 @@ namespace LumiWorld.Acs
 
         public IReadOnlyList<DisasterInstance> ActiveDisasters => activeList;
 
+        // Thời gian đàn thú hoang còn ở lại sau khi cháy rừng bùng lên, trước khi bỏ chạy.
+        private const float WildPackFleeDelaySeconds = 10f;
+        private Coroutine wildPackFleeRoutine;
+
+        private System.Collections.IEnumerator WildPackFleeAfterDelay()
+        {
+            // Đếm theo thời gian chơi: tạm dừng khi game pause (timeScale = 0).
+            yield return new WaitForSeconds(WildPackFleeDelaySeconds);
+            wildPackFleeRoutine = null;
+            // Lửa đã tắt trong 10 giây đó thì đàn thú ở lại.
+            if (!HasActiveFire || !WildPackIncidentManager.HasActiveIncident || WildPackIncidentManager.Instance == null)
+                yield break;
+            WildPackIncidentManager.Instance.ResolveAllIncidents();
+            Debug.Log("[LumiWorld Disaster] Cháy rừng: đàn thú hoang bỏ chạy khỏi đảo.");
+        }
+
         /// <summary>Đang có cháy rừng trên đảo (thú hoang không xuất hiện trong lúc này).</summary>
         public static bool HasActiveFire
         {
@@ -130,6 +146,9 @@ namespace LumiWorld.Acs
             clock = ResolveClock();
             rng = new System.Random(Environment.TickCount);
         }
+
+        // Coroutine dừng khi component bị tắt: bỏ dấu để lần cháy sau còn hẹn được giờ thú hoang bỏ chạy.
+        private void OnDisable() => wildPackFleeRoutine = null;
 
         private void OnEnable()
         {
@@ -914,13 +933,9 @@ namespace LumiWorld.Acs
             }
 #endif
 
-            // Cháy rừng bùng lên: đàn thú hoang đang có trên đảo bỏ chạy (không thưởng).
-            if (kind == DisasterKind.ForestFire && WildPackIncidentManager.HasActiveIncident &&
-                WildPackIncidentManager.Instance != null)
-            {
-                WildPackIncidentManager.Instance.ResolveAllIncidents();
-                Debug.Log("[LumiWorld Disaster] Cháy rừng bùng phát: đàn thú hoang bỏ chạy khỏi đảo.");
-            }
+            // Cháy rừng bùng lên: sau WildPackFleeDelaySeconds giây, đàn thú hoang đang có trên đảo bỏ chạy (không thưởng).
+            if (kind == DisasterKind.ForestFire && WildPackIncidentManager.HasActiveIncident && wildPackFleeRoutine == null)
+                wildPackFleeRoutine = StartCoroutine(WildPackFleeAfterDelay());
 
             DisasterStarted?.Invoke(instance);
             DisasterChanged?.Invoke(instance);
