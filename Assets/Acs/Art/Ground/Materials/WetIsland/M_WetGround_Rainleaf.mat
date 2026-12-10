@@ -28,7 +28,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TopTex:
-        m_Texture: {fileID: 2800000, guid: a2acfefaed2eb6144815ab273d3452da, type: 3}
+        m_Texture: {fileID: 2800000, guid: 644c42fab67757578474122ef67b8f73, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _WaterMask:
@@ -58,8 +58,8 @@ Material:
     - _BedDeepColor: {r: 0.28, g: 0.22, b: 0.15, a: 1}
     - _BedMidColor: {r: 0.28, g: 0.22, b: 0.15, a: 1}
     - _ShoreColor: {r: 0.28, g: 0.22, b: 0.15, a: 1}
-    - _SideBottomColor: {r: 0.24, g: 0.16, b: 0.1, a: 1}
-    - _SideColor: {r: 0.38, g: 0.27, b: 0.17, a: 1}
+    - _SideBottomColor: {r: 0.27, g: 0.2, b: 0.14, a: 1}
+    - _SideColor: {r: 0.42, g: 0.32, b: 0.22, a: 1}
     - _TopTint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

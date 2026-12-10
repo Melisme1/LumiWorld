@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 68734318701343014}
   - component: {fileID: 3989040189671308931}
   - component: {fileID: 1206715811177007689}
+  - component: {fileID: 4133182238366107770}
   m_Layer: 0
   m_Name: Tile_Leafwood_Lush
   m_TagString: Untagged
@@ -40,7 +41,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 846643552139226012}
-  m_Mesh: {fileID: 4300000, guid: b712d5c8754ff6e4fa98d74668230b2f, type: 2}
+  m_Mesh: {fileID: -5140979952307581186, guid: a84886665b7b596ead3f1c996e163e94, type: 3}
 --- !u!23 &1206715811177007689
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66,7 +67,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: e96609793556a804e8bff424bb41d5ac, type: 2}
+  - {fileID: 2100000, guid: 3e0b18ef1a2f5b60b8e0b44ec3717316, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -90,3 +91,25 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &4133182238366107770
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 846643552139226012}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -5140979952307581186, guid: a84886665b7b596ead3f1c996e163e94, type: 3}

@@ -52,6 +52,7 @@ public class HexHabitatSpawner : MonoBehaviour
     public void SpawnHabitat(CardData cardData, Transform tileTransform, Vector3 centerWorldPos)
     {
         if (cardData == null || !cardData.HasHabitatProps() || tileTransform == null) return;
+        if (LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(cardData)) return;
 
         StartCoroutine(SpawnHabitatRoutine(cardData, tileTransform, centerWorldPos, false, null));
     }

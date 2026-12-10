@@ -54,6 +54,7 @@ namespace LumiWorld.Acs.Editor
             public readonly Vector3[] CompanionOffsets;
 
             public string CardId => "creature_" + Key;
+            public float PersonalRadius => IsFlock && Locomotion == AnimalLocomotionType.Swimming ? 0.42f : 0.34f;
 
             public HybridSpec(
                 string key,
@@ -202,13 +203,71 @@ namespace LumiWorld.Acs.Editor
             RebuildAll();
         }
 
+        [MenuItem("Tools/LumiWorld/Hybrids/Repair Animation Bindings")]
+        public static void RepairAnimationBindings()
+        {
+            foreach (HybridSpec spec in Specs)
+            {
+                string glbPath = $"{GlbFolder}/{spec.Name}_anm.glb";
+                if (AssetImporter.GetAtPath(glbPath) == null || LoadGlbAnimationClips(glbPath).Count == 0)
+                    throw new InvalidOperationException($"Missing source animations at '{glbPath}'.");
+                foreach (string folder in new[] { ZooPrefabFolder, ResourcesPrefabFolder })
+                {
+                    string path = $"{folder}/{spec.Name}_anm.prefab";
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                    int expectedRigCount = spec.IsFlock ? 3 : 1;
+                    if (prefab == null || prefab.GetComponentsInChildren<Animation>(true).Length != expectedRigCount)
+                        throw new InvalidOperationException($"Expected {expectedRigCount} animation rigs at '{path}'.");
+                }
+            }
+
+            foreach (HybridSpec spec in Specs)
+            {
+                string glbPath = $"{GlbFolder}/{spec.Name}_anm.glb";
+                EnsureLegacyImport(glbPath);
+                List<AnimationClip> clips = LoadGlbAnimationClips(glbPath);
+                foreach (string folder in new[] { ZooPrefabFolder, ResourcesPrefabFolder })
+                {
+                    string path = $"{folder}/{spec.Name}_anm.prefab";
+                    GameObject root = PrefabUtility.LoadPrefabContents(path);
+                    try
+                    {
+                        foreach (Animation rig in root.GetComponentsInChildren<Animation>(true))
+                            ConfigureLegacyAnimation(rig.gameObject, clips, spec.Locomotion);
+                        var movement = new SerializedObject(root.GetComponent<AnimalMovementAI>());
+                        SetFloatProp(movement, "personalRadius", spec.PersonalRadius);
+                        movement.ApplyModifiedPropertiesWithoutUndo();
+                        if (PrefabUtility.SaveAsPrefabAsset(root, path) == null)
+                            throw new InvalidOperationException($"Could not save repaired prefab '{path}'.");
+                    }
+                    finally { PrefabUtility.UnloadPrefabContents(root); }
+                }
+            }
+        }
+
+        private static void EnsureLegacyImport(string glbPath)
+        {
+            AssetImporter importer = AssetImporter.GetAtPath(glbPath);
+            if (importer == null) throw new InvalidOperationException($"Missing GLB importer at '{glbPath}'.");
+            var settings = new SerializedObject(importer);
+            SerializedProperty method = settings.FindProperty("importSettings.animationMethod");
+            if (method == null)
+                throw new InvalidOperationException($"Could not find glTFast animation settings for '{glbPath}'.");
+
+            int legacy = (int)GLTFast.AnimationMethod.Legacy;
+            if (method.intValue == legacy) return;
+            method.intValue = legacy;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            importer.SaveAndReimport();
+        }
+
         private static void ProcessHybrid(
             HybridSpec spec,
             Dictionary<string, AnimalSpeciesData> speciesByKey,
             Dictionary<string, CardData> cardByKey)
         {
             string glbPath = $"{GlbFolder}/{spec.Name}_anm.glb";
-            AssetDatabase.ImportAsset(glbPath, ImportAssetOptions.ForceUpdate);
+            EnsureLegacyImport(glbPath);
 
             GameObject glbRoot = AssetDatabase.LoadAssetAtPath<GameObject>(glbPath);
             if (glbRoot == null)
@@ -218,9 +277,7 @@ namespace LumiWorld.Acs.Editor
 
             List<AnimationClip> clips = LoadGlbAnimationClips(glbPath);
             if (clips.Count == 0)
-            {
                 throw new InvalidOperationException($"No AnimationClip sub-assets found inside '{glbPath}'.");
-            }
 
             Sprite cardSprite = CompositeAndConfigureCardSprite(spec);
             EnsureAvatarSpriteSettings(spec);
@@ -357,7 +414,7 @@ namespace LumiWorld.Acs.Editor
                 instance.transform.rotation = Quaternion.identity;
                 instance.transform.localScale = Vector3.one * spec.PrefabScale;
 
-                // Remove any stray nested Animation components on the leader before adding companions.
+                // Keep one player per rig before adding the independently animated companions.
                 StripNestedAnimationComponents(instance);
                 Animation leaderAnim = ConfigureLegacyAnimation(instance, clips, spec.Locomotion);
 
@@ -459,36 +516,13 @@ namespace LumiWorld.Acs.Editor
             anim.wrapMode = WrapMode.Loop;
             anim.cullingType = AnimationCullingType.AlwaysAnimate;
 
-            AnimationClip defaultClip = forcedDefaultClip;
-            for (int i = 0; i < clips.Count; i++)
-            {
-                AnimationClip clip = clips[i];
-                if (clip == null) continue;
-                if (anim.GetClip(clip.name) == null)
-                {
-                    anim.AddClip(clip, clip.name);
-                }
-
-                if (defaultClip == null)
-                {
-                    if (locomotion == AnimalLocomotionType.Flying &&
-                        string.Equals(clip.name, "Flap", StringComparison.OrdinalIgnoreCase))
-                    {
-                        defaultClip = clip;
-                    }
-                    else if (locomotion != AnimalLocomotionType.Flying &&
-                             string.Equals(clip.name, "Idle", StringComparison.OrdinalIgnoreCase))
-                    {
-                        defaultClip = clip;
-                    }
-                }
-            }
-
-            if (defaultClip == null && clips.Count > 0)
-            {
-                defaultClip = clips[0];
-            }
-            anim.clip = defaultClip;
+            if (clips.Count == 0 || clips.Exists(clip => !clip.legacy))
+                throw new InvalidOperationException($"'{target.name}' requires Legacy animation clips.");
+            string defaultName = locomotion == AnimalLocomotionType.Flying ? "Flap" : "Idle";
+            AnimationUtility.SetAnimationClips(anim, clips.ToArray());
+            anim.clip = forcedDefaultClip ?? clips.Find(clip => string.Equals(clip.name, defaultName, StringComparison.OrdinalIgnoreCase))
+                ?? clips[0];
+            EditorUtility.SetDirty(anim);
             return anim;
         }
 
@@ -524,7 +558,7 @@ namespace LumiWorld.Acs.Editor
             SetFloatProp(so, "flightAltitude", spec.FlightAltitude);
             SetFloatProp(so, "yOffset", 0f);
             SetBoolProp(so, "autoDetectYOffset", false);
-            SetFloatProp(so, "personalRadius", 0.34f);
+            SetFloatProp(so, "personalRadius", spec.PersonalRadius);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -534,7 +568,6 @@ namespace LumiWorld.Acs.Editor
             if (enhancer == null) enhancer = root.AddComponent<AnimalVisualEnhancer>();
 
             var so = new SerializedObject(enhancer);
-            SetBoolProp(so, "enableCanopyFade", true);
             SetBoolProp(so, "enableOverheadCrest", false);
             SetBoolProp(so, "enableRimGlow", false);
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -607,7 +640,7 @@ namespace LumiWorld.Acs.Editor
             species.yOffset = 0f;
             species.baseWalkSpeed = 0.55f;
             species.baseRunSpeed = 1.05f;
-            species.personalRadius = 0.34f;
+            species.personalRadius = spec.PersonalRadius;
             species.baseResourceAmount = 1;
             species.baseProductionInterval = 25f;
 

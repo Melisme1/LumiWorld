@@ -1,0 +1,159 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1c2d3e4f5a600040005000000000103, type: 3}
+  m_Name: HybridPassiveCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.HybridPassiveCatalog
+  definitions:
+  - speciesId: breezehorn
+    displayName: Breezehorn
+    rarity: 1
+    primaryAffinity: 2
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 0
+    blockedDisasters: 
+    blocksDisease: 0
+    hungerDecayMultiplier: 1
+    productionSpeedBonus: 0
+    doubleHarvestChance: 0
+    vipOrderChanceBonus: 0.65
+    starterOrderCoinBonus: 0.2
+    orderRefillCooldownMultiplier: 1
+    rareDropResourceId: resource.rare.gale_blossom_pollen
+    rareDropDisplayName: Gale Blossom Pollen
+    rareDropChance: 0.35
+    effectTitle: Breezeborne Patronage
+    effectShortDesc: +20% Starter Order Coins, higher VIP Order rate & drops Gale
+      Blossom Pollen.
+    vfxTheme:
+      primaryColor: {r: 0.96862745, g: 0.84705883, b: 0.4862745, a: 1}
+      secondaryColor: {r: 1, g: 0.972549, b: 0.8901961, a: 1}
+      accentColor: {r: 0.9607843, g: 0.6117647, b: 0.7176471, a: 1}
+  - speciesId: karstshell
+    displayName: Karstshell
+    rarity: 1
+    primaryAffinity: 6
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 0
+    blockedDisasters: 
+    blocksDisease: 0
+    hungerDecayMultiplier: 1
+    productionSpeedBonus: 0
+    doubleHarvestChance: 0
+    vipOrderChanceBonus: 0.25
+    starterOrderCoinBonus: 0
+    orderRefillCooldownMultiplier: 0.65
+    rareDropResourceId: resource.rare.aqua_quartz_relic
+    rareDropDisplayName: Aqua-Quartz Relic
+    rareDropChance: 0.35
+    effectTitle: Currentstone Quarry
+    effectShortDesc: -35% Order Board refill cooldown & drops Aqua-Quartz Relic on
+      Streamstone harvest.
+    vfxTheme:
+      primaryColor: {r: 0.36078432, g: 0.83137256, b: 0.9098039, a: 1}
+      secondaryColor: {r: 0.9019608, g: 0.98039216, b: 1, a: 1}
+      accentColor: {r: 0.56078434, g: 0.8784314, b: 0.64705884, a: 1}
+  - speciesId: sylvaegis
+    displayName: Sylvaegis
+    rarity: 2
+    primaryAffinity: 1
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 1
+    blockedDisasters: 
+    blocksDisease: 1
+    hungerDecayMultiplier: 0.85
+    productionSpeedBonus: 0
+    doubleHarvestChance: 0
+    vipOrderChanceBonus: 0
+    starterOrderCoinBonus: 0
+    orderRefillCooldownMultiplier: 1
+    rareDropResourceId: resource.rare.sylvan_essence
+    rareDropDisplayName: Sylvan Essence
+    rareDropChance: 0.22
+    effectTitle: Emerald Sanctuary Aura
+    effectShortDesc: '1-Biome Aura: Disease immunity, -15% Hunger decay & drops Sylvan
+      Essence.'
+    vfxTheme:
+      primaryColor: {r: 0.11764706, g: 0.5568628, b: 0.49411765, a: 1}
+      secondaryColor: {r: 0.9490196, g: 1, b: 0.9764706, a: 1}
+      accentColor: {r: 0.9764706, g: 0.7058824, b: 0.80784315, a: 1}
+  - speciesId: prismagale
+    displayName: Prismagale
+    rarity: 2
+    primaryAffinity: 3
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 1
+    blockedDisasters: 0300000000000000
+    blocksDisease: 0
+    hungerDecayMultiplier: 1
+    productionSpeedBonus: 0.15
+    doubleHarvestChance: 0
+    vipOrderChanceBonus: 0
+    starterOrderCoinBonus: 0
+    orderRefillCooldownMultiplier: 1
+    rareDropResourceId: resource.rare.prism_feather
+    rareDropDisplayName: Prism Feather
+    rareDropChance: 0.22
+    effectTitle: Prismatic Gale Ward
+    effectShortDesc: '1-Biome Aura: Blocks Cyclone & Obstacle, +15% Production speed
+      & drops Prism Feather.'
+    vfxTheme:
+      primaryColor: {r: 0.27058825, g: 0.8509804, b: 0.78431374, a: 1}
+      secondaryColor: {r: 1, g: 0.8862745, b: 0.47843137, a: 1}
+      accentColor: {r: 0.72156864, g: 0.61960787, b: 1, a: 1}
+  - speciesId: seraphin
+    displayName: Seraphin
+    rarity: 2
+    primaryAffinity: 5
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 1
+    blockedDisasters: 0200000001000000
+    blocksDisease: 0
+    hungerDecayMultiplier: 1
+    productionSpeedBonus: 0.1
+    doubleHarvestChance: 0
+    vipOrderChanceBonus: 0
+    starterOrderCoinBonus: 0
+    orderRefillCooldownMultiplier: 1
+    rareDropResourceId: resource.rare.lotus_dew_pearl
+    rareDropDisplayName: Lotus Dew Pearl
+    rareDropChance: 0.22
+    effectTitle: Lotus Spring Blessing
+    effectShortDesc: '1-Biome Aura: Blocks Drought & Barren Land, +10% Production
+      speed & drops Lotus Dew Pearl.'
+    vfxTheme:
+      primaryColor: {r: 1, g: 0.52156866, b: 0.7019608, a: 1}
+      secondaryColor: {r: 1, g: 0.96862745, b: 0.9490196, a: 1}
+      accentColor: {r: 0.41960785, g: 0.9490196, b: 0.9098039, a: 1}
+  - speciesId: tropiflora
+    displayName: Tropiflora
+    rarity: 2
+    primaryAffinity: 7
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 1
+    blockedDisasters: 04000000
+    blocksDisease: 0
+    hungerDecayMultiplier: 1
+    productionSpeedBonus: 0
+    doubleHarvestChance: 0.25
+    vipOrderChanceBonus: 0
+    starterOrderCoinBonus: 0
+    orderRefillCooldownMultiplier: 1
+    rareDropResourceId: resource.rare.golden_canopy_fruit
+    rareDropDisplayName: Golden Canopy Fruit
+    rareDropChance: 0.22
+    effectTitle: Sunlit Canopy Sovereign
+    effectShortDesc: '1-Biome Aura: Blocks Forest Fire, 25% Double Harvest & drops
+      Golden Canopy Fruit.'
+    vfxTheme:
+      primaryColor: {r: 0.6117647, g: 0.9098039, b: 0.28235295, a: 1}
+      secondaryColor: {r: 1, g: 0.8784314, b: 0.33333334, a: 1}
+      accentColor: {r: 1, g: 0.61960787, b: 0.26666668, a: 1}

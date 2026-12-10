@@ -53,7 +53,7 @@ namespace UnityEngine
         public static int FloorToInt(float value) => (int)Math.Floor(value);
         public static int RoundToInt(float value) => (int)Math.Round(value, MidpointRounding.ToEven);
     }
-    public static class Random { public static int Range(int min, int max) => min; }
+    public static class Random { public static int Range(int min, int max) => min; public static float Range(float min, float max) => min; }
     public static class Resources
     {
         public static Object[] Assets = Array.Empty<Object>();
@@ -115,6 +115,7 @@ public class OrderTemplate : UnityEngine.Object
 {
     public string templateId = "baseline", customerName = "Test";
     public bool isBaseline = true;
+    public bool isVipOrder;
     public float rewardMultiplier = 1;
     public int minScoreRequired;
     public List<OrderRequirement> requirements = new List<OrderRequirement>();
@@ -133,6 +134,16 @@ public class AnimalSpeciesData { public string speciesID; }
 public static class WorldLaunch { public static bool IsVisit; }
 public static class SaveSlot { public const string GuestId = "guest"; public static string PlayerId = "test"; public static bool IsAccount => true; }
 public static class SaveSync { public static bool SavesSuspended; public static void MarkEconomyDirty() { } public static void QueueUpload() { } }
+namespace LumiWorld.Acs
+{
+    public sealed class HybridAuraResolver
+    {
+        public static bool TryGetActive(out HybridAuraResolver resolver) { resolver = null; return false; }
+        public void GetActiveOrderBonuses(out float vipBonus, out float starterCoinBonus, out float refillMult)
+        { vipBonus = 0f; starterCoinBonus = 0f; refillMult = 1f; }
+        public IEnumerable<string> GetActiveRareDropResourceIds() => Array.Empty<string>();
+    }
+}
 public class FoodAmountRecord { public string resourceId; public long amount; }
 public class CardData { public string cardID; public string cardName; public CardType cardType; public ResourceData producedResource; }
 public static class CardTradeIds

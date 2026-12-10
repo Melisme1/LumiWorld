@@ -103,6 +103,8 @@ namespace LumiWorld.Acs
         public event Action<DisasterInstance> DisasterEnded;
         /// <summary>Phát khi tập ô bị ảnh hưởng thay đổi (lan/tắt) để UI vẽ lại highlight.</summary>
         public event Action<DisasterInstance> DisasterChanged;
+        /// <summary>Phát khi một Legend Hybrid chặn thành công thiên tai trong vùng phủ 1-Biome.</summary>
+        public event Action<ActiveHybridEffectViewModel, DisasterKind, HexCoordinates> LegendBlockedDisaster;
 
         public IReadOnlyList<DisasterInstance> ActiveDisasters => activeList;
         public DisasterBalance Balance => balance;
@@ -847,6 +849,15 @@ namespace LumiWorld.Acs
             if (!IsBiomeTile(origin, originTile)) return null;
             if (kind == DisasterKind.ForestFire && IsFireProofTile(origin, originTile)) return null;
 
+            if (HybridAuraResolver.TryGetActive(out var auraResolver) &&
+                auraResolver.TryBlockDisasterAtHex(kind, origin, out ActiveHybridEffectViewModel blocker))
+            {
+                Debug.Log($"<color=#45D9C8>✦ [LumiWorld Legend Ward] {blocker.DisplayName} blocked {kind} at {origin}!</color>", originTile);
+                LegendBlockedDisaster?.Invoke(blocker, kind, origin);
+                LegendSummonAuraVfx.TryPlayReactiveBlockPulse(blocker, originTile.transform.position);
+                return null;
+            }
+
             var instance = new DisasterInstance
             {
                 instanceId = kind + "_" + (++instanceCounter).ToString("D4"),
@@ -1082,6 +1093,16 @@ namespace LumiWorld.Acs
                     // Ô đã bị MƯA DẬP: tắt lửa vĩnh viễn trong vụ này -> vừa không bén lại,
                     // vừa đóng vai trò "tường chắn" không cho lửa nhảy qua ô này.
                     if (IsSuppressed(instance.instanceId, neighbor)) continue;
+
+                    if (HybridAuraResolver.TryGetActive(out var spreadAura) &&
+                        spreadAura.TryBlockDisasterAtHex(instance.kind, neighbor, out ActiveHybridEffectViewModel spreadBlocker))
+                    {
+                        suppressedTiles[instance.instanceId].Add(neighbor);
+                        Debug.Log($"<color=#45D9C8>✦ [LumiWorld Legend Ward] {spreadBlocker.DisplayName} shielded {neighbor} from {instance.kind}!</color>", neighborTile);
+                        LegendBlockedDisaster?.Invoke(spreadBlocker, instance.kind, neighbor);
+                        LegendSummonAuraVfx.TryPlayReactiveBlockPulse(spreadBlocker, neighborTile.transform.position);
+                        continue;
+                    }
 
                     if (instance.kind == DisasterKind.ForestFire)
                     {

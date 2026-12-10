@@ -18,6 +18,7 @@ namespace LumiWorld.EditorTools
     /// </summary>
     public static class WetIslandSingleHexSetup
     {
+        private const string NormalizedGroundTexDir = "Assets/Acs/Art/NormalizedEnvironment/00_WetIsland_Biome_Textures";
         private const string GroundTexDir = "Assets/Acs/Art/Ground/Textures/WetIsland";
         private const string WaterMaskDir = "Assets/Acs/Hex/WetIsland/WaterMasks";
         private const string WaterMaterialsDir = "Assets/Acs/Art/Ground/Materials/WetIsland";
@@ -61,8 +62,8 @@ namespace LumiWorld.EditorTools
             }
 
             Texture2D tGroundLily = AssetDatabase.LoadAssetAtPath<Texture2D>($"{GroundTexDir}/T_Ground_Lilywater_Clean_v2.png");
-            Texture2D tGroundReed = AssetDatabase.LoadAssetAtPath<Texture2D>($"{GroundTexDir}/T_Ground_Reedmarsh_v1.png");
-            Texture2D tGroundStream = AssetDatabase.LoadAssetAtPath<Texture2D>($"{GroundTexDir}/T_Ground_Streamstone_Gray_v3.png");
+            Texture2D tGroundReed = AssetDatabase.LoadAssetAtPath<Texture2D>($"{NormalizedGroundTexDir}/T_Ground_Reedmarsh_Normalized.png");
+            Texture2D tGroundStream = AssetDatabase.LoadAssetAtPath<Texture2D>($"{NormalizedGroundTexDir}/T_Ground_Streamstone_Normalized.png");
             Texture2D tCaustics = AssetDatabase.LoadAssetAtPath<Texture2D>(WaterCausticsTexPath);
 
             // 1. Ground materials (exact palette & texture parity with 3/6/10 diorama presets)
@@ -93,12 +94,12 @@ namespace LumiWorld.EditorTools
                 causticsTex = tCaustics,
                 shoreStart = 0.05f,
                 waterThreshold = 0.38f,
-                shoreColor = new Color(0.45f, 0.38f, 0.22f, 1f),
-                bedColor = new Color(0.42f, 0.36f, 0.20f, 1f),
-                bedMidColor = new Color(0.35f, 0.31f, 0.17f, 1f),
-                bedDeepColor = new Color(0.25f, 0.24f, 0.13f, 1f),
-                sideColor = new Color(0.34f, 0.27f, 0.18f, 1f),
-                sideBotColor = new Color(0.21f, 0.16f, 0.11f, 1f),
+                shoreColor = new Color(0.49f, 0.41f, 0.27f, 1f),
+                bedColor = new Color(0.44f, 0.38f, 0.24f, 1f),
+                bedMidColor = new Color(0.36f, 0.33f, 0.21f, 1f),
+                bedDeepColor = new Color(0.26f, 0.26f, 0.18f, 1f),
+                sideColor = new Color(0.40f, 0.32f, 0.21f, 1f),
+                sideBotColor = new Color(0.25f, 0.20f, 0.14f, 1f),
                 wetDarken = 0.12f,
                 causticColor = new Color(0.96f, 0.90f, 0.56f, 1f),
                 causticStrength = 0.30f
@@ -112,12 +113,12 @@ namespace LumiWorld.EditorTools
                 causticsTex = tCaustics,
                 shoreStart = 0.90f,
                 waterThreshold = 0.95f,
-                shoreColor = new Color(0.58f, 0.57f, 0.52f, 1f),
-                bedColor = new Color(0.55f, 0.54f, 0.49f, 1f),
-                bedMidColor = new Color(0.48f, 0.49f, 0.45f, 1f),
-                bedDeepColor = new Color(0.36f, 0.40f, 0.39f, 1f),
-                sideColor = new Color(0.48f, 0.45f, 0.40f, 1f),
-                sideBotColor = new Color(0.30f, 0.28f, 0.25f, 1f),
+                shoreColor = new Color(0.63f, 0.61f, 0.54f, 1f),
+                bedColor = new Color(0.58f, 0.58f, 0.52f, 1f),
+                bedMidColor = new Color(0.49f, 0.52f, 0.49f, 1f),
+                bedDeepColor = new Color(0.36f, 0.43f, 0.43f, 1f),
+                sideColor = new Color(0.53f, 0.51f, 0.45f, 1f),
+                sideBotColor = new Color(0.34f, 0.34f, 0.31f, 1f),
                 wetDarken = 0.0f,
                 causticColor = Color.black,
                 causticStrength = 0.0f
@@ -126,7 +127,7 @@ namespace LumiWorld.EditorTools
             Material matGroundRain = AssetDatabase.LoadAssetAtPath<Material>($"{WaterMaterialsDir}/M_WetGround_Rainleaf.mat");
             if (matGroundRain == null)
             {
-                Texture2D tGroundRain = AssetDatabase.LoadAssetAtPath<Texture2D>($"{GroundTexDir}/T_Ground_Rainleaf_Seamless.png");
+                Texture2D tGroundRain = AssetDatabase.LoadAssetAtPath<Texture2D>($"{NormalizedGroundTexDir}/T_Ground_Rainleaf_Brightened.png");
                 matGroundRain = HexBiomeSurfaceBuilder.CreateOrUpdateGroundMaterial(groundShader, new HexGroundMaterialSpec
                 {
                     materialPath = $"{WaterMaterialsDir}/M_WetGround_Rainleaf.mat",
@@ -139,8 +140,8 @@ namespace LumiWorld.EditorTools
                     bedColor = new Color(0.28f, 0.22f, 0.15f, 1f),
                     bedMidColor = new Color(0.28f, 0.22f, 0.15f, 1f),
                     bedDeepColor = new Color(0.28f, 0.22f, 0.15f, 1f),
-                    sideColor = new Color(0.38f, 0.27f, 0.17f, 1f),
-                    sideBotColor = new Color(0.24f, 0.16f, 0.10f, 1f),
+                    sideColor = new Color(0.42f, 0.32f, 0.22f, 1f),
+                    sideBotColor = new Color(0.27f, 0.20f, 0.14f, 1f),
                     wetDarken = 0.0f,
                     causticColor = Color.black,
                     causticStrength = 0.0f

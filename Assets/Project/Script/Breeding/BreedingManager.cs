@@ -691,7 +691,11 @@ public class BreedingManager : MonoBehaviour
         {
             // Avoid CardCatalog.Find's fallback into this resolver, which would recurse.
             CardData exact = catalog.FindIndexed(exactId);
-            if (exact != null) return exact;
+            if (exact != null)
+            {
+                EnsureCardFullyConfigured(exact);
+                return exact;
+            }
         }
 
         var all = catalog.AllCards;

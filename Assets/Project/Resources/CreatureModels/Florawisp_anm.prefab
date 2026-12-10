@@ -106,7 +106,10 @@ Animation:
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 6569062492004678160, guid: c1c2d3e4f5a600040001000000000101, type: 3}
-  m_Animations: []
+  m_Animations:
+  - {fileID: 6569062492004678160, guid: c1c2d3e4f5a600040001000000000101, type: 3}
+  - {fileID: 6715732054230944080, guid: c1c2d3e4f5a600040001000000000101, type: 3}
+  - {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000101, type: 3}
   m_WrapMode: 2
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0
@@ -329,7 +332,10 @@ Animation:
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 6569062492004678160, guid: c1c2d3e4f5a600040001000000000101, type: 3}
-  m_Animations: []
+  m_Animations:
+  - {fileID: 6569062492004678160, guid: c1c2d3e4f5a600040001000000000101, type: 3}
+  - {fileID: 6715732054230944080, guid: c1c2d3e4f5a600040001000000000101, type: 3}
+  - {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000101, type: 3}
   m_WrapMode: 2
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0
@@ -423,7 +429,10 @@ Animation:
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 6569062492004678160, guid: c1c2d3e4f5a600040001000000000101, type: 3}
-  m_Animations: []
+  m_Animations:
+  - {fileID: 6569062492004678160, guid: c1c2d3e4f5a600040001000000000101, type: 3}
+  - {fileID: 6715732054230944080, guid: c1c2d3e4f5a600040001000000000101, type: 3}
+  - {fileID: 8513874004014098567, guid: c1c2d3e4f5a600040001000000000101, type: 3}
   m_WrapMode: 2
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0
