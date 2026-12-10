@@ -263,46 +263,71 @@ public class HexBiomeClusterConnector : MonoBehaviour
         {
             List<int> candidateClusterIds = new List<int>(eligibleNeighborClusters.Keys);
             candidateClusterIds.Sort();
-            int primaryClusterId = candidateClusterIds[0];
-            int totalMergedSize = 1;
 
+            int totalMergedSize = 1;
             foreach (var cId in candidateClusterIds)
             {
                 totalMergedSize += clusterSizes.ContainsKey(cId) ? clusterSizes[cId] : 1;
             }
 
-            if (totalMergedSize <= limit)
+            int bestClusterId = candidateClusterIds[0];
+            if (totalMergedSize > limit)
             {
-                placedCard.clusterId = primaryClusterId;
-                for (int i = 1; i < candidateClusterIds.Count; i++)
-                {
-                    int otherId = candidateClusterIds[i];
-                    foreach (var c in allCards)
-                    {
-                        if (c != null && c.clusterId == otherId)
-                        {
-                            c.clusterId = primaryClusterId;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                int bestClusterId = primaryClusterId;
                 int maxAdjCount = -1;
-
-                foreach (var kvp in eligibleNeighborClusters)
+                foreach (var cId in candidateClusterIds)
                 {
-                    int adjCount = kvp.Value.Count;
+                    int adjCount = eligibleNeighborClusters[cId].Count;
                     if (adjCount > maxAdjCount)
                     {
                         maxAdjCount = adjCount;
-                        bestClusterId = kvp.Key;
+                        bestClusterId = cId;
                     }
                 }
-
-                placedCard.clusterId = bestClusterId;
             }
+
+            // Greedy subset merge: coalesce any additional neighboring clusters that fit within limit
+            // instead of abandoning all merges when one oversized neighbor pushes totalMergedSize > limit.
+            int mergedSize = 1 + (clusterSizes.ContainsKey(bestClusterId) ? clusterSizes[bestClusterId] : 1);
+            var mergedIds = new HashSet<int> { bestClusterId };
+            var remaining = new List<int>();
+            foreach (var cId in candidateClusterIds)
+            {
+                if (cId != bestClusterId) remaining.Add(cId);
+            }
+            remaining.Sort((a, b) =>
+            {
+                int adjCmp = eligibleNeighborClusters[b].Count.CompareTo(eligibleNeighborClusters[a].Count);
+                if (adjCmp != 0) return adjCmp;
+                int sizeA = clusterSizes.ContainsKey(a) ? clusterSizes[a] : 1;
+                int sizeB = clusterSizes.ContainsKey(b) ? clusterSizes[b] : 1;
+                int sizeCmp = sizeA.CompareTo(sizeB);
+                return sizeCmp != 0 ? sizeCmp : a.CompareTo(b);
+            });
+
+            foreach (int otherId in remaining)
+            {
+                int otherSize = clusterSizes.ContainsKey(otherId) ? clusterSizes[otherId] : 1;
+                if (mergedSize + otherSize <= limit)
+                {
+                    mergedIds.Add(otherId);
+                    mergedSize += otherSize;
+                }
+            }
+
+            if (mergedIds.Count > 1)
+            {
+                foreach (var c in allCards)
+                {
+                    if (c != null && c.clusterId != bestClusterId && mergedIds.Contains(c.clusterId) &&
+                        AreNatureCardsMatching(placedCard.cardData, c.cardData))
+                    {
+                        c.clusterId = bestClusterId;
+                    }
+                }
+                LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
+            }
+
+            placedCard.clusterId = bestClusterId;
         }
 
         return placedCard.clusterId;
