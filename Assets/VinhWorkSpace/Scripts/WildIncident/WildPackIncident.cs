@@ -38,7 +38,7 @@ public class WildPackIncident
     public string IncidentID { get; private set; }
     public IncidentClusterTarget HostCluster { get; private set; }
     public CardData AlphaCreatureCard { get; private set; }
-    public AnimalRank AlphaRank { get; private set; }
+    public AnimalDifficulty AlphaRank { get; private set; }
     public GameObject AlphaObject { get; private set; }
 
     public List<IncidentClusterTarget> SatelliteClusters { get; private set; } = new List<IncidentClusterTarget>();
@@ -50,7 +50,7 @@ public class WildPackIncident
         string id,
         IncidentClusterTarget host,
         CardData alphaCard,
-        AnimalRank rank,
+        AnimalDifficulty rank,
         GameObject alphaObj,
         List<IncidentClusterTarget> satellites,
         List<GameObject> minions)

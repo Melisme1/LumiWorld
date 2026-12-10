@@ -87,7 +87,7 @@ public class WildIncidentRecord
     public string incidentId;
     public string hostClusterId;
     public string alphaCardId;
-    public int alphaRank;              // AnimalRank
+    public int alphaRank;              // AnimalDifficulty
     public List<string> satelliteClusterIds = new List<string>();
 }
 
