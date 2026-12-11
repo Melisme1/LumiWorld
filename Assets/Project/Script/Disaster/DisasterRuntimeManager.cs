@@ -107,6 +107,34 @@ namespace LumiWorld.Acs
         public event Action<ActiveHybridEffectViewModel, DisasterKind, HexCoordinates> LegendBlockedDisaster;
 
         public IReadOnlyList<DisasterInstance> ActiveDisasters => activeList;
+
+        // Thời gian đàn thú hoang còn ở lại sau khi cháy rừng bùng lên, trước khi bỏ chạy.
+        private const float WildPackFleeDelaySeconds = 10f;
+        private Coroutine wildPackFleeRoutine;
+
+        private System.Collections.IEnumerator WildPackFleeAfterDelay()
+        {
+            // Đếm theo thời gian chơi: tạm dừng khi game pause (timeScale = 0).
+            yield return new WaitForSeconds(WildPackFleeDelaySeconds);
+            wildPackFleeRoutine = null;
+            // Lửa đã tắt trong 10 giây đó thì đàn thú ở lại.
+            if (!HasActiveFire || !WildPackIncidentManager.HasActiveIncident || WildPackIncidentManager.Instance == null)
+                yield break;
+            WildPackIncidentManager.Instance.ResolveAllIncidents();
+            Debug.Log("[LumiWorld Disaster] Cháy rừng: đàn thú hoang bỏ chạy khỏi đảo.");
+        }
+
+        /// <summary>Đang có cháy rừng trên đảo (thú hoang không xuất hiện trong lúc này).</summary>
+        public static bool HasActiveFire
+        {
+            get
+            {
+                if (!TryGetActive(out var manager)) return false;
+                foreach (var disaster in manager.activeList)
+                    if (disaster != null && disaster.kind == DisasterKind.ForestFire) return true;
+                return false;
+            }
+        }
         public DisasterBalance Balance => balance;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -118,6 +146,9 @@ namespace LumiWorld.Acs
             clock = ResolveClock();
             rng = new System.Random(Environment.TickCount);
         }
+
+        // Coroutine dừng khi component bị tắt: bỏ dấu để lần cháy sau còn hẹn được giờ thú hoang bỏ chạy.
+        private void OnDisable() => wildPackFleeRoutine = null;
 
         private void OnEnable()
         {
@@ -328,6 +359,7 @@ namespace LumiWorld.Acs
                 if (state.isBurned) SuppressHabitatOnTile(tileObj);
                 state.RefreshVisual();
             }
+            HabitatRuntimeManager.NotifyWorldChanged();
 
             // 2. Thiên tai đang chạy
             int maxCounter = Math.Max(instanceCounter, data.instanceCounter);
@@ -407,8 +439,18 @@ namespace LumiWorld.Acs
         /// Applies an inbox obstacle on the owner's loaded island and commits both the effect
         /// and its deduplication id to the world save before the caller acknowledges the inbox.
         /// </summary>
-        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string inboxItemId)
+        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string inboxItemId) =>
+            ApplyInboxObstacle(payload, inboxItemId, out _);
+
+        /// <summary>
+        /// Áp chướng ngại người khác gửi. Trả false khi chưa áp; khi đó <paramref name="discard"/> = true nghĩa là
+        /// mục này KHÔNG BAO GIỜ áp được (ô không còn, đã cháy, không phải ô Nature, ô chống cháy, kind lạ):
+        /// bên gọi nên xác nhận (ack) để bỏ khỏi hộp thư, nếu không nó nằm mãi trên server và làm đầy hàng chờ.
+        /// discard = false: lỗi tạm (chưa sẵn sàng, ô đang có cùng loại, lưu lỗi), giữ lại để thử lần sau.
+        /// </summary>
+        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string inboxItemId, out bool discard)
         {
+            discard = false;
             if (!runtimeReady || WorldLaunch.IsVisit || payload == null || string.IsNullOrWhiteSpace(inboxItemId))
                 return false;
 
@@ -417,28 +459,43 @@ namespace LumiWorld.Acs
 
             if (!Enum.TryParse(payload.kind, true, out DisasterKind kind) || !Enum.IsDefined(typeof(DisasterKind), kind))
             {
-                Debug.LogWarning($"[LumiWorld Inbox] Obstacle {inboxItemId} có kind không hỗ trợ: '{payload.kind}'.");
+                Debug.LogWarning($"[LumiWorld Inbox] Obstacle {inboxItemId} có kind không hỗ trợ: '{payload.kind}'. Bỏ mục này.");
+                discard = true;
                 return false;
             }
 
             var target = new HexCoordinates(payload.q, payload.r);
             if (worldGenerator == null || !worldGenerator.MapTiles.TryGetValue(target, out GameObject tile) || tile == null)
             {
-                Debug.LogWarning($"[LumiWorld Inbox] Không tìm thấy ô ({payload.q}, {payload.r}) cho obstacle {inboxItemId}.");
+                Debug.LogWarning($"[LumiWorld Inbox] Không tìm thấy ô ({payload.q}, {payload.r}) cho obstacle {inboxItemId}. Bỏ mục này.");
+                discard = true;
                 return false;
             }
 
             var tileState = TileDisasterState.Ensure(tile);
             bool alreadyHasKind = tileState != null &&
                 (kind == DisasterKind.Obstacle ? tileState.hasObstacle : tileState.Has(kind));
-            if (tileState == null || alreadyHasKind || tileState.isBurned)
+            if (tileState != null && tileState.isBurned)
             {
-                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) đã có cùng loại tác động hoặc đã cháy; giữ obstacle {inboxItemId} trên server.");
+                // Ô đã cháy thành tro: không còn gì để tác động. Giữ lại thì mục này nằm mãi trên server.
+                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) đã cháy; bỏ obstacle {inboxItemId}.");
+                discard = true;
+                return false;
+            }
+            if (tileState == null || alreadyHasKind)
+            {
+                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) đang có cùng loại tác động; giữ obstacle {inboxItemId} trên server để thử lại sau.");
                 return false;
             }
 
             DisasterInstance instance = SpawnDisaster(kind, target);
-            if (instance == null) return false;
+            if (instance == null)
+            {
+                // Ô không phải ô Nature (đã thành nhà, sông, đất trống) hoặc Forest Fire gặp ô chống cháy (đảo Wet, nhà).
+                Debug.LogWarning($"[LumiWorld Inbox] Ô ({payload.q}, {payload.r}) không nhận được {kind} (không phải ô Nature hoặc ô chống cháy); bỏ obstacle {inboxItemId}.");
+                discard = true;
+                return false;
+            }
 
             double duration = payload.durationSeconds > 0
                 ? payload.durationSeconds
@@ -746,51 +803,35 @@ namespace LumiWorld.Acs
         /// <summary>
         /// Kiểm tra ô có phải ô Nước (River, Water, Lilywater, Streamstone...) hay không.
         /// </summary>
-        public bool IsWaterTile(GameObject tileObj)
+        public bool IsWaterTile(GameObject tileObj) => WaterReason(tileObj) != null;
+
+        /// <summary>Lý do ô bị coi là nước (null = không phải nước). Dùng chung cho IsWaterTile và log chẩn đoán.</summary>
+        public static string WaterReason(GameObject tileObj)
         {
-            if (tileObj == null) return false;
-            if (tileObj.GetComponentInChildren<RiverTileSegment>() != null) return true;
+            if (tileObj == null) return null;
+            if (tileObj.GetComponentInChildren<RiverTileSegment>() != null) return "có RiverTileSegment (thẻ River)";
 
             string name = tileObj.name;
-            if (name.IndexOf("water", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                name.IndexOf("river", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                name.IndexOf("ocean", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                name.IndexOf("lake", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
+            foreach (string word in new[] { "water", "river", "ocean", "lake" })
+                if (name.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0) return $"tên ô chứa '{word}'";
 
             var state = tileObj.GetComponent<TileDisasterState>();
-            if (state != null)
-            {
-                if (state.affinity == BiomeAffinity.Lilywater ||
-                    state.affinity == BiomeAffinity.Streamstone ||
-                    state.affinity == BiomeAffinity.Reedmarsh)
-                {
-                    return true;
-                }
-            }
+            if (state != null && (state.affinity == BiomeAffinity.Lilywater ||
+                                  state.affinity == BiomeAffinity.Streamstone ||
+                                  state.affinity == BiomeAffinity.Reedmarsh))
+                return $"biome {state.affinity}";
 
-            var placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
-            for (int i = 0; i < placedCards.Length; i++)
+            foreach (var pc in tileObj.GetComponentsInChildren<PlacedCard>())
             {
-                var pc = placedCards[i];
-                if (pc != null && pc.cardData != null)
-                {
-                    string cName = pc.cardData.cardName;
-                    if (cName != null && (
-                        cName.IndexOf("water", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        cName.IndexOf("river", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        cName.IndexOf("lake", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        cName.IndexOf("stream", StringComparison.OrdinalIgnoreCase) >= 0))
-                    {
-                        return true;
-                    }
-                }
+                string cName = pc != null && pc.cardData != null ? pc.cardData.cardName : null;
+                if (string.IsNullOrEmpty(cName)) continue;
+                foreach (string word in new[] { "water", "river", "lake", "stream" })
+                    if (cName.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return $"thẻ '{cName}' trên ô (tên chứa '{word}')";
             }
-
-            return false;
+            return null;
         }
+
 
         /// <summary>Suy ra môi trường của ô từ state, thẻ Terrain đặt trên ô, tên tile hoặc terrainTypeIndex.</summary>
         public static BiomeAffinity ResolveAffinity(GameObject tileObj)
@@ -916,6 +957,10 @@ namespace LumiWorld.Acs
                     $"  • Renderer tìm được trong cây con: {rends.Length}{shaders}", originTile);
             }
 #endif
+
+            // Cháy rừng bùng lên: sau WildPackFleeDelaySeconds giây, đàn thú hoang đang có trên đảo bỏ chạy (không thưởng).
+            if (kind == DisasterKind.ForestFire && WildPackIncidentManager.HasActiveIncident && wildPackFleeRoutine == null)
+                wildPackFleeRoutine = StartCoroutine(WildPackFleeAfterDelay());
 
             DisasterStarted?.Invoke(instance);
             DisasterChanged?.Invoke(instance);
@@ -1452,6 +1497,15 @@ namespace LumiWorld.Acs
             WorldSaveSystem.MarkDirty();
             instance.destroyedCount++;
 
+            // Nhớ các ô của biome chứa ô này TRƯỚC khi cháy: ô cháy rời khỏi biome nên biome có thể co lại.
+            var shrinkScope = new HashSet<HexCoordinates>();
+            if (TryResolveTileHex(tileObj, out var burnedHex) && HabitatRuntimeManager.TryGetActive(out var habitatsBefore))
+            {
+                var before = habitatsBefore.FindHabitatByHex(burnedHex);
+                if (before != null && before.members != null)
+                    foreach (var member in before.members) shrinkScope.Add(member.hex);
+            }
+
             ReturnCreaturesOnTile(tileObj);
 
             var burned = TileDisasterState.Ensure(tileObj);
@@ -1475,6 +1529,15 @@ namespace LumiWorld.Acs
 
             // Ẩn môi trường (props hệ sinh thái) của ô bị cháy.
             SuppressHabitatOnTile(tileObj);
+
+            // Tính lại biome không còn ô cháy, rồi trả bớt thú nếu biome còn lại vượt sức chứa.
+            HabitatRuntimeManager.NotifyWorldChanged();
+            if (HabitatRuntimeManager.TryGetActive(out var habitatsAfter)) habitatsAfter.RefreshNow();
+            int excessReturned = CreatureRecall.ReturnExcessCreatures(shrinkScope);
+            if (excessReturned > 0)
+                HexPlacementPreviewHUD.ShowFeedbackToast(excessReturned == 1
+                    ? "Fire shrank the biome, so 1 creature returned to your deck."
+                    : $"Fire shrank the biome, so {excessReturned} creatures returned to your deck.");
         }
 
         private void ReturnCreaturesOnTile(GameObject tileObj)
@@ -1491,6 +1554,9 @@ namespace LumiWorld.Acs
                 WorldSaveSystem.ForgetPlacement(card);
                 if (CardDeskController.Instance != null)
                     CardDeskController.Instance.AddRewardCard(card.cardData);
+                // Tách khỏi ô và tắt ngay: Destroy chỉ xoá vào cuối frame, mà biome được tính lại ngay sau đây.
+                card.transform.SetParent(null, true);
+                card.gameObject.SetActive(false);
                 Destroy(card.gameObject);
             }
         }
@@ -2057,9 +2123,20 @@ namespace LumiWorld.Acs
                 }
             }
 
-            string waterNote = protectedByWater > 0
-                ? $"  • Số ô Lush được BẢO VỆ bởi nguồn Nước tiếp giáp: {protectedByWater} (không thể bén lửa theo quy tắc sinh thái)\n"
-                : string.Empty;
+            string waterNote = string.Empty;
+            if (protectedByWater > 0)
+            {
+                waterNote = $"  • Số ô Lush được BẢO VỆ bởi nguồn Nước tiếp giáp: {protectedByWater} (không thể bén lửa theo quy tắc sinh thái)\n";
+                int listed = 0, waterCount = 0;
+                foreach (var pair in worldGenerator.MapTiles)
+                {
+                    string reason = WaterReason(pair.Value);
+                    if (reason == null) continue;
+                    waterCount++;
+                    if (listed++ < 8) waterNote += $"      - Ô nước {pair.Key} '{pair.Value.name}': {reason}\n";
+                }
+                waterNote += $"  • Tổng số ô bị coi là NƯỚC: {waterCount}\n";
+            }
 
             return "[LumiWorld Disaster] Cháy rừng không thể bắt đầu: không có ô LUSH nào hợp lệ để bùng phát.\n" +
                 $"  • Tổng số ô trên bản đồ: {total}\n" +

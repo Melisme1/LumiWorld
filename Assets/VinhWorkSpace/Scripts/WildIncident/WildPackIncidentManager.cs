@@ -519,6 +519,12 @@ public class WildPackIncidentManager : MonoBehaviour
             return false;
         }
 
+        if (LumiWorld.Acs.DisasterRuntimeManager.HasActiveFire)
+        {
+            reason = "Đang có cháy rừng trên đảo: thú hoang không xuất hiện cho tới khi lửa tắt.";
+            return false;
+        }
+
         if (activeIncidents.Count >= config.maxConcurrentIncidents)
         {
             reason = $"Đã đạt số lượng đàn thú hoang tối đa trên bản đồ ({activeIncidents.Count}/{config.maxConcurrentIncidents}).";

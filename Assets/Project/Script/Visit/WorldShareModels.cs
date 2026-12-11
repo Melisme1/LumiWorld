@@ -114,7 +114,16 @@ public class WorldVisitResponse
     public string highestIslandId;
     public WorldSnapshot snapshot;
 
-    public string RegionId => string.IsNullOrEmpty(highestIslandId) ? "starter" : highestIslandId.Trim().ToLowerInvariant();
+    // Server cũ không trả highestIslandId ở cấp ngoài: lấy vùng từ snapshot mà chủ đảo đã gửi.
+    public string RegionId
+    {
+        get
+        {
+            string id = !string.IsNullOrEmpty(highestIslandId) ? highestIslandId
+                : snapshot != null ? snapshot.highestIslandId : null;
+            return string.IsNullOrEmpty(id) ? "starter" : id.Trim().ToLowerInvariant();
+        }
+    }
 }
 
 [Serializable]

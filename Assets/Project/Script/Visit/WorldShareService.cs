@@ -41,6 +41,18 @@ public static class WorldShareService
         }
 
         WorldShareResponse result = JsonUtility.FromJson<WorldShareResponse>(ack);
+        string sentRegion = ResolveLocalHighestIslandId();
+        if (string.IsNullOrEmpty(result.highestIslandId))
+        {
+            // Server chưa lưu/trả vùng đảo: bản đồ sẽ xếp mọi đảo vào Starter Plain.
+            Debug.LogWarning($"[LumiWorld Share] Đã gửi highestIslandId='{sentRegion}' nhưng server không trả trường này. " +
+                             "Server cần lưu highestIslandId của snapshot và trả nó trong /api/v1/worlds, /worlds/{id}, /worlds/regions.");
+            result.highestIslandId = sentRegion;
+        }
+        else if (!string.Equals(result.highestIslandId, sentRegion, StringComparison.OrdinalIgnoreCase))
+        {
+            Debug.LogWarning($"[LumiWorld Share] Đã gửi vùng '{sentRegion}' nhưng server ghi '{result.highestIslandId}'.");
+        }
         Shared?.Invoke(result);
         done?.Invoke(true, "Island shared at [" + result.x + ":" + result.y + "]. Score " + result.score + ".");
     }

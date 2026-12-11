@@ -151,7 +151,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         toolbarContainer.anchorMax = new Vector2(0f, 1f);
         toolbarContainer.pivot = new Vector2(0f, 1f);
         toolbarContainer.anchoredPosition = toolbarPosition;
-        toolbarContainer.sizeDelta = new Vector2(560f, toolbarHeight);
+        toolbarContainer.sizeDelta = new Vector2(620f, toolbarHeight);
 
         BuildToggleButton();
         BuildHorizontalPanel();
@@ -219,7 +219,8 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         toolbarPanelImage.color = LumiWorldUITheme.Window;
         LumiWorldUITheme.AddSoftElevation(panelObj, 3.5f, 0.16f);
 
-        const int buttonCount = 8;
+        // Leaderboard chỉ có trên đảo của mình (nút thứ 9).
+        int buttonCount = VisitSession.Active ? 8 : 9;
         targetPanelWidth = buttonCount * innerButtonSize + (buttonCount - 1) * itemSpacing + 2 * panelPadding;
         toolbarPanelRect.sizeDelta = new Vector2(targetPanelWidth, toolbarHeight);
     }
@@ -280,6 +281,15 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         {
             FindAnyObjectByType<CreatureCollectionUI>()?.Toggle();
         });
+
+        // Leaderboard ở cuối thanh công cụ trái (trước đây nằm ở thanh phải, đè lên nút chọn đảo ở giữa).
+        if (!VisitSession.Active)
+        {
+            CreateToolbarButton("Btn_Leaderboard", "Rank1", "Leaderboard", 8, () =>
+            {
+                (LeaderboardUI.Instance ?? FindAnyObjectByType<LeaderboardUI>(FindObjectsInactive.Include))?.Toggle();
+            });
+        }
     }
 
     private void CreateToolbarButton(string objName, string glyphId, string tooltipLabel, int index, Action onClick, GameFeatureId? gatedFeature = null)
@@ -437,11 +447,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             if (tradesTf != null)
                 TradeOffersButton.Attach(tradesTf.gameObject, canvas != null ? canvas.rootCanvas.transform : transform);
 
-            // 5. Leaderboard (left of Trade offers), own island only
-            BuildTopRightIconButton("Btn_Leaderboard", "Rank1", "Leaderboard", new Vector2(-524f, 0f), () =>
-            {
-                (LeaderboardUI.Instance ?? FindAnyObjectByType<LeaderboardUI>(FindObjectsInactive.Include))?.Toggle();
-            });
+            // Leaderboard đã chuyển sang thanh công cụ bên trái (BuildGameplayButtons).
         }
     }
 

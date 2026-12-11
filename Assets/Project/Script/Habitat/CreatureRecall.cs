@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using LumiWorld.Acs;
@@ -53,6 +54,68 @@ public static class CreatureRecall
         save.MarkDirty();
         reason = null;
         return true;
+    }
+
+    /// <summary>
+    /// Sau khi môi trường bị thu nhỏ (ví dụ thẻ Return khôi phục một ô của biome), trả bớt thú về bộ bài
+    /// để mỗi biome không chứa quá sức chứa. Chỉ xét thú có ô nhà nằm trong <paramref name="scope"/>
+    /// (các ô của biome trước khi thay đổi). Biome không còn thành hình (dưới 3 ô) thì sức chứa là 0.
+    /// Thú hạng thấp được trả trước, thú hạng cao được giữ lại. Trả về số thú đã đưa về bộ bài.
+    /// </summary>
+    public static int ReturnExcessCreatures(ICollection<HexCoordinates> scope)
+    {
+        if (scope == null || scope.Count == 0 || WorldLaunch.IsVisit) return 0;
+        if (!HabitatRuntimeManager.TryGetActive(out var manager)) return 0;
+        manager.RefreshNow();
+        HexWorldGenerator world = UnityEngine.Object.FindAnyObjectByType<HexWorldGenerator>();
+        if (world == null || world.MapTiles == null) return 0;
+
+        // Gom thú theo biome hiện tại; thú không còn biome thành hình thì mỗi con là một nhóm sức chứa 0.
+        var groups = new Dictionary<string, List<HabitatPlacementIdentity>>(StringComparer.Ordinal);
+        var capacities = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (HabitatPlacementIdentity identity in UnityEngine.Object.FindObjectsByType<HabitatPlacementIdentity>(
+                     FindObjectsInactive.Exclude))
+        {
+            if (identity == null || !scope.Contains(identity.HomeHex)) continue;
+            PlacedCard placed = identity.GetComponent<PlacedCard>();
+            if (placed == null || placed.cardData == null || placed.cardData.cardType != CardType.Creature) continue;
+            // Bỏ qua thú đã được trả về trong cùng frame: Destroy chỉ xoá object vào cuối frame, và ô cũ
+            // của nó có thể đã bị thay bằng ô mới (thẻ Return). Thú phải nằm trên đúng ô hiện tại của bản đồ.
+            if (!world.MapTiles.TryGetValue(identity.HomeHex, out GameObject homeTile) || homeTile == null ||
+                !placed.transform.IsChildOf(homeTile.transform)) continue;
+
+            HabitatState habitat = manager.FindHabitatByHex(identity.HomeHex);
+            bool formed = habitat != null && habitat.IsFormedBiome;
+            string key = formed ? habitat.habitatId : "homeless:" + identity.PlacementId;
+            if (!groups.TryGetValue(key, out var list))
+            {
+                list = new List<HabitatPlacementIdentity>();
+                groups[key] = list;
+                capacities[key] = formed ? habitat.CreatureCapacity : 0;
+            }
+            list.Add(identity);
+        }
+
+        var toReturn = new List<string>();
+        foreach (var pair in groups)
+        {
+            int excess = pair.Value.Count - Mathf.Max(0, capacities[pair.Key]);
+            if (excess <= 0) continue;
+            pair.Value.Sort((a, b) =>
+            {
+                int order = ((int)a.QualityRank).CompareTo((int)b.QualityRank);
+                return order != 0 ? order : string.CompareOrdinal(a.PlacementId, b.PlacementId);
+            });
+            for (int i = 0; i < excess; i++) toReturn.Add(pair.Value[i].PlacementId);
+        }
+
+        int returned = 0;
+        foreach (string id in toReturn)
+        {
+            if (TryRecall(null, id, out _, out string reason)) returned++;
+            else Debug.LogWarning($"[LumiWorld Habitat] Không trả được thú {id} về bộ bài khi biome bị thu nhỏ: {reason}");
+        }
+        return returned;
     }
 
     /// <summary>

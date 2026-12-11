@@ -208,6 +208,27 @@ public class AchievementManager : MonoBehaviour
     // Không trao thưởng khi đang xem đảo người khác hoặc đang tải lại bản server
     private static bool CanGrantRewards() => !WorldLaunch.IsVisit && !SaveSync.SavesSuspended;
 
+    /// <summary>
+    /// Harmony gửi lên server (bảng xếp hạng đọc economy.totalHarmony) = điểm đảo người chơi đang thấy
+    /// (điểm thẻ + điểm thưởng thành tựu). Chỉ ghi khi đảo của mình đã dựng xong và được phép lưu,
+    /// để điểm tạm lúc đang nạp hay đảo dựng lỗi không đè lên số đã lưu.
+    /// </summary>
+    public void SyncHarmonyFromIslandScore(int islandScore)
+    {
+        if (!CanGrantRewards() || islandScore < 0) return;
+        WorldSaveSystem world = WorldSaveSystem.Instance;
+        if (world == null || world.SavesBlocked || !world.IsWorldReady) return;
+        EconomySaveData progress = SavedProgress;
+        if (progress == null || EconomySaveSystem.Instance == null) return;
+        if (progress.totalHarmony == islandScore && totalHarmony == islandScore) return;
+
+        totalHarmony = islandScore;
+        progress.totalHarmony = islandScore;
+        progress.harmonyInitialized = true;
+        EconomySaveSystem.Instance.MarkDirty();
+        OnHarmonyChanged?.Invoke(totalHarmony, nextIslandThreshold);
+    }
+
     private void Start()
     {
         // Lắng nghe sự kiện nâng rank từ CreatureCareManager

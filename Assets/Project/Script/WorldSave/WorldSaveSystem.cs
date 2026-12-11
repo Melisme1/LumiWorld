@@ -85,6 +85,9 @@ public class WorldSaveSystem : MonoBehaviour
     {
         RestoreWorld();
         IsWorldReady = true;
+        // Điểm đảo đã dựng xong: đồng bộ Harmony cho bảng xếp hạng (điểm lúc đang nạp không được ghi).
+        if (ScoreManager.Instance != null && AchievementManager.HasInstance)
+            AchievementManager.Instance.SyncHarmonyFromIslandScore(ScoreManager.Instance.CurrentScore);
 
         // Dựng lại thất bại: đảo đang thấy chỉ là đảo tạm và không được lưu. Báo cho người chơi biết,
         // để không chơi tiếp trên đảo tạm rồi tưởng đảo bị reset khi vào lại (chi tiết lỗi nằm trong Console).
