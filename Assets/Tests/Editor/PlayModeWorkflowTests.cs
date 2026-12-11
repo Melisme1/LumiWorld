@@ -116,7 +116,7 @@ namespace LumiWorld.Tests.Editor
             var pB = ScriptableObject.CreateInstance<CardData>();
             pB.cardID = "creature_caterpillar"; pB.cardName = "Petaluff";
             var child = ScriptableObject.CreateInstance<CardData>();
-            child.cardID = "creature_braluff"; child.cardName = "Braluff";
+            child.cardID = "creature_pinepang"; child.cardName = "Pinepang";
 
             var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
             recipe.name = "Test_Bramblet_Petaluff";
@@ -222,7 +222,7 @@ namespace LumiWorld.Tests.Editor
             var pB = ScriptableObject.CreateInstance<CardData>();
             pB.cardID = "creature_caterpillar"; pB.cardName = "Petaluff";
             var child = ScriptableObject.CreateInstance<CardData>();
-            child.cardID = "creature_braluff"; child.cardName = "Braluff";
+            child.cardID = "creature_pinepang"; child.cardName = "Pinepang";
 
             var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
             recipe.name = "Test_Fail_Refund";

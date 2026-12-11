@@ -24,14 +24,14 @@ public class BreedingRecipe : ScriptableObject
     public CardData parentB;
 
     [Header("Offspring & Multi-tier Probabilities")]
-    [Tooltip("Primary Good Hybrid offspring card (e.g. Fernbara)")]
+    [Tooltip("Primary Common hybrid offspring card (e.g. Rilljay)")]
     public CardData offspring;
 
     [Tooltip("Probability for Good hybrid (e.g. 0.96 = 96%)")]
     [Range(0f, 1f)]
     public float goodRate = 0.96f;
 
-    [Tooltip("Optional Epic offspring card (e.g. Mossgarg - Silver frame)")]
+    [Tooltip("Optional Epic offspring card (e.g. Karstshell - Silver frame)")]
     public CardData epicOffspring;
 
     [Tooltip("Probability for Epic hybrid (e.g. 0.02 = 2%)")]
@@ -117,20 +117,16 @@ public class BreedingRecipe : ScriptableObject
         return offspring != null ? offspring : (epicOffspring ?? legendOffspring);
     }
 
-    /// <summary>Formats the success rate display string for Setup view (e.g. '96% Bloomhorn' or '98% Braluff').</summary>
+    /// <summary>Formats the success rate display string for Setup view (e.g. '98.5% Florawisp' or '99.5% Pinepang').</summary>
     public string GetSuccessRateSummary(BreedingCatalystType catalyst = BreedingCatalystType.None)
     {
         string goodName = offspring != null ? CreationLabUI.GetCreatureDisplayName(offspring) : "";
         if (string.IsNullOrEmpty(goodName) || goodName == "Good")
         {
             string n = name ?? "";
-            if (n.Contains("Bloomhorn")) goodName = "Bloomhorn";
-            else if (n.Contains("Featherglide")) goodName = "Featherglide";
-            else if (n.Contains("Fernbara")) goodName = "Fernbara";
-            else if (n.Contains("Lotriv")) goodName = "Lotriv";
-            else if (n.Contains("Raincroak")) goodName = "Raincroak";
-            else if (n.Contains("Braluff")) goodName = "Braluff";
-            else if (n.Contains("Petaluff")) goodName = "Braluff";
+            // Tên recipe chuẩn có dạng Recipe_<BốA>_<BốB>_<ThúLaiCommon> (BreedingManager.CanonicalRecipes)
+            int lastSep = n.LastIndexOf('_');
+            if (n.StartsWith("Recipe_") && lastSep >= 0 && lastSep < n.Length - 1) goodName = n.Substring(lastSep + 1);
         }
         GetEffectiveRates(catalyst, out float effectiveGood, out _, out _);
         float pct = effectiveGood * 100f;

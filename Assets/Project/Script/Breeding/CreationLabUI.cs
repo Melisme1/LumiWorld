@@ -2604,12 +2604,6 @@ public class CreationLabUI : MonoBehaviour
         }
     }
 
-    private static bool IsPair(string a, string b, string t1, string t2)
-    {
-        return (a.Equals(t1, StringComparison.OrdinalIgnoreCase) && b.Equals(t2, StringComparison.OrdinalIgnoreCase)) ||
-               (a.Equals(t2, StringComparison.OrdinalIgnoreCase) && b.Equals(t1, StringComparison.OrdinalIgnoreCase));
-    }
-
     private static CardData LoadOffspringCardBuildSafe(string resourceName, params string[] fallbackKeys)
     {
         if (!string.IsNullOrEmpty(resourceName))
@@ -2643,98 +2637,13 @@ public class CreationLabUI : MonoBehaviour
         string nameB = GetCreatureDisplayName(b);
         if (string.IsNullOrEmpty(nameA) || string.IsNullOrEmpty(nameB)) return null;
 
-        string recName = "";
-        string goodRes = "";
-        string epicRes = "";
-        string legRes = "";
-        string dur = "01h 00m";
-        int fee = 50;
-        float sec = 3600f;
-        float gRate = 0.96f, eRate = 0.02f, lRate = 0.02f;
-
-        if (IsPair(nameA, nameB, "Heathorn", "Dandrift"))
-        {
-            recName = "Recipe_Dandrift_Heathorn_Bloomhorn";
-            goodRes = "Bloomhorn";
-            epicRes = "Mossgarg";
-            legRes  = "Breezehorn";
-            dur = "01h 45m";
-            fee = 55;
-            sec = 6300f;
-        }
-        else if (IsPair(nameA, nameB, "Spriglide", "Galume"))
-        {
-            recName = "Recipe_Galume_Spriglide_Featherglide";
-            goodRes = "Featherglide";
-            epicRes = "Breezehorn";
-            legRes  = "Prismagale";
-            dur = "01h 20m";
-            fee = 50;
-            sec = 4800f;
-        }
-        else if (IsPair(nameA, nameB, "Fernkin", "Pebbara"))
-        {
-            recName = "Recipe_Fernkin_Pebbara_Fernbara";
-            goodRes = "Fernbara";
-            epicRes = "Mossgarg";
-            legRes  = "Prismagale";
-            dur = "02h 15m";
-            fee = 65;
-            sec = 8100f;
-        }
-        else if (IsPair(nameA, nameB, "Lotelle", "Rivlet"))
-        {
-            recName = "Recipe_Lotelle_Rivlet_Lotriv";
-            goodRes = "Lotriv";
-            epicRes = "Mossgarg";
-            legRes  = "Seraphin";
-            dur = "02h 45m";
-            fee = 75;
-            sec = 9900f;
-        }
-        else if (IsPair(nameA, nameB, "Puddleaf", "Heliko"))
-        {
-            recName = "Recipe_Puddleaf_Heliko_Raincroak";
-            goodRes = "Raincroak";
-            epicRes = "Quetzalcroak";
-            legRes  = "Seraphin";
-            dur = "02h 00m";
-            fee = 60;
-            sec = 7200f;
-        }
-        else if (IsPair(nameA, nameB, "Bramblet", "Petaluff"))
-        {
-            recName = "Recipe_Bramblet_Petaluff_Braluff";
-            goodRes = "Braluff";
-            epicRes = "";
-            legRes  = "";
-            gRate = 1f; eRate = 0f; lRate = 0f;
-            dur = "01h 00m";
-            fee = 40;
-            sec = 3600f;
-        }
-
-        if (string.IsNullOrEmpty(recName)) return null;
-
-        var rec = ScriptableObject.CreateInstance<BreedingRecipe>();
-        rec.name = recName;
-        rec.parentA = a;
-        rec.parentB = b;
-        rec.durationDisplay = dur;
-        rec.feeCoins = fee;
-        rec.incubationSeconds = sec;
-        rec.goodRate = gRate;
-        rec.epicRate = eRate;
-        rec.legendRate = lRate;
+        // Công thức lấy từ bảng chung BreedingManager.CanonicalRecipes để Creation Lab và BreedingManager không lệch nhau.
+        BreedingManager.HybridRecipeSpec spec = BreedingManager.FindCanonicalRecipe(nameA, nameB);
+        if (spec == null) return null;
 
         // Load REAL serialized CardData assets from Resources/Cards/ so cardImage & prefabToPlace work in standalone builds!
-        rec.offspring = LoadOffspringCardBuildSafe(goodRes, goodRes.ToLowerInvariant(), $"creature_{goodRes.ToLowerInvariant()}");
-        if (!string.IsNullOrEmpty(epicRes))
-            rec.epicOffspring = LoadOffspringCardBuildSafe(epicRes, epicRes.ToLowerInvariant(), $"creature_{epicRes.ToLowerInvariant()}");
-        if (!string.IsNullOrEmpty(legRes))
-            rec.legendOffspring = LoadOffspringCardBuildSafe(legRes, legRes.ToLowerInvariant(), $"creature_{legRes.ToLowerInvariant()}");
-
-        return rec;
+        return BreedingManager.CreateRecipeFromSpec(spec, a, b,
+            res => LoadOffspringCardBuildSafe(res, res.ToLowerInvariant(), $"creature_{res.ToLowerInvariant()}"));
     }
 
     // ─── Setup View Refresh & Creature Selection ─────────────────────────────
@@ -2899,10 +2808,8 @@ public class CreationLabUI : MonoBehaviour
     {
         if (card == null) return false;
         string combined = $"{card.cardID} {card.cardName} {card.name}".ToLowerInvariant();
-        if (BreedingManager.IsNewHybridKey(combined)) return true;
-        return combined.Contains("braluff") || combined.Contains("fernbara") || combined.Contains("lotriv") ||
-               combined.Contains("bloomhorn") || combined.Contains("raincroak") || combined.Contains("featherglide") ||
-               combined.Contains("mossgarg");
+        // 12 thú lai hiện tại, cộng 7 thú lai cũ (save chưa đổi) để chúng không bị coi là bố mẹ lai được
+        return BreedingManager.IsNewHybridKey(combined) || ObsoleteHybridMigration.ContainsObsoleteHybridName(combined);
     }
 
     public static bool IsKnownBreedingParent(CardData card)
@@ -2957,14 +2864,7 @@ public class CreationLabUI : MonoBehaviour
         string nameB = GetCreatureDisplayName(b);
         if (string.IsNullOrEmpty(nameA) || string.IsNullOrEmpty(nameB)) return false;
 
-        if (IsPair(nameA, nameB, "Dandrift", "Heathorn")) return true;
-        if (IsPair(nameA, nameB, "Galume", "Spriglide")) return true;
-        if (IsPair(nameA, nameB, "Fernkin", "Pebbara")) return true;
-        if (IsPair(nameA, nameB, "Lotelle", "Rivlet")) return true;
-        if (IsPair(nameA, nameB, "Puddleaf", "Heliko")) return true;
-        if (IsPair(nameA, nameB, "Bramblet", "Petaluff")) return true;
-
-        return false;
+        return BreedingManager.FindCanonicalRecipe(nameA, nameB) != null;
     }
 
     public static bool HasValidBreedingRecipe(CardData card)
@@ -3347,7 +3247,7 @@ public class CreationLabUI : MonoBehaviour
         if (infoNoticeText == null) return;
         if (activeRecipe != null && !activeRecipe.HasMultiTierOffspring)
         {
-            string goodName = activeRecipe.offspring != null ? GetCreatureDisplayName(activeRecipe.offspring) : "Braluff";
+            string goodName = activeRecipe.offspring != null ? GetCreatureDisplayName(activeRecipe.offspring) : "offspring";
             infoNoticeText.text = $"<color=#A3E635><b>100%</b> {goodName}</color>  •  Catalysts disabled (single outcome)";
             return;
         }

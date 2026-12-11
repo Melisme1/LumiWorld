@@ -198,7 +198,7 @@ public static class HabitatCreaturePanelStyle
         }
 
         // NEVER return cardSprite (the full card with frame and background) for an avatar/portrait!
-        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Braluff")
+        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Pinepang")
                        ?? LumiWorldUITheme.CreaturePortrait("Petaluff");
         if (fallback != null)
         {
@@ -236,8 +236,8 @@ public static class HabitatCreaturePanelStyle
             return detailArt;
         }
 
-        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Braluff")
-                       ?? LumiWorldUITheme.CreaturePortrait("Braluff");
+        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Pinepang")
+                       ?? LumiWorldUITheme.CreaturePortrait("Pinepang");
         if (fallback != null)
         {
             creatureAvatarCache[cacheKey] = fallback;

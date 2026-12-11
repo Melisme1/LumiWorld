@@ -6,7 +6,7 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
-/// Model thú lai là file .glb nhập bằng glTFast. Các thẻ thú lai đang trỏ tới object con
+/// Model thú lai là prefab trong Resources/CreatureModels (bản Remaster hybrid của Acs; trước đây là file .glb). Các thẻ thú lai đang trỏ tới object con
 /// không tồn tại trong file .glb, nên trong bản build prefabToPlace bằng null và thú không hiện.
 /// Trong Editor lỗi bị che vì BreedingManager tự nạp lại model bằng AssetDatabase lúc chạy.
 ///
@@ -21,17 +21,19 @@ public class HybridCreatureModelLinker : IPreprocessBuildWithReport
     // cardID của thẻ -> file model
     private static readonly (string cardId, string modelPath)[] Models =
     {
-        ("creature_bloomhorn",    "Assets/thulai_thuong/Animated/Bloomhorn_anm.glb"),
-        ("creature_featherglide", "Assets/thulai_thuong/Animated/Featherglide_anm.glb"),
-        ("creature_fernbara",     "Assets/thulai_thuong/Animated/Fernbara_anm.glb"),
-        ("creature_lotriv",       "Assets/thulai_thuong/Animated/Lotriv_anm.glb"),
-        ("creature_raincroak",    "Assets/thulai_thuong/Animated/Raincroak_anm.glb"),
-        ("creature_breezehorn",   "Assets/model_thulai_caocap/Animated/Breezehorn_anm.glb"),
-        ("creature_mossgarg",     "Assets/model_thulai_caocap/Animated/Mossgarg_anm.glb"),
-        ("creature_prismagale",   "Assets/model_thulai_caocap/Animated/Prismagale_anm.glb"),
-        ("creature_quetzalcroak", "Assets/model_thulai_caocap/Animated/Quetzalcroak_anm.glb"),
-        ("creature_seraphin",     "Assets/model_thulai_caocap/Animated/Seraphin_anm.glb"),
-        ("creature_braluff",      "Assets/conlai_laithu/Braluff.glb"),
+        // 12 thú lai của bản Remaster hybrid (Acs, HybridRosterSetupUtility)
+        ("creature_florawisp",     "Assets/Project/Resources/CreatureModels/Florawisp_anm.prefab"),
+        ("creature_breezehorn",    "Assets/Project/Resources/CreatureModels/Breezehorn_anm.prefab"),
+        ("creature_silenepuff",    "Assets/Project/Resources/CreatureModels/Silenepuff_anm.prefab"),
+        ("creature_prismagale",    "Assets/Project/Resources/CreatureModels/Prismagale_anm.prefab"),
+        ("creature_pinepang",      "Assets/Project/Resources/CreatureModels/Pinepang_anm.prefab"),
+        ("creature_sylvaegis",     "Assets/Project/Resources/CreatureModels/Sylvaegis_anm.prefab"),
+        ("creature_rilljay",       "Assets/Project/Resources/CreatureModels/Rilljay_anm.prefab"),
+        ("creature_karstshell",    "Assets/Project/Resources/CreatureModels/Karstshell_anm.prefab"),
+        ("creature_koipetal",      "Assets/Project/Resources/CreatureModels/Koipetal_anm.prefab"),
+        ("creature_seraphin",      "Assets/Project/Resources/CreatureModels/Seraphin_anm.prefab"),
+        ("creature_quetzalcroak",  "Assets/Project/Resources/CreatureModels/Quetzalcroak_anm.prefab"),
+        ("creature_tropiflora",    "Assets/Project/Resources/CreatureModels/Tropiflora_anm.prefab"),
         ("creature_peacock",      "Assets/Project/Resources/CreatureModels/chimcong_anm.prefab"),
     };
 
