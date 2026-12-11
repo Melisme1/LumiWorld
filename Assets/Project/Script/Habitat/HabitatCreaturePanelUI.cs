@@ -1864,12 +1864,12 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 stageFxGlow = new Color(0.96f, 0.68f, 0.14f, 1f);
                 break;
             default:
-                // Common: Warm Honey-Sage Earth Palette (subtle amber-olive wash & visible warm glow)
-                accentCol = new Color(0.46f, 0.40f, 0.32f, 1f);
-                stageBorder = new Color(0.68f, 0.61f, 0.51f, 1f);
-                stageBaseFill = new Color(0.99f, 0.98f, 0.95f, 1f);
-                stageGradWash = new Color(0.92f, 0.85f, 0.71f, 1f);
-                stageFxGlow = new Color(0.82f, 0.60f, 0.24f, 1f);
+                // Common: calm cool slate-stone palette so it clearly differs from warm Legendary gold
+                accentCol = new Color(0.40f, 0.46f, 0.52f, 1f);
+                stageBorder = new Color(0.66f, 0.72f, 0.78f, 1f);
+                stageBaseFill = new Color(0.97f, 0.98f, 0.99f, 1f);
+                stageGradWash = new Color(0.86f, 0.90f, 0.94f, 1f);
+                stageFxGlow = new Color(0.58f, 0.70f, 0.80f, 1f);
                 break;
         }
     }
@@ -2267,10 +2267,12 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         var resData = HabitatCreaturePanelStyle.ResolveCreatureData(resident.speciesId);
         string defaultName = !string.IsNullOrEmpty(resData.displayName) ? resData.displayName : resData.canonicalAvt;
         string cName = GetCreatureName(resident, defaultName);
-        if (HybridPassiveCatalog.LoadOrDefault().TryFind(resident.speciesId, out var hybridDef))
+        // Only use glyphs present in the UI font (U+25C6 diamond rendered as a missing-glyph square).
+        HybridTier nameTier = CreatureEnhancementRules.ResolveRarityTier(resident.speciesId);
+        if (nameTier >= HybridTier.Good)
         {
-            string tierMark = hybridDef.rarity == CardRarity.Legend ? "<color=#D97706>★</color> " : "<color=#64748B>◆</color> ";
-            cName = tierMark + cName;
+            GetRarityTheme(nameTier, out Color markCol, out _, out _, out _, out _);
+            cName = $"<color=#{ColorUtility.ToHtmlStringRGB(markCol)}>★</color> " + cName;
         }
 
         float nameY = compact ? -70f : -76f;
@@ -2591,12 +2593,13 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         // Boxless 5-Star Rank (1..5) sits cleanly above CreatureName and scales Aura/Sparkle intensity.
         int rankNum = Mathf.Clamp((int)currentSelectedResident.qualityRank, 1, 5);
         HybridTier speciesTier = CreatureEnhancementRules.ResolveRarityTier(currentSelectedResident.speciesId);
+        float tierFx = speciesTier >= HybridTier.Legendary ? 1.35f : (speciesTier >= HybridTier.Epic ? 1.1f : (speciesTier >= HybridTier.Good ? 0.9f : 0.55f));
 
         GetRarityTheme(speciesTier, out Color accentCol, out Color stBorder, out Color stBaseFill, out Color stGradWash, out Color stFxGlow);
 
         if (portraitStageBg != null)
         {
-            float stBorderThick = speciesTier >= HybridTier.Legendary ? 2.2f : (speciesTier >= HybridTier.Good ? 1.9f : 1.6f);
+            float stBorderThick = speciesTier >= HybridTier.Legendary ? 3.2f : (speciesTier >= HybridTier.Epic ? 2.5f : (speciesTier >= HybridTier.Good ? 1.9f : 1.4f));
             portraitStageBg.SetStyleColors(stBaseFill, stBorder, stBorderThick);
         }
         if (stageGradientBg != null)
@@ -2611,23 +2614,23 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             float rayAlpha = speciesTier >= HybridTier.Good
                 ? 0.28f + (rankNum - 1) * 0.07f
                 : 0.22f + Mathf.Max(0, rankNum - 2) * 0.08f;
-            portraitAuraRaysImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01(rayAlpha));
+            portraitAuraRaysImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01(rayAlpha * tierFx));
         }
         if (portraitGlowImg != null)
         {
             float glowA = 0.34f + (rankNum - 1) * 0.10f;
-            portraitGlowImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01(glowA));
+            portraitGlowImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01(glowA * tierFx));
         }
         if (portraitPedestalGlowImg != null)
         {
-            portraitPedestalGlowImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, 0.44f + (rankNum - 1) * 0.09f);
+            portraitPedestalGlowImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01((0.44f + (rankNum - 1) * 0.09f) * tierFx));
         }
         if (portraitPedestalRingImg != null)
         {
-            portraitPedestalRingImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, 0.56f + (rankNum - 1) * 0.10f);
+            portraitPedestalRingImg.color = new Color(stFxGlow.r, stFxGlow.g, stFxGlow.b, Mathf.Clamp01((0.56f + (rankNum - 1) * 0.10f) * tierFx));
         }
 
-        int visibleSparkles = speciesTier >= HybridTier.Epic ? 5 : (rankNum >= 2 ? Mathf.Min(5, 2 + rankNum) : (speciesTier >= HybridTier.Good ? 3 : 2));
+        int visibleSparkles = speciesTier >= HybridTier.Legendary ? portraitSparkles.Count : speciesTier >= HybridTier.Epic ? 5 : (rankNum >= 2 ? Mathf.Min(5, 2 + rankNum) : (speciesTier >= HybridTier.Good ? 3 : 2));
         for (int i = 0; i < portraitSparkles.Count; i++)
         {
             Image sp = portraitSparkles[i];

@@ -157,4 +157,11 @@ namespace LumiWorld.Acs
     public class ResourceProductionCatalog
     { public SpeciesMappingRegistry speciesRegistry = new SpeciesMappingRegistry(); public List<ResourceProductionDefinition> resources = new List<ResourceProductionDefinition>(); }
     public static class HabitatTopologyService { public const int MaximumHexCount = 6; }
+    public sealed class HybridPassiveDefinition { public CardRarity rarity = CardRarity.Common; }
+    public sealed class HybridPassiveCatalog
+    {
+        private static readonly HybridPassiveCatalog Instance = new HybridPassiveCatalog();
+        public static HybridPassiveCatalog LoadOrDefault() => Instance;
+        public bool TryFind(string speciesId, out HybridPassiveDefinition def) { def = null; return false; }
+    }
 }

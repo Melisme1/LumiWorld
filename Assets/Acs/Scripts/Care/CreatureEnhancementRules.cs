@@ -142,6 +142,11 @@ namespace LumiWorld.Acs
             if (hybridTier != HybridTier.None)
                 return hybridTier;
 
+            // Hybrids not registered in HybridCreatureTraitService (e.g. Sylvaegis, Karstshell,
+            // Tropiflora) still carry a rarity in the hybrid passive catalog.
+            if (HybridPassiveCatalog.LoadOrDefault().TryFind(speciesId, out var passiveDef) && passiveDef != null)
+                fallbackCardRarity = passiveDef.rarity;
+
             return fallbackCardRarity switch
             {
                 CardRarity.Legend => HybridTier.Legendary,
