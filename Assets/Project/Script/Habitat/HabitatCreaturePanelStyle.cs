@@ -105,6 +105,9 @@ public static class HabitatCreaturePanelStyle
     {
         string raw = !string.IsNullOrEmpty(speciesId) ? speciesId.Trim() : "Unknown";
         string clean = NormalizeSpeciesName(raw);
+        string hybridKey = HybridPassiveCatalog.NormalizeKey(raw);
+        bool isHybrid = IsHybridRosterSpecies(hybridKey);
+        if (isHybrid) clean = hybridKey;
 
         string canonical = clean;
         string dispName = clean;
@@ -135,11 +138,13 @@ public static class HabitatCreaturePanelStyle
 
             if (match)
             {
-                if (!hasMappedName && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
+                // Hybrid roster IDs provide stable display names and art keys for old saves.
+                if (!hasMappedName && !isHybrid && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
                 if (prefab == null && c.prefabToPlace != null) prefab = c.prefabToPlace;
                 if (c.cardImage != null)
                 {
                     cardSprite = c.cardImage;
+                    if (isHybrid) break;
                     string cImgName = NormalizeSpeciesName(c.cardImage.name);
                     if (speciesMap.TryGetValue(cImgName, out var fromCardImg))
                     {
@@ -155,6 +160,12 @@ public static class HabitatCreaturePanelStyle
         }
 
         return (dispName, canonical, prefab, cardSprite);
+    }
+
+    private static bool IsHybridRosterSpecies(string key)
+    {
+        return key is "florawisp" or "breezehorn" or "silenepuff" or "prismagale" or "pinepang" or "sylvaegis"
+            or "rilljay" or "karstshell" or "koipetal" or "seraphin" or "quetzalcroak" or "tropiflora";
     }
 
     public static Sprite GetCreatureAvatar(string speciesId, CreatureQualityRank rank)

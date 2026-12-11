@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using LumiWorld.Acs;
 
 /// <summary>Creature-only lighting and optional presentation effects.</summary>
 [DisallowMultipleComponent]
@@ -45,6 +46,7 @@ public class AnimalVisualEnhancer : MonoBehaviour
     private const uint CreatureFillLayer = 1u << 1;
 
     // Đối tượng sinh ra tại Runtime
+    private Transform hybridBadge;
     private GameObject crestObj;
     private Material crestMaterialInstance;
     private float detectedModelHeight = 0.65f;
@@ -77,7 +79,7 @@ public class AnimalVisualEnhancer : MonoBehaviour
         detectedModelHeight = ComputeModelTopHeight();
 
         // Tạo chấm ngọc bồng bềnh trên đầu
-        if (enableOverheadCrest)
+        if (!TryCreateHybridBadge() && enableOverheadCrest)
         {
             SetupOverheadCrest();
         }
@@ -91,6 +93,9 @@ public class AnimalVisualEnhancer : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (hybridBadge != null && Camera.main is Camera camera)
+            hybridBadge.rotation = camera.transform.rotation;
+
         if (enableOverheadCrest && crestObj != null)
         {
             AnimateOverheadCrest();
@@ -133,6 +138,29 @@ public class AnimalVisualEnhancer : MonoBehaviour
             }
         }
         return maxY;
+    }
+
+    private bool TryCreateHybridBadge()
+    {
+        var placed = GetComponentInParent<PlacedCard>();
+        var card = placed != null ? placed.cardData : null;
+        var species = GetComponent<AnimalIndividual>()?.SpeciesData ?? card?.animalSpeciesData;
+        if (card == null || species == null ||
+            !HybridPassiveCatalog.LoadOrDefault().TryFind(species.speciesID, out var definition) ||
+            (definition.rarity != CardRarity.Epic && definition.rarity != CardRarity.Legend))
+            return false;
+
+        Sprite icon = LumiWorldUITheme.CreaturePortrait(definition.displayName) ?? card.cardImage;
+        if (icon == null) return false;
+
+        var badge = new GameObject("HybridPortraitBadge", typeof(SpriteRenderer));
+        badge.layer = gameObject.layer;
+        hybridBadge = badge.transform;
+        hybridBadge.SetParent(transform, false);
+        hybridBadge.localPosition = Vector3.up * (detectedModelHeight + crestHeightOffset);
+        hybridBadge.localScale = Vector3.one * (0.38f / Mathf.Max(icon.bounds.size.x, icon.bounds.size.y));
+        badge.GetComponent<SpriteRenderer>().sprite = icon;
+        return true;
     }
 
     private void SetupOverheadCrest()
