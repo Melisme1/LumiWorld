@@ -756,6 +756,44 @@ public static class WorldChecks
             AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(oasis, new HexCoordinates(0, 0), tile, out _),
                 "Arid Nature rejected on Starter");
         });
+
+        Record("Island 3", "Island3TerraformHeightBounds", "FN-41/UTCID06", "B", "An empty Island 3 hex cannot be lowered below 0 or raised above 2", () =>
+        {
+            var previous = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            var island = new LumiWorld.Acs.Islands.IslandDefStub { id = "desert", allowsTerraform = true };
+            var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager
+            {
+                Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub()
+            };
+            islands.Catalog.islands.Add(island);
+            islands.Unlocked.Add(island.id);
+            var hex = new HexCoordinates(90, 0);
+            islands.RegionMap[hex] = island.id;
+            var lower = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            lower.cardType = CardType.Special;
+            lower.elevationChange = -1;
+            var raise = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            raise.cardType = CardType.Special;
+            raise.elevationChange = 1;
+            var tile = new UnityEngine.GameObject();
+            var info = tile.AddComponent<HexTileInfo>();
+
+            LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = islands;
+            try
+            {
+                info.elevationLevel = 0;
+                AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(lower, hex, tile, -1, out var low)
+                    && low == "Tile is already at Low — switch to Raise.", "Lower at level 0 is rejected by the height limit");
+                AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(raise, hex, tile, 1, out _),
+                    "Raise at level 0 is allowed");
+                info.elevationLevel = 2;
+                AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(raise, hex, tile, 1, out var high)
+                    && high == "Tile is already at High — switch to Lower.", "Raise at level 2 is rejected by the height limit");
+                AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(lower, hex, tile, -1, out _),
+                    "Lower at level 2 is allowed");
+            }
+            finally { LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = previous; }
+        });
     }
 
     // -------------------------------------------------------------------------
