@@ -309,11 +309,11 @@ public class CardDrag : MonoBehaviour,
 
         if (placedSuccessfully)
         {
-            if (draggedCard != null && draggedCard.cardType == CardType.Terrain)
+            if (draggedCard != null && draggedCard.cardType == CardType.Terrain && !draggedCard.IsTileTransformCard())
             {
                 GameAudioManager.Instance?.PlayPlace();
             }
-            else
+            else if (draggedCard == null || (draggedCard.cardType != CardType.Creature && !draggedCard.IsTileTransformCard()))
             {
                 GameAudioManager.Instance?.PlayCard();
             }

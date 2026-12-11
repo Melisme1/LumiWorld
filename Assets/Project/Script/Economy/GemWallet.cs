@@ -220,6 +220,7 @@ public class GemWallet : MonoBehaviour
         }
 
         Set(result.balance, -amount);
+        if (GameAudioManager.HasInstance) GameAudioManager.Instance.PlayCoinSpend();
         done?.Invoke(true, null);
     }
 }

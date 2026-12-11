@@ -2599,6 +2599,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             RefreshPanel2(true);
         }
 
+        GameAudioManager.Instance?.PlayCreatureVoice(resident.speciesId, currentSelectedAnimal != null ? currentSelectedAnimal.name : null, 0.95f);
+
         RefreshPanel1();
     }
 
@@ -3715,7 +3717,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 out _,
                 out string feedback))
         {
-            GameAudioManager.Instance?.PlayClick();
+            if (GameAudioManager.Instance == null || !GameAudioManager.Instance.PlayCreatureVoice(currentSelectedResident.speciesId, null, 1.0f))
+                GameAudioManager.Instance?.PlayClick();
             ShowFeedback(feedback, LumiWorldUITheme.Success);
             RefreshTreatHerbalModal();
             RefreshPanel1();
@@ -5004,6 +5007,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         Color toastCol;
         if (fed)
         {
+            GameAudioManager.Instance?.PlayCreatureVoice(currentSelectedResident.speciesId, currentSelectedAnimal != null ? currentSelectedAnimal.name : null, 1.0f);
             string careSuffix = production.LastFeedCareGained > 0 ? $" (+{production.LastFeedCareGained} Care)" : string.Empty;
             if (choice != null && choice.Preference == CreatureFoodPreference.Favorite)
             {

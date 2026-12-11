@@ -789,6 +789,11 @@ public class HexSinglePlacementController : MonoBehaviour
                 }
             }
 
+            if (cardData.cardType == CardType.Creature && placedCardInstance != null)
+            {
+                GameAudioManager.Instance?.PlayCreaturePlace(cardData.cardID, cardData.cardName);
+            }
+
             // Đặt thành công: trừ phí đặt thẻ (đã kiểm tra đủ Coins ở trên)
             if (placementFee > 0)
             {
@@ -796,8 +801,12 @@ public class HexSinglePlacementController : MonoBehaviour
             }
 
             // Rain được tính khi dùng thành công trên đất, kể cả khi không có disaster để chữa.
-            if (isRainCard && LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainCardManager))
-                rainCardManager.RegisterRainCardUse();
+            if (isRainCard)
+            {
+                GameAudioManager.Instance?.PlayRainShower();
+                if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainCardManager))
+                    rainCardManager.RegisterRainCardUse();
+            }
         }
 
         WorldSaveSystem.RegisterPlacement(placedCardInstance);
@@ -1108,6 +1117,7 @@ public class HexSinglePlacementController : MonoBehaviour
             {
                 rainManager.RegisterRainCardUse();
             }
+            GameAudioManager.Instance?.PlayRainShower();
             WorldSaveSystem.MarkDirty();
         }
 

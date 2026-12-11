@@ -664,6 +664,7 @@ public class HexPlacementController : MonoBehaviour
 
         // Ghi nhận tâm vùng mới vào danh sách Super-Hex
         placedClusterCenters.Add(currentHoverHex);
+        GameAudioManager.Instance?.PlayLandExpand();
 
         // Tiêu hao 1 lượt mở rộng đất và khóa lại nếu hết lượt
         availableExpansionCharges = Mathf.Max(0, availableExpansionCharges - 1);
