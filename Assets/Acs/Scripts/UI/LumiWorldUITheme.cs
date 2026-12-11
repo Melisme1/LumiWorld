@@ -641,6 +641,13 @@ namespace LumiWorld.Acs
                 ?? LoadOrWrapSprite("UI/Production/Creatures/" + canonicalName, Vector4.zero, false, false);
         }
 
+        public static Sprite HybridAuraIcon(string speciesId, BiomeAffinity affinity)
+        {
+            string key = HybridPassiveCatalog.NormalizeKey(speciesId);
+            return LoadOrWrapSprite("UI/Production/Creatures/AuraIcons/" + key, Vector4.zero, false, false)
+                ?? BiomeEmblem(affinity.ToString());
+        }
+
         public static Sprite CreatureDetailArt(string canonicalName)
         {
             if (string.IsNullOrEmpty(canonicalName)) return null;
