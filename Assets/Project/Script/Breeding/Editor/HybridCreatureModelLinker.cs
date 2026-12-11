@@ -32,6 +32,7 @@ public class HybridCreatureModelLinker : IPreprocessBuildWithReport
         ("creature_quetzalcroak", "Assets/model_thulai_caocap/Animated/Quetzalcroak_anm.glb"),
         ("creature_seraphin",     "Assets/model_thulai_caocap/Animated/Seraphin_anm.glb"),
         ("creature_braluff",      "Assets/conlai_laithu/Braluff.glb"),
+        ("creature_peacock",      "Assets/Project/Resources/CreatureModels/chimcong_anm.prefab"),
     };
 
     public int callbackOrder => 0;

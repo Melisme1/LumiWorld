@@ -313,6 +313,23 @@ public class BreedingManager : MonoBehaviour
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
         string an = (card.name ?? "").ToLowerInvariant();
 
+        if (id.Contains("peacock") || nm.Contains("galume") || id.Contains("galume") || nm.Contains("peacock"))
+        {
+            card.cardID = "creature_peacock";
+            card.cardName = "Galume";
+            card.cardType = CardType.Creature;
+            card.occupiesTile = true;
+            if (card.cardImage == null)
+                card.cardImage = CreationLabUI.LoadSpriteSafe("CreatureAvatars/06_Galume")
+                              ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Galume");
+            if (card.prefabToPlace == null)
+                card.prefabToPlace = LoadPrefabSafe("CreatureModels/chimcong_anm")
+                                  ?? LoadPrefabSafe("Assets/Zoo_model3d/model_anm/chimcong_anm.prefab")
+                                  ?? LoadPrefabSafe("Assets/Project/Resources/CreatureModels/chimcong_anm.prefab")
+                                  ?? LoadPrefabSafe("Assets/Zoo_model3d/animation/chimcong_anm.glb");
+            return;
+        }
+
         if (id.Contains("petaluff") || nm.Contains("petaluff") || id.Contains("caterpillar") || nm.Contains("caterpillar"))
         {
             CopyMissingVisualsFromResourceCard(card, "Caterpillar");

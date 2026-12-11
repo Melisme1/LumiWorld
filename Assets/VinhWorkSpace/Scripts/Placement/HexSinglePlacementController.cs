@@ -562,6 +562,11 @@ public class HexSinglePlacementController : MonoBehaviour
             }
 
             // TRƯỜNG HỢP 0: THẺ SÔNG SUỐI (RIVER CARD)
+            if (cardData.prefabToPlace == null && cardData.cardType == CardType.Creature)
+            {
+                BreedingManager.EnsureCardFullyConfigured(cardData);
+            }
+
             if (cardData.IsRiverCard())
             {
                 if (RiverNetworkManager.Instance != null)
@@ -1052,6 +1057,11 @@ public class HexSinglePlacementController : MonoBehaviour
                     appliedCount++;
                 }
                 continue;
+            }
+
+            if (cardData.prefabToPlace == null && cardData.cardType == CardType.Creature)
+            {
+                BreedingManager.EnsureCardFullyConfigured(cardData);
             }
 
             if (cardData.IsTileTransformCard())
