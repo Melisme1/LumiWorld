@@ -53,6 +53,7 @@ public sealed class LoadingScreen : MonoBehaviour
         if (instance == null) instance = Create();
         instance.statusText.text = message;
         instance.targetProgress = Mathf.Max(instance.targetProgress, 0.05f);
+        GameAudioManager.Instance?.RefreshSceneBgm();
     }
 
     /// <summary>Loads a scene behind the screen and hides it once the island is ready.</summary>
@@ -74,7 +75,14 @@ public sealed class LoadingScreen : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (instance == this) instance = null;
+        if (instance == this)
+        {
+            instance = null;
+            if (GameAudioManager.HasInstance)
+            {
+                GameAudioManager.Instance.RefreshSceneBgm();
+            }
+        }
     }
 
     private void Update()

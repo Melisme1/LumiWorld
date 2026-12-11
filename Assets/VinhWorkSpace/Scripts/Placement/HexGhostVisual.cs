@@ -366,6 +366,11 @@ public class HexGhostVisual : MonoBehaviour
             }
         }
 
+        if (cardData.prefabToPlace == null && cardData.cardType == CardType.Creature)
+        {
+            BreedingManager.EnsureCardFullyConfigured(cardData);
+        }
+
         if (cardData.prefabToPlace != null) return cardData.prefabToPlace;
 
         if (cardData.HasHabitatProps())

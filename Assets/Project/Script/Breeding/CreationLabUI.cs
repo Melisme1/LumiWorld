@@ -4337,7 +4337,11 @@ public class CreationLabUI : MonoBehaviour
     {
         if (pendingClaimChamberIndex >= 0 && BreedingManager.Instance != null)
         {
-            BreedingManager.Instance.ClaimOffspring(pendingClaimChamberIndex);
+            var claimed = BreedingManager.Instance.ClaimOffspring(pendingClaimChamberIndex);
+            if (claimed != null)
+            {
+                GameAudioManager.Instance?.PlaySuccessReward();
+            }
         }
         pendingClaimChamberIndex = -1;
         pendingClaimOffspring = null;

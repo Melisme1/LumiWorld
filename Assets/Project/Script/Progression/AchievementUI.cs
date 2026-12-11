@@ -873,6 +873,11 @@ public class AchievementUI : MonoBehaviour
         else
             ok = AchievementManager.Instance.ClaimAchievement(entry.Id, out rewardInfo);
 
+        if (ok)
+        {
+            GameAudioManager.Instance?.PlayProgressionReward();
+        }
+
         _feedbackError = !ok;
         _feedbackMsg = ok
             ? (string.IsNullOrEmpty(rewardInfo) ? "Reward claimed!" : rewardInfo)
