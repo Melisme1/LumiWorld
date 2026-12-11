@@ -247,25 +247,52 @@ public class HexPlacementController : MonoBehaviour
             foreach (HexPointRecord point in progress.clusterCenters)
                 if (point != null) placedClusterCenters.Add(new HexCoordinates(point.q, point.r));
         }
-        else if (generator != null && generator.MapTiles != null)
+
+        // Luôn dò lại từ bản đồ, kể cả khi save có danh sách tâm: save cũ có thể thiếu tâm của các mảng
+        // đã mở rộng hoặc tâm đảo Wet. Thiếu tâm thì TryFindBestSuperHexSnap không sinh được vị trí ghép
+        // nào (mọi ô quanh các tâm còn lại đã có đất) và bóng xem trước luôn đỏ.
+        RecoverClusterCentersFromMap(generator);
+
+        UpdateCreateButtonState();
+    }
+
+    /// <summary>
+    /// Dò mạng Super-Hexagon từ (0, 0) và từ tâm mọi đảo trong IslandCatalog đã có đất,
+    /// thêm mọi tâm mảng có ô đất ở giữa. Tâm đảo trong catalog cũng được coi là tâm khởi đầu miễn phí.
+    /// </summary>
+    private void RecoverClusterCentersFromMap(HexWorldGenerator generator)
+    {
+        if (generator == null || generator.MapTiles == null) return;
+
+        var seeds = new List<HexCoordinates> { new HexCoordinates(0, 0) };
+        var catalog = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null
+            ? LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog
+            : null;
+        if (catalog != null && catalog.islands != null)
         {
-            HexCoordinates[] offsets = GetSuperHexOffsets(clusterRadius);
-            var frontier = new Queue<HexCoordinates>();
-            frontier.Enqueue(new HexCoordinates(0, 0));
-            while (frontier.Count > 0)
+            foreach (var island in catalog.islands)
             {
-                HexCoordinates center = frontier.Dequeue();
-                foreach (HexCoordinates offset in offsets)
-                {
-                    HexCoordinates next = center + offset;
-                    if (placedClusterCenters.Contains(next) || !generator.MapTiles.ContainsKey(next)) continue;
-                    placedClusterCenters.Add(next);
-                    frontier.Enqueue(next);
-                }
+                if (island == null || !generator.MapTiles.ContainsKey(island.center)) continue;
+                seeds.Add(island.center);
+                placedClusterCenters.Add(island.center);
+                islandOriginCenters.Add(island.center);
             }
         }
 
-        UpdateCreateButtonState();
+        HexCoordinates[] offsets = GetSuperHexOffsets(clusterRadius);
+        var frontier = new Queue<HexCoordinates>(seeds);
+        var visited = new HashSet<HexCoordinates>(seeds);
+        while (frontier.Count > 0)
+        {
+            HexCoordinates center = frontier.Dequeue();
+            foreach (HexCoordinates offset in offsets)
+            {
+                HexCoordinates next = center + offset;
+                if (!visited.Add(next) || !generator.MapTiles.ContainsKey(next)) continue;
+                placedClusterCenters.Add(next);
+                frontier.Enqueue(next);
+            }
+        }
     }
 
     /// <summary>
