@@ -469,9 +469,11 @@ public class WorldSaveSystem : MonoBehaviour
         {
             // TileRecord already stores the transformed tile. Replaying Rain would replace it twice.
             HexTileInfo tileInfo = tile.GetComponent<HexTileInfo>();
-            if (tileInfo != null && !tileInfo.hasOriginalTileState &&
-                card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab))
+            if (tileInfo != null && card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab) &&
+                (!tileInfo.hasOriginalTileState || tileInfo.originalSourcePrefab == null ||
+                 tileInfo.originalSourcePrefab == tileInfo.sourcePrefab))
             {
+                // Save cũ: ô gốc bị thiếu hoặc bị ghi nhầm bằng chính ô Lush; lấy lại ô khô theo luật của thẻ Rain.
                 tileInfo.CaptureOriginalState(originalPrefab, tileInfo.ElevationLevel,
                     tileInfo.ElevationLevel,
                     originalPrefab.name.IndexOf("_Lush", StringComparison.OrdinalIgnoreCase) >= 0);
