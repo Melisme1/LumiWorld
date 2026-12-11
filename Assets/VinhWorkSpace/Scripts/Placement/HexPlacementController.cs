@@ -83,14 +83,20 @@ public class HexPlacementController : MonoBehaviour
     }
     public UnityEngine.UI.Button CreateLandButton => createLandButton;
 
-    /// <summary>Đếm số mảng đất 19-hex do người chơi thực sự mở rộng (loại trừ tâm khởi đầu của các đảo).</summary>
+    /// <summary>
+    /// Đếm số mảng đất 19-hex do người chơi thực sự mở rộng trên đảo đang mở (loại trừ tâm khởi đầu của các đảo).
+    /// Mỗi đảo có bậc giá riêng: đảo mới mở khoá bắt đầu lại từ giá lần mở rộng thứ nhất.
+    /// </summary>
     private int CountPaidExpansionClusters()
     {
         int paid = 0;
-        var catalog = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance?.Catalog;
+        var islandRuntime = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        var catalog = islandRuntime?.Catalog;
+        string activeIslandId = islandRuntime != null ? islandRuntime.ActiveIslandId : null;
         foreach (HexCoordinates center in placedClusterCenters)
         {
             if (islandOriginCenters.Contains(center)) continue;
+            if (activeIslandId != null && islandRuntime.IslandAt(center) != activeIslandId) continue;
             bool isCatalogOrigin = false;
             if (catalog != null && catalog.islands != null)
             {
@@ -325,12 +331,29 @@ public class HexPlacementController : MonoBehaviour
         }
     }
 
+    private string lastPricedIslandId;
+
     private void Update()
     {
+        RefreshPriceOnIslandSwitch();
         if (!isInPlacementMode || currentCluster == null) return;
 
         HandleInput();
         UpdateGhostPositionAndValidity();
+    }
+
+    /// <summary>
+    /// Giá mở rộng tính riêng theo đảo, nên khi camera chuyển sang đảo khác thì cập nhật lại nút Create
+    /// và nhãn giá trên ScoreUI (gọi lại OnExpansionChargesChanged với cùng số lượt, không kích hoạt hiệu ứng nhận lượt).
+    /// </summary>
+    private void RefreshPriceOnIslandSwitch()
+    {
+        var islandRuntime = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        string activeIslandId = islandRuntime != null ? islandRuntime.ActiveIslandId : null;
+        if (activeIslandId == lastPricedIslandId) return;
+        lastPricedIslandId = activeIslandId;
+        UpdateCreateButtonState();
+        OnExpansionChargesChanged?.Invoke(availableExpansionCharges);
     }
 
     /// <summary>
