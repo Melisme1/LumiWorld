@@ -234,6 +234,10 @@ public static class HabitatCreaturePanelStyle
             case BiomeAffinity.Lilywater: return "Lilywater";
             case BiomeAffinity.Streamstone: return "Streamstone";
             case BiomeAffinity.Rainleaf: return "Rainleaf";
+            case BiomeAffinity.Sundunes: return "Sundunes";
+            case BiomeAffinity.Savannah: return "Savannah";
+            case BiomeAffinity.Oasis: return "Oasis";
+            case BiomeAffinity.Ember: return "Ember";
             default: return "Leafwood";
         }
     }

@@ -647,7 +647,7 @@ public static class WorldChecks
         {
             var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager();
             islands.Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub();
-            var wetDef = new LumiWorld.Acs.Islands.IslandDefStub { id = "wet", allowsRain = true };
+            var wetDef = new LumiWorld.Acs.Islands.IslandDefStub { id = "wet", allowsRain = true, allowsTerraform = true };
             wetDef.dryTiles[0] = new UnityEngine.GameObject { name = "WetDry0" };
             wetDef.dryTiles[1] = new UnityEngine.GameObject { name = "WetDry1" };
             wetDef.dryTiles[2] = new UnityEngine.GameObject { name = "WetDry2" };
@@ -709,6 +709,52 @@ public static class WorldChecks
             CurrencyWallet.Instance = new CurrencyWallet { Balance = 10 }; // fee is 15
             AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.TryTerraform(raiseTool, wetHex, world), "TC-12-06: Insufficient Coins blocks TryTerraform");
             AssertEqual(10, CurrencyWallet.Instance.Balance, "TC-12-06: Coins untouched on failed terraform");
+        });
+
+        Record("Island 3", "Island3TerrainRules", "IS3-01", "E", "Arid Nature uses prepared land and configured tools", () =>
+        {
+            var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager
+            {
+                Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub()
+            };
+            var pouringRain = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            pouringRain.cardID = "Rain.Wet.Pouring";
+            pouringRain.islandId = "wet";
+            var arid = new LumiWorld.Acs.Islands.IslandDefStub
+            {
+                id = "desert", allowsRain = true, allowsTerraform = true, startingTools = new[] { pouringRain }
+            };
+            islands.Catalog.islands.Add(arid);
+            var hex = new HexCoordinates(90, 0);
+            islands.RegionMap[hex] = arid.id;
+            LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = islands;
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(pouringRain, arid.id),
+                "Locked island rejects the shared tool");
+            islands.Unlocked.Add(arid.id);
+            AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(pouringRain, arid.id),
+                "Unlocked island accepts the configured tool");
+
+            var habitat = new LumiWorld.Acs.HabitatRuntimeManager();
+            habitat.Catalog.Map["oasis_001"] = new LumiWorld.Acs.HabitatDefStub
+            {
+                affinity = LumiWorld.Acs.BiomeAffinity.Oasis,
+                island = LumiWorld.Acs.HabitatIsland.Arid
+            };
+            LumiWorld.Acs.HabitatRuntimeManager.Active = habitat;
+            var oasis = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            oasis.cardType = CardType.Terrain;
+            oasis.cardID = "oasis_001";
+            oasis.islandId = arid.id;
+            var tile = new UnityEngine.GameObject();
+            var info = tile.AddComponent<HexTileInfo>();
+            info.elevationLevel = 2;
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(oasis, hex, tile, out _),
+                "Dry Arid tile rejects Nature placement");
+            info.hasLushEnvironment = true;
+            AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(oasis, hex, tile, out _),
+                "Prepared Arid tile allows Oasis without the Wet elevation rule");
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(oasis, new HexCoordinates(0, 0), tile, out _),
+                "Arid Nature rejected on Starter");
         });
     }
 

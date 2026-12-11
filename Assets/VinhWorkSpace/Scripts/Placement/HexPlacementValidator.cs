@@ -392,7 +392,7 @@ public class HexPlacementValidator : MonoBehaviour
         }
 
         // Mapped creature residency follows GDD affinities; physical prefab lists remain for other cards.
-        if (cardData != null && !LumiWorld.Acs.Islands.IslandPlacementRules.IsWetNature(cardData) && !(useHabitatRules && cardData.cardType == CardType.Creature) && !cardData.IsTileAllowed(tileObj, worldGen))
+        if (cardData != null && !LumiWorld.Acs.Islands.IslandPlacementRules.UsesPreparedNaturePlacement(cardData) && !(useHabitatRules && cardData.cardType == CardType.Creature) && !cardData.IsTileAllowed(tileObj, worldGen))
         {
             lastValidationError = "Terrain is not suitable for this creature/card.";
             return false;

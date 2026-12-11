@@ -879,6 +879,48 @@ namespace LumiWorld.Acs
         }
 
         /// <summary>Sinh thiên tai. Gọi từ auto spawn hoặc từ test hotkey / ContextMenu.</summary>
+        private const string ReclamationPrefix = "Reclamation_";
+
+        public void SeedReclamationObstacle(HexCoordinates hex, HexCoordinates clusterCenter)
+        {
+            if (WorldLaunch.IsVisit || clock == null || balance == null ||
+                GetReclamationPrefab(hex) == null || hex.DistanceTo(clusterCenter) != 2 ||
+                worldGenerator == null || !worldGenerator.MapTiles.TryGetValue(hex, out var tile)) return;
+            var state = TileDisasterState.Ensure(tile);
+            if (state.hasObstacle || state.HasAnyDisaster) return;
+            if (((hex.Q - clusterCenter.Q) + 2 * (hex.R - clusterCenter.R)) % 3 != 0)
+            {
+                if ((hex.Q - clusterCenter.Q) % 2 != 0)
+                {
+                    state.aridity = 1f;
+                    state.RefreshVisual();
+                }
+                return;
+            }
+            var instance = new DisasterInstance
+            {
+                instanceId = $"{ReclamationPrefix}{hex.Q}_{hex.R}",
+                kind = DisasterKind.Obstacle,
+                origin = hex,
+                startedAtUnscaledTime = Time.unscaledTime,
+                totalSeconds = float.MaxValue,
+                remainingSeconds = float.MaxValue
+            };
+            disasters[instance.instanceId] = instance;
+            activeList.Add(instance);
+            ApplyToTile(instance, tile);
+            state.Mark(instance.kind, instance.instanceId);
+        }
+
+        private static GameObject GetReclamationPrefab(HexCoordinates hex)
+        {
+            var islands = Islands.IslandRuntimeManager.Instance;
+            var palette = islands?.Catalog.Find(islands.IslandAt(hex))?.reclamationObstacles;
+            if (palette == null || palette.Length == 0) return null;
+            uint hash = unchecked((uint)(hex.Q * 73856093 ^ hex.R * 19349663));
+            return palette[hash % (uint)palette.Length];
+        }
+
         public DisasterInstance SpawnDisaster(DisasterKind kind, HexCoordinates origin)
         {
             if (balance == null) return null;
@@ -1005,12 +1047,20 @@ namespace LumiWorld.Acs
             if (tileObj == null) return;
 
             GameObject visual;
-            if (balance != null && balance.obstaclePrefab != null)
+            GameObject reclamation = GetReclamationPrefab(instance.origin);
+            GameObject prefab = reclamation != null ? reclamation : balance != null ? balance.obstaclePrefab : null;
+            if (prefab != null)
             {
-                visual = Instantiate(balance.obstaclePrefab, tileObj.transform);
+                visual = Instantiate(prefab, tileObj.transform);
                 // Neo vào ĐÚNG tâm ô: nếu prefab có gốc lệch, vật cản sẽ trôi ra ngoài mép hex.
                 visual.transform.localPosition = Vector3.zero;
                 visual.transform.localRotation = Quaternion.identity;
+                if (reclamation != null)
+                {
+                    var (height, _, _) = HexBiomeClusterConnector.GetTileHeightLevels(tileObj);
+                    var position = visual.transform.position;
+                    visual.transform.position = new Vector3(position.x, height, position.z);
+                }
             }
             else
             {
@@ -1033,8 +1083,7 @@ namespace LumiWorld.Acs
             }
 
             // Không để visual chặn raycast đặt thẻ.
-            var collider = visual.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
+            foreach (var collider in visual.GetComponentsInChildren<Collider>()) collider.enabled = false;
 
             spawnedVisuals[instance.instanceId] = visual;
         }
@@ -1818,6 +1867,13 @@ namespace LumiWorld.Acs
             {
                 if (!state.ActiveDisasters.TryGetValue(kind, out var instanceId)) continue;
                 if (!disasters.TryGetValue(instanceId, out var instance)) continue;
+                if (kind == DisasterKind.Obstacle && instanceId.StartsWith(ReclamationPrefix, StringComparison.Ordinal))
+                {
+                    if (strength != DisasterRainStrength.Heavy) continue;
+                    EndDisaster(instance);
+                    anyAccepted = true;
+                    continue;
+                }
                 if (!balance.CanBeCuredByRain(kind)) continue;
                 if (!KindAcceptsRain(kind, strength)) continue;
 

@@ -15,6 +15,10 @@ MonoBehaviour:
   speciesRegistry: {fileID: 11400000, guid: d4d72517191a954469763e1e291327d5, type: 2}
   balance: {fileID: 11400000, guid: 1dba08443f90bcc4f84514f749196106, type: 2}
   habitats:
+  - {fileID: 11400000, guid: 79787e9e9a4d4b4eb0d526e0035a3ae6, type: 2}
+  - {fileID: 11400000, guid: c70926e840be417b8b9650812bca2362, type: 2}
+  - {fileID: 11400000, guid: 344ba4331913476cba8cb72fe93264a3, type: 2}
+  - {fileID: 11400000, guid: dcf5e6b7a0544997b49d0d6f0f0aec56, type: 2}
   - {fileID: 11400000, guid: bc6ab7095848ca344978f5a4d0a9865d, type: 2}
   - {fileID: 11400000, guid: 302846b50cc690d46a0226bd6bc4ff78, type: 2}
   - {fileID: 11400000, guid: 8b7404b26ae77ed4f8801b5cb6872168, type: 2}

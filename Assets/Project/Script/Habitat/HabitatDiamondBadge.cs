@@ -630,6 +630,10 @@ public class HabitatDiamondBadge : MonoBehaviour
             BiomeAffinity.Reedmarsh => new Color(0.18f, 0.55f, 0.78f, 1f),     // Sóng nước xanh ngọc
             BiomeAffinity.Lilywater => new Color(0.15f, 0.65f, 0.75f, 1f),     // Nước cạn xanh ngọc biển
             BiomeAffinity.Streamstone => new Color(0.35f, 0.55f, 0.58f, 1f),   // Đá suối xám xanh
+            BiomeAffinity.Sundunes => new Color(.82f, .58f, .31f),
+            BiomeAffinity.Savannah => new Color(.65f, .58f, .23f),
+            BiomeAffinity.Oasis => new Color(.16f, .65f, .61f),
+            BiomeAffinity.Ember => new Color(.81f, .34f, .20f),
             BiomeAffinity.Rainleaf => new Color(0.20f, 0.68f, 0.45f, 1f),      // Lá mưa xanh mướt
             _ => new Color(0.24f, 0.52f, 0.18f, 1f)
         };

@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31790e2e0ed856418ca2b0557e820c4, type: 3}
+  m_Name: Ember
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
+  biomeId: ember_001
+  dryCorridorWidth: 0.28
+  sizingVersion: 1
+  layers:
+  - roleId: Landmark
+    guides:
+    - u: 0.54
+      v: 0.62
+    spread: 0.10
+    ground: 0
+    spacing: 0.42
+    obstacleRadius: 0.10
+    allowedVisualOverlap: 0.23
+    solidFootprintFraction: 0.38
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
+      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
+      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
+      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex10:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
+      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+  - roleId: GroundCover
+    guides:
+    - u: 0.21
+      v: 0.31
+    - u: 0.75
+      v: 0.34
+    - u: 0.31
+      v: 0.74
+    - u: 0.72
+      v: 0.75
+    spread: 0.28
+    ground: 0
+    spacing: 0.42
+    obstacleRadius: 0.10
+    allowedVisualOverlap: 0.23
+    solidFootprintFraction: 0.38
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex3:
+      enabled: 1
+      count: 7
+      assets:
+      - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex6:
+      enabled: 1
+      count: 13
+      assets:
+      - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex10:
+      enabled: 1
+      count: 20
+      assets:
+      - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5

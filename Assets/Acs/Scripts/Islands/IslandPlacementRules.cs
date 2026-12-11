@@ -5,12 +5,24 @@ namespace LumiWorld.Acs.Islands
     public static class IslandPlacementRules
     {
         private static bool terraforming;
-        public static bool IsWetNature(CardData card) => card != null && card.cardType == CardType.Terrain && card.islandId == "wet";
+        public static bool UsesPreparedNaturePlacement(CardData card)
+        {
+            if (card == null || card.cardType != CardType.Terrain) return false;
+            var definition = IslandRuntimeManager.Instance?.Catalog.Find(card.islandId);
+            return definition != null ? definition.allowsTerraform : card.islandId == "wet";
+        }
 
         public static bool CanCardBelongToIsland(CardData card, string islandId)
         {
             if (card == null) return false;
             string target = string.IsNullOrEmpty(islandId) ? "starter" : islandId;
+            var island = IslandRuntimeManager.Instance?.Catalog.Find(target);
+            if (island?.startingTools != null && System.Array.Exists(island.startingTools,
+                tool => tool != null && !string.IsNullOrEmpty(tool.cardID) &&
+                    string.Equals(tool.cardID, card.cardID, System.StringComparison.Ordinal)))
+                return IslandRuntimeManager.Instance.IsUnlocked(target);
+            if (island?.allowsSharedSettlements == true && card.IsSettlementCard())
+                return IslandRuntimeManager.Instance.IsUnlocked(target);
             if (card.sharedAcrossUnlockedIslands)
             {
                 var mgr = IslandRuntimeManager.Instance;
@@ -38,9 +50,9 @@ namespace LumiWorld.Acs.Islands
             if (islands != null)
             {
                 string region = islands.IslandAt(hex);
-                if (region == null || !islands.IsUnlocked(region) || region != "wet")
+                if (region == null || !islands.IsUnlocked(region) || islands.Catalog.Find(region)?.allowsTerraform != true)
                 {
-                    reason = "Use Raise / Lower Land on an unlocked Wet Island tile.";
+                    reason = "Use Raise / Lower Land on an unlocked island that supports terraforming.";
                     return false;
                 }
             }
@@ -116,11 +128,11 @@ namespace LumiWorld.Acs.Islands
             {
                 if (!CanTerraformTile(card, hex, tile, card.elevationChange, out reason)) return false;
             }
-            if (IsWetNature(card) && HabitatRuntimeManager.TryGetActive(out var habitat) && habitat.Catalog.TryGetHabitat(card.cardID, out var definition))
+            if (UsesPreparedNaturePlacement(card) && HabitatRuntimeManager.TryGetActive(out var habitat) && habitat.Catalog.TryGetHabitat(card.cardID, out var definition))
             {
                 if (info == null || !info.hasLushEnvironment)
                 { reason = "Use Rain to prepare this tile first."; return false; }
-                if (!WetBiomeFormation.AllowsElevation(definition.affinity, info.ElevationLevel))
+                if (definition.island == HabitatIsland.Wet && !WetBiomeFormation.AllowsElevation(definition.affinity, info.ElevationLevel))
                 { reason = "This Nature needs a different elevation."; return false; }
             }
             return true;
@@ -142,8 +154,13 @@ namespace LumiWorld.Acs.Islands
             if (!info.hasOriginalTileState)
                 info.CaptureOriginalState(info.sourcePrefab, info.terrainTypeIndex, info.ElevationLevel, info.hasLushEnvironment);
             int level = info.ElevationLevel + directionOverride;
-            var island = IslandRuntimeManager.Instance.Catalog.Find("wet");
-            var prefab = (info.hasLushEnvironment ? island.lushTiles : island.dryTiles)[level];
+            var islands = IslandRuntimeManager.Instance;
+            var island = islands?.Catalog.Find(islands.IslandAt(hex));
+            if (island == null) return false;
+            var palette = island.terrainZones?.Length > 0
+                ? island.TerrainAt(hex)
+                : info.hasLushEnvironment ? island.lushTiles : island.dryTiles;
+            var prefab = palette != null && palette.Length > level ? palette[level] : null;
             if (prefab == null) return false;
             terraforming = true;
             try
