@@ -34,6 +34,46 @@ public class SaveSync : MonoBehaviour
     /// </summary>
     public static bool SavesSuspended { get; private set; }
 
+    /// <summary>Whether the signed-in account already has a world, as the Main Menu needs to know.</summary>
+    public enum CloudSaveState
+    {
+        /// <summary>The server could not be asked (offline, timeout, not signed in).</summary>
+        Unknown,
+        /// <summary>The account has a world on the server or on this computer.</summary>
+        Exists,
+        /// <summary>A brand-new account: no world anywhere yet.</summary>
+        Missing
+    }
+
+    /// <summary>
+    /// Asks the server whether this account already has a save. A 404 counts as Missing only
+    /// when this computer has no local world for the account either, so an island that was
+    /// never uploaded is not mistaken for a new account.
+    /// </summary>
+    public static IEnumerator CheckCloudSave(Action<CloudSaveState> done)
+    {
+        if (!SaveSlot.IsAccount)
+        {
+            done?.Invoke(CloudSaveState.Unknown);
+            yield break;
+        }
+
+        string id = SaveSlot.PlayerId;
+        string body = null;
+        ApiError error = null;
+        yield return ApiClient.GetText(SavesPath, true, text => body = text, err => error = err);
+
+        if (body != null)
+            done?.Invoke(CloudSaveState.Exists);
+        else if (error != null && error.StatusCode == 404)
+            done?.Invoke(HasLocalWorld(id) ? CloudSaveState.Exists : CloudSaveState.Missing);
+        else
+            done?.Invoke(CloudSaveState.Unknown);
+    }
+
+    /// <summary>True when this computer holds a world file for the account.</summary>
+    public static bool HasLocalWorld(string playerId) => File.Exists(FilePath("world_", playerId));
+
     [Serializable]
     private class SaveHeader
     {
@@ -148,17 +188,20 @@ public class SaveSync : MonoBehaviour
     /// Do not enter the game if the server cannot accept the replacement, or the next pull
     /// would silently bring the previous world back.
     /// </summary>
-    public static IEnumerator StartNewGame(Action<bool, string> done)
+    /// <param name="firstWorldOnly">
+    /// true: only create a world for an account that has none yet; an existing save is never replaced.
+    /// </param>
+    public static IEnumerator StartNewGame(Action<bool, string> done, bool firstWorldOnly = false)
     {
         if (instance == null || !SaveSlot.IsAccount)
         {
-            done?.Invoke(false, "Cần đăng nhập trước khi tạo world mới.");
+            done?.Invoke(false, "Please sign in before creating a new world.");
             yield break;
         }
 
         if (instance.resetting)
         {
-            done?.Invoke(false, "New Game đang được xử lý.");
+            done?.Invoke(false, "New Game is already in progress.");
             yield break;
         }
         instance.resetting = true;
@@ -171,7 +214,14 @@ public class SaveSync : MonoBehaviour
         if (current == null && (readError == null || readError.StatusCode != 404))
         {
             instance.resetting = false;
-            done?.Invoke(false, "Không kiểm tra được save trên server. World cũ vẫn được giữ nguyên.");
+            done?.Invoke(false, "Could not check your cloud save on the server. Your existing world has been kept.");
+            yield break;
+        }
+
+        if (firstWorldOnly && (current != null || HasLocalWorld(id)))
+        {
+            instance.resetting = false;
+            done?.Invoke(false, "This account already has a world. Press Continue to keep playing.");
             yield break;
         }
 
@@ -181,9 +231,9 @@ public class SaveSync : MonoBehaviour
             try { revision = JsonUtility.FromJson<SaveHeader>(current).revision; }
             catch (Exception exception)
             {
-                Debug.LogError("[LumiWorld Save] Không đọc được revision trước New Game: " + exception.Message);
+                Debug.LogError("[LumiWorld Save] Failed to read save revision before New Game: " + exception.Message);
                 instance.resetting = false;
-                done?.Invoke(false, "Không đọc được save trên server. World cũ vẫn được giữ nguyên.");
+                done?.Invoke(false, "Could not read your cloud save from the server. Your existing world has been kept.");
                 yield break;
             }
         }
@@ -197,9 +247,9 @@ public class SaveSync : MonoBehaviour
         yield return ApiClient.PutRaw(SavesPath, request, true, text => ack = text, error => writeError = error);
         if (ack == null)
         {
-            Debug.LogWarning("[LumiWorld Save] New Game bị server từ chối: " + writeError);
+            Debug.LogWarning("[LumiWorld Save] New Game rejected by server: " + writeError);
             instance.resetting = false;
-            done?.Invoke(false, "Không tạo được world mới trên server. World cũ vẫn được giữ nguyên.");
+            done?.Invoke(false, "Could not create a new world on the server. Your existing world has been kept.");
             yield break;
         }
 
@@ -207,9 +257,9 @@ public class SaveSync : MonoBehaviour
         try { newRevision = JsonUtility.FromJson<SaveHeader>(ack).revision; }
         catch (Exception exception)
         {
-            Debug.LogError("[LumiWorld Save] New Game không đọc được xác nhận: " + exception.Message);
+            Debug.LogError("[LumiWorld Save] Failed to read New Game revision confirmation: " + exception.Message);
             instance.resetting = false;
-            done?.Invoke(false, "Server đã nhận yêu cầu nhưng chưa xác nhận revision. Hãy mở lại game để đồng bộ.");
+            done?.Invoke(false, "The server accepted your request, but did not confirm the revision. Please restart the game to sync.");
             yield break;
         }
 
@@ -232,10 +282,10 @@ public class SaveSync : MonoBehaviour
         }
         catch (Exception exception)
         {
-            Debug.LogError("[LumiWorld Save] Server đã reset nhưng không ghi được save mới trên máy: " + exception);
+            Debug.LogError("[LumiWorld Save] Server reset succeeded but local save write failed: " + exception);
             SavesSuspended = false;
             instance.resetting = false;
-            done?.Invoke(false, "Server đã tạo world mới nhưng máy chưa ghi được. Hãy mở lại game để đồng bộ.");
+            done?.Invoke(false, "The server created your new world, but it could not be saved locally. Please restart the game to sync.");
             yield break;
         }
 

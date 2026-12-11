@@ -260,6 +260,15 @@ public class HexGhostVisual : MonoBehaviour
                 }
             }
         }
+        else if (activeCardData != null && activeCardData.IsRestoreCard())
+        {
+            HexTileInfo info = targetTileObj.GetComponent<HexTileInfo>();
+            if (info != null && info.hasOriginalTileState && info.originalSourcePrefab != null)
+            {
+                meshSource = info.originalSourcePrefab;
+                isTransformedPrefab = true;
+            }
+        }
 
         HexHighlightShellUtility.PopulateMeshHierarchy(
             meshSource.transform,

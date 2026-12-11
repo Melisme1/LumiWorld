@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using LumiWorld.Economy.Crafting;
 using G = LumiWorld.Acs.ResourceUIGraphics;
@@ -49,6 +50,12 @@ namespace LumiWorld.Acs
         private TextMeshProUGUI selectorDetailTime;
         private TextMeshProUGUI selectorDetailSub;
         private GameObject selectorDetailTimePill;
+        private RoundedCapsuleGraphic selectorDetailReqBg;
+        private Image selectorDetailReqIcon;
+        private Image selectorDetailReqHintIcon;
+        private ResourceUIOption selectorDetailCurrentOption;
+        private string selectorDetailSignature;
+        private RectTransform selectorCreatureTooltip;
         private List<ResourceUIOption> cachedOptions = new List<ResourceUIOption>();
         private RectTransform mainSelectorPanel;
         private RectTransform sideDetailPanel;
@@ -68,6 +75,7 @@ namespace LumiWorld.Acs
         private readonly Dictionary<string, TextMeshProUGUI> summaryCounts = new Dictionary<string, TextMeshProUGUI>();
         private readonly Dictionary<string, Button> summaryButtons = new Dictionary<string, Button>();
         private string summaryKey, selectedWarehouseId;
+        private float lastLayoutWidth = 1280f, lastLayoutHeight = 720f;
         private string activeWarehouseTab = "Ingredients";
         private readonly List<(string name, Button btn, Image bg, Image border, Image icon, TextMeshProUGUI lbl)> warehouseTabs =
             new List<(string, Button, Image, Image, Image, TextMeshProUGUI)>();
@@ -102,14 +110,29 @@ namespace LumiWorld.Acs
             BuildSummary();
 
             Receipt = G.Rect("HarvestReceipt", root);
-            G.Place(Receipt, 240, 20, 470, 100);
+            G.Place(Receipt, 440, 480, 400, 78);
             G.Image(Receipt, LumiWorldUITheme.SurfaceSprite, true, 1f, true);
+            LumiWorldUITheme.AddSoftElevation(Receipt.gameObject, 5f, 0.20f);
             Receipt.gameObject.SetActive(false);
         }
 
         public void Layout(float width, float height)
         {
-            G.Place(Receipt, (width - 470f) * 0.5f, 18f, 470f, Receipt.sizeDelta.y);
+            lastLayoutWidth = Mathf.Max(320f, width);
+            lastLayoutHeight = Mathf.Max(240f, height);
+            PositionReceipt();
+        }
+
+        private void PositionReceipt()
+        {
+            if (Receipt == null) return;
+            float w = Receipt.sizeDelta.x > 10f ? Receipt.sizeDelta.x : 400f;
+            float h = Receipt.sizeDelta.y > 10f ? Receipt.sizeDelta.y : 78f;
+            float trayTop = CardDeskController.Instance != null
+                ? CardDeskController.Instance.CurrentTrayTopDesignUnits
+                : 176f;
+            float yFromTop = Mathf.Max(96f, lastLayoutHeight - trayTop - h - 14f);
+            G.Place(Receipt, (lastLayoutWidth - w) * 0.5f, yFromTop, w, h);
         }
 
         private RectTransform Modal(string name, float width, float height, string title, string subtitle, Action close, out RectTransform panel)
@@ -1218,38 +1241,67 @@ namespace LumiWorld.Acs
             selectorDetailName = G.Text(selectorDetailPane, "Name", "Select a resource", skin, 24f, 182f, w - 48f, 32f, 22f, LumiWorldUITheme.Text, bold: true);
             selectorDetailSub = G.Text(selectorDetailPane, "AvailabilityStatus", "", skin, 24f, 214f, w - 48f, 22f, 14f, LumiWorldUITheme.Success, bold: true);
 
-            // Requirement Pill
-            var reqPill = G.Rect("RequirementPill", selectorDetailPane);
-            G.Place(reqPill, 24f, 244f, w - 48f, 36f);
-            var reqBg = reqPill.gameObject.AddComponent<Image>();
-            reqBg.sprite = LumiWorldUITheme.PillSprite;
-            reqBg.type = Image.Type.Sliced;
-            reqBg.color = LumiWorldUITheme.Inset;
+            // Requirement Pill (crisp vector capsule with hoverable creature card preview)
+            selectorDetailReqBg = LumiWorldUITheme.CreateVectorSurface(
+                selectorDetailPane, "RequirementPill",
+                LumiWorldUITheme.Inset, LumiWorldUITheme.Edge,
+                radius: 14f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: false, raycastTarget: true);
+            var reqPill = selectorDetailReqBg.rectTransform;
+            G.Place(reqPill, 24f, 240f, w - 48f, 44f);
             selectorDetailTimePill = reqPill.gameObject;
+            var hoverTrigger = selectorDetailTimePill.AddComponent<AssignRequirementHoverTrigger>();
+            hoverTrigger.Bind(
+                () => ShowSelectorCreatureTooltip(selectorDetailCurrentOption),
+                HideSelectorCreatureTooltip);
 
-            selectorDetailTime = G.Text(reqPill, "RequirementText", "Required resident: Present", skin, 14f, 0f, w - 76f, 36f, 13f, LumiWorldUITheme.Text, bold: true);
+            selectorDetailReqIcon = G.Icon(reqPill, "ReqIcon", LumiWorldUITheme.StatusReadySprite, 14f, 13f, 18f);
+            selectorDetailReqIcon.preserveAspect = true;
+            selectorDetailReqIcon.raycastTarget = false;
+
+            selectorDetailTime = G.Text(reqPill, "RequirementText", "Requires resident in biome", skin, 40f, 2f, w - 122f, 40f, 12.5f, LumiWorldUITheme.Text, bold: true);
             selectorDetailTime.alignment = TextAlignmentOptions.MidlineLeft;
+            selectorDetailTime.textWrappingMode = TextWrappingModes.Normal;
+            selectorDetailTime.overflowMode = TextOverflowModes.Ellipsis;
+            selectorDetailTime.raycastTarget = false;
+
+            var hintBadge = G.Rect("CardHintBadge", reqPill);
+            G.Place(hintBadge, w - 76f, 13f, 18f, 18f);
+            var hintBg = hintBadge.gameObject.AddComponent<Image>();
+            hintBg.sprite = LumiWorldUITheme.PillSprite;
+            hintBg.type = Image.Type.Sliced;
+            hintBg.color = LumiWorldUITheme.Surface;
+            hintBg.raycastTarget = false;
+            var hintLbl = G.Text(hintBadge, "Q", "?", skin, 0f, 0f, 18f, 18f, 11.5f, LumiWorldUITheme.Muted, bold: true);
+            hintLbl.alignment = TextAlignmentOptions.Center;
+            hintLbl.raycastTarget = false;
+            selectorDetailReqHintIcon = hintBg;
+            selectorDetailReqHintIcon.gameObject.SetActive(false);
 
             // "Used in" section (click recipe row like Bark Paper opens popover; no "View recipe" button per P-07)
-            G.Text(selectorDetailPane, "UsedInHeader", "Used in", skin, 24f, 290f, w - 48f, 22f, 13.5f, LumiWorldUITheme.Muted, bold: true);
-            selectorUsedInList = G.Scroll(selectorDetailPane, "UsedInScroll", 24f, 314f, w - 48f, 82f);
+            G.Text(selectorDetailPane, "UsedInHeader", "Used in", skin, 24f, 294f, w - 48f, 22f, 13.5f, LumiWorldUITheme.Muted, bold: true);
+            selectorUsedInList = G.Scroll(selectorDetailPane, "UsedInScroll", 24f, 318f, w - 48f, 78f);
 
-            // Bottom primary CTA button: "Assign" (no leaf icon per P-07 spec)
-            apply = TechPillButton(
+            // Bottom primary CTA button: "Assign" (crisp vector pill with clean rounded corners)
+            apply = LumiWorldUITheme.CreateVectorPillButton(
                 selectorDetailPane,
                 "AssignBtn",
                 "Assign",
-                GetSelectorButtonPrimarySprite(),
-                Color.white,
-                24f,
-                h - 60f,
-                w - 48f,
-                44f,
-                () =>
+                null,
+                primary: true,
+                fontSize: 15f,
+                onClick: () =>
                 {
                     CloseSelectorRecipePopover();
                     actions.applySelection?.Invoke();
-                });
+                },
+                out _,
+                out _,
+                out _,
+                radius: 14f,
+                fullCapsule: false);
+            var assignRt = apply.GetComponent<RectTransform>();
+            G.Place(assignRt, 24f, h - 60f, w - 48f, 44f);
+            apply.gameObject.AddComponent<ResourceUIInputBlocker>();
         }
 
         public void BuildOptions(List<ResourceUIOption> options)
@@ -1411,8 +1463,34 @@ namespace LumiWorld.Acs
             BindSelectorDetailOption(selectedOpt);
         }
 
+        private static string BuildSelectorDetailSignature(ResourceUIOption opt)
+        {
+            if (opt == null) return string.Empty;
+            var sb = new System.Text.StringBuilder();
+            sb.Append(opt.id).Append('|').Append(opt.eligible ? '1' : '0')
+              .Append('|').Append(opt.requirements).Append('|').Append(opt.reason);
+            if (opt.requiredCreatures != null)
+            {
+                for (int i = 0; i < opt.requiredCreatures.Count; i++)
+                {
+                    var rc = opt.requiredCreatures[i];
+                    sb.Append('|').Append(rc.displayName).Append(':').Append(rc.present ? '1' : '0');
+                }
+            }
+            return sb.ToString();
+        }
+
         private void BindSelectorDetailOption(ResourceUIOption selectedOpt)
         {
+            string newSig = BuildSelectorDetailSignature(selectedOpt);
+            bool detailChanged = !string.Equals(selectorDetailSignature, newSig, StringComparison.Ordinal);
+            selectorDetailSignature = newSig;
+            selectorDetailCurrentOption = selectedOpt;
+
+            if (detailChanged || selectedOpt == null)
+            {
+                HideSelectorCreatureTooltip();
+            }
             if (selectedOpt != null)
             {
                 if (selectorDetailIcon != null)
@@ -1425,16 +1503,35 @@ namespace LumiWorld.Acs
 
                 if (selectorDetailSub != null)
                 {
-                    selectorDetailSub.text = selectedOpt.eligible ? "✓ Available" : "Locked";
+                    selectorDetailSub.text = selectedOpt.eligible ? "Available" : "Locked";
                     selectorDetailSub.color = selectedOpt.eligible ? LumiWorldUITheme.Success : LumiWorldUITheme.Warning;
                 }
 
                 if (selectorDetailTimePill != null) selectorDetailTimePill.SetActive(true);
+                if (selectorDetailReqBg != null)
+                {
+                    selectorDetailReqBg.SetStyleColors(
+                        selectedOpt.eligible ? new Color(0.91f, 0.95f, 0.90f, 1f) : LumiWorldUITheme.Inset,
+                        selectedOpt.eligible ? new Color(0.72f, 0.84f, 0.70f, 1f) : LumiWorldUITheme.Edge,
+                        1.2f);
+                }
+                if (selectorDetailReqIcon != null)
+                {
+                    selectorDetailReqIcon.sprite = selectedOpt.eligible
+                        ? LumiWorldUITheme.StatusReadySprite
+                        : (LumiWorldUITheme.Glyph("Lock") ?? skin.iconLock);
+                    selectorDetailReqIcon.color = selectedOpt.eligible ? Color.white : LumiWorldUITheme.Muted;
+                }
+                if (selectorDetailReqHintIcon != null)
+                {
+                    bool hasPreview = selectedOpt.requiredCreatures != null && selectedOpt.requiredCreatures.Count > 0;
+                    selectorDetailReqHintIcon.gameObject.SetActive(hasPreview);
+                }
                 if (selectorDetailTime != null)
                 {
-                    selectorDetailTime.text = selectedOpt.eligible
-                        ? "✓ Required resident: Present"
-                        : (!string.IsNullOrEmpty(selectedOpt.reason) ? selectedOpt.reason : "Locked · Missing required resident");
+                    selectorDetailTime.text = !string.IsNullOrEmpty(selectedOpt.requirements)
+                        ? selectedOpt.requirements
+                        : (selectedOpt.eligible ? "Resident active in biome" : selectedOpt.reason);
                     selectorDetailTime.color = selectedOpt.eligible ? LumiWorldUITheme.Success : LumiWorldUITheme.Error;
                 }
 
@@ -1449,10 +1546,118 @@ namespace LumiWorld.Acs
                 if (selectorDetailName != null) selectorDetailName.text = "Select a resource";
                 if (selectorDetailSub != null) selectorDetailSub.text = "";
                 if (selectorDetailTimePill != null) selectorDetailTimePill.SetActive(false);
+                if (selectorDetailReqHintIcon != null) selectorDetailReqHintIcon.gameObject.SetActive(false);
                 if (selectorUsedInList != null) G.Clear(selectorUsedInList);
             }
 
             if (apply != null) apply.interactable = selectedOpt != null && selectedOpt.eligible;
+        }
+
+        private void ShowSelectorCreatureTooltip(ResourceUIOption option)
+        {
+            if (option == null || option.requiredCreatures == null || option.requiredCreatures.Count == 0 || mainSelectorPanel == null || selectorDetailTimePill == null)
+                return;
+
+            HideSelectorCreatureTooltip();
+
+            var creatures = option.requiredCreatures;
+            // Vẽ đủ mọi loài yêu cầu (tài nguyên tầng 2 có thể cần 3 loài); popup tự rộng theo số thẻ.
+            int count = creatures.Count;
+            if (count == 0) return;
+            const float padX = 14f;
+            const float padTop = 14f;
+            const float padBottom = 12f;
+            const float cardColW = 120f;
+            const float cardGap = 12f;
+            const float artW = 104f;
+            const float artH = 156f;
+            float popW = padX * 2f + count * cardColW + Mathf.Max(0, count - 1) * cardGap;
+            float popH = padTop + artH + 46f + padBottom;
+
+            var surface = LumiWorldUITheme.CreateVectorSurface(
+                mainSelectorPanel, "CreatureCardHoverTooltip",
+                LumiWorldUITheme.Window, LumiWorldUITheme.Edge,
+                radius: 16f, borderThickness: 1.5f, shadowDepth: 10f, shadowAlpha: 0.24f,
+                fullCapsule: false, raycastTarget: false);
+            selectorCreatureTooltip = surface.rectTransform;
+            selectorCreatureTooltip.anchorMin = selectorCreatureTooltip.anchorMax = new Vector2(0.5f, 0.5f);
+            selectorCreatureTooltip.pivot = new Vector2(0.5f, 0f);
+            selectorCreatureTooltip.sizeDelta = new Vector2(popW, popH);
+
+            // Position right above RequirementPill cleanly inside Assign Resource panel
+            var reqRt = selectorDetailTimePill.transform as RectTransform;
+            Vector3 pillTopLocal = reqRt != null ? new Vector3(reqRt.rect.center.x, reqRt.rect.yMax, 0f) : new Vector3(0f, 22f, 0f);
+            Vector3 pillTopWorld = selectorDetailTimePill.transform.TransformPoint(pillTopLocal);
+            Vector2 localTop = mainSelectorPanel.InverseTransformPoint(pillTopWorld);
+            float halfW = mainSelectorPanel.rect.width * 0.5f;
+            float halfH = mainSelectorPanel.rect.height * 0.5f;
+            localTop.x = Mathf.Clamp(localTop.x, -halfW + popW * 0.5f + 12f, halfW - popW * 0.5f - 12f);
+            localTop.y = Mathf.Clamp(localTop.y + 8f, -halfH + 12f, halfH - popH - 12f);
+            selectorCreatureTooltip.anchoredPosition = localTop;
+
+            for (int i = 0; i < count; i++)
+            {
+                var info = creatures[i];
+                float colX = padX + i * (cardColW + cardGap);
+                var col = G.Rect("CardItem_" + i, selectorCreatureTooltip);
+                G.Place(col, colX, padTop, cardColW, artH + 46f);
+
+                // Rounded 2:3 card artwork frame
+                var artFrame = LumiWorldUITheme.CreateVectorSurface(
+                    col, "CardFrame", LumiWorldUITheme.Slot, LumiWorldUITheme.Edge,
+                    radius: 10f, borderThickness: 1f, shadowDepth: 0f, shadowAlpha: 0f,
+                    fullCapsule: false, raycastTarget: false);
+                G.Place(artFrame.rectTransform, (cardColW - artW) * 0.5f, 0f, artW, artH);
+
+                Sprite sprite = info.cardSprite != null ? info.cardSprite : info.iconSprite;
+                if (sprite != null)
+                {
+                    var maskObj = new GameObject("Mask", typeof(RectTransform), typeof(Image), typeof(Mask));
+                    maskObj.transform.SetParent(artFrame.transform, false);
+                    var maskRt = maskObj.GetComponent<RectTransform>();
+                    G.Stretch(maskRt);
+                    maskRt.offsetMin = new Vector2(2f, 2f);
+                    maskRt.offsetMax = new Vector2(-2f, -2f);
+                    var maskImg = maskObj.GetComponent<Image>();
+                    maskImg.sprite = CardRarityFrameUtility.GetRoundedMaskSprite(8);
+                    maskImg.type = Image.Type.Sliced;
+                    maskImg.color = Color.white;
+                    maskImg.raycastTarget = false;
+                    maskObj.GetComponent<Mask>().showMaskGraphic = false;
+
+                    var imgObj = new GameObject("Artwork", typeof(RectTransform), typeof(Image));
+                    imgObj.transform.SetParent(maskRt, false);
+                    G.Stretch(imgObj.GetComponent<RectTransform>());
+                    var artImg = imgObj.GetComponent<Image>();
+                    artImg.sprite = sprite;
+                    artImg.preserveAspect = info.cardSprite == null;
+                    artImg.raycastTarget = false;
+                }
+
+                var nameLbl = G.Text(col, "Name", info.displayName, skin, 0f, artH + 4f, cardColW, 20f, 13.5f, LumiWorldUITheme.Text, bold: true);
+                nameLbl.alignment = TextAlignmentOptions.Center;
+                nameLbl.overflowMode = TextOverflowModes.Ellipsis;
+                nameLbl.raycastTarget = false;
+
+                string roleText = info.present ? $"Present · {info.biomeName}" : $"{info.roleLabel} · {info.biomeName}";
+                Color roleColor = info.present ? LumiWorldUITheme.Success : LumiWorldUITheme.Error;
+                var subLbl = G.Text(col, "Status", roleText, skin, 0f, artH + 24f, cardColW, 18f, 11f, roleColor, bold: true);
+                subLbl.alignment = TextAlignmentOptions.Center;
+                subLbl.overflowMode = TextOverflowModes.Ellipsis;
+                subLbl.raycastTarget = false;
+            }
+
+            selectorCreatureTooltip.SetAsLastSibling();
+        }
+
+        private void HideSelectorCreatureTooltip()
+        {
+            if (selectorCreatureTooltip != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(selectorCreatureTooltip.gameObject);
+                else UnityEngine.Object.DestroyImmediate(selectorCreatureTooltip.gameObject);
+                selectorCreatureTooltip = null;
+            }
         }
 
         private void PopulateSelectorUsedInList(string resourceId)
@@ -1592,6 +1797,7 @@ namespace LumiWorld.Acs
 
         private void CloseSelectorRecipePopover()
         {
+            HideSelectorCreatureTooltip();
             if (selectorRecipePopover != null)
             {
                 selectorRecipePopover.gameObject.SetActive(false);
@@ -1725,6 +1931,8 @@ namespace LumiWorld.Acs
             switch (recipe.recipeID)
             {
                 case "recipe.food.crispy_tender_leaves": return "Crispy Leaves";
+                case "recipe.food.daisy_pollen_bites": return "Daisy Bites";
+                case "recipe.food.toasted_lichen_crisps": return "Lichen Crisps";
                 case "recipe.food.roasted_acorns": return "Roasted Acorns";
                 case "recipe.food.dried_raspberries": return "Dried Raspberries";
                 case "recipe.food.dried_blueberries": return "Dried Blueberries";
@@ -1826,19 +2034,49 @@ namespace LumiWorld.Acs
         public void ShowReceipt(string message, List<ResourceUIBuffer> transferred)
         {
             G.Clear(Receipt);
-            float height = 80 + Mathf.CeilToInt(transferred.Count / 3f) * 32;
-            Receipt.sizeDelta = new Vector2(470, height);
-            G.Text(Receipt, "Message", message, skin, 20, 12, 400, 54, 15, LumiWorldUITheme.Text, bold: true);
-            G.Round(Receipt, "Close", LumiWorldUITheme.Glyph("Close") ?? skin.iconClose, skin, 430, 12, 25, () => actions.closeReceipt?.Invoke());
-            for (int i = 0; i < transferred.Count; i++)
+            int count = transferred != null ? transferred.Count : 0;
+            int rows = count > 0 ? Mathf.CeilToInt(count / 2f) : 0;
+            float width = 400f;
+            float height = count > 0 ? (44f + rows * 32f + 10f) : 52f;
+            Receipt.sizeDelta = new Vector2(width, height);
+
+            var msgTxt = G.Text(Receipt, "Message", message, skin, 18f, 10f, width - 54f, 26f, 14f, LumiWorldUITheme.Text, bold: true);
+            msgTxt.alignment = TextAlignmentOptions.MidlineLeft;
+            G.Round(Receipt, "Close", LumiWorldUITheme.Glyph("Close") ?? skin.iconClose, skin, width - 34f, 10f, 24f, () => actions.closeReceipt?.Invoke());
+
+            for (int i = 0; i < count; i++)
             {
                 var item = transferred[i];
-                float x = 22 + i % 3 * 143, y = 69 + i / 3 * 32;
-                G.Icon(Receipt, "Icon_" + item.resourceId, item.icon, x, y, 27);
-                G.Text(Receipt, "Received_" + item.resourceId, "+" + item.amount, skin, x + 33, y, 104, 27, 17, LumiWorldUITheme.Text, bold: true);
+                float colW = (width - 36f) * 0.5f;
+                float x = 18f + (i % 2) * colW;
+                float y = 40f + (i / 2) * 32f;
+                G.Icon(Receipt, "Icon_" + item.resourceId, item.icon, x, y, 24f);
+                string label = string.IsNullOrEmpty(item.name) ? $"+{item.amount}" : $"+{item.amount} {item.name}";
+                var itemTxt = G.Text(Receipt, "Received_" + item.resourceId, label, skin, x + 30f, y, colW - 34f, 24f, 14.5f, LumiWorldUITheme.Success, bold: true);
+                itemTxt.alignment = TextAlignmentOptions.MidlineLeft;
+                itemTxt.overflowMode = TextOverflowModes.Ellipsis;
+                itemTxt.textWrappingMode = TextWrappingModes.NoWrap;
             }
+
+            PositionReceipt();
             Receipt.gameObject.SetActive(true);
             Receipt.SetAsLastSibling();
         }
+    }
+
+    internal sealed class AssignRequirementHoverTrigger : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        private Action onEnter;
+        private Action onExit;
+
+        public void Bind(Action enterCallback, Action exitCallback)
+        {
+            onEnter = enterCallback;
+            onExit = exitCallback;
+        }
+
+        public void OnPointerEnter(PointerEventData eventData) => onEnter?.Invoke();
+        public void OnPointerExit(PointerEventData eventData) => onExit?.Invoke();
+        private void OnDisable() => onExit?.Invoke();
     }
 }

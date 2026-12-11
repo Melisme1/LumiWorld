@@ -54,13 +54,38 @@ public class HexHabitatSpawner : MonoBehaviour
         if (cardData == null || !cardData.HasHabitatProps() || tileTransform == null) return;
         if (LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(cardData)) return;
 
-        StartCoroutine(SpawnHabitatRoutine(cardData, tileTransform, centerWorldPos));
+        StartCoroutine(SpawnHabitatRoutine(cardData, tileTransform, centerWorldPos, false, null));
     }
 
-    private IEnumerator SpawnHabitatRoutine(CardData cardData, Transform tileTransform, Vector3 centerWorldPos)
+    /// <summary>
+    /// Sinh props cảnh quan thuần visual cho ô Building (không tạo Habitat_ và không gắn thẻ Terrain).
+    /// </summary>
+    public void SpawnSettlementDecor(CardData cardData, Transform tileTransform, Vector3 centerWorldPos, System.Action onCompleted = null)
     {
+        if (cardData == null || !cardData.HasHabitatProps() || tileTransform == null)
+        {
+            onCompleted?.Invoke();
+            return;
+        }
+
+        StartCoroutine(SpawnHabitatRoutine(cardData, tileTransform, centerWorldPos, true, onCompleted));
+    }
+
+    private IEnumerator SpawnHabitatRoutine(CardData cardData, Transform tileTransform, Vector3 centerWorldPos, bool isSettlementDecor, System.Action onCompleted)
+    {
+        string prefix = isSettlementDecor ? "SettlementBiomeDecor_" : "Habitat_";
+        for (int i = tileTransform.childCount - 1; i >= 0; i--)
+        {
+            Transform existing = tileTransform.GetChild(i);
+            if (existing != null && existing.name.StartsWith(prefix, System.StringComparison.Ordinal))
+            {
+                onCompleted?.Invoke();
+                yield break;
+            }
+        }
+
         // Tạo GameObject cha để gom nhóm toàn bộ props trên ô
-        GameObject habitatContainer = new GameObject($"Habitat_{cardData.cardName}");
+        GameObject habitatContainer = new GameObject($"{prefix}{cardData.cardName}");
         habitatContainer.transform.SetParent(tileTransform, true);
         habitatContainer.transform.position = centerWorldPos;
 
@@ -108,7 +133,7 @@ public class HexHabitatSpawner : MonoBehaviour
             );
         }
 
-        WaitForSeconds waitStagger = (staggerDelay > 0f) ? new WaitForSeconds(staggerDelay) : null;
+        WaitForSeconds waitStagger = (!isSettlementDecor && staggerDelay > 0f) ? new WaitForSeconds(staggerDelay) : null;
         int nextClusterId = 0;
 
         // Duyệt qua từng quy tắc prop đã cấu hình trong lá bài
@@ -275,12 +300,13 @@ public class HexHabitatSpawner : MonoBehaviour
                         }
 
                         // Tạo prop thực tế
-                        SpawnPropInstance(selectedPrefab, propPos2D, rule, randomScale, habitatContainer.transform, centerWorldPos, $"{rule.groupName}_C{c}_{pIdx}", rng);
+                        SpawnPropInstance(selectedPrefab, propPos2D, rule, randomScale, habitatContainer.transform, centerWorldPos, $"{rule.groupName}_C{c}_{pIdx}", rng, isSettlementDecor);
                         placedProps.Add((propPos2D, Mathf.Max(0.12f, rule.minDistance * 0.65f), thisClusterId));
 
                         if (waitStagger != null)
                         {
                             yield return waitStagger;
+                            if (tileTransform == null || habitatContainer == null) yield break;
                         }
                     }
                 }
@@ -307,7 +333,7 @@ public class HexHabitatSpawner : MonoBehaviour
 
                     if (rule.placeAtCenter)
                     {
-                        if (tileHasRiver) continue; // Bỏ qua cây đại thụ ở tâm khi ô này đã có suối chảy qua!
+                        if (tileHasRiver || isSettlementDecor) continue; // Bỏ qua cây đại thụ ở tâm khi ô có suối hoặc Building!
 
                         bool centerOccupied = false;
                         foreach (var placed in placedProps)
@@ -387,13 +413,14 @@ public class HexHabitatSpawner : MonoBehaviour
                         }
                     }
 
-                    SpawnPropInstance(selectedPrefab, candidatePos2D, rule, randomScale, habitatContainer.transform, centerWorldPos, $"{selectedPrefab.name}_{spawnedThisGroup}", rng);
+                    SpawnPropInstance(selectedPrefab, candidatePos2D, rule, randomScale, habitatContainer.transform, centerWorldPos, $"{selectedPrefab.name}_{spawnedThisGroup}", rng, isSettlementDecor);
                     placedProps.Add((candidatePos2D, rule.minDistance, -1));
                     spawnedThisGroup++;
 
                     if (waitStagger != null)
                     {
                         yield return waitStagger;
+                        if (tileTransform == null || habitatContainer == null) yield break;
                     }
                 }
             }
@@ -402,6 +429,7 @@ public class HexHabitatSpawner : MonoBehaviour
         // Tự động kích hoạt RiverPropHarmonizer sau khi sinh xong để đảm bảo 100% không có hoa cỏ nào đè lên sông
         if (tileHasRiver && riverSeg != null)
         {
+            if (tileTransform == null || habitatContainer == null) yield break;
             RiverPropHarmonizer.HarmonizePropsForRiver(
                 tileTransform.gameObject,
                 riverSeg.pieceType,
@@ -411,6 +439,17 @@ public class HexHabitatSpawner : MonoBehaviour
                 riverSeg
             );
         }
+
+        if (!isSettlementDecor)
+        {
+            var settlementTile = tileTransform.GetComponent<SettlementTile>();
+            if (settlementTile != null)
+            {
+                settlementTile.ReharmonizeBiomeDecor();
+            }
+        }
+
+        onCompleted?.Invoke();
     }
 
     /// <summary>
@@ -424,11 +463,11 @@ public class HexHabitatSpawner : MonoBehaviour
         // Bán kính vùng cấm xung quanh suối:
         // Đoạn mương đá có nửa bề rộng ~0.14m. Cỏ và hoa có thể mọc ven mép mương (0.18m).
         // Cụm hoa cần 0.26m để tâm cụm không quá sát đá. Cây lớn cần 0.38m để không che lòng suối.
-        float reqDist = isClusterCenter ? 0.26f : (isHeavy ? 0.38f : 0.18f);
+        float reqDist = isClusterCenter ? 0.28f : (isHeavy ? 0.54f : 0.18f);
 
-        if (seg.pieceType == RiverPieceType.SpringHead)
+        if (seg.pieceType == RiverPieceType.SpringHead || seg.pieceType == RiverPieceType.PondBasin)
         {
-            if (localPos2D.magnitude < (isHeavy ? 0.45f : 0.30f)) return true;
+            if (localPos2D.magnitude < (isHeavy ? 0.60f : 0.34f)) return true;
         }
 
         if (seg.CachedPaths != null && seg.CachedPaths.Count > 0)
@@ -472,9 +511,29 @@ public class HexHabitatSpawner : MonoBehaviour
         Transform container,
         Vector3 centerWorldPos,
         string instanceName,
-        DecorRandom rng)
+        DecorRandom rng,
+        bool isSettlementDecor = false)
     {
-        float yOffset = GetPrefabBottomYOffset(selectedPrefab, rule.customGroundEmbed) * randomScale;
+        float effectiveScale = randomScale;
+        string finalName = instanceName;
+        if (isSettlementDecor && selectedPrefab != null)
+        {
+            string lower = selectedPrefab.name.ToLowerInvariant();
+            bool isRock = lower.Contains("stone") || lower.Contains("rock") || lower.Contains("boulder");
+            bool isTree = lower.Contains("tree") || lower.Contains("pine") || lower.Contains("oak") || lower.Contains("willow");
+            if (isRock)
+            {
+                effectiveScale *= 0.55f;
+                finalName += "_scaled";
+            }
+            else if (isTree)
+            {
+                effectiveScale *= 0.72f;
+                finalName += "_scaled";
+            }
+        }
+
+        float yOffset = GetPrefabBottomYOffset(selectedPrefab, rule.customGroundEmbed) * effectiveScale;
         Vector3 worldSpawnPos = centerWorldPos + new Vector3(pos2D.x, yOffset, pos2D.y);
 
         float tiltAngle = Mathf.Max(0f, rule.maxTiltAngle);
@@ -485,7 +544,14 @@ public class HexHabitatSpawner : MonoBehaviour
         ) * selectedPrefab.transform.rotation;
 
         GameObject propInstance = Instantiate(selectedPrefab, worldSpawnPos, randomRotation, container);
-        propInstance.name = instanceName;
+        propInstance.name = finalName;
+
+        Vector3 targetScale = selectedPrefab.transform.localScale * effectiveScale;
+        propInstance.transform.localScale = targetScale;
+
+        // Deterministically center off-center FBX pivots using MeshFilter geometry (safe in Frame 0 Start() too)
+        CenterPropVisualXZ(propInstance, worldSpawnPos, centerWorldPos, HexMetrics.InnerRadius * 0.86f);
+
         propInstance.transform.localScale = Vector3.zero;
 
         // Tự động tắt Collider trên các props trang trí để giải phóng CPU Physics
@@ -496,7 +562,7 @@ public class HexHabitatSpawner : MonoBehaviour
         }
 
         // Tắt đổ bóng cho các prop nhỏ (cỏ, hoa, sỏi đá, bụi cụm) để tối ưu draw calls
-        if (randomScale < 0.75f || rule.minDistance < 0.35f || rule.clusterAsPatch)
+        if (effectiveScale < 0.75f || rule.minDistance < 0.35f || rule.clusterAsPatch)
         {
             Renderer[] propRenderers = propInstance.GetComponentsInChildren<Renderer>();
             for (int r = 0; r < propRenderers.Length; r++)
@@ -505,7 +571,6 @@ public class HexHabitatSpawner : MonoBehaviour
             }
         }
 
-        Vector3 targetScale = selectedPrefab.transform.localScale * randomScale;
         StartCoroutine(AnimatePropPopIn(propInstance.transform, targetScale));
         return propInstance;
     }
@@ -529,6 +594,110 @@ public class HexHabitatSpawner : MonoBehaviour
 
         Matrix4x4 rootMat = Matrix4x4.TRS(Vector3.zero, prefab.transform.localRotation, prefab.transform.localScale);
         return rootMat * localToRoot;
+    }
+
+    public static bool TryComputeWorldMeshBounds(GameObject instance, out Bounds worldBounds)
+    {
+        worldBounds = default;
+        if (instance == null) return false;
+
+        MeshFilter[] filters = instance.GetComponentsInChildren<MeshFilter>(true);
+        bool hasBounds = false;
+        if (filters != null)
+        {
+            foreach (var mf in filters)
+            {
+                if (mf == null || mf.sharedMesh == null) continue;
+                Matrix4x4 m = mf.transform.localToWorldMatrix;
+                Bounds b = mf.sharedMesh.bounds;
+                for (int x = 0; x <= 1; x++)
+                {
+                    for (int y = 0; y <= 1; y++)
+                    {
+                        for (int z = 0; z <= 1; z++)
+                        {
+                            Vector3 corner = new Vector3(
+                                x == 0 ? b.min.x : b.max.x,
+                                y == 0 ? b.min.y : b.max.y,
+                                z == 0 ? b.min.z : b.max.z);
+                            Vector3 worldPt = m.MultiplyPoint3x4(corner);
+                            if (!hasBounds)
+                            {
+                                worldBounds = new Bounds(worldPt, Vector3.zero);
+                                hasBounds = true;
+                            }
+                            else
+                            {
+                                worldBounds.Encapsulate(worldPt);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return hasBounds;
+    }
+
+    public static void CenterPropVisualXZ(GameObject instance, Vector3 targetWorldPos, Vector3 tileCenterWorldPos, float maxHexInnerRadius)
+    {
+        if (instance == null) return;
+        if (!TryComputeWorldMeshBounds(instance, out Bounds worldBounds)) return;
+
+        Vector2 currentPosXZ = new Vector2(instance.transform.position.x, instance.transform.position.z);
+        Vector2 meshCenterXZ = new Vector2(worldBounds.center.x, worldBounds.center.z);
+        Vector2 pivotToMeshXZ = meshCenterXZ - currentPosXZ;
+
+        Vector2 desiredVisualXZ = new Vector2(targetWorldPos.x, targetWorldPos.z);
+        if (maxHexInnerRadius > 0.001f)
+        {
+            Vector2 rel = desiredVisualXZ - new Vector2(tileCenterWorldPos.x, tileCenterWorldPos.z);
+            if (!IsPointInHexagon(rel, maxHexInnerRadius))
+            {
+                float len = rel.magnitude;
+                if (len > 0.0001f)
+                {
+                    desiredVisualXZ = new Vector2(tileCenterWorldPos.x, tileCenterWorldPos.z) + (rel / len) * (maxHexInnerRadius * 0.92f);
+                }
+                else
+                {
+                    desiredVisualXZ = new Vector2(tileCenterWorldPos.x, tileCenterWorldPos.z);
+                }
+            }
+        }
+
+        Vector2 newTransformXZ = desiredVisualXZ - pivotToMeshXZ;
+        instance.transform.position = new Vector3(newTransformXZ.x, instance.transform.position.y, newTransformXZ.y);
+
+        if (pivotToMeshXZ.sqrMagnitude > 1e-6f)
+        {
+            var marker = instance.GetComponent<HexPropPivotOffset>();
+            if (marker == null) marker = instance.AddComponent<HexPropPivotOffset>();
+            marker.OffsetXZ = pivotToMeshXZ;
+        }
+    }
+
+    public static Vector2 GetVisualCenterXZ(Transform prop)
+    {
+        if (prop == null) return Vector2.zero;
+        var marker = prop.GetComponent<HexPropPivotOffset>();
+        if (marker != null)
+        {
+            return new Vector2(prop.position.x + marker.OffsetXZ.x, prop.position.z + marker.OffsetXZ.y);
+        }
+        if (prop.localScale.sqrMagnitude > 1e-6f && TryComputeWorldMeshBounds(prop.gameObject, out Bounds wb))
+        {
+            return new Vector2(wb.center.x, wb.center.z);
+        }
+        return new Vector2(prop.position.x, prop.position.z);
+    }
+
+    public static void MoveVisualToXZ(Transform prop, Vector2 targetVisualXZ)
+    {
+        if (prop == null) return;
+        Vector2 curVisual = GetVisualCenterXZ(prop);
+        Vector2 curPos = new Vector2(prop.position.x, prop.position.z);
+        Vector2 offset = curVisual - curPos;
+        prop.position = new Vector3(targetVisualXZ.x - offset.x, prop.position.y, targetVisualXZ.y - offset.y);
     }
 
     /// <summary>
@@ -753,4 +922,9 @@ public class HexHabitatSpawner : MonoBehaviour
         }
     }
 
+}
+
+public sealed class HexPropPivotOffset : MonoBehaviour
+{
+    public Vector2 OffsetXZ;
 }

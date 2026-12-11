@@ -1,25 +1,70 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using LumiWorld.Acs;
 
 /// <summary>
-/// Giao diện UI 2D và điều khiển cho Minigame Chạy / Bay Vượt Chướng Ngại Vật (ObstacleRunner):
-/// - Dùng Avatar 2D dạng Token + hoạt họa Squash/Stretch, nghiêng góc và bóng đổ dưới đất.
-/// - Tự động chọn môi trường Ground hoặc Sky theo locomotionType của loài.
-/// - Thanh tiến trình theo thời gian với tốc độ tăng dần về cuối.
+/// Giao diện UI 2D phong cách Storybook Thiên Nhiên nâng cấp cho Minigame Chạy / Bay (ObstacleRunner):
+/// - Parallax đa tầng (Bầu trời chuyển sắc, dãy đồi/rừng xa, đồi gần/biển mây, mặt sàn cỏ/mây cuộn mượt).
+/// - Ground Mode: Lối chơi nhảy vượt chướng ngại kiểu khủng long với đa dạng chướng ngại tĩnh & động
+///   (đá rêu, cột pha lê, bụi hoa, khúc gỗ, đá lăn, nấm nảy, chim bay tầm thấp/cao, mây sét, cành cây).
+/// - Sky Mode: Jetpack Joyride tốc độ & thử thách cao với thiết bị Jetpack gắn lưng, luồng lửa-sao,
+///   tia sét xoay/dao động/khe đôi và loạt tên lửa cảnh báo (!).
+/// - Pooled Particle System (bụi chạy, lửa jetpack, khói tên lửa, tia lửa va chạm) + rung màn hình.
 /// </summary>
 public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 {
     public MinigameType Type => MinigameType.ObstacleRunner;
     public bool IsActive => isSessionActive;
 
+    private sealed class MissileWarningView
+    {
+        public GameObject Root;
+        public RectTransform BadgeRect;
+        public RoundedCapsuleGraphic BadgeSurface;
+        public TextMeshProUGUI BangText;
+        public RectTransform LineRect;
+        public Image LineImg;
+    }
+
+    private sealed class ObstacleViewEntry
+    {
+        public RectTransform Rect;
+        public Image MainImg;
+        public RectTransform AuraRect;
+        public Image AuraImg;
+        public RunnerObstacleKind Kind;
+    }
+
+    private sealed class PooledParticle
+    {
+        public GameObject Obj;
+        public RectTransform Rect;
+        public Image Img;
+        public Vector2 Velocity;
+        public float Age;
+        public float Lifetime;
+        public float StartSize;
+        public float EndSize;
+        public float StartAlpha;
+        public float Gravity;
+        public float SpinDegPerSec;
+    }
+
+    private sealed class WindStreakItem
+    {
+        public RectTransform Rect;
+        public Image Img;
+        public float SpeedMult;
+    }
+
     private bool isSessionActive = false;
+    private bool isCountingDown = false;
     private bool isFinishing = false;
     private MinigameContext currentContext;
     private Action<MinigameResult> completionCallback;
@@ -30,52 +75,85 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
     private Image progressFillImg;
     private RectTransform progressMarkerRect;
     private TextMeshProUGUI progressText;
-    private TextMeshProUGUI speedText;
+    private TextMeshProUGUI timeLeftText;
+    private Image hitFlashImg;
+    private Image dangerVignetteImg;
     private readonly List<Image> heartIcons = new List<Image>();
 
     private RectTransform viewportRect;
+    private RawImage farParallaxRaw;
+    private RawImage midParallaxRaw;
+    private RawImage floorParallaxRaw;
+    private RectTransform sunHaloRect;
+
     private RectTransform playerTokenRect;
     private RectTransform playerShadowRect;
     private Image playerShadowImg;
     private CanvasGroup playerCanvasGroup;
-    private readonly Dictionary<int, RectTransform> obstacleViews = new Dictionary<int, RectTransform>();
+    private RectTransform jetpackGearRect;
+    private RectTransform rightWingRect;
+    private readonly List<RectTransform> playerTrailDots = new List<RectTransform>();
+    private readonly List<Image> playerTrailImgs = new List<Image>();
+    private readonly Queue<Vector2> trailHistory = new Queue<Vector2>();
+
+    private readonly Dictionary<int, ObstacleViewEntry> obstacleViews = new Dictionary<int, ObstacleViewEntry>();
+    private readonly Dictionary<int, MissileWarningView> warningViews = new Dictionary<int, MissileWarningView>();
+
+    // Pooled VFX
+    private readonly List<PooledParticle> activeParticles = new List<PooledParticle>();
+    private readonly Stack<PooledParticle> particlePool = new Stack<PooledParticle>();
+    private Transform particleLayer;
+
     private readonly List<RectTransform> decorClouds = new List<RectTransform>();
-    private readonly List<RectTransform> groundStripes = new List<RectTransform>();
+    private readonly List<RectTransform> groundTufts = new List<RectTransform>();
+    private readonly List<RectTransform> ambientSparkles = new List<RectTransform>();
+    private readonly List<WindStreakItem> windStreaks = new List<WindStreakItem>();
 
     private TextMeshProUGUI actionHintText;
     private AudioSource audioSource;
     private TMP_FontAsset fontAsset;
 
-    // Animation state (Approach A)
+    // Animation & juice state
     private float animClock = 0f;
     private Vector3 currentSquashScale = Vector3.one;
-    private readonly float groundFloorHeight = 48f;
+    private readonly float groundFloorHeight = 56f;
     private bool pointerHeld = false;
-
-    // Cached procedural 2D sprites
-    private static Sprite cloudSprite;
-    private static Sprite rockSprite;
-    private static Sprite bushSprite;
-    private static Sprite logSprite;
-    private static Sprite stormCloudSprite;
-    private static Sprite branchSprite;
-    private static Sprite roundedRectSprite;
+    private float hitFlashAlpha = 0f;
+    private float shakeTrauma = 0f;
+    private float jetpackPuffCooldown = 0f;
+    private float runDustCooldown = 0f;
+    private float missileTrailCooldown = 0f;
+    private float trailSampleCooldown = 0f;
+    private float farUvX = 0f;
+    private float midUvX = 0f;
+    private float floorUvX = 0f;
 
     public void StartSession(MinigameContext context, Action<MinigameResult> onComplete)
     {
         currentContext = context ?? new MinigameContext();
         completionCallback = onComplete;
         isSessionActive = true;
+        isCountingDown = true;
         isFinishing = false;
         pointerHeld = false;
         animClock = 0f;
         currentSquashScale = Vector3.one;
+        hitFlashAlpha = 0f;
+        shakeTrauma = 0f;
+        jetpackPuffCooldown = 0f;
+        runDustCooldown = 0f;
+        missileTrailCooldown = 0f;
+        trailSampleCooldown = 0f;
+        farUvX = 0f;
+        midUvX = 0f;
+        floorUvX = 0f;
+        trailHistory.Clear();
 
-        var skin = Resources.Load<LumiWorld.Acs.ResourceInventoryUISkin>("UI/ResourceInventoryUISkin");
-        fontAsset = skin != null && skin.font != null ? skin.font : null;
+        var skin = Resources.Load<ResourceInventoryUISkin>("UI/ResourceInventoryUISkin");
+        fontAsset = skin != null && skin.font != null ? skin.font : LumiWorldUITheme.Heading;
 
         RhythmProceduralSprites.EnsureLoaded();
-        EnsureRunnerSprites();
+        RunnerProceduralSprites.EnsureLoaded();
         audioSource = RhythmProceduralAudio.EnsureAudioSource(gameObject, audioSource);
 
         RunnerEnvironmentMode mode = ResolveEnvironmentMode(currentContext);
@@ -86,18 +164,23 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         engine.OnPlayerLanded += HandlePlayerLanded;
         engine.OnObstacleSpawned += HandleObstacleSpawned;
         engine.OnObstacleDespawned += HandleObstacleDespawned;
+        engine.OnMissileWarningSpawned += HandleMissileWarningSpawned;
+        engine.OnMissileWarningLocked += HandleMissileWarningLocked;
+        engine.OnMissileWarningRemoved += HandleMissileWarningRemoved;
         engine.OnLivesChanged += HandleLivesChanged;
         engine.OnProgressChanged += HandleProgressChanged;
         engine.OnSessionFinished += HandleSessionFinished;
 
-        engine.Initialize(mode, duration: 18f, maxLives: 3);
-        StartCoroutine(AnimateIntroRoutine());
+        float sessionDuration = currentContext.TimeLimitSeconds > 1f ? currentContext.TimeLimitSeconds : 24f;
+        engine.Initialize(mode, duration: sessionDuration, maxLives: 3, rank: currentContext.Rank);
+        StartCoroutine(IntroAndCountdownRoutine(mode));
     }
 
     public void CancelSession()
     {
-        if (!isSessionActive) return;
+        if (!isSessionActive || isFinishing) return;
         isSessionActive = false;
+        isCountingDown = false;
         completionCallback?.Invoke(new MinigameResult
         {
             IsSuccess = false,
@@ -110,20 +193,71 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
     {
         if (!isSessionActive || isFinishing || engine == null) return;
 
+        UpdateScreenEffects(Time.unscaledDeltaTime);
+        UpdateAmbientSparkles();
+
+        if (isCountingDown)
+        {
+            UpdateIdleCountdownVisuals(Time.unscaledDeltaTime);
+            return;
+        }
+
         bool keyHeld = false;
+        bool downHeld = false;
         if (Keyboard.current != null)
         {
             keyHeld = Keyboard.current.spaceKey.isPressed
                    || Keyboard.current.upArrowKey.isPressed
                    || Keyboard.current.wKey.isPressed;
+            downHeld = Keyboard.current.downArrowKey.isPressed
+                    || Keyboard.current.sKey.isPressed;
         }
 
         engine.SetThrust(keyHeld || pointerHeld);
+        engine.SetFastFall(downHeld);
         engine.Tick(Time.deltaTime);
 
         UpdatePlayerVisuals(Time.deltaTime);
-        UpdateObstaclesVisuals();
+        UpdatePlayerTrail(Time.deltaTime);
+        UpdateGameplayParticles(Time.deltaTime);
+        UpdateObstaclesVisuals(Time.deltaTime);
+        UpdateMissileWarningsVisuals();
         UpdateParallaxDecor(Time.deltaTime);
+    }
+
+    private void UpdateScreenEffects(float udt)
+    {
+        if (hitFlashAlpha > 0f && hitFlashImg != null)
+        {
+            hitFlashAlpha = Mathf.Max(0f, hitFlashAlpha - udt * 2.6f);
+            hitFlashImg.color = new Color(0.95f, 0.22f, 0.22f, hitFlashAlpha);
+        }
+
+        if (dangerVignetteImg != null && engine != null)
+        {
+            float targetA = engine.Lives == 1
+                ? 0.14f + 0.12f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f))
+                : 0f;
+            Color c = dangerVignetteImg.color;
+            c.a = Mathf.Lerp(c.a, targetA, udt * 8f);
+            dangerVignetteImg.color = c;
+        }
+
+        if (panelRect != null)
+        {
+            if (shakeTrauma > 0f)
+            {
+                shakeTrauma = Mathf.Max(0f, shakeTrauma - udt * 3.4f);
+                float mag = shakeTrauma * shakeTrauma * 12f;
+                panelRect.anchoredPosition = new Vector2(
+                    UnityEngine.Random.Range(-mag, mag),
+                    UnityEngine.Random.Range(-mag, mag));
+            }
+            else if (panelRect.anchoredPosition.sqrMagnitude > 0.01f)
+            {
+                panelRect.anchoredPosition = Vector2.zero;
+            }
+        }
     }
 
     private static RunnerEnvironmentMode ResolveEnvironmentMode(MinigameContext context)
@@ -136,22 +270,64 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         return RunnerEnvironmentMode.Ground;
     }
 
+    private IEnumerator IntroAndCountdownRoutine(RunnerEnvironmentMode mode)
+    {
+        yield return AnimateIntroRoutine();
+        string readyText = mode == RunnerEnvironmentMode.Sky ? "HOLD TO FLY!" : "DODGE THE OBSTACLES!";
+        yield return MinigameCountdownOverlay.Run(
+            panelRect,
+            fontAsset,
+            audioSource,
+            readyText,
+            () => !isSessionActive,
+            () =>
+            {
+                isCountingDown = false;
+                pointerHeld = false;
+            });
+    }
+
     #region Engine Event Handlers
 
     private void HandlePlayerJumped()
     {
-        currentSquashScale = new Vector3(0.84f, 1.22f, 1f);
+        bool isSky = engine != null && engine.Mode == RunnerEnvironmentMode.Sky;
+        currentSquashScale = isSky
+            ? new Vector3(0.88f, 1.15f, 1f)
+            : new Vector3(0.82f, 1.24f, 1f);
         RhythmProceduralAudio.PlayDirectionSound(audioSource, RhythmDirection.Up);
+
+        if (!isSky && particleLayer != null)
+        {
+            SpawnDustBurst(
+                new Vector2(RunnerMinigameEngine.PlayerX + RunnerMinigameEngine.PlayerSize * 0.45f, GetBaseOffset() + 4f),
+                count: 5,
+                new Color(0.92f, 0.94f, 0.80f, 0.85f),
+                upBias: 70f);
+        }
     }
 
     private void HandlePlayerLanded()
     {
-        currentSquashScale = new Vector3(1.20f, 0.80f, 1f);
+        bool isSky = engine != null && engine.Mode == RunnerEnvironmentMode.Sky;
+        currentSquashScale = isSky
+            ? new Vector3(1.16f, 0.84f, 1f)
+            : new Vector3(1.22f, 0.78f, 1f);
+
+        if (particleLayer != null)
+        {
+            Color col = isSky
+                ? new Color(0.95f, 0.98f, 1f, 0.88f)
+                : new Color(0.88f, 0.86f, 0.68f, 0.88f);
+            SpawnDustBurst(
+                new Vector2(RunnerMinigameEngine.PlayerX + RunnerMinigameEngine.PlayerSize * 0.5f, GetBaseOffset() + 4f),
+                count: 6,
+                col,
+                upBias: 42f);
+        }
     }
 
-    private float GetBaseOffset() => engine != null && engine.Mode == RunnerEnvironmentMode.Ground
-        ? groundFloorHeight - 7f
-        : 14f;
+    private float GetBaseOffset() => groundFloorHeight - 6f;
 
     private void HandleObstacleSpawned(RunnerObstacleState obs)
     {
@@ -159,26 +335,164 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
         GameObject obsObj = new GameObject($"Obstacle_{obs.Id}_{obs.Kind}");
         obsObj.transform.SetParent(viewportRect, false);
+        if (playerTokenRect != null)
+        {
+            obsObj.transform.SetSiblingIndex(Mathf.Max(0, playerTokenRect.GetSiblingIndex()));
+        }
+
         RectTransform rt = obsObj.AddComponent<RectTransform>();
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.zero;
-        rt.pivot = new Vector2(0f, 0f);
+        rt.pivot = obs.UsesCenterPivot ? new Vector2(0.5f, 0.5f) : new Vector2(0f, 0f);
         rt.sizeDelta = new Vector2(obs.Width, obs.Height);
 
-        Image img = obsObj.AddComponent<Image>();
-        img.sprite = GetObstacleSprite(obs.Kind);
-        img.color = Color.white;
+        RectTransform auraRt = null;
+        Image auraImg = null;
+        if (obs.Kind == RunnerObstacleKind.WindVortex || obs.Kind == RunnerObstacleKind.ZapperBeam)
+        {
+            GameObject auraObj = new GameObject("WindAura", typeof(RectTransform), typeof(Image));
+            auraObj.transform.SetParent(obsObj.transform, false);
+            auraRt = auraObj.GetComponent<RectTransform>();
+            EconomyHUD.Stretch(auraRt);
+            auraRt.offsetMin = new Vector2(-10f, -10f);
+            auraRt.offsetMax = new Vector2(10f, 10f);
+            auraImg = auraObj.GetComponent<Image>();
+            auraImg.sprite = RunnerProceduralSprites.SoftGlow;
+            auraImg.color = new Color(0.76f, 0.95f, 0.92f, 0.32f);
+            auraImg.raycastTarget = false;
+        }
+        else if (obs.Kind == RunnerObstacleKind.StormCloud)
+        {
+            GameObject glowObj = new GameObject("StormGlow", typeof(RectTransform), typeof(Image));
+            glowObj.transform.SetParent(obsObj.transform, false);
+            auraRt = glowObj.GetComponent<RectTransform>();
+            auraRt.anchorMin = new Vector2(0.25f, -0.10f);
+            auraRt.anchorMax = new Vector2(0.75f, 0.45f);
+            auraRt.sizeDelta = Vector2.zero;
+            auraImg = glowObj.GetComponent<Image>();
+            auraImg.sprite = RunnerProceduralSprites.SoftGlow;
+            auraImg.color = new Color(1f, 0.85f, 0.25f, 0.35f);
+            auraImg.raycastTarget = false;
+        }
 
-        rt.anchoredPosition = new Vector2(obs.X, GetBaseOffset() + obs.Y);
-        obstacleViews[obs.Id] = rt;
+        Image img = obsObj.AddComponent<Image>();
+        img.sprite = RunnerProceduralSprites.GetObstacleSprite(obs.Kind);
+        img.color = Color.white;
+        img.raycastTarget = false;
+
+        // RollingBoulder xoay quanh tâm trực quan bằng pivot tâm trong khi giữ vị trí đáy chuẩn
+        if (obs.Kind == RunnerObstacleKind.RollingBoulder)
+        {
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(obs.X + obs.Width * 0.5f, GetBaseOffset() + obs.Y + obs.Height * 0.5f);
+        }
+        else
+        {
+            rt.anchoredPosition = new Vector2(obs.X, GetBaseOffset() + obs.Y);
+        }
+        rt.localRotation = Quaternion.Euler(0f, 0f, obs.AngleDeg);
+
+        obstacleViews[obs.Id] = new ObstacleViewEntry
+        {
+            Rect = rt,
+            MainImg = img,
+            AuraRect = auraRt,
+            AuraImg = auraImg,
+            Kind = obs.Kind
+        };
+
+        if (obs.Kind == RunnerObstacleKind.SkyMissile)
+        {
+            RhythmProceduralAudio.PlayDirectionSound(audioSource, RhythmDirection.Right);
+        }
     }
 
     private void HandleObstacleDespawned(int obstacleId)
     {
-        if (obstacleViews.TryGetValue(obstacleId, out RectTransform rt))
+        if (obstacleViews.TryGetValue(obstacleId, out ObstacleViewEntry entry))
         {
-            if (rt != null) Destroy(rt.gameObject);
+            if (entry != null && entry.Rect != null) Destroy(entry.Rect.gameObject);
             obstacleViews.Remove(obstacleId);
+        }
+    }
+
+    private void HandleMissileWarningSpawned(RunnerMissileWarningState warning)
+    {
+        if (viewportRect == null) return;
+
+        GameObject root = new GameObject($"MissileWarning_{warning.Id}", typeof(RectTransform));
+        root.transform.SetParent(viewportRect, false);
+        RectTransform rootRt = root.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(rootRt);
+
+        float yPos = GetBaseOffset() + warning.Y;
+
+        // Soft wind-draft hint ribbon on the right edge (replaces full-screen laser sightline)
+        GameObject lineObj = new GameObject("WindDraftHint", typeof(RectTransform), typeof(Image));
+        lineObj.transform.SetParent(root.transform, false);
+        RectTransform lineRt = lineObj.GetComponent<RectTransform>();
+        lineRt.anchorMin = Vector2.zero;
+        lineRt.anchorMax = Vector2.zero;
+        lineRt.pivot = new Vector2(1f, 0.5f);
+        lineRt.anchoredPosition = new Vector2(RunnerMinigameEngine.TrackWidth - 46f, yPos);
+        lineRt.sizeDelta = new Vector2(124f, 6f);
+        Image lineImg = lineObj.GetComponent<Image>();
+        lineImg.sprite = RunnerProceduralSprites.SpeedStreak;
+        lineImg.color = new Color(0.95f, 0.98f, 1f, 0.36f);
+        lineImg.raycastTarget = false;
+
+        var badgeSurface = LumiWorldUITheme.CreateVectorSurface(
+            root.transform,
+            "WarningBadge",
+            new Color(0.99f, 0.96f, 0.88f, 0.98f),
+            new Color(0.84f, 0.54f, 0.16f, 1f),
+            radius: 21f,
+            borderThickness: 2.5f,
+            shadowDepth: 3f,
+            shadowAlpha: 0.22f,
+            fullCapsule: true,
+            raycastTarget: false);
+        RectTransform badgeRt = badgeSurface.rectTransform;
+        badgeRt.anchorMin = Vector2.zero;
+        badgeRt.anchorMax = Vector2.zero;
+        badgeRt.pivot = new Vector2(0.5f, 0.5f);
+        badgeRt.sizeDelta = new Vector2(44f, 44f);
+        badgeRt.anchoredPosition = new Vector2(RunnerMinigameEngine.TrackWidth - 34f, yPos);
+
+        TextMeshProUGUI bangText = LumiWorldUITheme.CreateLabel(
+            badgeRt,
+            "BangLabel",
+            "!",
+            25f,
+            new Color(0.86f, 0.34f, 0.08f, 1f),
+            headingFont: true,
+            align: TextAlignmentOptions.Center);
+        if (fontAsset != null) bangText.font = fontAsset;
+        EconomyHUD.Stretch(bangText.rectTransform);
+        bangText.raycastTarget = false;
+
+        warningViews[warning.Id] = new MissileWarningView
+        {
+            Root = root,
+            BadgeRect = badgeRt,
+            BadgeSurface = badgeSurface,
+            BangText = bangText,
+            LineRect = lineRt,
+            LineImg = lineImg
+        };
+    }
+
+    private void HandleMissileWarningLocked(RunnerMissileWarningState warning)
+    {
+        RhythmProceduralAudio.PlayDirectionSound(audioSource, RhythmDirection.Down);
+    }
+
+    private void HandleMissileWarningRemoved(int warningId)
+    {
+        if (warningViews.TryGetValue(warningId, out MissileWarningView view))
+        {
+            if (view != null && view.Root != null) Destroy(view.Root);
+            warningViews.Remove(warningId);
         }
     }
 
@@ -189,13 +503,20 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
             if (heartIcons[i] != null)
             {
                 bool alive = i < remainingLives;
-                heartIcons[i].color = alive ? new Color(0.95f, 0.28f, 0.34f, 1f) : new Color(0.35f, 0.35f, 0.38f, 0.38f);
+                heartIcons[i].color = alive ? new Color(0.95f, 0.30f, 0.36f, 1f) : new Color(0.45f, 0.40f, 0.38f, 0.30f);
+                heartIcons[i].rectTransform.localScale = alive ? Vector3.one : new Vector3(0.82f, 0.82f, 1f);
             }
         }
 
-        if (remainingLives < engine.MaxLives && remainingLives > 0)
+        if (engine != null && remainingLives < engine.MaxLives)
         {
-            RhythmProceduralAudio.PlayBeatSound(audioSource, RhythmHitGrade.Miss);
+            hitFlashAlpha = 0.38f;
+            shakeTrauma = 0.72f;
+            SpawnHitBurst();
+            if (remainingLives > 0)
+            {
+                RhythmProceduralAudio.PlayBeatSound(audioSource, RhythmHitGrade.Miss);
+            }
         }
     }
 
@@ -210,16 +531,18 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         {
             float barWidth = ((RectTransform)progressFillImg.transform.parent).rect.width;
             progressMarkerRect.anchoredPosition = new Vector2(barWidth * progress, 0f);
+            progressMarkerRect.localEulerAngles = new Vector3(0f, 0f, Time.unscaledTime * 120f);
         }
 
         if (progressText != null)
         {
-            progressText.text = $"{Mathf.RoundToInt(progress * 100f)}%";
+            progressText.text = $"TAMING: <b>{Mathf.RoundToInt(progress * 100f)}%</b>";
         }
 
-        if (speedText != null)
+        if (timeLeftText != null && engine != null)
         {
-            speedText.text = speedMult.ToString("0.0", CultureInfo.InvariantCulture) + "x";
+            int rem = Mathf.CeilToInt(Mathf.Max(0f, engine.Duration - engine.Elapsed));
+            timeLeftText.text = $"<b>{rem}s</b>";
         }
     }
 
@@ -228,21 +551,44 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         if (!isSessionActive || isFinishing) return;
         isFinishing = true;
 
-        if (isSuccess) RhythmProceduralAudio.PlayVictoryFanfare(audioSource);
-        else RhythmProceduralAudio.PlayBeatSound(audioSource, RhythmHitGrade.Miss);
+        foreach (var kvp in warningViews)
+        {
+            if (kvp.Value != null && kvp.Value.Root != null) Destroy(kvp.Value.Root);
+        }
+        warningViews.Clear();
 
         StartCoroutine(FinishDelayRoutine(isSuccess, message));
     }
 
     private IEnumerator FinishDelayRoutine(bool isSuccess, string message)
     {
-        if (actionHintText != null)
+        if (isSuccess)
         {
-            actionHintText.text = isSuccess ? "TAMED! WELL DONE!" : "ESCAPED! TRY AGAIN NEXT TIME";
-            actionHintText.color = isSuccess ? new Color(0.16f, 0.65f, 0.30f, 1f) : new Color(0.86f, 0.24f, 0.24f, 1f);
-        }
+            if (actionHintText != null)
+            {
+                actionHintText.text = "TAMED! WELL DONE!";
+                actionHintText.color = new Color(0.15f, 0.56f, 0.24f, 1f);
+            }
 
-        yield return new WaitForSecondsRealtime(0.85f);
+            yield return StartCoroutine(MinigameVictoryOverlay.Run(
+                transform,
+                panelRect,
+                fontAsset,
+                audioSource,
+                currentContext != null ? currentContext.SpeciesName : string.Empty,
+                progressFillImg,
+                progressText));
+        }
+        else
+        {
+            RhythmProceduralAudio.PlayBeatSound(audioSource, RhythmHitGrade.Miss);
+            if (actionHintText != null)
+            {
+                actionHintText.text = "ESCAPED! TRY AGAIN NEXT TIME";
+                actionHintText.color = new Color(0.82f, 0.22f, 0.20f, 1f);
+            }
+            yield return new WaitForSecondsRealtime(0.95f);
+        }
 
         isSessionActive = false;
         completionCallback?.Invoke(new MinigameResult
@@ -257,7 +603,36 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
     #endregion
 
-    #region Visual & Procedural Animation Updates
+    #region Visual, Parallax & Pooled VFX Updates
+
+    private void UpdateAmbientSparkles()
+    {
+        float t = Time.unscaledTime;
+        for (int i = 0; i < ambientSparkles.Count; i++)
+        {
+            RectTransform sp = ambientSparkles[i];
+            if (sp == null) continue;
+            float s = 0.78f + 0.28f * Mathf.Sin(t * 2.8f + i * 1.4f);
+            sp.localScale = new Vector3(s, s, 1f);
+            sp.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(t * 1.4f + i) * 18f);
+        }
+
+        if (sunHaloRect != null)
+        {
+            float hs = 1f + 0.08f * Mathf.Sin(t * 1.8f);
+            sunHaloRect.localScale = new Vector3(hs, hs, 1f);
+        }
+    }
+
+    private void UpdateIdleCountdownVisuals(float dt)
+    {
+        if (playerTokenRect == null || engine == null) return;
+        animClock += dt;
+        float bob = Mathf.Sin(animClock * 4.5f) * 2.2f;
+        playerTokenRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerX, GetBaseOffset() + engine.PlayerY + bob);
+        playerTokenRect.localRotation = Quaternion.identity;
+        playerTokenRect.localScale = Vector3.one;
+    }
 
     private void UpdatePlayerVisuals(float dt)
     {
@@ -272,18 +647,55 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         {
             if (engine.IsGrounded)
             {
-                runBob = Mathf.Abs(Mathf.Sin(animClock * 13f)) * 5f;
-                tiltDeg = Mathf.Sin(animClock * 13f) * 4.5f - 3f;
+                runBob = Mathf.Abs(Mathf.Sin(animClock * 13.5f)) * 5.2f;
+                tiltDeg = Mathf.Sin(animClock * 13.5f) * 5.0f - 3.5f;
             }
             else
             {
-                tiltDeg = Mathf.Clamp(engine.VelocityY * 0.024f, -16f, 16f);
+                tiltDeg = Mathf.Clamp(engine.VelocityY * 0.026f, -18f, 18f);
             }
         }
         else
         {
-            runBob = Mathf.Sin(animClock * 6f) * 3f;
-            tiltDeg = Mathf.Clamp(engine.VelocityY * 0.055f, -22f, 22f);
+            if (engine.IsGrounded && !engine.IsHoldingThrust)
+            {
+                runBob = Mathf.Abs(Mathf.Sin(animClock * 11f)) * 3.5f;
+                tiltDeg = Mathf.Sin(animClock * 11f) * 3.5f - 2f;
+            }
+            else
+            {
+                runBob = engine.IsHoldingThrust ? Mathf.Sin(animClock * 26f) * 1.5f : 0f;
+                tiltDeg = Mathf.Clamp(engine.VelocityY * 0.055f, -22f, 22f);
+            }
+
+            if (jetpackGearRect != null)
+            {
+                float targetAngle;
+                if (engine.IsHoldingThrust)
+                {
+                    targetAngle = -6f + Mathf.Sin(Time.unscaledTime * 20f) * 26f;
+                }
+                else if (engine.IsGrounded)
+                {
+                    targetAngle = -10f + Mathf.Sin(animClock * 9f) * 3f;
+                }
+                else
+                {
+                    // Gentle natural glide/soar posture matching vertical speed
+                    float velNorm = Mathf.Clamp(engine.VelocityY / 415f, -1f, 1f);
+                    targetAngle = Mathf.Lerp(22f, 6f, (velNorm + 1f) * 0.5f);
+                }
+
+                float curZ = jetpackGearRect.localEulerAngles.z;
+                float nextZ = Mathf.LerpAngle(curZ, targetAngle, dt * 15f);
+                jetpackGearRect.localEulerAngles = new Vector3(0f, 0f, nextZ);
+
+                if (rightWingRect != null)
+                {
+                    float curRZ = rightWingRect.localEulerAngles.z;
+                    rightWingRect.localEulerAngles = new Vector3(0f, 0f, Mathf.LerpAngle(curRZ, -nextZ, dt * 15f));
+                }
+            }
         }
 
         playerTokenRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerX, baseOffset + engine.PlayerY + runBob);
@@ -292,13 +704,15 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         currentSquashScale = Vector3.Lerp(currentSquashScale, Vector3.one, dt * 14f);
         playerTokenRect.localScale = currentSquashScale;
 
-        // Bóng đổ trên mặt đất co giãn theo độ cao nhảy
         if (playerShadowRect != null && playerShadowImg != null)
         {
-            float heightRatio = Mathf.Clamp01(engine.PlayerY / 160f);
-            float shadowScale = Mathf.Lerp(1.0f, 0.42f, heightRatio);
+            float heightRatio = Mathf.Clamp01(engine.PlayerY / 190f);
+            float shadowScale = Mathf.Lerp(1.05f, 0.34f, heightRatio);
             playerShadowRect.localScale = new Vector3(shadowScale, 1f, 1f);
-            playerShadowImg.color = new Color(0.10f, 0.18f, 0.10f, Mathf.Lerp(0.32f, 0.08f, heightRatio));
+            Color baseShadow = engine.Mode == RunnerEnvironmentMode.Sky
+                ? new Color(0.22f, 0.42f, 0.64f, 1f)
+                : new Color(0.14f, 0.24f, 0.14f, 1f);
+            playerShadowImg.color = new Color(baseShadow.r, baseShadow.g, baseShadow.b, Mathf.Lerp(0.32f, 0.06f, heightRatio));
         }
 
         if (playerCanvasGroup != null)
@@ -309,16 +723,393 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         }
     }
 
-    private void UpdateObstaclesVisuals()
+    private void UpdatePlayerTrail(float dt)
+    {
+        if (playerTrailDots.Count == 0 || playerTokenRect == null || engine == null) return;
+
+        bool showTrail = engine.Mode == RunnerEnvironmentMode.Sky || !engine.IsGrounded || engine.SpeedMultiplier > 1.35f;
+        trailSampleCooldown -= dt;
+        if (trailSampleCooldown <= 0f)
+        {
+            trailSampleCooldown = 0.028f;
+            Vector2 center = playerTokenRect.anchoredPosition + new Vector2(RunnerMinigameEngine.PlayerSize * 0.44f, RunnerMinigameEngine.PlayerSize * 0.50f);
+            trailHistory.Enqueue(center);
+            while (trailHistory.Count > playerTrailDots.Count + 1)
+            {
+                trailHistory.Dequeue();
+            }
+        }
+
+        float scrollBack = engine.CurrentScrollSpeed * dt;
+        int count = trailHistory.Count;
+        Vector2[] snapshot = trailHistory.ToArray();
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            snapshot[i].x -= scrollBack * (snapshot.Length - i) * 0.45f;
+        }
+
+        for (int i = 0; i < playerTrailDots.Count; i++)
+        {
+            RectTransform dot = playerTrailDots[i];
+            Image dotImg = playerTrailImgs[i];
+            if (dot == null || dotImg == null) continue;
+
+            int histIdx = count - 2 - i;
+            if (!showTrail || histIdx < 0 || histIdx >= snapshot.Length)
+            {
+                Color c = dotImg.color;
+                c.a = Mathf.Lerp(c.a, 0f, dt * 14f);
+                dotImg.color = c;
+            }
+            else
+            {
+                dot.anchoredPosition = snapshot[histIdx];
+                float fade = 1f - (float)i / playerTrailDots.Count;
+                Color c = dotImg.color;
+                c.a = fade * 0.34f;
+                dotImg.color = c;
+            }
+        }
+    }
+
+    private void UpdateGameplayParticles(float dt)
+    {
+        if (engine != null && particleLayer != null)
+        {
+            if (engine.Mode == RunnerEnvironmentMode.Sky && engine.IsHoldingThrust)
+            {
+                jetpackPuffCooldown -= dt;
+                if (jetpackPuffCooldown <= 0f)
+                {
+                    jetpackPuffCooldown = 0.075f;
+                    SpawnJetpackFlameParticle();
+                }
+            }
+            else if (engine.Mode == RunnerEnvironmentMode.Ground && engine.IsGrounded)
+            {
+                runDustCooldown -= dt;
+                if (runDustCooldown <= 0f)
+                {
+                    runDustCooldown = Mathf.Lerp(0.11f, 0.055f, engine.Progress);
+                    SpawnParticle(
+                        RunnerProceduralSprites.DustPuff,
+                        new Vector2(RunnerMinigameEngine.PlayerX + 16f, GetBaseOffset() + 4f),
+                        new Vector2(-engine.CurrentScrollSpeed * 0.48f, UnityEngine.Random.Range(18f, 45f)),
+                        startSize: UnityEngine.Random.Range(12f, 18f),
+                        endSize: 22f,
+                        lifetime: 0.28f,
+                        new Color(0.88f, 0.90f, 0.72f, 0.55f),
+                        gravity: -40f,
+                        spinDeg: UnityEngine.Random.Range(-120f, 120f));
+                }
+            }
+
+            // Gentle wind-draft streaks behind diving gale hawk
+            missileTrailCooldown -= dt;
+            if (missileTrailCooldown <= 0f)
+            {
+                missileTrailCooldown = 0.055f;
+                var list = engine.Obstacles;
+                float baseOffset = GetBaseOffset();
+                for (int i = 0; i < list.Count; i++)
+                {
+                    RunnerObstacleState obs = list[i];
+                    if (obs.Kind == RunnerObstacleKind.SkyMissile)
+                    {
+                        SpawnParticle(
+                            RunnerProceduralSprites.SpeedStreak,
+                            new Vector2(obs.X + obs.Width - 6f, baseOffset + obs.Y + obs.Height * 0.5f + UnityEngine.Random.Range(-6f, 6f)),
+                            new Vector2(UnityEngine.Random.Range(40f, 95f), UnityEngine.Random.Range(-10f, 10f)),
+                            startSize: 22f,
+                            endSize: 8f,
+                            lifetime: 0.22f,
+                            new Color(0.95f, 0.99f, 1f, 0.55f),
+                            gravity: 0f,
+                            spinDeg: 0f);
+                    }
+                }
+            }
+        }
+
+        for (int i = activeParticles.Count - 1; i >= 0; i--)
+        {
+            PooledParticle p = activeParticles[i];
+            p.Age += dt;
+            if (p.Age >= p.Lifetime || p.Obj == null)
+            {
+                ReleaseParticle(i);
+                continue;
+            }
+
+            float t = p.Age / p.Lifetime;
+            p.Velocity.y += p.Gravity * dt;
+            p.Rect.anchoredPosition += p.Velocity * dt;
+            float size = Mathf.Lerp(p.StartSize, p.EndSize, t);
+            p.Rect.sizeDelta = new Vector2(size, size);
+            if (Mathf.Abs(p.SpinDegPerSec) > 0.1f)
+            {
+                p.Rect.localEulerAngles += new Vector3(0f, 0f, p.SpinDegPerSec * dt);
+            }
+            Color c = p.Img.color;
+            c.a = Mathf.Lerp(p.StartAlpha, 0f, t * t);
+            p.Img.color = c;
+        }
+    }
+
+    private void SpawnJetpackFlameParticle()
+    {
+        Vector2 breezePos = new Vector2(
+            RunnerMinigameEngine.PlayerX + UnityEngine.Random.Range(2f, 18f),
+            GetBaseOffset() + engine.PlayerY + UnityEngine.Random.Range(14f, 32f));
+
+        SpawnParticle(
+            RunnerProceduralSprites.SpeedStreak,
+            breezePos,
+            new Vector2(UnityEngine.Random.Range(-180f, -110f), UnityEngine.Random.Range(-40f, 10f)),
+            startSize: UnityEngine.Random.Range(18f, 26f),
+            endSize: 6f,
+            lifetime: UnityEngine.Random.Range(0.20f, 0.30f),
+            new Color(0.96f, 0.99f, 1f, 0.45f),
+            gravity: -20f,
+            spinDeg: 0f);
+    }
+
+    private void SpawnDustBurst(Vector2 origin, int count, Color color, float upBias)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float vx = UnityEngine.Random.Range(-150f, 60f);
+            float vy = UnityEngine.Random.Range(upBias * 0.4f, upBias * 1.3f);
+            SpawnParticle(
+                RunnerProceduralSprites.DustPuff,
+                origin + new Vector2(UnityEngine.Random.Range(-12f, 12f), UnityEngine.Random.Range(-3f, 6f)),
+                new Vector2(vx, vy),
+                startSize: UnityEngine.Random.Range(14f, 22f),
+                endSize: 28f,
+                lifetime: UnityEngine.Random.Range(0.24f, 0.38f),
+                color,
+                gravity: -90f,
+                spinDeg: UnityEngine.Random.Range(-140f, 140f));
+        }
+    }
+
+    private void SpawnHitBurst()
+    {
+        if (particleLayer == null || engine == null) return;
+        Vector2 center = new Vector2(
+            RunnerMinigameEngine.PlayerX + RunnerMinigameEngine.PlayerSize * 0.5f,
+            GetBaseOffset() + engine.PlayerY + RunnerMinigameEngine.PlayerSize * 0.5f);
+
+        // Vòng shockwave nổ
+        SpawnParticle(
+            RhythmProceduralSprites.Ring,
+            center,
+            Vector2.zero,
+            startSize: 28f,
+            endSize: 128f,
+            lifetime: 0.28f,
+            new Color(1f, 0.42f, 0.28f, 0.90f),
+            gravity: 0f,
+            spinDeg: 0f);
+
+        for (int i = 0; i < 10; i++)
+        {
+            float ang = (i / 10f) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.2f, 0.2f);
+            float spd = UnityEngine.Random.Range(150f, 260f);
+            SpawnParticle(
+                RhythmProceduralSprites.SparkleStar,
+                center,
+                new Vector2(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd),
+                startSize: 18f,
+                endSize: 4f,
+                lifetime: 0.34f,
+                (i % 2 == 0) ? new Color(1f, 0.84f, 0.28f, 0.95f) : new Color(1f, 0.40f, 0.34f, 0.95f),
+                gravity: -260f,
+                spinDeg: 320f);
+        }
+    }
+
+    private void SpawnParticle(
+        Sprite sprite,
+        Vector2 pos,
+        Vector2 velocity,
+        float startSize,
+        float endSize,
+        float lifetime,
+        Color color,
+        float gravity,
+        float spinDeg)
+    {
+        if (particleLayer == null) return;
+
+        PooledParticle p;
+        if (particlePool.Count > 0)
+        {
+            p = particlePool.Pop();
+            p.Obj.SetActive(true);
+        }
+        else
+        {
+            GameObject obj = new GameObject("RunnerParticle", typeof(RectTransform), typeof(Image));
+            obj.transform.SetParent(particleLayer, false);
+            p = new PooledParticle
+            {
+                Obj = obj,
+                Rect = obj.GetComponent<RectTransform>(),
+                Img = obj.GetComponent<Image>()
+            };
+            p.Rect.anchorMin = Vector2.zero;
+            p.Rect.anchorMax = Vector2.zero;
+            p.Rect.pivot = new Vector2(0.5f, 0.5f);
+            p.Img.raycastTarget = false;
+        }
+
+        p.Img.sprite = sprite;
+        p.Img.color = color;
+        p.Rect.anchoredPosition = pos;
+        p.Rect.sizeDelta = new Vector2(startSize, startSize);
+        p.Rect.localEulerAngles = new Vector3(0f, 0f, UnityEngine.Random.Range(0f, 360f));
+        p.Velocity = velocity;
+        p.Age = 0f;
+        p.Lifetime = lifetime;
+        p.StartSize = startSize;
+        p.EndSize = endSize;
+        p.StartAlpha = color.a;
+        p.Gravity = gravity;
+        p.SpinDegPerSec = spinDeg;
+
+        activeParticles.Add(p);
+    }
+
+    private void ReleaseParticle(int activeIndex)
+    {
+        PooledParticle p = activeParticles[activeIndex];
+        activeParticles.RemoveAt(activeIndex);
+        if (p != null && p.Obj != null)
+        {
+            p.Obj.SetActive(false);
+            particlePool.Push(p);
+        }
+    }
+
+    private void UpdateObstaclesVisuals(float dt)
     {
         float baseOffset = GetBaseOffset();
+        float t = Time.unscaledTime;
         var list = engine.Obstacles;
+
         for (int i = 0; i < list.Count; i++)
         {
             RunnerObstacleState obs = list[i];
-            if (obstacleViews.TryGetValue(obs.Id, out RectTransform rt) && rt != null)
+            if (!obstacleViews.TryGetValue(obs.Id, out ObstacleViewEntry entry) || entry?.Rect == null) continue;
+
+            RectTransform rt = entry.Rect;
+            if (obs.Kind == RunnerObstacleKind.RollingBoulder)
+            {
+                rt.anchoredPosition = new Vector2(obs.X + obs.Width * 0.5f, baseOffset + obs.Y + obs.Height * 0.5f);
+                rt.localRotation = Quaternion.Euler(0f, 0f, obs.AngleDeg);
+            }
+            else
             {
                 rt.anchoredPosition = new Vector2(obs.X, baseOffset + obs.Y);
+                rt.localRotation = Quaternion.Euler(0f, 0f, obs.AngleDeg);
+            }
+
+            switch (obs.Kind)
+            {
+                case RunnerObstacleKind.WindVortex:
+                case RunnerObstacleKind.ZapperBeam:
+                {
+                    float sway = 1f + 0.05f * Mathf.Sin(t * 7f + obs.Id);
+                    rt.localScale = new Vector3(sway, sway, 1f);
+                    if (entry.AuraImg != null)
+                    {
+                        Color ac = entry.AuraImg.color;
+                        ac.a = 0.22f + 0.14f * Mathf.Abs(Mathf.Sin(t * 5f + obs.Id));
+                        entry.AuraImg.color = ac;
+                    }
+                    break;
+                }
+
+                case RunnerObstacleKind.SkySwooper:
+                {
+                    float flap = Mathf.Sin(t * 15f + obs.Id);
+                    rt.localScale = new Vector3(1f, 0.88f + 0.16f * flap, 1f);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, flap * 6f);
+                    break;
+                }
+
+                case RunnerObstacleKind.HoppingShroom:
+                {
+                    float stretch = obs.OscillateAmp > 0.1f ? Mathf.Clamp01(obs.Y / obs.OscillateAmp) : 0f;
+                    rt.localScale = new Vector3(Mathf.Lerp(1.12f, 0.90f, stretch), Mathf.Lerp(0.86f, 1.14f, stretch), 1f);
+                    break;
+                }
+
+                case RunnerObstacleKind.StormCloud:
+                {
+                    if (entry.AuraImg != null)
+                    {
+                        float flash = Mathf.Sin(t * 14f + obs.Id * 2.1f) > 0.72f ? 0.78f : 0.18f;
+                        Color ac = entry.AuraImg.color;
+                        ac.a = Mathf.Lerp(ac.a, flash, dt * 18f);
+                        entry.AuraImg.color = ac;
+                    }
+                    break;
+                }
+
+                case RunnerObstacleKind.SkyMissile:
+                {
+                    float vib = Mathf.Sin(t * 42f + obs.Id) * 0.04f;
+                    rt.localScale = new Vector3(1f, 1f + vib, 1f);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void UpdateMissileWarningsVisuals()
+    {
+        if (engine == null || engine.Mode != RunnerEnvironmentMode.Sky) return;
+        float baseOffset = GetBaseOffset();
+        float t = Time.unscaledTime;
+        var list = engine.MissileWarnings;
+        for (int i = 0; i < list.Count; i++)
+        {
+            RunnerMissileWarningState w = list[i];
+            if (!warningViews.TryGetValue(w.Id, out MissileWarningView view) || view == null) continue;
+
+            float yPos = baseOffset + w.Y;
+            if (view.BadgeRect != null)
+            {
+                view.BadgeRect.anchoredPosition = new Vector2(RunnerMinigameEngine.TrackWidth - 34f, yPos);
+                float pulseSpeed = w.IsLocked ? 30f : 13f;
+                float amp = w.IsLocked ? 0.18f : 0.08f;
+                float s = 1f + amp * Mathf.Sin(t * pulseSpeed);
+                view.BadgeRect.localScale = new Vector3(s, s, 1f);
+            }
+
+            if (view.LineRect != null)
+            {
+                view.LineRect.anchoredPosition = new Vector2(RunnerMinigameEngine.TrackWidth - 46f, yPos);
+            }
+
+            if (w.IsLocked)
+            {
+                bool blink = Mathf.Sin(t * 24f) > 0f;
+                view.BadgeSurface?.SetStyleColors(
+                    blink ? new Color(1f, 0.94f, 0.80f, 1f) : new Color(0.92f, 0.44f, 0.14f, 1f),
+                    new Color(0.76f, 0.34f, 0.10f, 1f),
+                    2.6f);
+                if (view.BangText != null)
+                    view.BangText.color = blink ? new Color(0.78f, 0.34f, 0.08f, 1f) : Color.white;
+                if (view.LineImg != null)
+                    view.LineImg.color = new Color(0.99f, 0.94f, 0.78f, blink ? 0.56f : 0.26f);
+            }
+            else
+            {
+                if (view.LineImg != null)
+                    view.LineImg.color = new Color(0.95f, 0.98f, 1f, 0.34f);
             }
         }
     }
@@ -327,346 +1118,552 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
     {
         float scroll = engine.CurrentScrollSpeed * dt;
 
+        // Parallax RawImage UV scrolling (tỉ lệ theo chiều rộng hiển thị ~1.875 repeats của texture 512px trên 960px)
+        if (farParallaxRaw != null)
+        {
+            farUvX = (farUvX + (scroll * 0.10f) / 512f) % 1f;
+            Rect r = farParallaxRaw.uvRect;
+            r.x = farUvX;
+            farParallaxRaw.uvRect = r;
+        }
+
+        if (midParallaxRaw != null)
+        {
+            midUvX = (midUvX + (scroll * 0.28f) / 512f) % 1f;
+            Rect r = midParallaxRaw.uvRect;
+            r.x = midUvX;
+            midParallaxRaw.uvRect = r;
+        }
+
+        if (floorParallaxRaw != null)
+        {
+            floorUvX = (floorUvX + scroll / 256f) % 1f;
+            Rect r = floorParallaxRaw.uvRect;
+            r.x = floorUvX;
+            floorParallaxRaw.uvRect = r;
+        }
+
         for (int i = 0; i < decorClouds.Count; i++)
         {
             RectTransform c = decorClouds[i];
             if (c == null) continue;
             Vector2 pos = c.anchoredPosition;
-            pos.x -= scroll * 0.26f;
-            if (pos.x < -140f) pos.x = RunnerMinigameEngine.TrackWidth + 100f;
+            pos.x -= scroll * (0.16f + (i % 2) * 0.06f);
+            if (pos.x < -180f) pos.x = RunnerMinigameEngine.TrackWidth + 140f;
             c.anchoredPosition = pos;
         }
 
-        for (int i = 0; i < groundStripes.Count; i++)
+        for (int i = 0; i < groundTufts.Count; i++)
         {
-            RectTransform g = groundStripes[i];
+            RectTransform g = groundTufts[i];
             if (g == null) continue;
             Vector2 pos = g.anchoredPosition;
             pos.x -= scroll;
-            if (pos.x < -120f) pos.x += 120f * groundStripes.Count;
+            if (pos.x < -120f) pos.x += 120f * groundTufts.Count;
             g.anchoredPosition = pos;
+        }
+
+        for (int i = 0; i < windStreaks.Count; i++)
+        {
+            WindStreakItem ws = windStreaks[i];
+            if (ws?.Rect == null) continue;
+            Vector2 pos = ws.Rect.anchoredPosition;
+            pos.x -= scroll * ws.SpeedMult;
+            if (pos.x < -160f)
+            {
+                pos.x = RunnerMinigameEngine.TrackWidth + UnityEngine.Random.Range(40f, 180f);
+                pos.y = groundFloorHeight + UnityEngine.Random.Range(32f, RunnerMinigameEngine.TrackHeight - 24f);
+            }
+            ws.Rect.anchoredPosition = pos;
         }
     }
 
     #endregion
 
-    #region UI Construction
+    #region UI Construction (Upgraded Storybook Visuals)
 
     private void BuildUI(RunnerEnvironmentMode mode)
     {
-        GameObject panelObj = new GameObject("RunnerMinigamePanel");
+        const float panelW = 1040f;
+        const float panelH = 602f;
+
+        GameObject panelObj = new GameObject("RunnerWoodBoard", typeof(RectTransform), typeof(Image), typeof(ResourceUIInputBlocker));
         panelObj.transform.SetParent(transform, false);
-        panelRect = panelObj.AddComponent<RectTransform>();
-        panelRect.sizeDelta = new Vector2(1020f, 580f);
+        panelRect = panelObj.GetComponent<RectTransform>();
+        panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(panelW, panelH);
         panelRect.anchoredPosition = Vector2.zero;
 
-        Image panelImg = panelObj.AddComponent<Image>();
+        Image panelImg = panelObj.GetComponent<Image>();
         panelImg.sprite = RhythmProceduralSprites.WoodBoard;
         panelImg.type = Image.Type.Sliced;
         panelImg.color = Color.white;
 
-        BuildHeader(panelObj.transform, mode);
-        BuildProgressBar(panelObj.transform);
-        BuildPlayfield(panelObj.transform, mode);
-        BuildFooterControls(panelObj.transform, mode);
+        RhythmMinigameUIBuilder.CreateTopIvyGarland(panelRect, new Vector2(0f, 290f));
+        RhythmMinigameUIBuilder.CreateSideIvyGarland(panelRect, false, offsetX: 508f);
+        RhythmMinigameUIBuilder.CreateSideIvyGarland(panelRect, true, offsetX: 508f);
+        RhythmMinigameUIBuilder.CreateCornerDecoration(panelRect, new Vector2(-478f, 260f), 0f);
+        RhythmMinigameUIBuilder.CreateCornerDecoration(panelRect, new Vector2(478f, 260f), 180f);
+        RhythmMinigameUIBuilder.CreateFloraBouquet(panelRect, new Vector2(-482f, -264f), false);
+        RhythmMinigameUIBuilder.CreateFloraBouquet(panelRect, new Vector2(482f, -264f), true);
+
+        BuildHeader(panelRect, mode);
+        BuildTamingBar(panelRect);
+        BuildPlayfield(panelRect, mode);
+        BuildFooterControls(panelRect, mode);
     }
 
     private void BuildHeader(Transform parent, RunnerEnvironmentMode mode)
     {
         string species = !string.IsNullOrEmpty(currentContext.SpeciesName) ? currentContext.SpeciesName : "Wild Creature";
-        string envLabel = mode == RunnerEnvironmentMode.Sky ? "SKY" : "GROUND";
+        string envLabel = mode == RunnerEnvironmentMode.Sky ? "SKY GLIDE" : "WILD CHASE";
 
-        CreateText(parent, "TitleText", $"{species} — Wild Chase", 26, TextAlignmentOptions.Left,
-            new Vector2(44f, -30f), new Vector2(560f, 38f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Color(0.24f, 0.16f, 0.10f, 1f), FontStyles.Bold);
+        var timePill = LumiWorldUITheme.CreateVectorSurface(
+            parent, "TimePill", new Color(0.98f, 0.95f, 0.88f, 1f), new Color(0.76f, 0.62f, 0.36f, 1f),
+            radius: 18f, borderThickness: 1.5f, shadowDepth: 2f, shadowAlpha: 0.14f, fullCapsule: true, raycastTarget: false);
+        LumiWorldUITheme.PlaceTopLeft(timePill.rectTransform, 44f, 26f, 92f, 36f);
 
-        // Badge môi trường gọn gàng
-        GameObject badgeObj = new GameObject("EnvBadge");
-        badgeObj.transform.SetParent(parent, false);
-        RectTransform badgeRt = badgeObj.AddComponent<RectTransform>();
-        badgeRt.anchorMin = new Vector2(0f, 1f);
-        badgeRt.anchorMax = new Vector2(0f, 1f);
-        badgeRt.pivot = new Vector2(0f, 1f);
-        badgeRt.anchoredPosition = new Vector2(44f, -68f);
-        badgeRt.sizeDelta = new Vector2(106f, 26f);
+        timeLeftText = LumiWorldUITheme.CreateLabel(
+            timePill.transform, "TimeLeft", "<b>24s</b>", 16f, new Color(0.38f, 0.24f, 0.10f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
+        if (fontAsset != null) timeLeftText.font = fontAsset;
+        EconomyHUD.Stretch(timeLeftText.rectTransform);
+        timeLeftText.raycastTarget = false;
 
-        Image badgeImg = badgeObj.AddComponent<Image>();
-        badgeImg.sprite = roundedRectSprite;
-        badgeImg.type = Image.Type.Sliced;
-        badgeImg.color = mode == RunnerEnvironmentMode.Sky
-            ? new Color(0.24f, 0.60f, 0.88f, 1f)
-            : new Color(0.28f, 0.66f, 0.32f, 1f);
+        TextMeshProUGUI titleLbl = LumiWorldUITheme.CreateLabel(
+            parent, "TitleText", $"{envLabel} · {species}", 26f, new Color(0.98f, 0.66f, 0.14f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
+        if (fontAsset != null) titleLbl.font = fontAsset;
+        RectTransform titleRt = titleLbl.rectTransform;
+        titleRt.anchorMin = titleRt.anchorMax = new Vector2(0.5f, 1f);
+        titleRt.pivot = new Vector2(0.5f, 1f);
+        titleRt.anchoredPosition = new Vector2(0f, -24f);
+        titleRt.sizeDelta = new Vector2(540f, 38f);
+        titleLbl.raycastTarget = false;
+        var tOut = titleLbl.gameObject.AddComponent<Outline>();
+        tOut.effectColor = new Color(0.38f, 0.14f, 0.04f, 0.95f);
+        tOut.effectDistance = new Vector2(1.7f, -1.7f);
 
-        CreateText(badgeObj.transform, "EnvLabel", envLabel, 13, TextAlignmentOptions.Center,
-            Vector2.zero, new Vector2(106f, 26f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            Color.white, FontStyles.Bold);
+        var hpWell = LumiWorldUITheme.CreateVectorSurface(
+            parent, "HpWell", new Color(0.96f, 0.92f, 0.85f, 0.96f), new Color(0.76f, 0.64f, 0.44f, 1f),
+            radius: 19f, borderThickness: 1.5f, shadowDepth: 2f, shadowAlpha: 0.14f, fullCapsule: true, raycastTarget: false);
+        LumiWorldUITheme.PlaceTopRight(hpWell.rectTransform, 94f, 26f, 126f, 38f);
 
-        // 3 Trái tim HP
         heartIcons.Clear();
         for (int i = 0; i < 3; i++)
         {
-            GameObject hObj = new GameObject($"Heart_{i}");
-            hObj.transform.SetParent(parent, false);
-            RectTransform hRt = hObj.AddComponent<RectTransform>();
-            hRt.anchorMin = new Vector2(1f, 1f);
-            hRt.anchorMax = new Vector2(1f, 1f);
-            hRt.pivot = new Vector2(1f, 1f);
-            hRt.anchoredPosition = new Vector2(-100f - i * 38f, -32f);
-            hRt.sizeDelta = new Vector2(30f, 30f);
-
-            Image hImg = hObj.AddComponent<Image>();
+            GameObject hObj = new GameObject($"Heart_{i}", typeof(RectTransform), typeof(Image));
+            hObj.transform.SetParent(hpWell.transform, false);
+            LumiWorldUITheme.PlaceTopLeft(hObj.GetComponent<RectTransform>(), 15f + i * 34f, 6f, 26f, 26f);
+            Image hImg = hObj.GetComponent<Image>();
             hImg.sprite = RhythmProceduralSprites.Heart;
-            hImg.color = new Color(0.95f, 0.28f, 0.34f, 1f);
+            hImg.color = new Color(0.95f, 0.30f, 0.36f, 1f);
+            hImg.raycastTarget = false;
             heartIcons.Add(hImg);
         }
 
-        // Nút Đóng
-        GameObject closeObj = new GameObject("CloseButton");
+        GameObject closeObj = new GameObject("CloseBtn", typeof(RectTransform), typeof(Image), typeof(Button));
         closeObj.transform.SetParent(parent, false);
-        RectTransform closeRt = closeObj.AddComponent<RectTransform>();
-        closeRt.anchorMin = new Vector2(1f, 1f);
-        closeRt.anchorMax = new Vector2(1f, 1f);
-        closeRt.pivot = new Vector2(1f, 1f);
-        closeRt.anchoredPosition = new Vector2(-32f, -26f);
-        closeRt.sizeDelta = new Vector2(40f, 40f);
-
-        Image closeImg = closeObj.AddComponent<Image>();
-        closeImg.sprite = RhythmProceduralSprites.RedCloseBtn;
-        Button closeBtn = closeObj.AddComponent<Button>();
-        closeBtn.onClick.AddListener(CancelSession);
+        LumiWorldUITheme.PlaceTopRight(closeObj.GetComponent<RectTransform>(), 42f, 26f, 38f, 38f);
+        Image cImg = closeObj.GetComponent<Image>();
+        cImg.sprite = RhythmProceduralSprites.RedCloseBtn;
+        cImg.raycastTarget = true;
+        Button cBtn = closeObj.GetComponent<Button>();
+        cBtn.targetGraphic = cImg;
+        cBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        cBtn.onClick.AddListener(CancelSession);
     }
 
-    private void BuildProgressBar(Transform parent)
+    private void BuildTamingBar(Transform parent)
     {
-        // Đặt tách hẳn phía trên Viewport (không bị che)
-        GameObject barBg = new GameObject("ProgressBarBg");
+        GameObject barBg = new GameObject("TamingBarBg", typeof(RectTransform), typeof(Image));
         barBg.transform.SetParent(parent, false);
-        RectTransform barBgRt = barBg.AddComponent<RectTransform>();
-        barBgRt.anchorMin = new Vector2(0.5f, 1f);
-        barBgRt.anchorMax = new Vector2(0.5f, 1f);
-        barBgRt.pivot = new Vector2(0.5f, 1f);
-        barBgRt.anchoredPosition = new Vector2(0f, -104f);
-        barBgRt.sizeDelta = new Vector2(932f, 22f);
+        RectTransform bgRt = barBg.GetComponent<RectTransform>();
+        bgRt.anchorMin = bgRt.anchorMax = new Vector2(0.5f, 1f);
+        bgRt.pivot = new Vector2(0.5f, 1f);
+        bgRt.anchoredPosition = new Vector2(0f, -78f);
+        bgRt.sizeDelta = new Vector2(760f, 34f);
 
-        Image bgImg = barBg.AddComponent<Image>();
-        bgImg.sprite = roundedRectSprite;
+        Image bgImg = barBg.GetComponent<Image>();
+        bgImg.sprite = RhythmProceduralSprites.CapsuleBar;
         bgImg.type = Image.Type.Sliced;
-        bgImg.color = new Color(0.24f, 0.18f, 0.13f, 0.85f);
+        bgImg.color = new Color(0.82f, 0.76f, 0.66f, 1f);
+        bgImg.raycastTarget = false;
 
-        GameObject fillObj = new GameObject("ProgressFill");
-        fillObj.transform.SetParent(barBg.transform, false);
-        RectTransform fillRt = fillObj.AddComponent<RectTransform>();
-        fillRt.anchorMin = Vector2.zero;
-        fillRt.anchorMax = Vector2.one;
-        fillRt.offsetMin = new Vector2(3f, 3f);
-        fillRt.offsetMax = new Vector2(-3f, -3f);
+        var bgOutline = barBg.AddComponent<Outline>();
+        bgOutline.effectColor = new Color(0.78f, 0.62f, 0.35f, 0.85f);
+        bgOutline.effectDistance = new Vector2(1.2f, -1.2f);
 
-        progressFillImg = fillObj.AddComponent<Image>();
-        progressFillImg.sprite = RhythmProceduralSprites.White;
+        RhythmMinigameUIBuilder.CreateBarWing(bgRt, new Vector2(-386f, 0f), 0f);
+        RhythmMinigameUIBuilder.CreateBarWing(bgRt, new Vector2(386f, 0f), 180f);
+
+        GameObject maskObj = new GameObject("FillMask", typeof(RectTransform), typeof(Image), typeof(Mask));
+        maskObj.transform.SetParent(bgRt, false);
+        RectTransform maskRt = maskObj.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(maskRt);
+        maskRt.offsetMin = new Vector2(4f, 4f);
+        maskRt.offsetMax = new Vector2(-4f, -4f);
+        Image maskImg = maskObj.GetComponent<Image>();
+        maskImg.sprite = RhythmProceduralSprites.CapsuleBar;
+        maskImg.type = Image.Type.Sliced;
+        maskObj.GetComponent<Mask>().showMaskGraphic = false;
+
+        GameObject fillObj = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillObj.transform.SetParent(maskRt, false);
+        EconomyHUD.Stretch(fillObj.GetComponent<RectTransform>());
+        progressFillImg = fillObj.GetComponent<Image>();
+        progressFillImg.sprite = RhythmProceduralSprites.GlossyFill;
         progressFillImg.type = Image.Type.Filled;
         progressFillImg.fillMethod = Image.FillMethod.Horizontal;
         progressFillImg.fillAmount = 0f;
-        progressFillImg.color = new Color(0.32f, 0.82f, 0.44f, 1f);
+        progressFillImg.color = new Color(1f, 0.78f, 0.14f, 1f);
+        progressFillImg.raycastTarget = false;
 
-        // Ngôi sao đánh dấu vị trí tiến trình
-        GameObject markerObj = new GameObject("ProgressMarker");
+        GameObject markerObj = new GameObject("ProgressMarker", typeof(RectTransform), typeof(Image));
         markerObj.transform.SetParent(fillObj.transform, false);
-        progressMarkerRect = markerObj.AddComponent<RectTransform>();
+        progressMarkerRect = markerObj.GetComponent<RectTransform>();
         progressMarkerRect.anchorMin = new Vector2(0f, 0.5f);
         progressMarkerRect.anchorMax = new Vector2(0f, 0.5f);
-        progressMarkerRect.sizeDelta = new Vector2(20f, 20f);
-        Image markerImg = markerObj.AddComponent<Image>();
+        progressMarkerRect.sizeDelta = new Vector2(24f, 24f);
+        Image markerImg = markerObj.GetComponent<Image>();
         markerImg.sprite = RhythmProceduralSprites.SparkleStar;
-        markerImg.color = new Color(1f, 0.92f, 0.40f, 1f);
+        markerImg.color = new Color(1f, 0.96f, 0.58f, 1f);
+        markerImg.raycastTarget = false;
 
-        // Biểu tượng đích (trái tim thu phục) ở cuối thanh tiến trình
-        GameObject goalObj = new GameObject("ProgressGoal");
-        goalObj.transform.SetParent(barBg.transform, false);
-        RectTransform goalRt = goalObj.AddComponent<RectTransform>();
-        goalRt.anchorMin = new Vector2(1f, 0.5f);
-        goalRt.anchorMax = new Vector2(1f, 0.5f);
-        goalRt.anchoredPosition = new Vector2(-4f, 0f);
-        goalRt.sizeDelta = new Vector2(22f, 22f);
-        Image goalImg = goalObj.AddComponent<Image>();
-        goalImg.sprite = RhythmProceduralSprites.Heart;
-        goalImg.color = new Color(0.95f, 0.34f, 0.42f, 1f);
-
-        progressText = CreateText(parent, "ProgressPct", "0%", 17, TextAlignmentOptions.Left,
-            new Vector2(166f, -72f), new Vector2(100f, 26f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Color(0.24f, 0.16f, 0.10f, 1f), FontStyles.Bold);
-
-        speedText = CreateText(parent, "SpeedLabel", "1.0x", 17, TextAlignmentOptions.Right,
-            new Vector2(-46f, -72f), new Vector2(120f, 26f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Color(0.76f, 0.34f, 0.14f, 1f), FontStyles.Bold);
+        progressText = LumiWorldUITheme.CreateLabel(
+            bgRt, "TamingLabel", "TAMING: <b>0%</b>", 15f, new Color(0.46f, 0.22f, 0.05f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
+        if (fontAsset != null) progressText.font = fontAsset;
+        EconomyHUD.Stretch(progressText.rectTransform);
+        progressText.raycastTarget = false;
+        var pOut = progressText.gameObject.AddComponent<Outline>();
+        pOut.effectColor = new Color(1f, 0.95f, 0.75f, 0.7f);
+        pOut.effectDistance = new Vector2(0.8f, -0.8f);
     }
 
     private void BuildPlayfield(Transform parent, RunnerEnvironmentMode mode)
     {
-        // Khung viền nâu ấm bao quanh Viewport
-        GameObject frameObj = new GameObject("ViewportFrame");
-        frameObj.transform.SetParent(parent, false);
-        RectTransform frameRt = frameObj.AddComponent<RectTransform>();
-        frameRt.anchorMin = new Vector2(0.5f, 0.5f);
-        frameRt.anchorMax = new Vector2(0.5f, 0.5f);
-        frameRt.anchoredPosition = new Vector2(0f, -22f);
-        frameRt.sizeDelta = new Vector2(RunnerMinigameEngine.TrackWidth + 12f, RunnerMinigameEngine.TrackHeight + groundFloorHeight + 12f);
-        Image frameImg = frameObj.AddComponent<Image>();
-        frameImg.sprite = roundedRectSprite;
-        frameImg.type = Image.Type.Sliced;
-        frameImg.color = new Color(0.36f, 0.25f, 0.16f, 0.90f);
+        float vpW = RunnerMinigameEngine.TrackWidth;
+        float vpH = RunnerMinigameEngine.TrackHeight + groundFloorHeight;
 
-        GameObject vpObj = new GameObject("RunnerViewport");
-        vpObj.transform.SetParent(frameObj.transform, false);
-        viewportRect = vpObj.AddComponent<RectTransform>();
-        viewportRect.anchorMin = new Vector2(0.5f, 0.5f);
-        viewportRect.anchorMax = new Vector2(0.5f, 0.5f);
+        var frameSurface = LumiWorldUITheme.CreateVectorSurface(
+            parent, "ViewportFrame", new Color(0.42f, 0.28f, 0.14f, 1f), new Color(0.80f, 0.66f, 0.42f, 1f),
+            radius: 22f, borderThickness: 2.5f, shadowDepth: 6f, shadowAlpha: 0.22f, fullCapsule: false, raycastTarget: false);
+        RectTransform frameRt = frameSurface.rectTransform;
+        frameRt.anchorMin = frameRt.anchorMax = frameRt.pivot = new Vector2(0.5f, 0.5f);
+        frameRt.anchoredPosition = new Vector2(0f, -14f);
+        frameRt.sizeDelta = new Vector2(vpW + 12f, vpH + 12f);
+
+        GameObject vpObj = new GameObject("RunnerViewport", typeof(RectTransform), typeof(RectMask2D), typeof(RawImage));
+        vpObj.transform.SetParent(frameRt, false);
+        viewportRect = vpObj.GetComponent<RectTransform>();
+        viewportRect.anchorMin = viewportRect.anchorMax = viewportRect.pivot = new Vector2(0.5f, 0.5f);
         viewportRect.anchoredPosition = Vector2.zero;
-        viewportRect.sizeDelta = new Vector2(RunnerMinigameEngine.TrackWidth, RunnerMinigameEngine.TrackHeight + groundFloorHeight);
+        viewportRect.sizeDelta = new Vector2(vpW, vpH);
 
-        vpObj.AddComponent<RectMask2D>();
-        Image vpBg = vpObj.AddComponent<Image>();
-        vpBg.color = mode == RunnerEnvironmentMode.Sky
-            ? new Color(0.54f, 0.81f, 0.97f, 1f)
-            : new Color(0.82f, 0.94f, 0.90f, 1f);
-
+        // 1. Nền bầu trời gradient mịn màng
+        RawImage vpSky = vpObj.GetComponent<RawImage>();
+        vpSky.texture = mode == RunnerEnvironmentMode.Sky ? RunnerProceduralSprites.SkyModeSkyTex : RunnerProceduralSprites.GroundSkyTex;
+        vpSky.color = Color.white;
         AddPointerHoldEvents(vpObj);
 
-        // Mây trắng mềm mại trôi parallax
+        // 2. Mặt trời & vầng hào quang ấm áp
+        GameObject haloObj = new GameObject("SunHalo", typeof(RectTransform), typeof(Image));
+        haloObj.transform.SetParent(viewportRect, false);
+        sunHaloRect = haloObj.GetComponent<RectTransform>();
+        sunHaloRect.anchorMin = sunHaloRect.anchorMax = sunHaloRect.pivot = new Vector2(1f, 1f);
+        sunHaloRect.anchoredPosition = new Vector2(-56f, -44f);
+        sunHaloRect.sizeDelta = new Vector2(156f, 156f);
+        Image haloImg = haloObj.GetComponent<Image>();
+        haloImg.sprite = RunnerProceduralSprites.SoftGlow;
+        haloImg.color = new Color(1f, 0.94f, 0.68f, 0.55f);
+        haloImg.raycastTarget = false;
+
+        GameObject sunObj = new GameObject("CozySun", typeof(RectTransform), typeof(Image));
+        sunObj.transform.SetParent(viewportRect, false);
+        RectTransform sunRt = sunObj.GetComponent<RectTransform>();
+        sunRt.anchorMin = sunRt.anchorMax = sunRt.pivot = new Vector2(1f, 1f);
+        sunRt.anchoredPosition = new Vector2(-56f, -44f);
+        sunRt.sizeDelta = new Vector2(64f, 64f);
+        Image sunImg = sunObj.GetComponent<Image>();
+        sunImg.sprite = RhythmProceduralSprites.PearlOrb;
+        sunImg.color = new Color(1f, 0.94f, 0.58f, 0.96f);
+        sunImg.raycastTarget = false;
+
+        // 3. Mây trắng bồng bềnh tầng xa
         decorClouds.Clear();
         for (int i = 0; i < 4; i++)
         {
-            GameObject cloudObj = new GameObject($"Cloud_{i}");
-            cloudObj.transform.SetParent(vpObj.transform, false);
-            RectTransform cRt = cloudObj.AddComponent<RectTransform>();
+            GameObject cloudObj = new GameObject($"Cloud_{i}", typeof(RectTransform), typeof(Image));
+            cloudObj.transform.SetParent(viewportRect, false);
+            RectTransform cRt = cloudObj.GetComponent<RectTransform>();
             cRt.anchorMin = Vector2.zero;
             cRt.anchorMax = Vector2.zero;
-            cRt.sizeDelta = new Vector2(118f + (i % 2) * 26f, 48f);
-            cRt.anchoredPosition = new Vector2(140f + i * 240f, 220f + (i % 2) * 44f);
-
-            Image cImg = cloudObj.AddComponent<Image>();
-            cImg.sprite = cloudSprite;
-            cImg.color = new Color(1f, 1f, 1f, mode == RunnerEnvironmentMode.Sky ? 0.78f : 0.85f);
+            cRt.sizeDelta = new Vector2(164f + (i % 2) * 34f, 72f);
+            cRt.anchoredPosition = new Vector2(110f + i * 255f, 224f + (i % 2) * 44f);
+            Image cImg = cloudObj.GetComponent<Image>();
+            cImg.sprite = RunnerProceduralSprites.FluffyCloud;
+            cImg.color = new Color(1f, 1f, 1f, mode == RunnerEnvironmentMode.Sky ? 0.78f : 0.92f);
+            cImg.raycastTarget = false;
             decorClouds.Add(cRt);
         }
 
-        groundStripes.Clear();
-        if (mode == RunnerEnvironmentMode.Ground)
+        // 4. Ngôi sao lấp lánh nhẹ trên nền trời
+        ambientSparkles.Clear();
+        Vector2[] spPositions = { new Vector2(170f, 290f), new Vector2(465f, 308f), new Vector2(735f, 276f) };
+        for (int i = 0; i < spPositions.Length; i++)
         {
-            // Đường chân trời sáng dịu
-            GameObject horizonObj = new GameObject("HorizonGlow");
-            horizonObj.transform.SetParent(vpObj.transform, false);
-            RectTransform hzRt = horizonObj.AddComponent<RectTransform>();
-            hzRt.anchorMin = new Vector2(0f, 0f);
-            hzRt.anchorMax = new Vector2(1f, 0f);
-            hzRt.pivot = new Vector2(0.5f, 0f);
-            hzRt.anchoredPosition = new Vector2(0f, groundFloorHeight);
-            hzRt.sizeDelta = new Vector2(0f, 84f);
-            Image hzImg = horizonObj.AddComponent<Image>();
-            hzImg.color = new Color(0.90f, 0.97f, 0.92f, 0.75f);
-
-            // Đồi xa màu xanh dịu
-            GameObject hillObj = new GameObject("DistantHills");
-            hillObj.transform.SetParent(vpObj.transform, false);
-            RectTransform hRt = hillObj.AddComponent<RectTransform>();
-            hRt.anchorMin = new Vector2(0f, 0f);
-            hRt.anchorMax = new Vector2(1f, 0f);
-            hRt.pivot = new Vector2(0.5f, 0f);
-            hRt.anchoredPosition = new Vector2(0f, groundFloorHeight);
-            hRt.sizeDelta = new Vector2(0f, 34f);
-            Image hImg = hillObj.AddComponent<Image>();
-            hImg.color = new Color(0.64f, 0.83f, 0.68f, 0.85f);
-
-            // Mặt đất xanh cỏ
-            GameObject groundObj = new GameObject("GroundFloor");
-            groundObj.transform.SetParent(vpObj.transform, false);
-            RectTransform gRt = groundObj.AddComponent<RectTransform>();
-            gRt.anchorMin = new Vector2(0f, 0f);
-            gRt.anchorMax = new Vector2(1f, 0f);
-            gRt.pivot = new Vector2(0.5f, 0f);
-            gRt.sizeDelta = new Vector2(0f, groundFloorHeight);
-            Image gImg = groundObj.AddComponent<Image>();
-            gImg.color = new Color(0.42f, 0.66f, 0.30f, 1f);
-
-            // Viền cỏ sáng phía trên mặt đất
-            GameObject topGrass = new GameObject("GrassRim");
-            topGrass.transform.SetParent(groundObj.transform, false);
-            RectTransform tgRt = topGrass.AddComponent<RectTransform>();
-            tgRt.anchorMin = new Vector2(0f, 1f);
-            tgRt.anchorMax = new Vector2(1f, 1f);
-            tgRt.pivot = new Vector2(0.5f, 1f);
-            tgRt.sizeDelta = new Vector2(0f, 6f);
-            Image tgImg = topGrass.AddComponent<Image>();
-            tgImg.color = new Color(0.56f, 0.80f, 0.38f, 1f);
-
-            for (int i = 0; i < 10; i++)
-            {
-                GameObject stripe = new GameObject($"GroundStripe_{i}");
-                stripe.transform.SetParent(groundObj.transform, false);
-                RectTransform sRt = stripe.AddComponent<RectTransform>();
-                sRt.anchorMin = new Vector2(0f, 0.5f);
-                sRt.anchorMax = new Vector2(0f, 0.5f);
-                sRt.pivot = new Vector2(0f, 0.5f);
-                sRt.sizeDelta = new Vector2(48f, 6f);
-                sRt.anchoredPosition = new Vector2(i * 120f, -4f);
-                Image sImg = stripe.AddComponent<Image>();
-                sImg.color = new Color(0.32f, 0.54f, 0.22f, 0.65f);
-                groundStripes.Add(sRt);
-            }
-
-            // Bóng đổ dưới chân nhân vật (nằm ngay trên thảm cỏ)
-            GameObject shadowObj = new GameObject("PlayerShadow");
-            shadowObj.transform.SetParent(vpObj.transform, false);
-            playerShadowRect = shadowObj.AddComponent<RectTransform>();
-            playerShadowRect.anchorMin = Vector2.zero;
-            playerShadowRect.anchorMax = Vector2.zero;
-            playerShadowRect.pivot = new Vector2(0.5f, 0.5f);
-            playerShadowRect.sizeDelta = new Vector2(50f, 11f);
-            playerShadowRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerX + RunnerMinigameEngine.PlayerSize * 0.5f, groundFloorHeight - 4f);
-            playerShadowImg = shadowObj.AddComponent<Image>();
-            playerShadowImg.sprite = RhythmProceduralSprites.PearlOrb;
-            playerShadowImg.color = new Color(0.10f, 0.18f, 0.10f, 0.32f);
+            GameObject spObj = new GameObject($"SkySparkle_{i}", typeof(RectTransform), typeof(Image));
+            spObj.transform.SetParent(viewportRect, false);
+            RectTransform spRt = spObj.GetComponent<RectTransform>();
+            spRt.anchorMin = spRt.anchorMax = Vector2.zero;
+            spRt.anchoredPosition = spPositions[i];
+            spRt.sizeDelta = new Vector2(18f, 18f);
+            Image spImg = spObj.GetComponent<Image>();
+            spImg.sprite = RhythmProceduralSprites.SparkleStar;
+            spImg.color = new Color(1f, 0.95f, 0.62f, 0.70f);
+            spImg.raycastTarget = false;
+            ambientSparkles.Add(spRt);
         }
 
-        BuildPlayerToken(vpObj.transform, mode);
+        // 5. Dải parallax xa & trung cảnh lặp vô tận
+        farParallaxRaw = CreateParallaxStrip(
+            "FarParallax",
+            mode == RunnerEnvironmentMode.Sky ? RunnerProceduralSprites.SkyFarRidgeTex : RunnerProceduralSprites.GroundFarRidgeTex,
+            yOffset: groundFloorHeight - 8f,
+            height: 146f,
+            uvWidth: vpW / 512f);
+
+        midParallaxRaw = CreateParallaxStrip(
+            "MidParallax",
+            mode == RunnerEnvironmentMode.Sky ? RunnerProceduralSprites.SkyMidCloudsTex : RunnerProceduralSprites.GroundMidHillsTex,
+            yOffset: groundFloorHeight - 10f,
+            height: 112f,
+            uvWidth: vpW / 512f);
+
+        // 6. Vệt gió tốc độ (Sky Mode)
+        windStreaks.Clear();
+        if (mode == RunnerEnvironmentMode.Sky)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                GameObject wsObj = new GameObject($"WindStreak_{i}", typeof(RectTransform), typeof(Image));
+                wsObj.transform.SetParent(viewportRect, false);
+                RectTransform wsRt = wsObj.GetComponent<RectTransform>();
+                wsRt.anchorMin = Vector2.zero;
+                wsRt.anchorMax = Vector2.zero;
+                wsRt.sizeDelta = new Vector2(UnityEngine.Random.Range(90f, 155f), 10f);
+                wsRt.anchoredPosition = new Vector2(i * 190f, groundFloorHeight + 35f + (i % 3) * 82f);
+                Image wsImg = wsObj.GetComponent<Image>();
+                wsImg.sprite = RunnerProceduralSprites.SpeedStreak;
+                wsImg.color = new Color(1f, 1f, 1f, 0.28f);
+                wsImg.raycastTarget = false;
+                windStreaks.Add(new WindStreakItem
+                {
+                    Rect = wsRt,
+                    Img = wsImg,
+                    SpeedMult = 1.25f + (i % 3) * 0.25f
+                });
+            }
+        }
+
+        // 7. Sàn chạy cuộn vô tận (thảm cỏ & đất / sàn mây bồng bềnh)
+        floorParallaxRaw = CreateParallaxStrip(
+            "FloorParallax",
+            mode == RunnerEnvironmentMode.Sky ? RunnerProceduralSprites.SkyFloorTex : RunnerProceduralSprites.GroundFloorTex,
+            yOffset: 0f,
+            height: groundFloorHeight + 6f,
+            uvWidth: vpW / 256f);
+
+        // 8. Khóm hoa cỏ (Ground) hoặc cụm mây trang trí sàn (Sky)
+        groundTufts.Clear();
+        for (int i = 0; i < 10; i++)
+        {
+            GameObject tuftObj = new GameObject(mode == RunnerEnvironmentMode.Sky ? $"FloorCloud_{i}" : $"FlowerTuft_{i}", typeof(RectTransform), typeof(Image));
+            tuftObj.transform.SetParent(viewportRect, false);
+            RectTransform tRt = tuftObj.GetComponent<RectTransform>();
+            tRt.anchorMin = Vector2.zero;
+            tRt.anchorMax = Vector2.zero;
+            tRt.pivot = new Vector2(0f, 0f);
+            tRt.sizeDelta = mode == RunnerEnvironmentMode.Sky ? new Vector2(88f, 38f) : new Vector2(46f, 30f);
+            tRt.anchoredPosition = new Vector2(i * 120f, mode == RunnerEnvironmentMode.Sky ? 10f + (i % 2) * 8f : 12f + (i % 2) * 10f);
+            Image tImg = tuftObj.GetComponent<Image>();
+            tImg.sprite = mode == RunnerEnvironmentMode.Sky ? RunnerProceduralSprites.FluffyCloud : RunnerProceduralSprites.FlowerTuft;
+            tImg.color = mode == RunnerEnvironmentMode.Sky ? new Color(1f, 1f, 1f, 0.85f) : Color.white;
+            tImg.raycastTarget = false;
+            groundTufts.Add(tRt);
+        }
+
+        // 9. Lớp hạt VFX dùng chung (Pool)
+        GameObject pLayerObj = new GameObject("ParticleLayer", typeof(RectTransform));
+        pLayerObj.transform.SetParent(viewportRect, false);
+        particleLayer = pLayerObj.transform;
+        EconomyHUD.Stretch(pLayerObj.GetComponent<RectTransform>());
+        activeParticles.Clear();
+        particlePool.Clear();
+
+        // 10. Bóng đổ trên mặt sàn
+        GameObject shadowObj = new GameObject("PlayerShadow", typeof(RectTransform), typeof(Image));
+        shadowObj.transform.SetParent(viewportRect, false);
+        playerShadowRect = shadowObj.GetComponent<RectTransform>();
+        playerShadowRect.anchorMin = Vector2.zero;
+        playerShadowRect.anchorMax = Vector2.zero;
+        playerShadowRect.pivot = new Vector2(0.5f, 0.5f);
+        playerShadowRect.sizeDelta = new Vector2(56f, 13f);
+        playerShadowRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerX + RunnerMinigameEngine.PlayerSize * 0.5f, groundFloorHeight - 5f);
+        playerShadowImg = shadowObj.GetComponent<Image>();
+        playerShadowImg.sprite = RhythmProceduralSprites.PearlOrb;
+        playerShadowImg.color = mode == RunnerEnvironmentMode.Sky
+            ? new Color(0.22f, 0.42f, 0.64f, 0.30f)
+            : new Color(0.14f, 0.24f, 0.14f, 0.32f);
+        playerShadowImg.raycastTarget = false;
+
+        // 11. Vệt mờ chuyển động phía sau thú
+        playerTrailDots.Clear();
+        playerTrailImgs.Clear();
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject dotObj = new GameObject($"PlayerTrail_{i}", typeof(RectTransform), typeof(Image));
+            dotObj.transform.SetParent(viewportRect, false);
+            RectTransform dRt = dotObj.GetComponent<RectTransform>();
+            dRt.anchorMin = Vector2.zero;
+            dRt.anchorMax = Vector2.zero;
+            dRt.pivot = new Vector2(0.5f, 0.5f);
+            float sz = Mathf.Lerp(42f, 20f, i / 3f);
+            dRt.sizeDelta = new Vector2(sz, sz);
+            Image dImg = dotObj.GetComponent<Image>();
+            dImg.sprite = RunnerProceduralSprites.SoftGlow;
+            dImg.color = mode == RunnerEnvironmentMode.Sky
+                ? new Color(0.45f, 0.85f, 1f, 0f)
+                : new Color(1f, 0.90f, 0.52f, 0f);
+            dImg.raycastTarget = false;
+            playerTrailDots.Add(dRt);
+            playerTrailImgs.Add(dImg);
+        }
+
+        BuildPlayerToken(viewportRect, mode);
+
+        // 12. Viền cảnh báo đỏ khi còn 1 tim + chớp đỏ khi va chạm
+        GameObject vigObj = new GameObject("DangerVignette", typeof(RectTransform), typeof(Image));
+        vigObj.transform.SetParent(viewportRect, false);
+        EconomyHUD.Stretch(vigObj.GetComponent<RectTransform>());
+        dangerVignetteImg = vigObj.GetComponent<Image>();
+        dangerVignetteImg.sprite = RunnerProceduralSprites.EdgeVignette;
+        dangerVignetteImg.color = new Color(0.95f, 0.20f, 0.18f, 0f);
+        dangerVignetteImg.raycastTarget = false;
+
+        GameObject flashObj = new GameObject("HitFlash", typeof(RectTransform), typeof(Image));
+        flashObj.transform.SetParent(viewportRect, false);
+        EconomyHUD.Stretch(flashObj.GetComponent<RectTransform>());
+        hitFlashImg = flashObj.GetComponent<Image>();
+        hitFlashImg.color = new Color(0.95f, 0.22f, 0.22f, 0f);
+        hitFlashImg.raycastTarget = false;
+    }
+
+    private RawImage CreateParallaxStrip(string name, Texture2D tex, float yOffset, float height, float uvWidth)
+    {
+        GameObject obj = new GameObject(name, typeof(RectTransform), typeof(RawImage));
+        obj.transform.SetParent(viewportRect, false);
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, yOffset);
+        rt.sizeDelta = new Vector2(0f, height);
+
+        RawImage raw = obj.GetComponent<RawImage>();
+        raw.texture = tex;
+        raw.uvRect = new Rect(0f, 0f, uvWidth, 1f);
+        raw.raycastTarget = false;
+        return raw;
     }
 
     private void BuildPlayerToken(Transform parent, RunnerEnvironmentMode mode)
     {
-        GameObject tokenObj = new GameObject("PlayerCreatureToken");
+        GameObject tokenObj = new GameObject("PlayerCreatureToken", typeof(RectTransform), typeof(CanvasGroup));
         tokenObj.transform.SetParent(parent, false);
-        playerTokenRect = tokenObj.AddComponent<RectTransform>();
+        playerTokenRect = tokenObj.GetComponent<RectTransform>();
         playerTokenRect.anchorMin = Vector2.zero;
         playerTokenRect.anchorMax = Vector2.zero;
         playerTokenRect.pivot = new Vector2(0f, 0f);
         playerTokenRect.sizeDelta = new Vector2(RunnerMinigameEngine.PlayerSize, RunnerMinigameEngine.PlayerSize);
+        playerTokenRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerX, GetBaseOffset());
+        playerCanvasGroup = tokenObj.GetComponent<CanvasGroup>();
 
-        float baseOffset = mode == RunnerEnvironmentMode.Ground ? groundFloorHeight - 7f : 14f;
-        playerTokenRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerX, baseOffset);
-        playerCanvasGroup = tokenObj.AddComponent<CanvasGroup>();
+        jetpackGearRect = null;
+        rightWingRect = null;
+        if (mode == RunnerEnvironmentMode.Sky)
+        {
+            // Render wings cleanly BEHIND the circular creature medallion shoulders
+            GameObject rwObj = new GameObject("RightWing", typeof(RectTransform), typeof(Image));
+            rwObj.transform.SetParent(tokenObj.transform, false);
+            rightWingRect = rwObj.GetComponent<RectTransform>();
+            rightWingRect.anchorMin = Vector2.zero;
+            rightWingRect.anchorMax = Vector2.zero;
+            rightWingRect.pivot = new Vector2(0.86f, 0.54f);
+            rightWingRect.sizeDelta = new Vector2(54f, 44f);
+            rightWingRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerSize * 0.5f + 12f, 34f);
+            rightWingRect.localScale = new Vector3(-1f, 1f, 1f);
+            Image rwImg = rwObj.GetComponent<Image>();
+            rwImg.sprite = RunnerProceduralSprites.JetpackGear;
+            rwImg.color = new Color(0.96f, 0.94f, 0.90f, 0.98f);
+            rwImg.raycastTarget = false;
 
-        Image bgImg = tokenObj.AddComponent<Image>();
+            GameObject lwObj = new GameObject("LeftWing", typeof(RectTransform), typeof(Image));
+            lwObj.transform.SetParent(tokenObj.transform, false);
+            jetpackGearRect = lwObj.GetComponent<RectTransform>();
+            jetpackGearRect.anchorMin = Vector2.zero;
+            jetpackGearRect.anchorMax = Vector2.zero;
+            jetpackGearRect.pivot = new Vector2(0.86f, 0.54f);
+            jetpackGearRect.sizeDelta = new Vector2(54f, 44f);
+            jetpackGearRect.anchoredPosition = new Vector2(RunnerMinigameEngine.PlayerSize * 0.5f - 12f, 34f);
+            Image lwImg = lwObj.GetComponent<Image>();
+            lwImg.sprite = RunnerProceduralSprites.JetpackGear;
+            lwImg.color = Color.white;
+            lwImg.raycastTarget = false;
+        }
+
+        GameObject backingObj = new GameObject("OrbBacking", typeof(RectTransform), typeof(Image));
+        backingObj.transform.SetParent(tokenObj.transform, false);
+        EconomyHUD.Stretch(backingObj.GetComponent<RectTransform>());
+        Image bgImg = backingObj.GetComponent<Image>();
         bgImg.sprite = RhythmProceduralSprites.PearlOrb;
         bgImg.color = new Color(1f, 0.97f, 0.90f, 1f);
+        bgImg.raycastTarget = false;
 
-        GameObject ringObj = new GameObject("WildBorderRing");
+        GameObject clipObj = new GameObject("AvatarClip", typeof(RectTransform), typeof(Image), typeof(Mask));
+        clipObj.transform.SetParent(tokenObj.transform, false);
+        RectTransform clipRt = clipObj.GetComponent<RectTransform>();
+        clipRt.anchorMin = new Vector2(0.06f, 0.06f);
+        clipRt.anchorMax = new Vector2(0.94f, 0.94f);
+        clipRt.sizeDelta = Vector2.zero;
+        Image clipImg = clipObj.GetComponent<Image>();
+        clipImg.sprite = RhythmProceduralSprites.PearlOrb;
+        clipImg.color = Color.white;
+        clipImg.raycastTarget = false;
+        Mask clipMask = clipObj.GetComponent<Mask>();
+        clipMask.showMaskGraphic = false;
+
+        GameObject avtObj = new GameObject("CreatureAvatar", typeof(RectTransform), typeof(Image));
+        avtObj.transform.SetParent(clipObj.transform, false);
+        RectTransform avtRt = avtObj.GetComponent<RectTransform>();
+        avtRt.anchorMin = Vector2.zero;
+        avtRt.anchorMax = Vector2.one;
+        avtRt.sizeDelta = Vector2.zero;
+        Image avtImg = avtObj.GetComponent<Image>();
+        avtImg.preserveAspect = true;
+        avtImg.sprite = ResolveCreatureSprite();
+        avtImg.raycastTarget = false;
+
+        GameObject ringObj = new GameObject("WarmAuraRing", typeof(RectTransform), typeof(Image));
         ringObj.transform.SetParent(tokenObj.transform, false);
-        RectTransform ringRt = ringObj.AddComponent<RectTransform>();
+        RectTransform ringRt = ringObj.GetComponent<RectTransform>();
         ringRt.anchorMin = Vector2.zero;
         ringRt.anchorMax = Vector2.one;
         ringRt.sizeDelta = new Vector2(8f, 8f);
-        Image ringImg = ringObj.AddComponent<Image>();
+        Image ringImg = ringObj.GetComponent<Image>();
         ringImg.sprite = RhythmProceduralSprites.Ring;
-        ringImg.color = new Color(0.92f, 0.24f, 0.24f, 0.95f);
-
-        GameObject avtObj = new GameObject("CreatureAvatar");
-        avtObj.transform.SetParent(tokenObj.transform, false);
-        RectTransform avtRt = avtObj.AddComponent<RectTransform>();
-        avtRt.anchorMin = new Vector2(0.08f, 0.08f);
-        avtRt.anchorMax = new Vector2(0.92f, 0.92f);
-        avtRt.sizeDelta = Vector2.zero;
-        Image avtImg = avtObj.AddComponent<Image>();
-        avtImg.preserveAspect = true;
-        avtImg.sprite = ResolveCreatureSprite();
+        ringImg.color = mode == RunnerEnvironmentMode.Sky
+            ? new Color(0.24f, 0.72f, 0.96f, 0.96f)
+            : new Color(0.96f, 0.56f, 0.22f, 0.96f);
+        ringImg.raycastTarget = false;
     }
 
     private Sprite ResolveCreatureSprite()
@@ -677,7 +1674,7 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
         if (!string.IsNullOrEmpty(speciesKey))
         {
-            Sprite avt = HabitatCreaturePanelStyle.GetCreatureAvatar(speciesKey, LumiWorld.Acs.CreatureQualityRank.RankI);
+            Sprite avt = HabitatCreaturePanelStyle.GetCreatureAvatar(speciesKey, CreatureQualityRank.RankI);
             if (avt != null) return avt;
         }
 
@@ -691,33 +1688,52 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
 
     private void BuildFooterControls(Transform parent, RunnerEnvironmentMode mode)
     {
+        static void PlaceBottom(RectTransform rt, bool rightSide, float xFromEdge, float yFromBottom, float w, float h)
+        {
+            float ax = rightSide ? 1f : 0f;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(ax, 0f);
+            rt.anchoredPosition = new Vector2(rightSide ? -xFromEdge : xFromEdge, yFromBottom);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        var keyCapSurface = LumiWorldUITheme.CreateVectorSurface(
+            parent, "SpaceClickKeycap", new Color(1f, 0.98f, 0.93f, 1f), new Color(0.68f, 0.54f, 0.34f, 1f),
+            radius: 22f, borderThickness: 1.8f, shadowDepth: 2.5f, shadowAlpha: 0.16f, fullCapsule: true, raycastTarget: false);
+        PlaceBottom(keyCapSurface.rectTransform, false, 44f, 22f, 186f, 44f);
+
+        TextMeshProUGUI keyTxt = LumiWorldUITheme.CreateLabel(
+            keyCapSurface.transform, "KeyLabel", "SPACE  /  CLICK", 15.5f, new Color(0.32f, 0.20f, 0.10f, 1f), headingFont: true, align: TextAlignmentOptions.Center);
+        if (fontAsset != null) keyTxt.font = fontAsset;
+        EconomyHUD.Stretch(keyTxt.rectTransform);
+        keyTxt.raycastTarget = false;
+
         string hint = mode == RunnerEnvironmentMode.Sky
-            ? "HOLD SPACE / CLICK to fly up — release to glide"
-            : "PRESS SPACE / CLICK to jump over obstacles";
+            ? "Hold to fly — dodge thorny vines & storm hawks!"
+            : "Space/Click to jump — S/Down to drop fast!";
+        actionHintText = LumiWorldUITheme.CreateLabel(
+            parent, "HintText", hint, 15f, new Color(0.34f, 0.22f, 0.12f, 1f), headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        if (fontAsset != null) actionHintText.font = fontAsset;
+        PlaceBottom(actionHintText.rectTransform, false, 240f, 26f, 505f, 36f);
 
-        actionHintText = CreateText(parent, "HintText", hint, 18, TextAlignmentOptions.Left,
-            new Vector2(46f, 28f), new Vector2(620f, 36f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-            new Color(0.28f, 0.20f, 0.14f, 1f), FontStyles.Bold);
+        Button jumpBtn = LumiWorldUITheme.CreateVectorPillButton(
+            parent,
+            "JumpActionButton",
+            mode == RunnerEnvironmentMode.Sky ? "FLY!" : "JUMP!",
+            null,
+            primary: true,
+            fontSize: 18.5f,
+            onClick: null,
+            out RoundedCapsuleGraphic jBg,
+            out _,
+            out TextMeshProUGUI btnLbl,
+            radius: 25f,
+            fullCapsule: true);
+        if (fontAsset != null && btnLbl != null) btnLbl.font = fontAsset;
+        jBg.SetStyleColors(new Color(0.18f, 0.65f, 0.34f, 1f), new Color(0.11f, 0.44f, 0.21f, 1f), 1.6f);
+        jumpBtn.gameObject.AddComponent<DialogButtonJuice>();
+        PlaceBottom(jumpBtn.GetComponent<RectTransform>(), true, 44f, 18f, 232f, 50f);
 
-        GameObject btnObj = new GameObject("JumpActionButton");
-        btnObj.transform.SetParent(parent, false);
-        RectTransform btnRt = btnObj.AddComponent<RectTransform>();
-        btnRt.anchorMin = new Vector2(1f, 0f);
-        btnRt.anchorMax = new Vector2(1f, 0f);
-        btnRt.pivot = new Vector2(1f, 0f);
-        btnRt.anchoredPosition = new Vector2(-46f, 20f);
-        btnRt.sizeDelta = new Vector2(190f, 50f);
-
-        Image btnImg = btnObj.AddComponent<Image>();
-        btnImg.sprite = roundedRectSprite;
-        btnImg.type = Image.Type.Sliced;
-        btnImg.color = new Color(0.22f, 0.68f, 0.36f, 1f);
-
-        AddPointerHoldEvents(btnObj);
-
-        CreateText(btnObj.transform, "BtnLabel", mode == RunnerEnvironmentMode.Sky ? "FLY UP" : "JUMP!", 20,
-            TextAlignmentOptions.Center, Vector2.zero, new Vector2(190f, 50f),
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Color.white, FontStyles.Bold);
+        AddPointerHoldEvents(jumpBtn.gameObject);
     }
 
     private void AddPointerHoldEvents(GameObject target)
@@ -725,7 +1741,10 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         EventTrigger trigger = target.GetComponent<EventTrigger>() ?? target.AddComponent<EventTrigger>();
 
         var downEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
-        downEntry.callback.AddListener(_ => pointerHeld = true);
+        downEntry.callback.AddListener(_ =>
+        {
+            if (!isCountingDown) pointerHeld = true;
+        });
         trigger.triggers.Add(downEntry);
 
         var upEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
@@ -737,287 +1756,18 @@ public class RunnerMinigameView : MonoBehaviour, IMinigameSession
         trigger.triggers.Add(exitEntry);
     }
 
-    private TextMeshProUGUI CreateText(Transform parent, string name, string content, float fontSize,
-        TextAlignmentOptions align, Vector2 pos, Vector2 size, Vector2 anchorMin, Vector2 anchorMax,
-        Color color, FontStyles style)
-    {
-        GameObject obj = new GameObject(name);
-        obj.transform.SetParent(parent, false);
-        RectTransform rt = obj.AddComponent<RectTransform>();
-        rt.anchorMin = anchorMin;
-        rt.anchorMax = anchorMax;
-        rt.pivot = anchorMin;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-
-        TextMeshProUGUI tmp = obj.AddComponent<TextMeshProUGUI>();
-        if (fontAsset != null) tmp.font = fontAsset;
-        tmp.text = content;
-        tmp.fontSize = fontSize;
-        tmp.alignment = align;
-        tmp.color = color;
-        tmp.fontStyle = style;
-        return tmp;
-    }
-
     private IEnumerator AnimateIntroRoutine()
     {
         if (panelRect == null) yield break;
         float t = 0f;
-        while (t < 0.18f)
+        while (t < 0.16f)
         {
             t += Time.unscaledDeltaTime;
-            float s = Mathf.SmoothStep(0.88f, 1f, t / 0.18f);
+            float s = Mathf.SmoothStep(0.90f, 1f, t / 0.16f);
             panelRect.localScale = new Vector3(s, s, 1f);
             yield return null;
         }
         panelRect.localScale = Vector3.one;
-    }
-
-    #endregion
-
-    #region Procedural 2D Sprites (Runner)
-
-    private static void EnsureRunnerSprites()
-    {
-        roundedRectSprite ??= CreateRoundedRectSprite(32, 8);
-        cloudSprite ??= CreateCloudSprite(128, 56);
-        rockSprite ??= CreateRockSprite(64, 64);
-        bushSprite ??= CreateBushSprite(64, 64);
-        logSprite ??= CreateLogSprite(80, 48);
-        stormCloudSprite ??= CreateStormCloudSprite(96, 72);
-        branchSprite ??= CreateBranchSprite(72, 88);
-    }
-
-    private static Sprite GetObstacleSprite(RunnerObstacleKind kind) => kind switch
-    {
-        RunnerObstacleKind.Rock => rockSprite,
-        RunnerObstacleKind.ThornBush => bushSprite,
-        RunnerObstacleKind.FallenLog => logSprite,
-        RunnerObstacleKind.StormCloud => stormCloudSprite,
-        RunnerObstacleKind.HighBranch => branchSprite,
-        _ => rockSprite
-    };
-
-    private static Sprite CreateRoundedRectSprite(int size, int radius)
-    {
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-        {
-            filterMode = FilterMode.Bilinear,
-            wrapMode = TextureWrapMode.Clamp
-        };
-        Color[] pixels = new Color[size * size];
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float dx = Mathf.Max(0f, Mathf.Abs(x + 0.5f - size * 0.5f) - (size * 0.5f - radius));
-                float dy = Mathf.Max(0f, Mathf.Abs(y + 0.5f - size * 0.5f) - (size * 0.5f - radius));
-                float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                float a = Mathf.Clamp01(radius - dist + 0.5f);
-                pixels[y * size + x] = new Color(1f, 1f, 1f, a);
-            }
-        }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
-            SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
-    }
-
-    private static Sprite CreateCloudSprite(int w, int h)
-    {
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
-        Color[] pixels = new Color[w * h];
-        Vector3[] puffs =
-        {
-            new Vector3(w * 0.28f, h * 0.42f, h * 0.30f),
-            new Vector3(w * 0.48f, h * 0.56f, h * 0.38f),
-            new Vector3(w * 0.68f, h * 0.44f, h * 0.30f),
-            new Vector3(w * 0.50f, h * 0.34f, h * 0.28f)
-        };
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                float maxA = 0f;
-                for (int i = 0; i < puffs.Length; i++)
-                {
-                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(puffs[i].x, puffs[i].y));
-                    maxA = Mathf.Max(maxA, Mathf.Clamp01(puffs[i].z - d + 1f));
-                }
-                if (y < h * 0.20f) maxA = 0f;
-                pixels[y * w + x] = new Color(1f, 1f, 1f, maxA);
-            }
-        }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-    }
-
-    private static Sprite CreateRockSprite(int w, int h)
-    {
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
-        Color[] pixels = new Color[w * h];
-        Color body = new Color(0.54f, 0.52f, 0.50f, 1f);
-        Color hi = new Color(0.74f, 0.72f, 0.68f, 1f);
-        Color dark = new Color(0.32f, 0.30f, 0.29f, 1f);
-
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                // Đáy phẳng chạm sát y = 0, vòm đá thuôn lên trên
-                float nx = (x - w * 0.5f) / (w * 0.44f);
-                float ny = (float)y / (h * 0.88f);
-                float d = nx * nx + ny * ny * 0.85f;
-                Color c = Color.clear;
-                if (d <= 1f)
-                {
-                    float a = Mathf.Clamp01((1f - d) * 7f);
-                    c = ny > 0.55f ? hi : (ny < 0.16f ? dark : body);
-                    c.a = a;
-                }
-                pixels[y * w + x] = c;
-            }
-        }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-    }
-
-    private static Sprite CreateBushSprite(int w, int h)
-    {
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
-        Color[] pixels = new Color[w * h];
-        Color leafDark = new Color(0.14f, 0.36f, 0.18f, 1f);
-        Color leafLight = new Color(0.26f, 0.58f, 0.26f, 1f);
-        Color berry = new Color(0.92f, 0.24f, 0.28f, 1f);
-
-        Vector3[] tufts =
-        {
-            new Vector3(w * 0.26f, h * 0.26f, w * 0.24f),
-            new Vector3(w * 0.50f, h * 0.48f, w * 0.30f),
-            new Vector3(w * 0.74f, h * 0.26f, w * 0.24f)
-        };
-        Vector2[] berries = { new Vector2(w * 0.34f, h * 0.36f), new Vector2(w * 0.55f, h * 0.56f), new Vector2(w * 0.66f, h * 0.30f) };
-
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                float maxA = 0f;
-                for (int i = 0; i < tufts.Length; i++)
-                {
-                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(tufts[i].x, tufts[i].y));
-                    maxA = Mathf.Max(maxA, Mathf.Clamp01(tufts[i].z - d + 1f));
-                }
-                Color c = Color.clear;
-                if (maxA > 0f)
-                {
-                    c = y > h * 0.42f ? leafLight : leafDark;
-                    for (int b = 0; b < berries.Length; b++)
-                    {
-                        if (Vector2.Distance(new Vector2(x, y), berries[b]) < 3.6f) c = berry;
-                    }
-                    c.a = maxA;
-                }
-                pixels[y * w + x] = c;
-            }
-        }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-    }
-
-    private static Sprite CreateLogSprite(int w, int h)
-    {
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
-        Color[] pixels = new Color[w * h];
-        Color bark = new Color(0.46f, 0.28f, 0.14f, 1f);
-        Color barkDark = new Color(0.32f, 0.18f, 0.09f, 1f);
-        Color barkHi = new Color(0.60f, 0.40f, 0.22f, 1f);
-        Color cut = new Color(0.86f, 0.68f, 0.44f, 1f);
-        Color cutRing = new Color(0.68f, 0.48f, 0.26f, 1f);
-
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                Color c = Color.clear;
-                if (x >= 3 && x <= w - 3 && y <= h - 4)
-                {
-                    c = y > h * 0.68f ? barkHi : (y < h * 0.20f ? barkDark : bark);
-                    float cutDist = Vector2.Distance(new Vector2(x, y), new Vector2(w - 14f, h * 0.46f));
-                    if (cutDist < h * 0.38f)
-                    {
-                        c = (cutDist > h * 0.16f && cutDist < h * 0.22f) ? cutRing : cut;
-                    }
-                }
-                pixels[y * w + x] = c;
-            }
-        }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-    }
-
-    private static Sprite CreateStormCloudSprite(int w, int h)
-    {
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
-        Color[] pixels = new Color[w * h];
-        Color darkCloud = new Color(0.30f, 0.35f, 0.45f, 1f);
-        Color topCloud = new Color(0.44f, 0.50f, 0.62f, 1f);
-        Vector3[] puffs =
-        {
-            new Vector3(w * 0.28f, h * 0.48f, h * 0.28f),
-            new Vector3(w * 0.50f, h * 0.60f, h * 0.34f),
-            new Vector3(w * 0.72f, h * 0.48f, h * 0.28f)
-        };
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                float maxA = 0f;
-                for (int i = 0; i < puffs.Length; i++)
-                {
-                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(puffs[i].x, puffs[i].y));
-                    maxA = Mathf.Max(maxA, Mathf.Clamp01(puffs[i].z - d + 1f));
-                }
-                Color c = y > h * 0.55f ? topCloud : darkCloud;
-                c.a = maxA;
-                pixels[y * w + x] = c;
-            }
-        }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-    }
-
-    private static Sprite CreateBranchSprite(int w, int h)
-    {
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
-        Color[] pixels = new Color[w * h];
-        Color wood = new Color(0.44f, 0.26f, 0.14f, 1f);
-        Color leaf = new Color(0.24f, 0.54f, 0.24f, 1f);
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                Color c = Color.clear;
-                if (x >= w * 0.38f && x <= w * 0.62f && y >= h * 0.25f)
-                {
-                    c = wood;
-                }
-                if (Vector2.Distance(new Vector2(x, y), new Vector2(w * 0.5f, h * 0.30f)) < w * 0.34f)
-                {
-                    c = leaf;
-                }
-                pixels[y * w + x] = c;
-            }
-        }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
     }
 
     #endregion

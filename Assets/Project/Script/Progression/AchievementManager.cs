@@ -16,6 +16,7 @@ public class IslandMilestone
     public int rewardCoins;
     public int rewardHarmony;
     public string rewardBonusInfo;
+    public int rewardGems = 1; // server cộng (gem_reward_sources "achievement:<id>"), mỗi tài khoản một lần
     public bool isCompleted;
     public bool isClaimed;
     public float currentProgress; // 0.0 to 1.0
@@ -32,6 +33,8 @@ public class AchievementGoal
     public int currentCount;
     public int rewardCoins;
     public int harmonyPoints;
+    // Gem thưởng do server cộng (bảng gem_reward_sources, mặc định 1 mỗi thành tựu); ở đây chỉ để hiển thị
+    public int rewardGems = 1;
     public bool isClaimed;
 
     public bool IsCompleted => currentCount >= targetCount;
@@ -106,6 +109,7 @@ public class AchievementManager : MonoBehaviour
     public event Action<int, int> OnHarmonyChanged;
     public event Action OnAchievementsUpdated;
     public event Action OnMilestonesChanged;
+    public event Action<CardData> OnNatureCardRewarded;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -203,6 +207,27 @@ public class AchievementManager : MonoBehaviour
 
     // Không trao thưởng khi đang xem đảo người khác hoặc đang tải lại bản server
     private static bool CanGrantRewards() => !WorldLaunch.IsVisit && !SaveSync.SavesSuspended;
+
+    /// <summary>
+    /// Harmony gửi lên server (bảng xếp hạng đọc economy.totalHarmony) = điểm đảo người chơi đang thấy
+    /// (điểm thẻ + điểm thưởng thành tựu). Chỉ ghi khi đảo của mình đã dựng xong và được phép lưu,
+    /// để điểm tạm lúc đang nạp hay đảo dựng lỗi không đè lên số đã lưu.
+    /// </summary>
+    public void SyncHarmonyFromIslandScore(int islandScore)
+    {
+        if (!CanGrantRewards() || islandScore < 0) return;
+        WorldSaveSystem world = WorldSaveSystem.Instance;
+        if (world == null || world.SavesBlocked || !world.IsWorldReady) return;
+        EconomySaveData progress = SavedProgress;
+        if (progress == null || EconomySaveSystem.Instance == null) return;
+        if (progress.totalHarmony == islandScore && totalHarmony == islandScore) return;
+
+        totalHarmony = islandScore;
+        progress.totalHarmony = islandScore;
+        progress.harmonyInitialized = true;
+        EconomySaveSystem.Instance.MarkDirty();
+        OnHarmonyChanged?.Invoke(totalHarmony, nextIslandThreshold);
+    }
 
     private void Start()
     {
@@ -631,7 +656,11 @@ public class AchievementManager : MonoBehaviour
 
         SaveProgressNow();
 
+        // 4. Gem: server cộng (mỗi cột mốc một lần cho tài khoản), gửi lại khi mất mạng
+        if (m.rewardGems > 0) GemWallet.SyncAchievementRewards();
+
         rewardInfo = $"+{m.rewardCoins} Coins & +{m.rewardHarmony} Harmony" +
+            (m.rewardGems > 0 ? $" & +{m.rewardGems} Gem" : "") +
             (string.IsNullOrEmpty(m.rewardBonusInfo) ? "!" : $" & {m.rewardBonusInfo}!");
         OnMilestonesChanged?.Invoke();
         OnAchievementsUpdated?.Invoke();
@@ -648,6 +677,7 @@ public class AchievementManager : MonoBehaviour
             if (habitat != null && habitat.island == island && habitat.natureCard != null)
             {
                 CardDeskController.Instance.AddCardsWithoutSaving(habitat.natureCard, 1);
+                OnNatureCardRewarded?.Invoke(habitat.natureCard);
                 return;
             }
     }
@@ -677,6 +707,13 @@ public class AchievementManager : MonoBehaviour
             progress.harmonyInitialized = true;
             EconomySaveSystem.Instance.MarkDirty();
         }
+
+        // Harmony chưa dùng cho việc gì khác: cộng thẳng vào điểm đảo (điểm ngoài thẻ, được lưu cùng đảo),
+        // nên nhận thành tựu cũng giúp đạt mốc thưởng thẻ của ScoreManager.
+        if (ScoreManager.Instance != null)
+            ScoreManager.Instance.AddBonusScore(amount);
+        else
+            Debug.LogWarning($"[LumiWorld Achievement] Không có ScoreManager trong scene, +{amount} điểm Harmony chưa được cộng vào điểm đảo.");
 
         OnHarmonyChanged?.Invoke(totalHarmony, nextIslandThreshold);
         OnAchievementsUpdated?.Invoke();
@@ -773,7 +810,12 @@ public class AchievementManager : MonoBehaviour
 
         SaveProgressNow();
 
-        rewardInfo = $"+{goal.rewardCoins} Coins & +{goal.harmonyPoints} Harmony!";
+        // 4. Gem: server cộng (mỗi thành tựu một lần); mất mạng thì GemWallet gửi lại sau
+        if (goal.rewardGems > 0) GemWallet.SyncAchievementRewards();
+
+        rewardInfo = goal.rewardGems > 0
+            ? $"+{goal.rewardCoins} Coins, +{goal.harmonyPoints} Harmony & +{goal.rewardGems} Gem!"
+            : $"+{goal.rewardCoins} Coins & +{goal.harmonyPoints} Harmony!";
         OnAchievementsUpdated?.Invoke();
         return true;
     }

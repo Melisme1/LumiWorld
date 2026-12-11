@@ -85,6 +85,8 @@ public class WildPackIncidentManager : MonoBehaviour
         return !string.IsNullOrEmpty(habitatId) && disruptedHabitatIds.Contains(habitatId);
     }
 
+    public static bool HasActiveIncident => _instance != null && _instance.activeIncidents.Count > 0;
+
     public event Action<WildPackIncident> OnIncidentSpawned;
     public event Action<WildPackIncident, bool> OnIncidentResolved;
 
@@ -114,11 +116,13 @@ public class WildPackIncidentManager : MonoBehaviour
 
     // WorldSaveSystem (Start order -300) đã dựng lại đồng hồ chờ từ bản lưu: Start không đặt chu kỳ mới đè lên
     private bool cooldownRestored;
+    private bool wasTimerSuspended;
 
     private void Start()
     {
         // Khởi động chu kỳ ngẫu nhiên đầu tiên khi bắt đầu màn chơi
         if (!cooldownRestored) StartNextSpawnCooldown();
+        LumiWorld.WildIncident.WildPackWarningUI.AttachWhenReady(this);
     }
 
     // =========================================================================
@@ -195,7 +199,7 @@ public class WildPackIncidentManager : MonoBehaviour
                     if (sat != null && sat != host && !satellites.Contains(sat)) satellites.Add(sat);
                 }
 
-            AnimalRank rank = Enum.IsDefined(typeof(AnimalRank), record.alphaRank) ? (AnimalRank)record.alphaRank : AnimalRank.Common;
+            AnimalDifficulty rank = Enum.IsDefined(typeof(AnimalDifficulty), record.alphaRank) ? (AnimalDifficulty)record.alphaRank : AnimalDifficulty.Easy;
             SpawnIncident(host, creature, rank, satellites, record.incidentId, focusCamera: false,
                 "<color=#94a3b8><b>[Bản lưu - Thú Hoang]</b></color>");
         }
@@ -209,6 +213,7 @@ public class WildPackIncidentManager : MonoBehaviour
     {
         currentIntervalDuration = config != null ? config.GetRandomInterval() : 240f;
         internalTimer = 0f;
+        wasTimerSuspended = false;
 
         if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
         {
@@ -229,6 +234,7 @@ public class WildPackIncidentManager : MonoBehaviour
     {
         currentIntervalDuration = retrySeconds;
         internalTimer = 0f;
+        wasTimerSuspended = false;
 
         if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
         {
@@ -248,6 +254,19 @@ public class WildPackIncidentManager : MonoBehaviour
 
         if (!enableIncidents || config == null) return;
 
+        // Chỉ đếm giờ & spawn thú hoang khi người chơi đang ở màn hình đảo chính (không mở shop, lab, minigame, dialog...)
+        bool onMainScreen = EconomyHUD.IsPlayerOnMainScreen;
+        if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
+        {
+            var timers = GameTimeRuntime.Instance.Timers;
+            if (timers.Contains(IncidentSpawnTimerId) && wasTimerSuspended != !onMainScreen)
+            {
+                timers.SetSuspended(IncidentSpawnTimerId, !onMainScreen);
+                wasTimerSuspended = !onMainScreen;
+            }
+        }
+        if (!onMainScreen) return;
+
         // 1. Không đếm giờ sinh thêm nếu trên bản đồ đã có đàn thú đang quậy phá (chờ thu phục)
         if (activeIncidents.Count >= config.maxConcurrentIncidents)
         {
@@ -263,6 +282,7 @@ public class WildPackIncidentManager : MonoBehaviour
             if (!timers.Contains(IncidentSpawnTimerId))
             {
                 StartNextSpawnCooldown();
+                wasTimerSuspended = false;
             }
             else if (timers.TryConsumeSignals(IncidentSpawnTimerId, out _))
             {
@@ -470,6 +490,12 @@ public class WildPackIncidentManager : MonoBehaviour
     /// </summary>
     public bool CanSpawnOrganicIncident(out string reason)
     {
+        if (!EconomyHUD.IsPlayerOnMainScreen)
+        {
+            reason = "Người chơi đang không ở màn hình chính.";
+            return false;
+        }
+
         if (!enableIncidents)
         {
             reason = "Cơ chế tự động sinh sự cố đang bị tắt (AutoSpawn = false).";
@@ -490,6 +516,12 @@ public class WildPackIncidentManager : MonoBehaviour
         if (!WildIncidentEvaluator.IsFeatureUnlocked(currentMilestone, config.requiredUnlockMilestone))
         {
             reason = $"Chưa mở khóa tính năng (Yêu cầu Milestone {config.requiredUnlockMilestone}, hiện tại: {currentMilestone}).";
+            return false;
+        }
+
+        if (LumiWorld.Acs.DisasterRuntimeManager.HasActiveFire)
+        {
+            reason = "Đang có cháy rừng trên đảo: thú hoang không xuất hiện cho tới khi lửa tắt.";
             return false;
         }
 
@@ -533,7 +565,7 @@ public class WildPackIncidentManager : MonoBehaviour
         var hostCluster = WildIncidentEvaluator.PickHostCluster(clusters, config.minClusterSizeToHost);
         CardData creatureCard = config.GetCompatibleCreature(hostCluster.TerrainCard, hostCluster.NatureKey);
 
-        AnimalRank alphaRank = AnimalRank.Common;
+        AnimalDifficulty alphaRank = AnimalDifficulty.Easy;
 
         incident = ExecuteSpawn(hostCluster, creatureCard, alphaRank, clusters, isDebugForce: false);
         failureReason = incident != null ? null : "Lỗi khi sinh mô hình sinh vật vào scene.";
@@ -544,7 +576,7 @@ public class WildPackIncidentManager : MonoBehaviour
     /// [KIỂM THỬ / TEST TOOL] Ép sinh sự cố thú hoang ngay lập tức cho Tester / QA.
     /// Cho phép chỉ định Cụm, Loài, hoặc Rank tùy chọn, bỏ qua giới hạn Milestone và Cooldown.
     /// </summary>
-    public bool ForceSpawnIncident(IncidentClusterTarget targetCluster, CardData forceCreature, AnimalRank? forceRank, out WildPackIncident incident, out string failureReason)
+    public bool ForceSpawnIncident(IncidentClusterTarget targetCluster, CardData forceCreature, AnimalDifficulty? forceRank, out WildPackIncident incident, out string failureReason)
     {
         incident = null;
         if (config == null)
@@ -577,7 +609,7 @@ public class WildPackIncidentManager : MonoBehaviour
             creature = config.GetCompatibleCreature(host.TerrainCard, host.NatureKey);
         }
 
-        AnimalRank rank = forceRank ?? AnimalRank.Common;
+        AnimalDifficulty rank = forceRank ?? AnimalDifficulty.Easy;
 
         incident = ExecuteSpawn(host, creature, rank, clusters, isDebugForce: true);
         failureReason = incident != null ? null : "Lỗi khi sinh mô hình sinh vật.";
@@ -601,6 +633,7 @@ public class WildPackIncidentManager : MonoBehaviour
     {
         currentIntervalDuration = Mathf.Max(0f, seconds);
         internalTimer = 0f;
+        wasTimerSuspended = false;
         if (GameTimeRuntime.Instance != null && GameTimeRuntime.Instance.Timers != null)
         {
             var timers = GameTimeRuntime.Instance.Timers;
@@ -615,7 +648,7 @@ public class WildPackIncidentManager : MonoBehaviour
     /// <summary>
     /// Thực hiện việc sinh mô hình Alpha + Minions, gắn tương tác và áp dụng phong tỏa.
     /// </summary>
-    private WildPackIncident ExecuteSpawn(IncidentClusterTarget hostCluster, CardData creatureCard, AnimalRank alphaRank, List<IncidentClusterTarget> allClusters, bool isDebugForce)
+    private WildPackIncident ExecuteSpawn(IncidentClusterTarget hostCluster, CardData creatureCard, AnimalDifficulty alphaRank, List<IncidentClusterTarget> allClusters, bool isDebugForce)
     {
         if (hostCluster == null) return null;
 
@@ -633,7 +666,7 @@ public class WildPackIncidentManager : MonoBehaviour
     /// Sinh mô hình Alpha + Minions trên các cụm đã chọn, gắn tương tác và áp dụng phong tỏa.
     /// Dùng chung cho đàn mới (ExecuteSpawn) và đàn dựng lại từ bản lưu (RestoreFromSave).
     /// </summary>
-    private WildPackIncident SpawnIncident(IncidentClusterTarget hostCluster, CardData creatureCard, AnimalRank alphaRank,
+    private WildPackIncident SpawnIncident(IncidentClusterTarget hostCluster, CardData creatureCard, AnimalDifficulty alphaRank,
         List<IncidentClusterTarget> satelliteClusters, string incidentId, bool focusCamera, string sourceTag)
     {
         // 1. Sinh mô hình Thú Đầu Đàn (Alpha)
@@ -649,7 +682,7 @@ public class WildPackIncidentManager : MonoBehaviour
         {
             if (sat != null)
             {
-                GameObject minionObj = SpawnCreatureModel(creatureCard, sat.CenterPosition, isAlpha: false, AnimalRank.Common);
+                GameObject minionObj = SpawnCreatureModel(creatureCard, sat.CenterPosition, isAlpha: false, AnimalDifficulty.Easy);
                 if (minionObj != null)
                 {
                     minionInstances.Add(minionObj);
@@ -695,6 +728,7 @@ public class WildPackIncidentManager : MonoBehaviour
         if (incident.AlphaCreatureCard != null && CardDeskController.Instance != null)
         {
             CardDeskController.Instance.AddRewardCard(incident.AlphaCreatureCard);
+            CardRewardFlyFx.Play(incident.AlphaCreatureCard, 1, "WILD ALPHA TAMED!");
             Debug.Log($"<color=#50C878><b>[Thu phục thành công!]</b></color> Nhận Thẻ Linh Thú: <b>{incident.AlphaCreatureCard.cardName}</b> [{incident.AlphaRank}] bay vào tay!");
         }
 
@@ -803,7 +837,7 @@ public class WildPackIncidentManager : MonoBehaviour
         return null;
     }
 
-    private GameObject SpawnCreatureModel(CardData cardData, Vector3 position, bool isAlpha, AnimalRank rank)
+    private GameObject SpawnCreatureModel(CardData cardData, Vector3 position, bool isAlpha, AnimalDifficulty rank)
     {
         // 1. Xác định bề mặt cỏ chuẩn (Surface Y) tại vị trí spawn
         float surfaceY = position.y;

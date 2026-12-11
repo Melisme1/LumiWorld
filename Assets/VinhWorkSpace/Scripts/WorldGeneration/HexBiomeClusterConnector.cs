@@ -263,46 +263,71 @@ public class HexBiomeClusterConnector : MonoBehaviour
         {
             List<int> candidateClusterIds = new List<int>(eligibleNeighborClusters.Keys);
             candidateClusterIds.Sort();
-            int primaryClusterId = candidateClusterIds[0];
-            int totalMergedSize = 1;
 
+            int totalMergedSize = 1;
             foreach (var cId in candidateClusterIds)
             {
                 totalMergedSize += clusterSizes.ContainsKey(cId) ? clusterSizes[cId] : 1;
             }
 
-            if (totalMergedSize <= limit)
+            int bestClusterId = candidateClusterIds[0];
+            if (totalMergedSize > limit)
             {
-                placedCard.clusterId = primaryClusterId;
-                for (int i = 1; i < candidateClusterIds.Count; i++)
-                {
-                    int otherId = candidateClusterIds[i];
-                    foreach (var c in allCards)
-                    {
-                        if (c != null && c.clusterId == otherId)
-                        {
-                            c.clusterId = primaryClusterId;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                int bestClusterId = primaryClusterId;
                 int maxAdjCount = -1;
-
-                foreach (var kvp in eligibleNeighborClusters)
+                foreach (var cId in candidateClusterIds)
                 {
-                    int adjCount = kvp.Value.Count;
+                    int adjCount = eligibleNeighborClusters[cId].Count;
                     if (adjCount > maxAdjCount)
                     {
                         maxAdjCount = adjCount;
-                        bestClusterId = kvp.Key;
+                        bestClusterId = cId;
                     }
                 }
-
-                placedCard.clusterId = bestClusterId;
             }
+
+            // Greedy subset merge: coalesce any additional neighboring clusters that fit within limit
+            // instead of abandoning all merges when one oversized neighbor pushes totalMergedSize > limit.
+            int mergedSize = 1 + (clusterSizes.ContainsKey(bestClusterId) ? clusterSizes[bestClusterId] : 1);
+            var mergedIds = new HashSet<int> { bestClusterId };
+            var remaining = new List<int>();
+            foreach (var cId in candidateClusterIds)
+            {
+                if (cId != bestClusterId) remaining.Add(cId);
+            }
+            remaining.Sort((a, b) =>
+            {
+                int adjCmp = eligibleNeighborClusters[b].Count.CompareTo(eligibleNeighborClusters[a].Count);
+                if (adjCmp != 0) return adjCmp;
+                int sizeA = clusterSizes.ContainsKey(a) ? clusterSizes[a] : 1;
+                int sizeB = clusterSizes.ContainsKey(b) ? clusterSizes[b] : 1;
+                int sizeCmp = sizeA.CompareTo(sizeB);
+                return sizeCmp != 0 ? sizeCmp : a.CompareTo(b);
+            });
+
+            foreach (int otherId in remaining)
+            {
+                int otherSize = clusterSizes.ContainsKey(otherId) ? clusterSizes[otherId] : 1;
+                if (mergedSize + otherSize <= limit)
+                {
+                    mergedIds.Add(otherId);
+                    mergedSize += otherSize;
+                }
+            }
+
+            if (mergedIds.Count > 1)
+            {
+                foreach (var c in allCards)
+                {
+                    if (c != null && c.clusterId != bestClusterId && mergedIds.Contains(c.clusterId) &&
+                        AreNatureCardsMatching(placedCard.cardData, c.cardData))
+                    {
+                        c.clusterId = bestClusterId;
+                    }
+                }
+                LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
+            }
+
+            placedCard.clusterId = bestClusterId;
         }
 
         return placedCard.clusterId;
@@ -333,15 +358,19 @@ public class HexBiomeClusterConnector : MonoBehaviour
 
         if (!worldGen.MapTiles.TryGetValue(centerHex, out GameObject centerTile) || centerTile == null)
             return;
-        if (IsBurnedTile(centerTile)) return;
 
         PlacedCard centerCard = GetHabitatCardOnTile(centerTile);
+        bool centerIsSettlement = centerTile.GetComponent<SettlementTile>() != null ||
+                                  (centerCard != null && centerCard.cardData != null && centerCard.cardData.IsSettlementCard());
         bool centerHasRiver = (RiverNetworkManager.Instance != null && RiverNetworkManager.Instance.HasRiver(centerHex));
+        if (IsBurnedTile(centerTile) && !centerIsSettlement && !centerHasRiver) return;
+
         if (centerHabitatData == null || (!centerHabitatData.HasHabitatProps() && !centerHabitatData.IsSettlementCard()))
         {
             if (centerCard != null && centerCard.cardData != null && (centerCard.cardData.HasHabitatProps() || centerCard.cardData.IsSettlementCard()))
             {
                 centerHabitatData = centerCard.cardData;
+                centerIsSettlement = centerIsSettlement || centerCard.cardData.IsSettlementCard();
             }
             else if (!centerHasRiver)
             {
@@ -363,9 +392,11 @@ public class HexBiomeClusterConnector : MonoBehaviour
             HexCoordinates hB = centerHex.GetNeighbor(dir);
             HexCoordinates hC = centerHex.GetNeighbor((dir + 1) % 6);
 
-            if (worldGen.MapTiles.TryGetValue(hB, out GameObject tileB) && tileB != null && !IsBurnedTile(tileB) &&
-                worldGen.MapTiles.TryGetValue(hC, out GameObject tileC) && tileC != null && !IsBurnedTile(tileC))
+            if (worldGen.MapTiles.TryGetValue(hB, out GameObject tileB) && tileB != null &&
+                worldGen.MapTiles.TryGetValue(hC, out GameObject tileC) && tileC != null)
             {
+                if ((!centerIsSettlement && (IsBurnedTile(tileB) || IsBurnedTile(tileC)))) continue;
+
                 PlacedCard cardB = GetHabitatCardOnTile(tileB);
                 PlacedCard cardC = GetHabitatCardOnTile(tileC);
 
@@ -373,19 +404,14 @@ public class HexBiomeClusterConnector : MonoBehaviour
                     AreHabitatsMatching(centerHabitatData, cardB.cardData) &&
                     AreHabitatsMatching(centerHabitatData, cardC.cardData))
                 {
-                    if (enableBiomeSizeLimit)
+                    if (!AreClusterMembersCompatible(centerHex, centerCard, hB, cardB, centerIsSettlement) ||
+                        !AreClusterMembersCompatible(centerHex, centerCard, hC, cardC, centerIsSettlement))
                     {
-                        if (centerCard == null || centerCard.clusterId <= 0 ||
-                            cardB.clusterId <= 0 || cardC.clusterId <= 0 ||
-                            cardB.clusterId != centerCard.clusterId ||
-                            cardC.clusterId != centerCard.clusterId)
-                        {
-                            continue;
-                        }
+                        continue;
                     }
 
                     string cornerKey = GetCornerKey(centerHex, hB, hC);
-                    if (!_createdCornerFillers.Contains(cornerKey))
+                    if (!HasActiveConnectionChild($"CornerFiller_{cornerKey}", _createdCornerFillers, cornerKey))
                     {
                         newCorners.Add((hB, tileB, hC, tileC, cornerKey));
                         clusterEdgeKeys.Add(GetEdgeKey(centerHex, hB));
@@ -399,10 +425,11 @@ public class HexBiomeClusterConnector : MonoBehaviour
         {
             HexCoordinates neighborHex = centerHex.GetNeighbor(dir);
 
-            if (worldGen.MapTiles.TryGetValue(neighborHex, out GameObject neighborTile) &&
-                neighborTile != null && !IsBurnedTile(neighborTile))
+            if (worldGen.MapTiles.TryGetValue(neighborHex, out GameObject neighborTile) && neighborTile != null)
             {
                 PlacedCard neighborCard = GetHabitatCardOnTile(neighborTile);
+                bool neighborIsSettlement = neighborTile.GetComponent<SettlementTile>() != null ||
+                                            (neighborCard != null && neighborCard.cardData != null && neighborCard.cardData.IsSettlementCard());
 
                 bool riverCrossesEdge = false;
                 if (RiverNetworkManager.Instance != null)
@@ -417,22 +444,24 @@ public class HexBiomeClusterConnector : MonoBehaviour
                     }
                 }
 
+                if (!riverCrossesEdge && !(centerIsSettlement && neighborIsSettlement) &&
+                    (IsBurnedTile(centerTile) || IsBurnedTile(neighborTile)))
+                {
+                    continue;
+                }
+
                 bool habitatsMatch = (neighborCard != null && AreHabitatsMatching(centerHabitatData, neighborCard.cardData));
 
                 if (habitatsMatch || riverCrossesEdge)
                 {
-                    if (!riverCrossesEdge && enableBiomeSizeLimit)
+                    if (!riverCrossesEdge &&
+                        !AreClusterMembersCompatible(centerHex, centerCard, neighborHex, neighborCard, centerIsSettlement && neighborIsSettlement))
                     {
-                        if (centerCard == null || centerCard.clusterId <= 0 ||
-                            neighborCard == null || neighborCard.clusterId <= 0 ||
-                            neighborCard.clusterId != centerCard.clusterId)
-                        {
-                            continue;
-                        }
+                        continue;
                     }
 
                     string edgeKey = GetEdgeKey(centerHex, neighborHex);
-                    if (!_createdEdgeBridges.Contains(edgeKey))
+                    if (!HasActiveConnectionChild($"SeamBridge_{edgeKey}", _createdEdgeBridges, edgeKey))
                     {
                         CardData bridgeHabitatData = centerHabitatData != null ? centerHabitatData : (neighborCard != null ? neighborCard.cardData : null);
                         if (riverCrossesEdge || !UsesNativeStarterEdges(bridgeHabitatData, centerTile, neighborTile))
@@ -472,6 +501,40 @@ public class HexBiomeClusterConnector : MonoBehaviour
         {
             CheckAndCelebrateCluster(centerHex, centerHabitatData, worldGen);
         }
+    }
+
+    private bool AreClusterMembersCompatible(
+        HexCoordinates hexA,
+        PlacedCard cardA,
+        HexCoordinates hexB,
+        PlacedCard cardB,
+        bool bothSettlements)
+    {
+        if (bothSettlements && SettlementClusterManager.Instance != null)
+        {
+            return SettlementClusterManager.Instance.IsSameBuildingCluster(hexA, hexB);
+        }
+        if (!enableBiomeSizeLimit) return true;
+        return cardA != null && cardA.clusterId > 0 &&
+               cardB != null && cardB.clusterId > 0 &&
+               cardB.clusterId == cardA.clusterId;
+    }
+
+    private bool HasActiveConnectionChild(string childName, HashSet<string> trackingSet, string key)
+    {
+        if (!trackingSet.Contains(key)) return false;
+        Transform existing = ConnectionsContainer != null ? ConnectionsContainer.Find(childName) : null;
+        if (existing != null && existing.gameObject.activeSelf)
+        {
+            return true;
+        }
+        if (existing != null && !existing.gameObject.activeSelf)
+        {
+            existing.gameObject.SetActive(true);
+            return true;
+        }
+        trackingSet.Remove(key);
+        return false;
     }
 
     public static PlacedCard GetHabitatCardOnTile(GameObject tileObj)
@@ -517,7 +580,12 @@ public class HexBiomeClusterConnector : MonoBehaviour
     public static bool AreNatureCardsMatching(CardData a, CardData b)
     {
         if (a == null || b == null) return false;
-        if (a.IsSettlementCard() && b.IsSettlementCard()) return true;
+        if (a.IsSettlementCard() && b.IsSettlementCard())
+        {
+            return a.GetBuildingUpgradeMethod() == BuildingUpgradeMethod.ClusterExpansion &&
+                   b.GetBuildingUpgradeMethod() == BuildingUpgradeMethod.ClusterExpansion &&
+                   string.Equals(a.GetBuildingTypeId(), b.GetBuildingTypeId(), StringComparison.OrdinalIgnoreCase);
+        }
         return a.cardType == CardType.Terrain && b.cardType == CardType.Terrain &&
             !string.IsNullOrEmpty(a.cardID) && string.Equals(a.cardID, b.cardID, StringComparison.Ordinal);
     }
@@ -525,7 +593,12 @@ public class HexBiomeClusterConnector : MonoBehaviour
     public static bool AreHabitatsMatching(CardData a, CardData b)
     {
         if (a == null || b == null) return false;
-        if (a.IsSettlementCard() && b.IsSettlementCard()) return true;
+        if (a.IsSettlementCard() && b.IsSettlementCard())
+        {
+            return a.GetBuildingUpgradeMethod() == BuildingUpgradeMethod.ClusterExpansion &&
+                   b.GetBuildingUpgradeMethod() == BuildingUpgradeMethod.ClusterExpansion &&
+                   string.Equals(a.GetBuildingTypeId(), b.GetBuildingTypeId(), StringComparison.OrdinalIgnoreCase);
+        }
         if (!a.HasHabitatProps() || !b.HasHabitatProps()) return false;
 
         if (a.cardID == b.cardID) return true;
@@ -1187,17 +1260,9 @@ public class HexBiomeClusterConnector : MonoBehaviour
         if (!worldGen.MapTiles.TryGetValue(hex, out GameObject tileObj) || tileObj == null) return;
 
         int oldBiomeClusterId = 0;
-        PlacedCard[] cards = tileObj.GetComponentsInChildren<PlacedCard>(true);
-        foreach (var c in cards)
-        {
-            if (c != null && c.CardType == CardType.Terrain)
-            {
-                if (c.clusterId > 0) oldBiomeClusterId = c.clusterId;
-                c.clusterId = 0;
-            }
-        }
-
-        if (oldBiomeClusterId <= 0) return;
+        PlacedCard targetCard = GetHabitatCardOnTile(tileObj);
+        if (targetCard != null && targetCard.CardType == CardType.Terrain)
+            oldBiomeClusterId = targetCard.clusterId;
 
         List<PlacedCard> affectedCards = new List<PlacedCard>();
         foreach (var pair in worldGen.MapTiles)
@@ -1206,7 +1271,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
             if (pair.Value.GetComponent<SettlementTile>() != null) continue;
 
             PlacedCard pc = GetHabitatCardOnTile(pair.Value);
-            if (pc != null && pc.CardType == CardType.Terrain && pc.clusterId == oldBiomeClusterId)
+            if (pc != null && pc.CardType == CardType.Terrain &&
+                (oldBiomeClusterId > 0 ? pc.clusterId == oldBiomeClusterId : pc.placedHex.DistanceTo(hex) == 1))
             {
                 pc.clusterId = 0;
                 affectedCards.Add(pc);
@@ -1290,7 +1356,7 @@ public class HexBiomeClusterConnector : MonoBehaviour
                 if (n.StartsWith("SeamBridge_"))
                 {
                     string key = n.Substring("SeamBridge_".Length);
-                    string[] parts = key.Split('_');
+                    string[] parts = key.Split(new[] { '_' }, StringSplitOptions.RemoveEmptyEntries);
                     if (parts.Length == 4 &&
                         int.TryParse(parts[0], out int q1) && int.TryParse(parts[1], out int r1) &&
                         int.TryParse(parts[2], out int q2) && int.TryParse(parts[3], out int r2))
@@ -1388,6 +1454,13 @@ public class HexBiomeClusterConnector : MonoBehaviour
         {
             Transform child = _connectionsContainer.GetChild(i);
             if (child == null) continue;
+            string cName = child.name;
+            if (cName.StartsWith("SeamBridge_", StringComparison.Ordinal) ||
+                cName.StartsWith("CornerFiller_", StringComparison.Ordinal) ||
+                cName.StartsWith("EdgeBridge_", StringComparison.Ordinal))
+            {
+                continue;
+            }
             Vector3 delta = child.position - center;
             if (delta.x * delta.x + delta.z * delta.z > radiusSqr) continue;
             DestroyConnectionObject(child);
@@ -1407,6 +1480,12 @@ public class HexBiomeClusterConnector : MonoBehaviour
     {
         if (connection == null) return;
 
+        string cName = connection.name;
+        if (cName.StartsWith("SeamBridge_", StringComparison.Ordinal))
+            _createdEdgeBridges.Remove(cName.Substring("SeamBridge_".Length));
+        else if (cName.StartsWith("CornerFiller_", StringComparison.Ordinal))
+            _createdCornerFillers.Remove(cName.Substring("CornerFiller_".Length));
+
         MeshFilter meshFilter = connection.GetComponent<MeshFilter>();
         Mesh mesh = meshFilter != null ? meshFilter.sharedMesh : null;
         if (mesh != null && _ownedConnectionMeshes.Remove(mesh))
@@ -1415,8 +1494,17 @@ public class HexBiomeClusterConnector : MonoBehaviour
             DestroyOwnedMesh(mesh);
         }
 
-        if (Application.isPlaying) Destroy(connection.gameObject);
-        else DestroyImmediate(connection.gameObject);
+        if (Application.isPlaying)
+        {
+            // Tách khỏi container ngay trong frame hiện tại để ConnectAllNearby kế tiếp không tưởng nhầm cầu cũ còn sống
+            connection.gameObject.SetActive(false);
+            connection.SetParent(null, false);
+            Destroy(connection.gameObject);
+        }
+        else
+        {
+            DestroyImmediate(connection.gameObject);
+        }
     }
 
     private void DestroyOwnedConnectionMeshes()

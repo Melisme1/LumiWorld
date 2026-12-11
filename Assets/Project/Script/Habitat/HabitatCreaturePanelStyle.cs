@@ -105,15 +105,14 @@ public static class HabitatCreaturePanelStyle
     {
         string raw = !string.IsNullOrEmpty(speciesId) ? speciesId.Trim() : "Unknown";
         string clean = NormalizeSpeciesName(raw);
-        string hybridKey = HybridPassiveCatalog.NormalizeKey(raw);
-        bool isHybrid = IsHybridRosterSpecies(hybridKey);
-        if (isHybrid) clean = hybridKey;
 
         string canonical = clean;
         string dispName = clean;
         string pName = "saubuom_anm";
 
-        if (speciesMap.TryGetValue(clean, out var mapped))
+        bool hasMappedName = speciesMap.TryGetValue(clean, out var mapped)
+                          || speciesMap.TryGetValue(HybridPassiveCatalog.NormalizeKey(raw), out mapped);
+        if (hasMappedName)
         {
             canonical = mapped.canonicalName;
             dispName = mapped.englishName;
@@ -136,19 +135,18 @@ public static class HabitatCreaturePanelStyle
 
             if (match)
             {
-                // Hybrid roster IDs provide stable display names and art keys for old saves.
-                if (!isHybrid && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
+                if (!hasMappedName && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
                 if (prefab == null && c.prefabToPlace != null) prefab = c.prefabToPlace;
                 if (c.cardImage != null)
                 {
                     cardSprite = c.cardImage;
-                    if (isHybrid) break;
+                    if (hasMappedName) break;
                     string cImgName = NormalizeSpeciesName(c.cardImage.name);
                     if (speciesMap.TryGetValue(cImgName, out var fromCardImg))
                     {
                         canonical = fromCardImg.canonicalName;
                     }
-                    else if (!string.IsNullOrEmpty(cImgName))
+                    else if (!string.IsNullOrEmpty(cImgName) && !cImgName.Contains("card"))
                     {
                         canonical = cImgName;
                     }
@@ -158,12 +156,6 @@ public static class HabitatCreaturePanelStyle
         }
 
         return (dispName, canonical, prefab, cardSprite);
-    }
-
-    private static bool IsHybridRosterSpecies(string key)
-    {
-        return key is "florawisp" or "breezehorn" or "silenepuff" or "prismagale" or "pinepang" or "sylvaegis"
-            or "rilljay" or "karstshell" or "koipetal" or "seraphin" or "quetzalcroak" or "tropiflora";
     }
 
     public static Sprite GetCreatureAvatar(string speciesId, CreatureQualityRank rank)
@@ -177,64 +169,55 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        // Official close-up Non-background portrait for P-05 Resident cards
-        Sprite officialPortrait = LumiWorldUITheme.CreaturePortrait(canonicalName)
-                               ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName);
-        if (officialPortrait != null)
-        {
-            creatureAvatarCache[cacheKey] = officialPortrait;
-            return officialPortrait;
-        }
-
-        if (resolved.cardSprite != null)
-        {
-            creatureAvatarCache[cacheKey] = resolved.cardSprite;
-            return resolved.cardSprite;
-        }
-
-        return null;
+        Sprite avatar = LumiWorldUITheme.CreaturePortrait(canonicalName)
+                       ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
+                       ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName);
+        if (avatar != null) creatureAvatarCache[cacheKey] = avatar;
+        return avatar;
     }
 
     public static Sprite GetCreatureDetailSprite(string speciesId)
     {
         var resolved = ResolveCreatureData(speciesId);
-        string canonicalName = resolved.canonicalAvt;
-        string cacheKey = "detail_" + canonicalName;
-
+        string cacheKey = "detail_" + resolved.canonicalAvt;
         if (creatureAvatarCache.TryGetValue(cacheKey, out var cached) && cached != null)
-        {
             return cached;
-        }
 
-        // Full Non-background official creature artwork for P-06 Detail preview
-        Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
-                        ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
-                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName);
-        if (detailArt != null)
-        {
-            creatureAvatarCache[cacheKey] = detailArt;
-            return detailArt;
-        }
-
-        if (resolved.cardSprite != null)
-        {
-            creatureAvatarCache[cacheKey] = resolved.cardSprite;
-            return resolved.cardSprite;
-        }
-
-        return null;
+        Sprite art = LumiWorldUITheme.CreatureDetailArt(resolved.canonicalAvt)
+                   ?? GetCreatureAvatar(speciesId, CreatureQualityRank.RankI);
+        if (art != null) creatureAvatarCache[cacheKey] = art;
+        return art;
     }
 
     public static string NormalizeSpeciesName(string name)
     {
         if (string.IsNullOrEmpty(name)) return string.Empty;
         string s = name.Trim();
+
+        if (s.StartsWith("creature_", StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring("creature_".Length);
+        }
+
         int under = s.IndexOf('_');
-        if (under >= 0 && under < s.Length - 1)
+        if (under > 0 && under < s.Length - 1 && char.IsDigit(s[0]))
         {
             s = s.Substring(under + 1);
         }
-        return s;
+
+        if (s.StartsWith("Avatar_", StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring("Avatar_".Length);
+        }
+
+        string lower = s.ToLowerInvariant();
+        if (lower.EndsWith("_good_card")) s = s.Substring(0, s.Length - "_good_card".Length);
+        else if (lower.EndsWith("_epic_card")) s = s.Substring(0, s.Length - "_epic_card".Length);
+        else if (lower.EndsWith("_legend_card")) s = s.Substring(0, s.Length - "_legend_card".Length);
+        else if (lower.EndsWith("_card")) s = s.Substring(0, s.Length - "_card".Length);
+        else if (lower.EndsWith("_anm")) s = s.Substring(0, s.Length - "_anm".Length);
+
+        return s.Trim();
     }
 
     /// <summary>

@@ -1,0 +1,30 @@
+name: LumiWorld Client CI
+
+on:
+  push:
+    branches: [ main, MapBuilding ]
+  pull_request:
+    branches: [ main, MapBuilding ]
+  workflow_dispatch:
+
+jobs:
+  client-pure-csharp:
+    name: Client Pure-C# Checks (World, Islands, Disasters, OnlineClient, Care, Crafting, Time)
+    runs-on: windows-latest
+    if: hashFiles('Tests/Run-AllChecks.ps1') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run Pure-C# Gameplay & Domain Suites
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Tests\Run-AllChecks.ps1
+      - name: Upload Test Results JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumiworld-client-check-results
+          path: Temp/*/results.json

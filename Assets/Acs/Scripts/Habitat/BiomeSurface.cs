@@ -159,7 +159,6 @@ namespace LumiWorld.Acs
             if (surface != null)
             {
                 hitBlockingSurface = true;
-                if (hit.normal.y < 0.35f) return false;
 
                 if (!string.IsNullOrEmpty(surface.HabitatId))
                     matchedHabitat = manager.FindHabitat(surface.HabitatId);
@@ -177,7 +176,7 @@ namespace LumiWorld.Acs
             if (tile != null)
             {
                 hitBlockingSurface = true;
-                if (!HexMetrics.IsTopSurfaceHit(hit)) return false;
+                if (hit.normal.y < 0.25f) return false;
 
                 matchedHabitat = manager.FindHabitatByHex(tile.coordinates);
                 if (matchedHabitat != null && !matchedHabitat.IsFormedBiome)

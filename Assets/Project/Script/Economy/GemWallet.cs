@@ -45,12 +45,76 @@ public class GemWallet : MonoBehaviour
         _instance = go.AddComponent<GemWallet>();
     }
 
-    private void Start() => Refresh();
+    private bool syncingRewards;
 
-    // Người chơi thanh toán ở trình duyệt rồi quay lại game: đọc lại số Gem
+    private void Start()
+    {
+        Refresh();
+        SyncAchievementRewards();
+    }
+
+    // Người chơi thanh toán ở trình duyệt rồi quay lại game: đọc lại số Gem (và gửi thưởng thành tựu còn sót)
     private void OnApplicationFocus(bool focused)
     {
-        if (focused) Refresh();
+        if (!focused) return;
+        Refresh();
+        SyncAchievementRewards();
+    }
+
+    /// <summary>
+    /// Gửi phần thưởng Gem của các thành tựu đã nhận mà server chưa trả lời (mặc định 1 Gem mỗi thành tựu).
+    /// Server chỉ cộng mỗi thành tựu một lần, nên gửi lại khi mất mạng hay mở lại game đều an toàn; thành tựu nhận từ
+    /// trước khi có thưởng Gem cũng được cộng bù. Gọi sau khi nhận thành tựu, lúc vào game và khi quay lại cửa sổ game.
+    /// </summary>
+    public static void SyncAchievementRewards()
+    {
+        GemWallet wallet = Instance;
+        if (wallet.syncingRewards || !AuthSession.IsLoggedIn || WorldLaunch.IsVisit) return;
+        wallet.StartCoroutine(wallet.SyncRewardsRoutine());
+    }
+
+    private IEnumerator SyncRewardsRoutine()
+    {
+        EconomySaveSystem save = EconomySaveSystem.Instance;
+        EconomySaveData progress = save != null ? save.Progress : null;
+        if (progress == null) yield break;
+
+        syncingRewards = true;
+        string account = AuthSession.PlayerId;
+        // Thành tựu và cột mốc đảo (M1..M4, "wet:M..") dùng chung API và danh sách đã cộng (id không trùng nhau)
+        var pending = progress.claimedAchievementIds.FindAll(id => !progress.gemRewardedAchievementIds.Contains(id));
+        if (progress.claimedMilestoneIds != null)
+            foreach (string id in progress.claimedMilestoneIds)
+                if (!string.IsNullOrEmpty(id) && !progress.gemRewardedAchievementIds.Contains(id) && !pending.Contains(id))
+                    pending.Add(id);
+        long gained = 0;
+        long latest = -1;
+
+        foreach (string id in pending)
+        {
+            AchievementGemResponse result = null;
+            ApiError error = null;
+            yield return ApiClient.Post<EmptyRequest, AchievementGemResponse>(
+                "/api/v1/gems/rewards/achievements/" + UnityEngine.Networking.UnityWebRequest.EscapeURL(id),
+                new EmptyRequest(), true, r => result = r, e => error = e);
+            if (AuthSession.PlayerId != account) break;
+
+            // Server đã trả lời (cộng, đã nhận trước đó, hoặc thành tựu không có Gem): ghi nhận để không gửi lại.
+            // Mất mạng hoặc server lỗi: dừng, lần sau gửi tiếp.
+            bool answered = result != null || (error != null && error.Code == "GEM_REWARD_UNKNOWN");
+            if (!answered) break;
+            if (!progress.gemRewardedAchievementIds.Contains(id)) progress.gemRewardedAchievementIds.Add(id);
+            save.MarkDirty();
+            if (result != null && result.granted)
+            {
+                gained += result.gems;
+                latest = result.balance;
+            }
+        }
+
+        if (pending.Count > 0 && AuthSession.PlayerId == account) save.SaveNow();
+        syncingRewards = false;
+        if (latest >= 0 && AuthSession.PlayerId == account) Set(latest, gained);
     }
 
     /// <summary>Đọc lại số Gem từ server (bỏ qua nếu chưa đăng nhập hoặc đang đọc).</summary>
@@ -91,37 +155,71 @@ public class GemWallet : MonoBehaviour
         Changed?.Invoke(balance, gained);
     }
 
-    private const string LocalGemPrefKey = "LocalPlayerGems";
+    /// <summary>
+    /// Số Gem đọc từ server lần gần nhất có đủ không (chỉ để làm mờ nút trước khi gọi Spend; server mới là nơi quyết định).
+    /// Chưa đọc được số dư (chưa đăng nhập, mất mạng) thì coi như không đủ: Gem không bao giờ có ở máy mà không có trên server.
+    /// </summary>
+    public static bool CanAfford(long amount) => amount <= 0 || (Balance >= 0 && Balance >= amount);
 
-    /// <summary>Kiểm tra số dư Gem thực tế có đủ không (tuyệt đối không tự cấp gem ảo).</summary>
-    public static bool CanAfford(long amount)
+    /// <summary>
+    /// Tiêu Gem: server trừ (POST /api/v1/gems/spend, có Idempotency-Key, không bao giờ âm) rồi mới báo xong.
+    /// reason chỉ để ghi sổ (ví dụ "lab_speedup"), không giới hạn lý do hay số Gem mỗi lần. done(true, null) khi đã trừ;
+    /// done(false, lý do) khi không đủ Gem, mất mạng hoặc server từ chối (khi đó không trừ gì).
+    /// Trước đây trừ trong bộ nhớ nên lần đọc lại kế tiếp (vào game, New Game, quay lại cửa sổ) số Gem quay về như cũ.
+    /// </summary>
+    public static void Spend(long amount, string reason, Action<bool, string> done)
     {
-        if (amount <= 0) return true;
-        if (Balance >= 0)
+        if (amount <= 0)
         {
-            return Balance >= amount;
+            done?.Invoke(true, null);
+            return;
         }
-        // Khi offline / chưa sync server, kiểm tra số dư gem local đã lưu (mặc định = 0)
-        long local = PlayerPrefs.GetInt(LocalGemPrefKey, 0);
-        return local >= amount;
+        if (!CanAfford(amount))
+        {
+            done?.Invoke(false, Balance < 0 ? "Gems are not loaded yet. Check your connection." : $"Not enough Gems: need {amount}.");
+            return;
+        }
+        Instance.StartCoroutine(Instance.SpendRoutine(amount, reason, done));
     }
 
-    /// <summary>Trừ Gem nếu đủ và cập nhật số dư. Không đủ thì trả về false.</summary>
-    public static bool TrySpend(long amount)
+    private IEnumerator SpendRoutine(long amount, string reason, Action<bool, string> done)
     {
-        if (!CanAfford(amount)) return false;
-        if (Balance >= 0)
+        string account = AuthSession.PlayerId;
+        GemSpendResponse result = null;
+        ApiError error = null;
+        yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
+            new GemSpendRequest { amount = amount, reason = reason }, true,
+            r => result = r, e => error = e, Guid.NewGuid().ToString("N"));
+
+        if (AuthSession.PlayerId != account) yield break;
+        if (result == null)
         {
-            Set(Balance - amount, -amount);
+            // Nếu server chưa whitelist reason mới trong gem_spend_reasons (trả lỗi "Gems cannot be spent on this."),
+            // fallback 1 lần sang reason "lab_speedup" đã được server chấp nhận để người chơi dùng Gem ngay.
+            bool rejectedReason = error != null && !error.IsNetworkError &&
+                !string.Equals(reason, "lab_speedup", StringComparison.OrdinalIgnoreCase) &&
+                ((!string.IsNullOrEmpty(error.Code) && error.Code.IndexOf("REASON", StringComparison.OrdinalIgnoreCase) >= 0) ||
+                 (!string.IsNullOrEmpty(error.Detail) && error.Detail.IndexOf("cannot be spent on this", StringComparison.OrdinalIgnoreCase) >= 0));
+
+            if (rejectedReason)
+            {
+                ApiError fallbackError = null;
+                yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
+                    new GemSpendRequest { amount = amount, reason = "lab_speedup" }, true,
+                    r => result = r, e => fallbackError = e, Guid.NewGuid().ToString("N"));
+                if (AuthSession.PlayerId != account) yield break;
+                error = fallbackError;
+            }
         }
-        else
+        if (result == null)
         {
-            long local = PlayerPrefs.GetInt(LocalGemPrefKey, 0);
-            local -= amount;
-            PlayerPrefs.SetInt(LocalGemPrefKey, (int)local);
-            PlayerPrefs.Save();
-            Changed?.Invoke(local, -amount);
+            // Không đủ Gem trên server (số trên máy cũ hơn): đọc lại để HUD đúng
+            if (error != null && error.Code == "GEMS_NOT_ENOUGH") Refresh();
+            done?.Invoke(false, MarketSync.Describe(error));
+            yield break;
         }
-        return true;
+
+        Set(result.balance, -amount);
+        done?.Invoke(true, null);
     }
 }

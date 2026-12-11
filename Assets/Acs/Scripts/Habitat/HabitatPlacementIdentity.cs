@@ -18,9 +18,10 @@ namespace LumiWorld.Acs
 
         public bool TrySetQualityRank(CreatureQualityRank value)
         {
-            if ((int)value < (int)CreatureQualityRank.RankI || (int)value > (int)CreatureQualityRank.RankIII) return false;
+            if ((int)value < (int)CreatureQualityRank.RankI || (int)value > (int)CreatureQualityRank.RankV) return false;
             HabitatRuntimeManager.PrepareForWorldChange();
             qualityRank = value;
+            SyncAnimalIndividual();
             HabitatRuntimeManager.NotifyWorldChanged();
             // Rank nằm trong bản lưu đảo (PlacementRecord.qualityRank)
             WorldSaveSystem.MarkDirty();
@@ -48,8 +49,16 @@ namespace LumiWorld.Acs
         {
             if (!string.IsNullOrEmpty(savedId)) placementId = savedId;
             qualityRank = (int)savedRank >= (int)CreatureQualityRank.RankI &&
-                (int)savedRank <= (int)CreatureQualityRank.RankIII ? savedRank : CreatureQualityRank.RankI;
+                (int)savedRank <= (int)CreatureQualityRank.RankV ? savedRank : CreatureQualityRank.RankI;
             Bind(placedCard);
+            SyncAnimalIndividual();
+        }
+
+        private void SyncAnimalIndividual()
+        {
+            if (!Application.isPlaying) return;
+            var animal = GetComponentInChildren<AnimalIndividual>(true);
+            if (animal != null) animal.SyncQualityRank();
         }
 
         // Called only for duplicated instance identities; it never changes the bound home hex.

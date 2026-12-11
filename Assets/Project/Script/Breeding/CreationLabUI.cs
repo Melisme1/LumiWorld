@@ -1,9 +1,15 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.Video;
 using TMPro;
 using LumiWorld.Acs;
 
@@ -69,6 +75,9 @@ public class CreationLabUI : MonoBehaviour
     private Button btnCloseShelf;
     private GameObject[] jarEmptyNodes = new GameObject[3];
     private GameObject[] jarBusyNodes = new GameObject[3];
+    private GameObject[] jarLockedNodes = new GameObject[3];
+    private TextMeshProUGUI[] jarLockedTexts = new TextMeshProUGUI[3];
+    private Button[] jarUnlockGemButtons = new Button[3];
     private Image[] jarOffspringIcons = new Image[3];
     private Slider[] jarProgressSliders = new Slider[3];
     private TextMeshProUGUI[] jarTimeLabels = new TextMeshProUGUI[3];
@@ -77,12 +86,38 @@ public class CreationLabUI : MonoBehaviour
     private Button[] jarSpeedUpButtons = new Button[3];
     private TextMeshProUGUI[] jarHatchGuideTexts = new TextMeshProUGUI[3];
 
+    // Breeding Tower Level & Upgrade Controls
+    private HexCoordinates? focusedTowerHex;
+    private GameObject towerHeaderBar;
+    private TextMeshProUGUI towerLevelStatusText;
+    private Button btnTowerUpgrade;
+    private RoundedCapsuleGraphic btnTowerUpgradeBg;
+    private TextMeshProUGUI btnTowerUpgradeText;
+    private GameObject towerUpgradeModal;
+    private RectTransform upgradeModalCardRect;
+    private RectTransform upgradeModalCostBoxRect;
+    private TextMeshProUGUI upgradeModalFromLevelText;
+    private TextMeshProUGUI upgradeModalToLevelText;
+    private TextMeshProUGUI upgradeModalChambersBeforeText;
+    private Image upgradeModalChambersArrowImg;
+    private TextMeshProUGUI upgradeModalChambersAfterText;
+    private TextMeshProUGUI upgradeModalSpeedBeforeText;
+    private Image upgradeModalSpeedArrowImg;
+    private TextMeshProUGUI upgradeModalSpeedAfterText;
+    private RectTransform upgradeModalCostList;
+    private TextMeshProUGUI upgradeModalTimeText;
+    private Button btnConfirmTowerUpgrade;
+    private RoundedCapsuleGraphic btnConfirmTowerUpgradeBg;
+    private TextMeshProUGUI btnConfirmTowerUpgradeText;
+    private TextMeshProUGUI upgradeModalErrorText;
+
     // View 1 (Breeding Setup)
     private GameObject viewSetup;
     private Image setupBgImage;
     private Button btnBackSetup;
     private Button btnCloseSetup;
     private RectTransform creatureGridContent;
+    private TextMeshProUGUI emptyCreaturesLabel;
     private List<CreatureSelectCardItem> creatureSelectCards = new List<CreatureSelectCardItem>();
     private Image slotParentAImg;
     private TextMeshProUGUI slotParentALbl;
@@ -104,6 +139,17 @@ public class CreationLabUI : MonoBehaviour
     private TextMeshProUGUI infoNoticeText;
     private Coroutine infoNoticeCoroutine;
 
+    // Catalyst selector in Setup view (None / Silver Essence / Golden Essence)
+    private BreedingCatalystType selectedCatalyst = BreedingCatalystType.None;
+    private Button btnCatalystNone;
+    private Button btnCatalystSilver;
+    private Button btnCatalystGold;
+    private Image bgCatalystNone;
+    private Image bgCatalystSilver;
+    private Image bgCatalystGold;
+    private TextMeshProUGUI lblCatalystSilver;
+    private TextMeshProUGUI lblCatalystGold;
+
     // View 2 (Breeding in Progress)
     private GameObject viewProgress;
     private Image progressBgImage;
@@ -117,14 +163,35 @@ public class CreationLabUI : MonoBehaviour
     private Button btnSpeedUp;
     private TextMeshProUGUI progressHatchGuideText;
 
-    // Speed Up Options Dialog (300 Coins / Watch Ad / 50 Gems)
+    // Speed Up Options Dialog (300 Coins / Watch Ad / Dynamic Gems)
     private GameObject speedUpDialog;
     private Button btnSpeedUpCoins;
     private Button btnSpeedUpAd;
     private Button btnSpeedUpGems;
     private Button btnSpeedUpClose;
+    private TextMeshProUGUI speedUpGemsTitleText;
+    private TextMeshProUGUI speedUpGemsSubText;
 
-    // Simulated Rewarded Video Ad Overlay
+    // Spotlight / Rewarded Video Overlay (10-video randomized pool + 2/day limit)
+    private static readonly string[] SpotlightVideoPool = new string[]
+    {
+        "LumiWorld_Intro.mp4",
+        "LumiWorld_Spot02_HexBiomes.mp4",
+        "LumiWorld_Spot03_CreatureCare.mp4",
+        "LumiWorld_Spot04_GoodHybrids.mp4",
+        "LumiWorld_Spot05_EpicLegends.mp4",
+        "LumiWorld_Spot06_CraftingOrders.mp4",
+        "LumiWorld_Spot07_ShopMarket.mp4",
+        "LumiWorld_Spot08_WetIsland.mp4",
+        "LumiWorld_Spot09_WeatherSeasons.mp4",
+        "LumiWorld_Spot10_FriendsSanctuary.mp4",
+    };
+    private const int MaxDailyAdViews = 2;
+    private const float AdRequiredWatchSeconds = 20f;
+    private const string WebRewardedAdUrl = "https://lumiworld.vercel.app/watch-ad.html";
+    private const string PrefDailyAdDateKey = "LumiWorld_BreedingAd_Date";
+    private const string PrefDailyAdCountKey = "LumiWorld_BreedingAd_Count";
+    private string lastPlayedSpotlightVideo = "";
     private GameObject adOverlay;
     private TextMeshProUGUI adTimerText;
     private Button btnAdSkip;
@@ -133,7 +200,21 @@ public class CreationLabUI : MonoBehaviour
     private Image adProgressBar;
     private Button btnAdCloseEarly;
     private Image adCreatureSpotlight;
+    private GameObject adFallbackContent;
+    private TextMeshProUGUI adFallbackHeadline;
+    private TextMeshProUGUI adFallbackSubhead;
+    private TextMeshProUGUI adFallbackFeatures;
+    private TextMeshProUGUI adFooterText;
+    private RawImage adVideoSurface;
+    private VideoPlayer adVideoPlayer;
+    private AudioSource adVideoAudioSource;
+    private RenderTexture adVideoRenderTexture;
+    private bool adVideoFailed;
     private Coroutine adRoutine;
+    private HttpListener webAdListener;
+    private Thread webAdListenerThread;
+    private string webAdExpectedToken;
+    private volatile bool webAdVerified;
 
     // Congrats Popup
     private GameObject congratsPopup;
@@ -142,7 +223,11 @@ public class CreationLabUI : MonoBehaviour
     private TextMeshProUGUI congratsTitle;
     private TextMeshProUGUI congratsSub;
     private Button btnClaimCongrats;
+    private Button btnRerollCongrats;
+    private TextMeshProUGUI rerollCongratsLabel;
     private CardData pendingClaimOffspring;
+    private int pendingClaimChamberIndex = -1;
+    private bool rerollingCongrats;
     private Image congratsRarityOverlay;
     private Image congratsDummyRaise;
     private Image congratsDummyLower;
@@ -162,27 +247,110 @@ public class CreationLabUI : MonoBehaviour
 
     private void Start()
     {
+        EnsureBreedingManager();
         LoadSprites();
         BuildUI();
         SubscribeEvents();
     }
 
+    private void EnsureBreedingManager()
+    {
+        if (BreedingManager.Instance == null)
+        {
+            var bm = FindAnyObjectByType<BreedingManager>();
+            if (bm == null)
+            {
+                var bmGo = new GameObject("BreedingManager");
+                bmGo.AddComponent<BreedingManager>();
+            }
+        }
+    }
+
     private void OnDestroy()
     {
+        if (adVideoPlayer != null)
+        {
+            adVideoPlayer.errorReceived -= OnAdVideoError;
+        }
+        StopSpotlightVideo();
+        StopWebAdLoopbackListener();
+        if (adVideoRenderTexture != null)
+        {
+            adVideoRenderTexture.Release();
+            Destroy(adVideoRenderTexture);
+            adVideoRenderTexture = null;
+        }
+
         if (BreedingManager.Instance != null)
         {
             BreedingManager.Instance.OnChamberStateChanged -= OnChamberStateChanged;
             BreedingManager.Instance.OnBreedingComplete    -= OnBreedingComplete;
         }
+        if (BuildingConstructionRuntime.HasInstance)
+        {
+            BuildingConstructionRuntime.Instance.OnConstructionStateChanged -= HandleTowerStateChanged;
+            BuildingConstructionRuntime.Instance.OnBuildingConstructionCompleted -= HandleTowerConstructionCompleted;
+        }
+        SettlementClusterManager.OnBuildingClustersChanged -= HandleTowerStateChanged;
     }
 
     private void SubscribeEvents()
     {
-        if (BreedingManager.Instance == null) return;
-        BreedingManager.Instance.OnChamberStateChanged -= OnChamberStateChanged;
-        BreedingManager.Instance.OnChamberStateChanged += OnChamberStateChanged;
-        BreedingManager.Instance.OnBreedingComplete    -= OnBreedingComplete;
-        BreedingManager.Instance.OnBreedingComplete    += OnBreedingComplete;
+        if (BreedingManager.Instance != null)
+        {
+            BreedingManager.Instance.OnChamberStateChanged -= OnChamberStateChanged;
+            BreedingManager.Instance.OnChamberStateChanged += OnChamberStateChanged;
+            BreedingManager.Instance.OnBreedingComplete    -= OnBreedingComplete;
+            BreedingManager.Instance.OnBreedingComplete    += OnBreedingComplete;
+        }
+        if (BuildingConstructionRuntime.Instance != null)
+        {
+            BuildingConstructionRuntime.Instance.OnConstructionStateChanged -= HandleTowerStateChanged;
+            BuildingConstructionRuntime.Instance.OnConstructionStateChanged += HandleTowerStateChanged;
+            BuildingConstructionRuntime.Instance.OnBuildingConstructionCompleted -= HandleTowerConstructionCompleted;
+            BuildingConstructionRuntime.Instance.OnBuildingConstructionCompleted += HandleTowerConstructionCompleted;
+        }
+        SettlementClusterManager.OnBuildingClustersChanged -= HandleTowerStateChanged;
+        SettlementClusterManager.OnBuildingClustersChanged += HandleTowerStateChanged;
+    }
+
+    private void HandleTowerStateChanged()
+    {
+        if (!IsOpen) return;
+        RefreshTowerHeader();
+        if (IsFocusedTowerUnderConstruction())
+        {
+            if (speedUpDialog != null && speedUpDialog.activeSelf) speedUpDialog.SetActive(false);
+            if (currentViewMode != 0)
+            {
+                ShowView(0);
+            }
+        }
+        if (currentViewMode == 0) RefreshShelfView();
+        if (towerUpgradeModal != null && towerUpgradeModal.activeSelf) RefreshTowerUpgradeModal();
+    }
+
+    private bool IsFocusedTowerUnderConstruction()
+    {
+        var tower = ResolveFocusedTowerCluster();
+        return tower != null && tower.IsUnderConstruction;
+    }
+
+    private void ShowTowerUpgradeLockedNotice()
+    {
+        var tower = ResolveFocusedTowerCluster();
+        string actionLabel = tower != null && tower.IsInitialConstruction ? "building" : "upgrading";
+        GameDialogUI.ShowNotice(
+            $"Breeding Tower is currently {actionLabel}. Existing incubations continue automatically, and controls unlock once complete.",
+            title: "Tower Locked");
+    }
+
+    private void HandleTowerConstructionCompleted(BuildingConstructionRuntime.CompletionInfo info)
+    {
+        if (info.FunctionKind == BuildingFunctionKind.Breeding)
+        {
+            HandleTowerStateChanged();
+        }
     }
 
     private void LoadSprites()
@@ -260,6 +428,23 @@ public class CreationLabUI : MonoBehaviour
 
     public void Open()
     {
+        focusedTowerHex = null;
+        OpenInternal();
+    }
+
+    public void OpenForTower(HexCoordinates hex)
+    {
+        focusedTowerHex = hex;
+        OpenInternal();
+    }
+
+    private void OpenInternal()
+    {
+        if (FeatureUnlockRuntime.HasInstance &&
+            (FeatureUnlockRuntime.Instance.IsUnlockSequenceActive || !FeatureUnlockRuntime.Instance.IsUnlocked(GameFeatureId.CreationLab)))
+        {
+            return;
+        }
         if (window == null) BuildUI();
 
         transform.SetAsLastSibling();
@@ -267,6 +452,7 @@ public class CreationLabUI : MonoBehaviour
         EconomyHUD.BringWindowToFront(window);
         GameAudioManager.Instance?.PlayClick();
 
+        if (towerUpgradeModal != null && towerUpgradeModal.activeSelf) towerUpgradeModal.SetActive(false);
         ShowView(0);
         RefreshShelfView();
     }
@@ -276,11 +462,7 @@ public class CreationLabUI : MonoBehaviour
         if (infoNoticeObj != null && infoNoticeObj.activeSelf) ShowInfoNotice(false);
         if (congratsPopup != null && congratsPopup.activeSelf) congratsPopup.SetActive(false);
         if (speedUpDialog != null && speedUpDialog.activeSelf) speedUpDialog.SetActive(false);
-        if (adOverlay != null && adOverlay.activeSelf)
-        {
-            if (adRoutine != null) { StopCoroutine(adRoutine); adRoutine = null; }
-            adOverlay.SetActive(false);
-        }
+        if (towerUpgradeModal != null && towerUpgradeModal.activeSelf) towerUpgradeModal.SetActive(false);
 
         if (window != null && window.activeSelf)
         {
@@ -335,6 +517,7 @@ public class CreationLabUI : MonoBehaviour
         BuildProgressView(panelRoot);
         BuildSpeedUpDialog(winRect);
         BuildAdOverlay(winRect);
+        BuildTowerUpgradeModal(winRect);
         BuildCongratsPopup(winRect);
 
         // Burst flash overlay for egg hatching
@@ -346,6 +529,46 @@ public class CreationLabUI : MonoBehaviour
         flashOverlay.gameObject.SetActive(false);
 
         window.SetActive(false);
+    }
+
+    // Vector-drawn title badge used only when the pre-rendered badge sprite is missing.
+    private void BuildFallbackLabBadge(RectTransform root)
+    {
+        var labBadgeSurface = LumiWorldUITheme.CreateVectorSurface(
+            root, "Badge_LabCreation",
+            LumiWorldUITheme.Text, new Color(0.14f, 0.12f, 0.10f, 1f),
+            radius: 19f, borderThickness: 1.2f, shadowDepth: 2f, shadowAlpha: 0.16f, fullCapsule: true, raycastTarget: false);
+        RectTransform badgeRect = labBadgeSurface.rectTransform;
+        badgeRect.anchorMin = badgeRect.anchorMax = badgeRect.pivot = new Vector2(0.5f, 0.5f);
+        badgeRect.anchoredPosition = new Vector2(-316f, 205f);
+        badgeRect.sizeDelta = new Vector2(194f, 38f);
+
+        GameObject labContentObj = new GameObject("Content", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        labContentObj.transform.SetParent(badgeRect, false);
+        RectTransform labContentRt = labContentObj.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(labContentRt);
+        labContentRt.offsetMin = new Vector2(16f, 0f);
+        labContentRt.offsetMax = new Vector2(-16f, 0f);
+        var labHlg = labContentObj.GetComponent<HorizontalLayoutGroup>();
+        labHlg.childAlignment = TextAnchor.MiddleCenter;
+        labHlg.spacing = 9f;
+        labHlg.childControlWidth = false;
+        labHlg.childControlHeight = false;
+
+        GameObject labIcObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        labIcObj.transform.SetParent(labContentRt, false);
+        labIcObj.GetComponent<RectTransform>().sizeDelta = new Vector2(16f, 22f);
+        Image labIcImg = labIcObj.GetComponent<Image>();
+        labIcImg.sprite = LoadSpriteSafe("UI_Breeding/icon_lab_tube") ?? LumiWorldUITheme.Glyph("G-08");
+        labIcImg.preserveAspect = true;
+        labIcImg.color = Color.white;
+        labIcImg.raycastTarget = false;
+
+        TextMeshProUGUI labLbl = LumiWorldUITheme.CreateLabel(
+            labContentRt, "Label", "LAB CREATION", 13.5f, Color.white, headingFont: true, align: TextAlignmentOptions.Center);
+        labLbl.rectTransform.sizeDelta = new Vector2(124f, 24f);
+        labLbl.textWrappingMode = TextWrappingModes.NoWrap;
+        labLbl.raycastTarget = false;
     }
 
     // ─────────────────────── View 0: Shelf Overview ──────────────────────────
@@ -362,11 +585,11 @@ public class CreationLabUI : MonoBehaviour
             shelfBgImage.preserveAspect = true;
         }
 
-        // Close button 'X' at top right (+405, +205)
+        // Close button 'X' lifted to outer top-right corner (+436, +240) so top header stays balanced
         RectTransform closeRect = EconomyHUD.CreateRect("Btn_Close", root);
         closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(0.5f, 0.5f);
-        closeRect.anchoredPosition = new Vector2(405f, 205f);
-        closeRect.sizeDelta = new Vector2(38f, 38f);
+        closeRect.anchoredPosition = new Vector2(436f, 240f);
+        closeRect.sizeDelta = new Vector2(40f, 40f);
         btnCloseShelf = closeRect.gameObject.AddComponent<Button>();
         Image closeImg = closeRect.gameObject.AddComponent<Image>();
         if (spBtnCloseX != null)
@@ -377,18 +600,31 @@ public class CreationLabUI : MonoBehaviour
         AddButtonFeedback(btnCloseShelf);
         btnCloseShelf.onClick.AddListener(Close);
 
-        // Title Badge "LAB CREATION" at top left (-340, +205)
-        RectTransform badgeRect = EconomyHUD.CreateRect("Badge_LabCreation", root);
-        badgeRect.anchorMin = badgeRect.anchorMax = badgeRect.pivot = new Vector2(0.5f, 0.5f);
-        badgeRect.anchoredPosition = new Vector2(-340f, 205f);
-        badgeRect.sizeDelta = new Vector2(160f, 40f);
-        Image badgeImg = badgeRect.gameObject.AddComponent<Image>();
-        if (spLabCreationBadge != null)
+        // Title Badge "LAB CREATION" aligned symmetrically at top left (-316, +205)
+        Sprite labBadgeSprite = LoadSpriteSafe("UI_Breeding/lab_creation_badge");
+        if (labBadgeSprite != null)
         {
-            badgeImg.sprite = spLabCreationBadge;
-            badgeImg.preserveAspect = true;
+            // Pre-rendered badge art (tube icon + outlined title) keeps its own aspect ratio.
+            GameObject badgeObj = new GameObject("Badge_LabCreation", typeof(RectTransform), typeof(Image));
+            badgeObj.transform.SetParent(root, false);
+            RectTransform artRect = badgeObj.GetComponent<RectTransform>();
+            artRect.anchorMin = artRect.anchorMax = artRect.pivot = new Vector2(0.5f, 0.5f);
+            artRect.anchoredPosition = new Vector2(-316f, 205f);
+            float badgeHeight = 46f;
+            float aspect = labBadgeSprite.rect.height > 0f ? labBadgeSprite.rect.width / labBadgeSprite.rect.height : 4f;
+            artRect.sizeDelta = new Vector2(badgeHeight * aspect, badgeHeight);
+            Image artImg = badgeObj.GetComponent<Image>();
+            artImg.sprite = labBadgeSprite;
+            artImg.preserveAspect = true;
+            artImg.raycastTarget = false;
         }
-        badgeImg.raycastTarget = false;
+        else
+        {
+            BuildFallbackLabBadge(root);
+        }
+
+        // Breeding Tower Level + Upgrade Bar cleanly balanced across top center/right (+72, +205)
+        BuildTowerHeaderBar(root);
 
         // 3 Glass Jars: Widened slightly to 258 x 258, perfectly balanced across the wooden table
         // Spaced at -266, 0, +266 with equal gap between rims
@@ -570,7 +806,259 @@ public class CreationLabUI : MonoBehaviour
                 TriggerHatchSequence(chamberIdx, fromProgressView: false);
             });
             jarHatchGuideTexts[i].gameObject.SetActive(false);
+
+            // Locked chamber overlay (Tower Level gate)
+            RectTransform lockedNode = EconomyHUD.CreateRect("LockedNode", jarRect);
+            EconomyHUD.Stretch(lockedNode);
+            jarLockedNodes[i] = lockedNode.gameObject;
+
+            RectTransform lockBadgeRect = EconomyHUD.CreateRect("LockBadge", lockedNode);
+            lockBadgeRect.anchorMin = lockBadgeRect.anchorMax = lockBadgeRect.pivot = new Vector2(0.5f, 0.5f);
+            lockBadgeRect.anchoredPosition = new Vector2(0f, 10f);
+            lockBadgeRect.sizeDelta = new Vector2(46f, 46f);
+            Image lockCircleImg = lockBadgeRect.gameObject.AddComponent<Image>();
+            lockCircleImg.sprite = LumiWorldUITheme.GetCapsuleSprite(46);
+            lockCircleImg.color = new Color(0.24f, 0.21f, 0.18f, 0.85f);
+            lockCircleImg.raycastTarget = false;
+
+            RectTransform lockIconRect = EconomyHUD.CreateRect("LockIcon", lockBadgeRect);
+            lockIconRect.anchorMin = lockIconRect.anchorMax = lockIconRect.pivot = new Vector2(0.5f, 0.5f);
+            lockIconRect.sizeDelta = new Vector2(22f, 22f);
+            Image lockGlyph = lockIconRect.gameObject.AddComponent<Image>();
+            lockGlyph.sprite = LumiWorldUITheme.Glyph("Lock");
+            lockGlyph.preserveAspect = true;
+            lockGlyph.color = Color.white;
+            lockGlyph.raycastTarget = false;
+
+            jarLockedTexts[i] = EconomyHUD.CreateText("LockLabel", lockedNode, 12.5f, new Color(0.22f, 0.18f, 0.15f, 1f), TextAlignmentOptions.Center);
+            jarLockedTexts[i].rectTransform.anchorMin = jarLockedTexts[i].rectTransform.anchorMax = jarLockedTexts[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            jarLockedTexts[i].rectTransform.anchoredPosition = new Vector2(0f, -34f);
+            jarLockedTexts[i].rectTransform.sizeDelta = new Vector2(150f, 38f);
+            jarLockedTexts[i].fontStyle = FontStyles.Bold;
+            jarLockedTexts[i].text = $"Unlocks at\nTower Lv. {BuildingRules.GetRequiredLevelForBreedingChamber(i)}";
+
+            int unlockGemCost = BreedingManager.GetChamberUnlockGemCost(i);
+            if (unlockGemCost > 0)
+            {
+                RectTransform unlockBtnRect = EconomyHUD.CreateRect("Btn_UnlockChamberGems", lockedNode);
+                unlockBtnRect.anchorMin = unlockBtnRect.anchorMax = unlockBtnRect.pivot = new Vector2(0.5f, 0.5f);
+                unlockBtnRect.anchoredPosition = new Vector2(0f, -74f);
+                unlockBtnRect.sizeDelta = new Vector2(128f, 30f);
+
+                jarUnlockGemButtons[i] = unlockBtnRect.gameObject.AddComponent<Button>();
+                Image unlockBg = unlockBtnRect.gameObject.AddComponent<Image>();
+                unlockBg.sprite = LumiWorldUITheme.GetCapsuleSprite(30);
+                unlockBg.type = Image.Type.Sliced;
+                unlockBg.color = new Color(0.46f, 0.22f, 0.76f, 1f);
+
+                RectTransform gemIcRt = EconomyHUD.CreateRect("GemIcon", unlockBtnRect);
+                gemIcRt.anchorMin = gemIcRt.anchorMax = gemIcRt.pivot = new Vector2(0f, 0.5f);
+                gemIcRt.anchoredPosition = new Vector2(10f, 0f);
+                gemIcRt.sizeDelta = new Vector2(16f, 16f);
+                Image gemIcImg = gemIcRt.gameObject.AddComponent<Image>();
+                gemIcImg.sprite = GemTopupUI.GemSprite ?? GetOrCreateGemIcon();
+                gemIcImg.preserveAspect = true;
+                gemIcImg.raycastTarget = false;
+
+                TextMeshProUGUI unlockLbl = EconomyHUD.CreateText("Lbl", unlockBtnRect, 11.5f, Color.white, TextAlignmentOptions.Center);
+                EconomyHUD.Stretch(unlockLbl.rectTransform);
+                unlockLbl.margin = new Vector4(16f, 0f, 4f, 0f);
+                unlockLbl.text = $"<b>Unlock {unlockGemCost}</b>";
+
+                AddButtonFeedback(jarUnlockGemButtons[i]);
+                jarUnlockGemButtons[i].onClick.AddListener(() => OnUnlockChamberWithGems(chamberIdx));
+            }
+
+            lockedNode.gameObject.SetActive(false);
         }
+    }
+
+    private void BuildTowerHeaderBar(RectTransform parent)
+    {
+        RectTransform barRect = EconomyHUD.CreateRect("TowerHeaderBar", parent);
+        barRect.anchorMin = barRect.anchorMax = barRect.pivot = new Vector2(0.5f, 0.5f);
+        barRect.anchoredPosition = new Vector2(0f, 205f);
+        barRect.sizeDelta = new Vector2(826f, 38f);
+        towerHeaderBar = barRect.gameObject;
+
+        // Center Level Pill (dead-centered above middle chamber)
+        var statusSurface = LumiWorldUITheme.CreateVectorSurface(
+            barRect, "TowerStatusPill", LumiWorldUITheme.Slot, LumiWorldUITheme.Edge,
+            radius: 19f, borderThickness: 1.4f, shadowDepth: 2f, shadowAlpha: 0.14f, fullCapsule: true, raycastTarget: false);
+        RectTransform statusRt = statusSurface.rectTransform;
+        statusRt.anchorMin = new Vector2(0.5f, 0.5f);
+        statusRt.anchorMax = new Vector2(0.5f, 0.5f);
+        statusRt.pivot = new Vector2(0.5f, 0.5f);
+        statusRt.anchoredPosition = Vector2.zero;
+        statusRt.sizeDelta = new Vector2(180f, 38f);
+
+        towerLevelStatusText = EconomyHUD.CreateText("Label", statusRt, 14f, TextDark, TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(towerLevelStatusText.rectTransform);
+        towerLevelStatusText.rectTransform.offsetMin = new Vector2(14f, 0f);
+        towerLevelStatusText.rectTransform.offsetMax = new Vector2(-14f, 0f);
+        towerLevelStatusText.fontStyle = FontStyles.Bold;
+        towerLevelStatusText.text = "Tower Lv. 1 / 5";
+
+        Button upgBtn = LumiWorldUITheme.CreateVectorPillButton(
+            barRect, "Btn_TowerUpgrade", "Upgrade Lv. 2", null, primary: true, fontSize: 13.5f,
+            onClick: OpenTowerUpgradeModal, out btnTowerUpgradeBg, out _, out btnTowerUpgradeText, radius: 19f, fullCapsule: true);
+        btnTowerUpgrade = upgBtn;
+        upgBtn.gameObject.AddComponent<DialogButtonJuice>();
+        RectTransform upgRt = upgBtn.GetComponent<RectTransform>();
+        upgRt.anchorMin = new Vector2(1f, 0.5f);
+        upgRt.anchorMax = new Vector2(1f, 0.5f);
+        upgRt.pivot = new Vector2(1f, 0.5f);
+        upgRt.anchoredPosition = Vector2.zero;
+        upgRt.sizeDelta = new Vector2(184f, 38f);
+    }
+
+    private void BuildTowerUpgradeModal(RectTransform winRect)
+    {
+        RectTransform overlayRect = EconomyHUD.CreateRect("TowerUpgradeOverlay", winRect);
+        EconomyHUD.Stretch(overlayRect);
+        towerUpgradeModal = overlayRect.gameObject;
+
+        Image dim = overlayRect.gameObject.AddComponent<Image>();
+        dim.color = new Color(0f, 0f, 0f, 0.52f);
+        Button dimBtn = overlayRect.gameObject.AddComponent<Button>();
+        dimBtn.transition = Selectable.Transition.None;
+        dimBtn.onClick.AddListener(CloseTowerUpgradeModal);
+
+        var cardSurface = LumiWorldUITheme.CreateVectorSurface(
+            overlayRect, "TowerUpgradeCard", LumiWorldUITheme.Window, LumiWorldUITheme.Edge,
+            radius: 24f, borderThickness: 1.8f, shadowDepth: 12f, shadowAlpha: 0.28f, fullCapsule: false, raycastTarget: true);
+        RectTransform cardRect = cardSurface.rectTransform;
+        upgradeModalCardRect = cardRect;
+        cardRect.anchorMin = cardRect.anchorMax = cardRect.pivot = new Vector2(0.5f, 0.5f);
+        cardRect.sizeDelta = new Vector2(468f, 434f);
+
+        TextMeshProUGUI title = LumiWorldUITheme.CreateLabel(cardRect, "Title", "Upgrade Breeding Tower", 21f, LumiWorldUITheme.Text, headingFont: true);
+        title.rectTransform.anchorMin = title.rectTransform.anchorMax = title.rectTransform.pivot = new Vector2(0.5f, 1f);
+        title.rectTransform.anchoredPosition = new Vector2(0f, -20f);
+        title.rectTransform.sizeDelta = new Vector2(420f, 30f);
+
+        // Subtitle row: Lv. X [Vector Arrow] Lv. Y
+        GameObject subRowObj = new GameObject("SubtitleRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        subRowObj.transform.SetParent(cardRect, false);
+        RectTransform subRowRt = subRowObj.GetComponent<RectTransform>();
+        subRowRt.anchorMin = subRowRt.anchorMax = subRowRt.pivot = new Vector2(0.5f, 1f);
+        subRowRt.anchoredPosition = new Vector2(0f, -52f);
+        subRowRt.sizeDelta = new Vector2(420f, 24f);
+        var subHlg = subRowObj.GetComponent<HorizontalLayoutGroup>();
+        subHlg.spacing = 8f;
+        subHlg.childAlignment = TextAnchor.MiddleCenter;
+        subHlg.childControlWidth = true;
+        subHlg.childControlHeight = false;
+        subHlg.childForceExpandWidth = false;
+
+        upgradeModalFromLevelText = LumiWorldUITheme.CreateLabel(subRowRt, "FromLv", "Lv. 1", 15.5f, LumiWorldUITheme.Text, headingFont: true);
+        upgradeModalFromLevelText.rectTransform.sizeDelta = new Vector2(48f, 24f);
+        upgradeModalFromLevelText.alignment = TextAlignmentOptions.Center;
+
+        GameObject subArrowObj = new GameObject("Arrow", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+        subArrowObj.transform.SetParent(subRowRt, false);
+        subArrowObj.GetComponent<RectTransform>().sizeDelta = new Vector2(18f, 16f);
+        var subArrowLe = subArrowObj.GetComponent<LayoutElement>();
+        subArrowLe.minWidth = 18f;
+        subArrowLe.preferredWidth = 18f;
+        subArrowLe.minHeight = 16f;
+        subArrowLe.preferredHeight = 16f;
+        Image subArrowImg = subArrowObj.GetComponent<Image>();
+        subArrowImg.sprite = LumiWorldUITheme.GetRightArrowSprite();
+        subArrowImg.color = LumiWorldUITheme.Success;
+        subArrowImg.preserveAspect = true;
+        subArrowImg.raycastTarget = false;
+
+        upgradeModalToLevelText = LumiWorldUITheme.CreateLabel(subRowRt, "ToLv", "Lv. 2", 15.5f, LumiWorldUITheme.Success, headingFont: true);
+        upgradeModalToLevelText.rectTransform.sizeDelta = new Vector2(48f, 24f);
+        upgradeModalToLevelText.alignment = TextAlignmentOptions.Center;
+
+        // Benefits box with real vector arrows between old & new values
+        var perksBox = LumiWorldUITheme.CreateVectorSurface(
+            cardRect, "PerksBox", LumiWorldUITheme.Surface, LumiWorldUITheme.Edge,
+            radius: 14f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: false, raycastTarget: false);
+        perksBox.rectTransform.anchorMin = perksBox.rectTransform.anchorMax = perksBox.rectTransform.pivot = new Vector2(0.5f, 1f);
+        perksBox.rectTransform.anchoredPosition = new Vector2(0f, -84f);
+        perksBox.rectTransform.sizeDelta = new Vector2(420f, 84f);
+
+        GameObject perksColObj = new GameObject("PerksList", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        perksColObj.transform.SetParent(perksBox.transform, false);
+        RectTransform perksColRt = perksColObj.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(perksColRt);
+        perksColRt.offsetMin = new Vector2(18f, 12f);
+        perksColRt.offsetMax = new Vector2(-18f, -12f);
+        var perksVlg = perksColObj.GetComponent<VerticalLayoutGroup>();
+        perksVlg.spacing = 8f;
+        perksVlg.childAlignment = TextAnchor.MiddleLeft;
+        perksVlg.childControlWidth = true;
+        perksVlg.childControlHeight = false;
+        perksVlg.childForceExpandWidth = true;
+        perksVlg.childForceExpandHeight = false;
+
+        BuildUpgradePerkRow(perksColRt, "ChambersRow", out upgradeModalChambersBeforeText, out upgradeModalChambersArrowImg, out upgradeModalChambersAfterText);
+        BuildUpgradePerkRow(perksColRt, "DurationRow", out upgradeModalSpeedBeforeText, out upgradeModalSpeedArrowImg, out upgradeModalSpeedAfterText);
+
+        // Materials label + time
+        TextMeshProUGUI reqHdr = LumiWorldUITheme.CreateLabel(
+            cardRect, "ReqHeader", "Required Resources", 13.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        reqHdr.rectTransform.anchorMin = reqHdr.rectTransform.anchorMax = reqHdr.rectTransform.pivot = new Vector2(0f, 1f);
+        reqHdr.rectTransform.anchoredPosition = new Vector2(24f, -180f);
+        reqHdr.rectTransform.sizeDelta = new Vector2(210f, 22f);
+
+        upgradeModalTimeText = LumiWorldUITheme.CreateLabel(
+            cardRect, "BuildTime", "Time: 45s", 13.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        upgradeModalTimeText.rectTransform.anchorMin = upgradeModalTimeText.rectTransform.anchorMax = upgradeModalTimeText.rectTransform.pivot = new Vector2(1f, 1f);
+        upgradeModalTimeText.rectTransform.anchoredPosition = new Vector2(-24f, -180f);
+        upgradeModalTimeText.rectTransform.sizeDelta = new Vector2(180f, 22f);
+
+        // Cost container (resized dynamically in RefreshTowerUpgradeModal so rows never overflow!)
+        var costBox = LumiWorldUITheme.CreateVectorSurface(
+            cardRect, "CostBox", LumiWorldUITheme.Inset, LumiWorldUITheme.Edge,
+            radius: 14f, borderThickness: 1f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: false, raycastTarget: false);
+        upgradeModalCostBoxRect = costBox.rectTransform;
+        upgradeModalCostBoxRect.anchorMin = upgradeModalCostBoxRect.anchorMax = upgradeModalCostBoxRect.pivot = new Vector2(0.5f, 1f);
+        upgradeModalCostBoxRect.anchoredPosition = new Vector2(0f, -208f);
+        upgradeModalCostBoxRect.sizeDelta = new Vector2(420f, 128f);
+
+        GameObject listGo = new GameObject("CostList", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        listGo.transform.SetParent(costBox.transform, false);
+        upgradeModalCostList = listGo.GetComponent<RectTransform>();
+        EconomyHUD.Stretch(upgradeModalCostList);
+        upgradeModalCostList.offsetMin = new Vector2(16f, 10f);
+        upgradeModalCostList.offsetMax = new Vector2(-16f, -10f);
+        var vlg = listGo.GetComponent<VerticalLayoutGroup>();
+        vlg.spacing = 6f;
+        vlg.childAlignment = TextAnchor.UpperLeft;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = false;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+
+        upgradeModalErrorText = LumiWorldUITheme.CreateLabel(
+            cardRect, "ErrorLabel", "", 12.5f, LumiWorldUITheme.Error, headingFont: true, align: TextAlignmentOptions.Center);
+        upgradeModalErrorText.rectTransform.anchorMin = upgradeModalErrorText.rectTransform.anchorMax = upgradeModalErrorText.rectTransform.pivot = new Vector2(0.5f, 0f);
+        upgradeModalErrorText.rectTransform.anchoredPosition = new Vector2(0f, 66f);
+        upgradeModalErrorText.rectTransform.sizeDelta = new Vector2(420f, 20f);
+
+        Button cancelBtn = LumiWorldUITheme.CreateVectorPillButton(
+            cardRect, "Btn_Cancel", "Cancel", null, primary: false, fontSize: 14.5f,
+            onClick: CloseTowerUpgradeModal, out _, out _, out _, radius: 19f, fullCapsule: true);
+        cancelBtn.gameObject.AddComponent<DialogButtonJuice>();
+        RectTransform cbRt = cancelBtn.GetComponent<RectTransform>();
+        cbRt.anchorMin = cbRt.anchorMax = cbRt.pivot = new Vector2(0f, 0f);
+        cbRt.anchoredPosition = new Vector2(24f, 20f);
+        cbRt.sizeDelta = new Vector2(192f, 40f);
+
+        btnConfirmTowerUpgrade = LumiWorldUITheme.CreateVectorPillButton(
+            cardRect, "Btn_Confirm", "Start Upgrade", null, primary: true, fontSize: 14.5f,
+            onClick: OnConfirmTowerUpgradeClicked, out btnConfirmTowerUpgradeBg, out _, out btnConfirmTowerUpgradeText, radius: 19f, fullCapsule: true);
+        btnConfirmTowerUpgrade.gameObject.AddComponent<DialogButtonJuice>();
+        RectTransform okRt = btnConfirmTowerUpgrade.GetComponent<RectTransform>();
+        okRt.anchorMin = okRt.anchorMax = okRt.pivot = new Vector2(1f, 0f);
+        okRt.anchoredPosition = new Vector2(-24f, 20f);
+        okRt.sizeDelta = new Vector2(216f, 40f);
+
+        towerUpgradeModal.SetActive(false);
     }
 
     // ─────────────────────── View 1: Breeding Setup ──────────────────────────
@@ -603,11 +1091,11 @@ public class CreationLabUI : MonoBehaviour
         AddButtonFeedback(btnBackSetup);
         btnBackSetup.onClick.AddListener(() => ShowView(0));
 
-        // Close button 'X' at top right (+405, 205)
+        // Close button 'X' aligned to outer top-right corner (+436, +240)
         RectTransform closeRect = EconomyHUD.CreateRect("Btn_Close", root);
         closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(0.5f, 0.5f);
-        closeRect.anchoredPosition = new Vector2(405f, 205f);
-        closeRect.sizeDelta = new Vector2(38f, 38f);
+        closeRect.anchoredPosition = new Vector2(436f, 240f);
+        closeRect.sizeDelta = new Vector2(40f, 40f);
         btnCloseSetup = closeRect.gameObject.AddComponent<Button>();
         Image closeImg = closeRect.gameObject.AddComponent<Image>();
         if (spBtnCloseX != null)
@@ -624,40 +1112,50 @@ public class CreationLabUI : MonoBehaviour
         leftCol.anchoredPosition = new Vector2(-215f, -22f);
         leftCol.sizeDelta = new Vector2(370f, 350f);
 
-        // Scrollable view for creature avatar tiles
-        GameObject scrollGo = new GameObject("ScrollRect", typeof(RectTransform), typeof(ScrollRect), typeof(Image), typeof(Mask));
+        // Scrollable view for creature avatar tiles (Strictly masked inside white card)
+        GameObject scrollGo = new GameObject("ScrollRect", typeof(RectTransform), typeof(ScrollRect), typeof(Image), typeof(RectMask2D));
         scrollGo.transform.SetParent(leftCol, false);
+        Image scrollBg = scrollGo.GetComponent<Image>();
+        scrollBg.color = Color.clear;
+        scrollBg.raycastTarget = true;
+
         RectTransform scrollRect = scrollGo.GetComponent<RectTransform>();
         EconomyHUD.Stretch(scrollRect);
-        scrollRect.offsetMin = new Vector2(10f, 10f);
-        scrollRect.offsetMax = new Vector2(-10f, -40f);
-
-        Image scrollMaskImg = scrollGo.GetComponent<Image>();
-        scrollMaskImg.color = Color.white;
-        Mask mask = scrollGo.GetComponent<Mask>();
-        mask.showMaskGraphic = false;
+        scrollRect.offsetMin = new Vector2(8f, 10f);
+        scrollRect.offsetMax = new Vector2(-8f, -44f);
 
         ScrollRect sr = scrollGo.GetComponent<ScrollRect>();
         sr.horizontal = false;
         sr.vertical = true;
         sr.movementType = ScrollRect.MovementType.Clamped;
+        sr.scrollSensitivity = 25f;
 
         RectTransform content = EconomyHUD.CreateRect("GridContent", scrollRect);
         content.anchorMin = new Vector2(0f, 1f);
         content.anchorMax = new Vector2(1f, 1f);
         content.pivot = new Vector2(0.5f, 1f);
-        content.sizeDelta = new Vector2(0f, 400f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = new Vector2(0f, 300f);
         sr.content = content;
+        sr.viewport = scrollRect;
         creatureGridContent = content;
 
         GridLayoutGroup glg = content.gameObject.AddComponent<GridLayoutGroup>();
-        glg.cellSize = new Vector2(94f, 96f);
-        glg.spacing = new Vector2(10f, 10f);
+        glg.cellSize = new Vector2(78f, 88f);
+        glg.spacing = new Vector2(8f, 8f);
         glg.padding = new RectOffset(6, 6, 6, 6);
         glg.childAlignment = TextAnchor.UpperCenter;
 
         ContentSizeFitter csf = content.gameObject.AddComponent<ContentSizeFitter>();
         csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        emptyCreaturesLabel = EconomyHUD.CreateText("EmptyCreaturesHint", leftCol, 13.5f, TextMuted, TextAlignmentOptions.Center);
+        emptyCreaturesLabel.rectTransform.anchorMin = emptyCreaturesLabel.rectTransform.anchorMax = emptyCreaturesLabel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        emptyCreaturesLabel.rectTransform.anchoredPosition = new Vector2(0f, -14f);
+        emptyCreaturesLabel.rectTransform.sizeDelta = new Vector2(310f, 70f);
+        emptyCreaturesLabel.text = "No parent creature cards in hand.\nBuy or collect base creatures to breed!";
+        emptyCreaturesLabel.raycastTarget = false;
+        emptyCreaturesLabel.gameObject.SetActive(false);
 
         // ─── RIGHT COLUMN: "Breeding Setup" ──────────────────────────────────
         RectTransform rightCol = EconomyHUD.CreateRect("RightCol_BreedingSetup", root);
@@ -761,6 +1259,19 @@ public class CreationLabUI : MonoBehaviour
         slotParentBLbl = EconomyHUD.CreateText("+", slotBRect, 24f, TextMuted, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(slotParentBLbl.rectTransform);
 
+        // Catalyst Selector Strip (None / Silver Essence / Golden Essence)
+        RectTransform catalystRow = EconomyHUD.CreateRect("CatalystStrip", rightCol);
+        catalystRow.anchorMin = catalystRow.anchorMax = catalystRow.pivot = new Vector2(0.5f, 0.5f);
+        catalystRow.anchoredPosition = new Vector2(0f, -2f);
+        catalystRow.sizeDelta = new Vector2(316f, 34f);
+
+        CreateCatalystPill(catalystRow, "Btn_CatalystNone", new Vector2(-106f, 0f), 84f, "None",
+            () => SelectCatalyst(BreedingCatalystType.None), out btnCatalystNone, out bgCatalystNone, out _);
+        CreateCatalystPill(catalystRow, "Btn_CatalystSilver", new Vector2(-4f, 0f), 108f, "Silver (0)",
+            () => SelectCatalyst(BreedingCatalystType.Silver), out btnCatalystSilver, out bgCatalystSilver, out lblCatalystSilver);
+        CreateCatalystPill(catalystRow, "Btn_CatalystGold", new Vector2(106f, 0f), 108f, "Gold (0)",
+            () => SelectCatalyst(BreedingCatalystType.Gold), out btnCatalystGold, out bgCatalystGold, out lblCatalystGold);
+
         // Dynamic Stat Values aligned directly onto pre-printed panel lines (NO extra white box!)
         // All three values left-align at X = 110f so the digit '8', digit '0', and coin icon form a clean vertical column:
         // 1. Success Rate value: Shifted left to X = 60f so it sits comfortably inside the panel without touching the right border
@@ -853,9 +1364,50 @@ public class CreationLabUI : MonoBehaviour
         infoNoticeText = EconomyHUD.CreateText("NoticeText", noticeRect, 11.5f, Color.white, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(infoNoticeText.rectTransform);
         infoNoticeText.margin = new Vector4(12f, 2f, 12f, 2f);
-        infoNoticeText.text = "<color=#A3E635><b>98%</b> Common</color>  •  <color=#70C7FF><b>1.5%</b> Epic</color>  •  <color=#FFD700><b>0.5%</b> Legendary</color>";
+        infoNoticeText.text = "<color=#A3E635><b>96%</b> Common</color>  •  <color=#70C7FF><b>2%</b> Epic</color>  •  <color=#FFD700><b>2%</b> Legendary</color>";
 
         infoNoticeObj.SetActive(false);
+    }
+
+    private void CreateCatalystPill(
+        RectTransform parent, string name, Vector2 pos, float width, string text,
+        Action onClick, out Button button, out Image bg, out TextMeshProUGUI label)
+    {
+        RectTransform rt = EconomyHUD.CreateRect(name, parent);
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(width, 28f);
+
+        bg = rt.gameObject.AddComponent<Image>();
+        bg.sprite = LumiWorldUITheme.GetCapsuleSprite(28);
+        bg.type = Image.Type.Sliced;
+        bg.color = new Color(0.90f, 0.87f, 0.82f, 1f);
+
+        button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = bg;
+        AddButtonFeedback(button);
+        if (onClick != null) button.onClick.AddListener(() => onClick());
+
+        label = EconomyHUD.CreateText("Lbl", rt, 11f, TextDark, TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(label.rectTransform);
+        label.text = $"<b>{text}</b>";
+    }
+
+    private void SelectCatalyst(BreedingCatalystType catalyst)
+    {
+        if (catalyst != BreedingCatalystType.None && activeRecipe != null && !activeRecipe.HasMultiTierOffspring)
+        {
+            selectedCatalyst = BreedingCatalystType.None;
+            return;
+        }
+        if (catalyst != BreedingCatalystType.None && BreedingManager.GetOwnedCatalystCount(catalyst) <= 0)
+        {
+            string name = catalyst == BreedingCatalystType.Gold ? "Golden Essence" : "Silver Essence";
+            GameDialogUI.ShowNotice($"You don't have any {name} cards yet. Buy them in the Card Shop (Special tab)!");
+            return;
+        }
+        selectedCatalyst = catalyst;
+        RefreshSetupView();
     }
 
     // ─────────────────────── View 2: Breeding in Progress ────────────────────
@@ -888,11 +1440,11 @@ public class CreationLabUI : MonoBehaviour
         AddButtonFeedback(btnBackProgress);
         btnBackProgress.onClick.AddListener(() => ShowView(0));
 
-        // Close button 'X' at top right (+405, 205)
+        // Close button 'X' aligned to outer top-right corner (+436, +240)
         RectTransform closeRect = EconomyHUD.CreateRect("Btn_Close", root);
         closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(0.5f, 0.5f);
-        closeRect.anchoredPosition = new Vector2(405f, 205f);
-        closeRect.sizeDelta = new Vector2(38f, 38f);
+        closeRect.anchoredPosition = new Vector2(436f, 240f);
+        closeRect.sizeDelta = new Vector2(40f, 40f);
         btnCloseProgress = closeRect.gameObject.AddComponent<Button>();
         Image closeImg = closeRect.gameObject.AddComponent<Image>();
         if (spBtnCloseX != null)
@@ -1170,28 +1722,30 @@ public class CreationLabUI : MonoBehaviour
             icon: GetOrCreateVideoIcon(),
             titleText: "Watch Ad",
             titleColor: new Color(0.10f, 0.38f, 0.75f, 1f),
-            subText: "30s Video • Free",
-            btnLabel: "Watch (30s)",
+            subText: "20s • Free",
+            btnLabel: "Watch (20s)",
             btnColor: new Color(0.15f, 0.48f, 0.90f, 1f),
             onClick: OnSpeedUpWithAd,
             cardButton: out btnSpeedUpAd);
 
-        // ── Card 3: 50 Gems ──
+        // ── Card 3: Dynamic Gems (1 Gem / 3 min, min 5 Gems) ──
         BuildSpeedUpCard(box, new Vector2(186f, -14f),
             cardBgKey: "SpeedUp_Gems",
             cardBgFill: new Color(0.96f, 0.93f, 0.99f, 1f),
             cardBorder: new Color(0.85f, 0.74f, 0.95f, 1f),
-            badgeText: "PREMIUM",
+            badgeText: "INSTANT",
             badgeBg: new Color(0.93f, 0.86f, 0.98f, 1f),
             badgeColor: new Color(0.45f, 0.15f, 0.70f, 1f),
-            icon: GetOrCreateGemIcon(),
-            titleText: "50 Gems",
+            icon: GemTopupUI.GemSprite ?? GetOrCreateGemIcon(),
+            titleText: "5 Gems",
             titleColor: new Color(0.45f, 0.15f, 0.70f, 1f),
-            subText: null,
-            btnLabel: "Use Gems",
+            subText: "1 Gem / 3 min • Instant",
+            btnLabel: "Finish Now",
             btnColor: new Color(0.50f, 0.22f, 0.82f, 1f),
             onClick: OnSpeedUpWithGems,
-            cardButton: out btnSpeedUpGems);
+            cardButton: out btnSpeedUpGems,
+            titleLabel: out speedUpGemsTitleText,
+            subLabel: out speedUpGemsSubText);
 
         speedUpDialog.SetActive(false);
     }
@@ -1201,6 +1755,17 @@ public class CreationLabUI : MonoBehaviour
         string badgeText, Color badgeBg, Color badgeColor,
         Sprite icon, string titleText, Color titleColor, string subText,
         string btnLabel, Color btnColor, Action onClick, out Button cardButton)
+    {
+        BuildSpeedUpCard(parent, anchoredPos, cardBgKey, cardBgFill, cardBorder, badgeText, badgeBg, badgeColor,
+            icon, titleText, titleColor, subText, btnLabel, btnColor, onClick, out cardButton, out _, out _);
+    }
+
+    private void BuildSpeedUpCard(RectTransform parent, Vector2 anchoredPos,
+        string cardBgKey, Color cardBgFill, Color cardBorder,
+        string badgeText, Color badgeBg, Color badgeColor,
+        Sprite icon, string titleText, Color titleColor, string subText,
+        string btnLabel, Color btnColor, Action onClick, out Button cardButton,
+        out TextMeshProUGUI titleLabel, out TextMeshProUGUI subLabel)
     {
         RectTransform card = EconomyHUD.CreateRect("Card", parent);
         card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
@@ -1245,12 +1810,14 @@ public class CreationLabUI : MonoBehaviour
         title.rectTransform.anchoredPosition = new Vector2(0f, hasSub ? -6f : -14f);
         title.rectTransform.sizeDelta = new Vector2(160f, 22f);
         title.text = $"<b>{titleText}</b>";
+        titleLabel = title;
 
         // Subtext
         TextMeshProUGUI sub = EconomyHUD.CreateText("Sub", card, 11f, new Color(0.48f, 0.44f, 0.40f, 1f), TextAlignmentOptions.Center);
         sub.rectTransform.anchorMin = sub.rectTransform.anchorMax = sub.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         sub.rectTransform.anchoredPosition = new Vector2(0f, -26f);
         sub.rectTransform.sizeDelta = new Vector2(160f, 18f);
+        subLabel = sub;
         if (hasSub)
         {
             sub.text = subText;
@@ -1289,7 +1856,7 @@ public class CreationLabUI : MonoBehaviour
 
         RectTransform box = EconomyHUD.CreateRect("TheaterBox", root);
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
-        box.sizeDelta = new Vector2(620f, 380f);
+        box.sizeDelta = new Vector2(720f, 464f);
         box.anchoredPosition = Vector2.zero;
 
         Image boxBg = box.gameObject.AddComponent<Image>();
@@ -1327,7 +1894,7 @@ public class CreationLabUI : MonoBehaviour
         adTimerText.rectTransform.pivot = new Vector2(1f, 1f);
         adTimerText.rectTransform.anchoredPosition = new Vector2(-170f, -15f);
         adTimerText.rectTransform.sizeDelta = new Vector2(140f, 20f);
-        adTimerText.text = "Reward in: <b>30s</b>";
+        adTimerText.text = "Reward in: <b>20s</b>";
 
         // Skip Button (Top Right)
         RectTransform skipBtnRect = EconomyHUD.CreateRect("Btn_Skip", box);
@@ -1343,9 +1910,10 @@ public class CreationLabUI : MonoBehaviour
         btnAdSkip.interactable = false;
         adSkipLabel = EconomyHUD.CreateText("Lbl", skipBtnRect, 12f, Color.white, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(adSkipLabel.rectTransform);
-        adSkipLabel.text = "<b>Skip in 30s</b>";
+        adSkipLabel.text = "<b>Skip Ad >></b>";
         AddButtonFeedback(btnAdSkip);
         btnAdSkip.onClick.AddListener(OnAdCompleted);
+        btnAdSkip.gameObject.SetActive(false);
 
         // Early Close 'X' Button
         RectTransform closeEarlyRect = EconomyHUD.CreateRect("Btn_CloseEarly", box);
@@ -1362,52 +1930,57 @@ public class CreationLabUI : MonoBehaviour
         AddButtonFeedback(btnAdCloseEarly);
         btnAdCloseEarly.onClick.AddListener(OnAdCancelled);
 
-        // Video Screen Monitor Box
+        // Video Screen Monitor Box (16:9 widescreen viewport)
         RectTransform monitor = EconomyHUD.CreateRect("Monitor", box);
         monitor.anchorMin = monitor.anchorMax = monitor.pivot = new Vector2(0.5f, 0.5f);
-        monitor.anchoredPosition = new Vector2(0f, -8f);
-        monitor.sizeDelta = new Vector2(586f, 266f);
+        monitor.anchoredPosition = new Vector2(0f, -6f);
+        monitor.sizeDelta = new Vector2(672f, 378f);
         Image monBg = monitor.gameObject.AddComponent<Image>();
         monBg.sprite = EconomyHUD.RoundedSprite;
         monBg.type = Image.Type.Sliced;
         monBg.color = new Color(0.04f, 0.06f, 0.10f, 1f);
 
-        // Creature Spotlight inside monitor
-        RectTransform spotRect = EconomyHUD.CreateRect("Spotlight", monitor);
-        spotRect.anchorMin = spotRect.anchorMax = spotRect.pivot = new Vector2(0.5f, 0.5f);
-        spotRect.anchoredPosition = new Vector2(0f, 44f);
-        spotRect.sizeDelta = new Vector2(86f, 86f);
-        adCreatureSpotlight = spotRect.gameObject.AddComponent<Image>();
-        adCreatureSpotlight.preserveAspect = true;
-        adCreatureSpotlight.raycastTarget = false;
+        // Unity VideoPlayer output surface
+        RectTransform videoSurfRect = EconomyHUD.CreateRect("VideoSurface", monitor);
+        EconomyHUD.Stretch(videoSurfRect);
+        adVideoSurface = videoSurfRect.gameObject.AddComponent<RawImage>();
+        adVideoSurface.color = Color.white;
+        adVideoSurface.raycastTarget = false;
+        videoSurfRect.gameObject.SetActive(false);
+
+        // Fallback / Web Ad Waiting UI container (no square avatar)
+        RectTransform fallbackRect = EconomyHUD.CreateRect("FallbackContent", monitor);
+        EconomyHUD.Stretch(fallbackRect);
+        adFallbackContent = fallbackRect.gameObject;
+        adCreatureSpotlight = null;
 
         // Headline
-        TextMeshProUGUI head = EconomyHUD.CreateText("Headline", monitor, 18f, new Color(0.98f, 0.84f, 0.32f, 1f), TextAlignmentOptions.Center);
-        head.rectTransform.anchorMin = head.rectTransform.anchorMax = head.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        head.rectTransform.anchoredPosition = new Vector2(0f, -14f);
-        head.rectTransform.sizeDelta = new Vector2(540f, 26f);
-        head.text = "<b>LUMIWORLD ADVENTURE</b>";
+        adFallbackHeadline = EconomyHUD.CreateText("Headline", fallbackRect, 20f, new Color(0.98f, 0.84f, 0.32f, 1f), TextAlignmentOptions.Center);
+        adFallbackHeadline.rectTransform.anchorMin = adFallbackHeadline.rectTransform.anchorMax = adFallbackHeadline.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        adFallbackHeadline.rectTransform.anchoredPosition = new Vector2(0f, 22f);
+        adFallbackHeadline.rectTransform.sizeDelta = new Vector2(580f, 30f);
+        adFallbackHeadline.text = "<b>WAITING FOR SPONSOR AD</b>";
 
         // Subheadline
-        TextMeshProUGUI subhead = EconomyHUD.CreateText("Subhead", monitor, 12.5f, new Color(0.85f, 0.90f, 0.98f, 1f), TextAlignmentOptions.Center);
-        subhead.rectTransform.anchorMin = subhead.rectTransform.anchorMax = subhead.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        subhead.rectTransform.anchoredPosition = new Vector2(0f, -38f);
-        subhead.rectTransform.sizeDelta = new Vector2(540f, 20f);
-        subhead.text = "\"Breed and discover magnificent hybrid creatures!\"";
+        adFallbackSubhead = EconomyHUD.CreateText("Subhead", fallbackRect, 13.5f, new Color(0.88f, 0.94f, 0.98f, 1f), TextAlignmentOptions.Center);
+        adFallbackSubhead.rectTransform.anchorMin = adFallbackSubhead.rectTransform.anchorMax = adFallbackSubhead.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        adFallbackSubhead.rectTransform.anchoredPosition = new Vector2(0f, -12f);
+        adFallbackSubhead.rectTransform.sizeDelta = new Vector2(580f, 40f);
+        adFallbackSubhead.text = "Click <b>\"Mở trang quảng cáo (20s)\"</b> in your browser and wait until the timer completes.";
 
-        // Features badge
-        TextMeshProUGUI feat = EconomyHUD.CreateText("Features", monitor, 11.5f, new Color(0.55f, 0.75f, 0.98f, 1f), TextAlignmentOptions.Center);
-        feat.rectTransform.anchorMin = feat.rectTransform.anchorMax = feat.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        feat.rectTransform.anchoredPosition = new Vector2(0f, -60f);
-        feat.rectTransform.sizeDelta = new Vector2(540f, 18f);
-        feat.text = "★ ★ ★ ★ ★   10+ Special Hybrids • Cozy Sanctuary Building";
+        // Features / status hint
+        adFallbackFeatures = EconomyHUD.CreateText("Features", fallbackRect, 12f, new Color(0.45f, 0.88f, 0.80f, 1f), TextAlignmentOptions.Center);
+        adFallbackFeatures.rectTransform.anchorMin = adFallbackFeatures.rectTransform.anchorMax = adFallbackFeatures.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        adFallbackFeatures.rectTransform.anchoredPosition = new Vector2(0f, -54f);
+        adFallbackFeatures.rectTransform.sizeDelta = new Vector2(580f, 24f);
+        adFallbackFeatures.text = "Reward unlocks automatically as soon as the web page finishes 20s.";
 
-        // Playback Progress Bar (Horizontal line at bottom of monitor)
+        // Playback Progress Bar (Horizontal line at bottom of monitor, rendered above VideoSurface)
         RectTransform barTrack = EconomyHUD.CreateRect("BarTrack", monitor);
         barTrack.anchorMin = barTrack.anchorMax = new Vector2(0.5f, 0f);
         barTrack.pivot = new Vector2(0.5f, 0f);
-        barTrack.anchoredPosition = new Vector2(0f, 6f);
-        barTrack.sizeDelta = new Vector2(574f, 6f);
+        barTrack.anchoredPosition = new Vector2(0f, 4f);
+        barTrack.sizeDelta = new Vector2(660f, 6f);
         Image barTrackImg = barTrack.gameObject.AddComponent<Image>();
         barTrackImg.color = new Color(0.18f, 0.22f, 0.30f, 1f);
 
@@ -1421,12 +1994,33 @@ public class CreationLabUI : MonoBehaviour
         adProgressBar.fillAmount = 0f;
 
         // Bottom Footer
-        TextMeshProUGUI foot = EconomyHUD.CreateText("Footer", box, 11.5f, new Color(0.55f, 0.62f, 0.72f, 1f), TextAlignmentOptions.Center);
-        foot.rectTransform.anchorMin = foot.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-        foot.rectTransform.pivot = new Vector2(0.5f, 0f);
-        foot.rectTransform.anchoredPosition = new Vector2(0f, 10f);
-        foot.rectTransform.sizeDelta = new Vector2(580f, 20f);
-        foot.text = "<i>Watch 30s video to accelerate your incubation progress!</i>";
+        adFooterText = EconomyHUD.CreateText("Footer", box, 11.5f, new Color(0.55f, 0.62f, 0.72f, 1f), TextAlignmentOptions.Center);
+        adFooterText.rectTransform.anchorMin = adFooterText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        adFooterText.rectTransform.pivot = new Vector2(0.5f, 0f);
+        adFooterText.rectTransform.anchoredPosition = new Vector2(0f, 10f);
+        adFooterText.rectTransform.sizeDelta = new Vector2(660f, 20f);
+        adFooterText.text = "<i>Finish the 20s sponsor ad in your browser to accelerate incubation!</i>";
+
+        // Spotlight VideoPlayer + AudioSource (hidden driver inside adOverlay)
+        GameObject vpGo = new GameObject("SpotlightVideoPlayer", typeof(AudioSource), typeof(VideoPlayer));
+        vpGo.transform.SetParent(root, false);
+
+        adVideoAudioSource = vpGo.GetComponent<AudioSource>();
+        adVideoAudioSource.playOnAwake = false;
+        adVideoAudioSource.loop = false;
+        adVideoAudioSource.spatialBlend = 0f;
+
+        adVideoPlayer = vpGo.GetComponent<VideoPlayer>();
+        adVideoPlayer.playOnAwake = false;
+        adVideoPlayer.isLooping = false;
+        adVideoPlayer.renderMode = VideoRenderMode.RenderTexture;
+        adVideoPlayer.aspectRatio = VideoAspectRatio.FitInside;
+        adVideoPlayer.source = VideoSource.Url;
+        adVideoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        adVideoPlayer.controlledAudioTrackCount = 1;
+        adVideoPlayer.EnableAudioTrack(0, true);
+        adVideoPlayer.SetTargetAudioSource(0, adVideoAudioSource);
+        adVideoPlayer.errorReceived += OnAdVideoError;
 
         adOverlay.SetActive(false);
     }
@@ -1486,18 +2080,46 @@ public class CreationLabUI : MonoBehaviour
         congratsCardImage = cardRect.gameObject.AddComponent<Image>();
         congratsCardImage.preserveAspect = true;
 
+        // Button "Reroll (60 Gems)" — 1-time reroll before claiming
+        RectTransform rerollBtnRect = EconomyHUD.CreateRect("Btn_Reroll", box);
+        rerollBtnRect.anchorMin = rerollBtnRect.anchorMax = rerollBtnRect.pivot = new Vector2(0.5f, 0.5f);
+        rerollBtnRect.anchoredPosition = new Vector2(-106f, -185f);
+        rerollBtnRect.sizeDelta = new Vector2(188f, 46f);
+
+        btnRerollCongrats = rerollBtnRect.gameObject.AddComponent<Button>();
+        Image rerollImg = rerollBtnRect.gameObject.AddComponent<Image>();
+        rerollImg.sprite = LumiWorldUITheme.GetCapsuleSprite(46);
+        rerollImg.type = Image.Type.Sliced;
+        rerollImg.color = new Color(0.46f, 0.22f, 0.76f, 1f);
+
+        RectTransform rerollGemRt = EconomyHUD.CreateRect("GemIcon", rerollBtnRect);
+        rerollGemRt.anchorMin = rerollGemRt.anchorMax = rerollGemRt.pivot = new Vector2(0f, 0.5f);
+        rerollGemRt.anchoredPosition = new Vector2(14f, 0f);
+        rerollGemRt.sizeDelta = new Vector2(20f, 20f);
+        Image rerollGemImg = rerollGemRt.gameObject.AddComponent<Image>();
+        rerollGemImg.sprite = GemTopupUI.GemSprite ?? GetOrCreateGemIcon();
+        rerollGemImg.preserveAspect = true;
+        rerollGemImg.raycastTarget = false;
+
+        rerollCongratsLabel = EconomyHUD.CreateText("RerollLbl", rerollBtnRect, 14.5f, Color.white, TextAlignmentOptions.Center);
+        EconomyHUD.Stretch(rerollCongratsLabel.rectTransform);
+        rerollCongratsLabel.margin = new Vector4(22f, 0f, 6f, 0f);
+        rerollCongratsLabel.text = $"<b>Reroll  {BreedingManager.RerollEggGemCost}</b>";
+        AddButtonFeedback(btnRerollCongrats);
+        btnRerollCongrats.onClick.AddListener(OnRerollCongratsClicked);
+
         // Button "Claim Card"
         RectTransform claimBtnRect = EconomyHUD.CreateRect("Btn_Claim", box);
         claimBtnRect.anchorMin = claimBtnRect.anchorMax = claimBtnRect.pivot = new Vector2(0.5f, 0.5f);
-        claimBtnRect.anchoredPosition = new Vector2(0f, -185f);
-        claimBtnRect.sizeDelta = new Vector2(240f, 48f);
+        claimBtnRect.anchoredPosition = new Vector2(106f, -185f);
+        claimBtnRect.sizeDelta = new Vector2(188f, 46f);
 
         btnClaimCongrats = claimBtnRect.gameObject.AddComponent<Button>();
         Image claimImg = claimBtnRect.gameObject.AddComponent<Image>();
-        claimImg.sprite = LumiWorldUITheme.GetCapsuleSprite(48);
+        claimImg.sprite = LumiWorldUITheme.GetCapsuleSprite(46);
         claimImg.type = Image.Type.Sliced;
         claimImg.color = new Color(0.20f, 0.68f, 0.35f, 1f);
-        TextMeshProUGUI claimLbl = EconomyHUD.CreateText("ClaimLbl", claimBtnRect, 16f, Color.white, TextAlignmentOptions.Center);
+        TextMeshProUGUI claimLbl = EconomyHUD.CreateText("ClaimLbl", claimBtnRect, 15.5f, Color.white, TextAlignmentOptions.Center);
         EconomyHUD.Stretch(claimLbl.rectTransform);
         claimLbl.text = "<b>Claim Card</b>";
         AddButtonFeedback(btnClaimCongrats);
@@ -1509,17 +2131,25 @@ public class CreationLabUI : MonoBehaviour
     // ─── Shelf Refresh ───────────────────────────────────────────────────────
     private void RefreshShelfView()
     {
+        RefreshTowerHeader();
+
         var mgr = BreedingManager.Instance;
         if (mgr == null) return;
+
+        var towerCluster = ResolveFocusedTowerCluster();
+        bool isInitialTowerBuild = towerCluster != null && towerCluster.IsInitialConstruction;
+        bool isTowerUnderConst = towerCluster != null && towerCluster.IsUnderConstruction;
 
         for (int i = 0; i < 3; i++)
         {
             var ch = mgr.GetChamber(i);
+            bool chamberUnlocked = !isTowerUnderConst && mgr.IsChamberUnlocked(i);
             bool isBusy = ch != null && ch.IsBusy;
             bool isReady = ch != null && ch.IsReady;
 
             if (isBusy || isReady)
             {
+                if (jarLockedNodes[i] != null) jarLockedNodes[i].SetActive(false);
                 if (jarEmptyNodes[i] != null) jarEmptyNodes[i].SetActive(false);
                 if (jarBusyNodes[i] != null)  jarBusyNodes[i].SetActive(true);
 
@@ -1536,21 +2166,52 @@ public class CreationLabUI : MonoBehaviour
 
                 if (jarTimeLabels[i] != null)
                 {
-                    jarTimeLabels[i].text = isReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+                    if (isTowerUnderConst)
+                        jarTimeLabels[i].text = isReady ? "<color=black><b>READY (LOCKED)</b></color>" : ch.FormatTimeRemaining();
+                    else
+                        jarTimeLabels[i].text = isReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+                }
+
+                if (jarBusyButtons[i] != null)
+                {
+                    jarBusyButtons[i].interactable = !isTowerUnderConst;
                 }
 
                 if (jarSpeedUpButtons[i] != null)
                 {
-                    jarSpeedUpButtons[i].gameObject.SetActive(isBusy && !isReady);
+                    jarSpeedUpButtons[i].gameObject.SetActive(!isTowerUnderConst && isBusy && !isReady);
                 }
 
                 if (jarHatchGuideTexts[i] != null)
                 {
-                    jarHatchGuideTexts[i].gameObject.SetActive(isReady);
+                    jarHatchGuideTexts[i].gameObject.SetActive(!isTowerUnderConst && isReady);
+                }
+            }
+            else if (!chamberUnlocked)
+            {
+                if (jarEmptyNodes[i] != null) jarEmptyNodes[i].SetActive(false);
+                if (jarBusyNodes[i] != null)  jarBusyNodes[i].SetActive(false);
+                if (jarOffspringIcons[i] != null) jarOffspringIcons[i].gameObject.SetActive(false);
+                if (jarSpeedUpButtons[i] != null) jarSpeedUpButtons[i].gameObject.SetActive(false);
+                if (jarHatchGuideTexts[i] != null) jarHatchGuideTexts[i].gameObject.SetActive(false);
+                if (jarLockedNodes[i] != null) jarLockedNodes[i].SetActive(true);
+                if (jarLockedTexts[i] != null)
+                {
+                    if (isInitialTowerBuild)
+                        jarLockedTexts[i].text = "Building Tower\nPlease wait...";
+                    else if (isTowerUnderConst)
+                        jarLockedTexts[i].text = $"Upgrading Lv.{towerCluster.TargetLevel}\nLocked until ready";
+                    else
+                        jarLockedTexts[i].text = $"Unlocks at\nTower Lv. {BuildingRules.GetRequiredLevelForBreedingChamber(i)}";
+                }
+                if (jarUnlockGemButtons[i] != null)
+                {
+                    jarUnlockGemButtons[i].gameObject.SetActive(!isTowerUnderConst && BreedingManager.GetChamberUnlockGemCost(i) > 0);
                 }
             }
             else
             {
+                if (jarLockedNodes[i] != null) jarLockedNodes[i].SetActive(false);
                 if (jarEmptyNodes[i] != null) jarEmptyNodes[i].SetActive(true);
                 if (jarBusyNodes[i] != null)  jarBusyNodes[i].SetActive(false);
                 if (jarOffspringIcons[i] != null) jarOffspringIcons[i].gameObject.SetActive(false);
@@ -1560,10 +2221,49 @@ public class CreationLabUI : MonoBehaviour
         }
     }
 
+    private void OnUnlockChamberWithGems(int chamberIndex)
+    {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
+        var mgr = BreedingManager.Instance;
+        if (mgr == null || mgr.IsChamberUnlocked(chamberIndex)) return;
+
+        int cost = BreedingManager.GetChamberUnlockGemCost(chamberIndex);
+        if (cost <= 0) return;
+
+        if (!GemWallet.CanAfford(cost))
+        {
+            var topup = FindAnyObjectByType<GemTopupUI>();
+            if (topup != null) topup.Open();
+            else GameDialogUI.ShowNotice($"Not enough Gems! Need {cost} Gems to unlock Chamber {chamberIndex + 1}.");
+            return;
+        }
+
+        if (jarUnlockGemButtons[chamberIndex] != null) jarUnlockGemButtons[chamberIndex].interactable = false;
+        mgr.UnlockChamberWithGems(chamberIndex, (ok, err) =>
+        {
+            if (jarUnlockGemButtons[chamberIndex] != null) jarUnlockGemButtons[chamberIndex].interactable = true;
+            if (!ok)
+            {
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(err) ? $"Could not unlock Chamber {chamberIndex + 1}." : err);
+                return;
+            }
+            GameAudioManager.Instance?.PlayPlace();
+            GameDialogUI.ShowNotice($"Chamber {chamberIndex + 1} permanently unlocked!");
+            RefreshShelfView();
+        });
+    }
+
     private void RefreshShelfTimers()
     {
+        RefreshTowerHeader();
+
         var mgr = BreedingManager.Instance;
         if (mgr == null) return;
+        bool isTowerUnderConst = IsFocusedTowerUnderConstruction();
 
         for (int i = 0; i < 3; i++)
         {
@@ -1573,21 +2273,311 @@ public class CreationLabUI : MonoBehaviour
             if (jarProgressSliders[i] != null) jarProgressSliders[i].value = ch.progress;
             if (jarTimeLabels[i] != null)
             {
-                jarTimeLabels[i].text = ch.IsReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+                if (isTowerUnderConst)
+                    jarTimeLabels[i].text = ch.IsReady ? "<color=black><b>READY (LOCKED)</b></color>" : ch.FormatTimeRemaining();
+                else
+                    jarTimeLabels[i].text = ch.IsReady ? "<color=black><b>HATCH READY!</b></color>" : ch.FormatTimeRemaining();
+            }
+            if (jarBusyButtons[i] != null)
+            {
+                jarBusyButtons[i].interactable = !isTowerUnderConst;
             }
             if (jarSpeedUpButtons[i] != null)
             {
-                jarSpeedUpButtons[i].gameObject.SetActive(ch.IsBusy && !ch.IsReady);
+                jarSpeedUpButtons[i].gameObject.SetActive(!isTowerUnderConst && ch.IsBusy && !ch.IsReady);
             }
             if (jarHatchGuideTexts[i] != null)
             {
-                jarHatchGuideTexts[i].gameObject.SetActive(ch.IsReady);
+                jarHatchGuideTexts[i].gameObject.SetActive(!isTowerUnderConst && ch.IsReady);
             }
         }
     }
 
+    private SettlementClusterManager.BuildingClusterInfo ResolveFocusedTowerCluster()
+    {
+        var scm = SettlementClusterManager.Instance;
+        if (scm == null) return null;
+
+        if (focusedTowerHex.HasValue)
+        {
+            var focused = scm.GetClusterInfo(focusedTowerHex.Value);
+            if (focused != null && focused.FunctionKind == BuildingFunctionKind.Breeding)
+                return focused;
+        }
+
+        var towers = scm.GetBreedingTowerClusters();
+        SettlementClusterManager.BuildingClusterInfo best = null;
+        for (int i = 0; i < towers.Count; i++)
+        {
+            var t = towers[i];
+            if (t == null) continue;
+            if (best == null || t.Level > best.Level)
+                best = t;
+        }
+        return best;
+    }
+
+    private void RefreshTowerHeader()
+    {
+        if (towerHeaderBar == null) return;
+        var tower = ResolveFocusedTowerCluster();
+        if (tower == null)
+        {
+            towerHeaderBar.SetActive(false);
+            return;
+        }
+        towerHeaderBar.SetActive(true);
+
+        var bcr = BuildingConstructionRuntime.HasInstance ? BuildingConstructionRuntime.Instance : null;
+        bool underConst = tower.IsUnderConstruction;
+        float remSec = underConst && bcr != null ? bcr.GetRemainingSeconds(tower.ClusterKey) : 0f;
+
+        if (tower.IsInitialConstruction)
+        {
+            if (towerLevelStatusText != null)
+                towerLevelStatusText.text = $"Building  ·  {BuildingRules.FormatDurationCompact(remSec)}";
+            if (btnTowerUpgrade != null) btnTowerUpgrade.interactable = false;
+            if (btnTowerUpgradeBg != null) btnTowerUpgradeBg.FillColor = new Color(0.75f, 0.56f, 0.22f, 1f);
+            if (btnTowerUpgradeText != null) btnTowerUpgradeText.text = $"Building · {BuildingRules.FormatDurationCompact(remSec)}";
+            return;
+        }
+
+        int lv = Mathf.Max(1, tower.Level);
+        int maxLv = Mathf.Max(1, tower.MaxLevel);
+
+        if (towerLevelStatusText != null)
+        {
+            towerLevelStatusText.text = $"Tower Lv. {lv} / {maxLv}";
+        }
+
+        if (btnTowerUpgrade != null)
+        {
+            if (underConst)
+            {
+                btnTowerUpgrade.interactable = false;
+                if (btnTowerUpgradeBg != null) btnTowerUpgradeBg.FillColor = new Color(0.78f, 0.56f, 0.20f, 1f);
+                if (btnTowerUpgradeText != null) btnTowerUpgradeText.text = $"Upgrading · {BuildingRules.FormatDurationCompact(remSec)}";
+            }
+            else if (lv >= maxLv)
+            {
+                btnTowerUpgrade.interactable = false;
+                if (btnTowerUpgradeBg != null) btnTowerUpgradeBg.FillColor = LumiWorldUITheme.Success;
+                if (btnTowerUpgradeText != null) btnTowerUpgradeText.text = "Max Level";
+            }
+            else
+            {
+                btnTowerUpgrade.interactable = true;
+                if (btnTowerUpgradeBg != null) btnTowerUpgradeBg.FillColor = LumiWorldUITheme.Primary;
+                if (btnTowerUpgradeText != null) btnTowerUpgradeText.text = $"Upgrade Lv. {lv + 1}";
+            }
+        }
+    }
+
+    private void OpenTowerUpgradeModal()
+    {
+        if (towerUpgradeModal == null) return;
+        RefreshTowerUpgradeModal();
+        towerUpgradeModal.SetActive(true);
+        towerUpgradeModal.transform.SetAsLastSibling();
+        GameAudioManager.Instance?.PlayClick();
+    }
+
+    private void CloseTowerUpgradeModal()
+    {
+        if (towerUpgradeModal != null && towerUpgradeModal.activeSelf)
+        {
+            towerUpgradeModal.SetActive(false);
+            GameAudioManager.Instance?.PlayClick();
+        }
+    }
+
+    private void RefreshTowerUpgradeModal()
+    {
+        if (towerUpgradeModal == null) return;
+        var tower = ResolveFocusedTowerCluster();
+        if (tower == null || tower.Level >= tower.MaxLevel || tower.IsUnderConstruction)
+        {
+            towerUpgradeModal.SetActive(false);
+            return;
+        }
+
+        int curLv = Mathf.Max(1, tower.Level);
+        int nextLv = curLv + 1;
+        int curSlots = BuildingRules.GetUnlockedBreedingChambers(curLv);
+        int nextSlots = BuildingRules.GetUnlockedBreedingChambers(nextLv);
+        int curSpeed = BuildingRules.GetBreedingSpeedBonusPercent(curLv);
+        int nextSpeed = BuildingRules.GetBreedingSpeedBonusPercent(nextLv);
+
+        if (upgradeModalFromLevelText != null)
+            upgradeModalFromLevelText.text = $"Lv. {curLv}";
+        if (upgradeModalToLevelText != null)
+            upgradeModalToLevelText.text = $"Lv. {nextLv}";
+
+        bool gainsChamber = nextSlots > curSlots;
+        if (upgradeModalChambersBeforeText != null)
+            upgradeModalChambersBeforeText.text = gainsChamber
+                ? $"• Chambers:  {curSlots}/3"
+                : $"• Chambers:  {nextSlots}/3 unlocked";
+        if (upgradeModalChambersArrowImg != null)
+            upgradeModalChambersArrowImg.gameObject.SetActive(gainsChamber);
+        if (upgradeModalChambersAfterText != null)
+        {
+            upgradeModalChambersAfterText.gameObject.SetActive(gainsChamber);
+            if (gainsChamber)
+                upgradeModalChambersAfterText.text = $"{nextSlots}/3 (+1 Chamber)";
+        }
+
+        if (upgradeModalSpeedBeforeText != null)
+            upgradeModalSpeedBeforeText.text = $"• Breeding Duration:  -{curSpeed}%";
+        if (upgradeModalSpeedArrowImg != null)
+            upgradeModalSpeedArrowImg.gameObject.SetActive(true);
+        if (upgradeModalSpeedAfterText != null)
+        {
+            upgradeModalSpeedAfterText.gameObject.SetActive(true);
+            upgradeModalSpeedAfterText.text = $"-{nextSpeed}%";
+        }
+
+        BuildingUpgradeRequirement req = BuildingRules.GetConstructionRequirement(tower.BuildingTypeId, nextLv, tower.MaxLevel);
+        if (upgradeModalTimeText != null)
+            upgradeModalTimeText.text = $"Build Time: {BuildingRules.FormatDurationCompact(req.DurationSeconds)}";
+
+        int rowCount = 0;
+        if (upgradeModalCostList != null)
+        {
+            EconomyHUD.ClearChildren(upgradeModalCostList);
+            if (req.Coins > 0)
+            {
+                int haveCoins = CurrencyWallet.Instance != null ? CurrencyWallet.Instance.Balance : 0;
+                AddUpgradeCostRow(EconomyHUD.CoinSprite, "Coins", haveCoins, req.Coins);
+                rowCount++;
+            }
+            for (int i = 0; i < req.Resources.Count; i++)
+            {
+                var stack = req.Resources[i];
+                var res = ResourceCatalog.Find(stack.resourceId);
+                string resName = res != null && !string.IsNullOrEmpty(res.resourceName) ? res.resourceName : stack.resourceId;
+                int have = ResourceInventory.Instance != null ? ResourceInventory.Instance.GetAmount(stack.resourceId) : 0;
+                AddUpgradeCostRow(res != null ? res.icon : null, resName, have, stack.amount);
+                rowCount++;
+            }
+        }
+
+        // Fit CostBox & Modal Card tightly around actual row count so rows never overflow the grey panel
+        float costBoxH = Mathf.Max(56f, rowCount * 24f + Mathf.Max(0, rowCount - 1) * 6f + 22f);
+        if (upgradeModalCostBoxRect != null)
+            upgradeModalCostBoxRect.sizeDelta = new Vector2(420f, costBoxH);
+        if (upgradeModalCardRect != null)
+            upgradeModalCardRect.sizeDelta = new Vector2(468f, 306f + costBoxH);
+
+        bool canAfford = BuildingRules.CanAffordRequirement(req, 0, out string failReason);
+        if (upgradeModalErrorText != null)
+            upgradeModalErrorText.text = canAfford ? string.Empty : failReason;
+
+        if (btnConfirmTowerUpgrade != null)
+            btnConfirmTowerUpgrade.interactable = canAfford;
+        if (btnConfirmTowerUpgradeBg != null)
+            btnConfirmTowerUpgradeBg.FillColor = canAfford ? LumiWorldUITheme.Primary : new Color(0.62f, 0.59f, 0.55f, 1f);
+        if (btnConfirmTowerUpgradeText != null)
+            btnConfirmTowerUpgradeText.text = canAfford ? $"Start Lv. {nextLv}" : "Insufficient";
+    }
+
+    private static void BuildUpgradePerkRow(
+        RectTransform parent,
+        string rowName,
+        out TextMeshProUGUI beforeText,
+        out Image arrowImg,
+        out TextMeshProUGUI afterText)
+    {
+        GameObject rowObj = new GameObject(rowName, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        rowObj.transform.SetParent(parent, false);
+        RectTransform rt = rowObj.GetComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(0f, 24f);
+
+        var hlg = rowObj.GetComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 8f;
+        hlg.childAlignment = TextAnchor.MiddleLeft;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = false;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+
+        beforeText = LumiWorldUITheme.CreateLabel(rt, "Before", "", 14f, LumiWorldUITheme.Text, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+        beforeText.rectTransform.sizeDelta = new Vector2(120f, 24f);
+
+        GameObject arrowObj = new GameObject("Arrow", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+        arrowObj.transform.SetParent(rt, false);
+        arrowObj.GetComponent<RectTransform>().sizeDelta = new Vector2(16f, 14f);
+        var le = arrowObj.GetComponent<LayoutElement>();
+        le.minWidth = 16f;
+        le.preferredWidth = 16f;
+        le.minHeight = 14f;
+        le.preferredHeight = 14f;
+        arrowImg = arrowObj.GetComponent<Image>();
+        arrowImg.sprite = LumiWorldUITheme.GetRightArrowSprite();
+        arrowImg.color = new Color(0.12f, 0.49f, 0.20f, 1f);
+        arrowImg.preserveAspect = true;
+        arrowImg.raycastTarget = false;
+
+        afterText = LumiWorldUITheme.CreateLabel(rt, "After", "", 14f, new Color(0.12f, 0.49f, 0.20f, 1f), headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        afterText.rectTransform.sizeDelta = new Vector2(120f, 24f);
+    }
+
+    private void AddUpgradeCostRow(Sprite icon, string label, int have, int need)
+    {
+        bool ok = have >= need;
+        GameObject rowObj = new GameObject("CostRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        rowObj.transform.SetParent(upgradeModalCostList, false);
+        RectTransform rRt = rowObj.GetComponent<RectTransform>();
+        rRt.sizeDelta = new Vector2(0f, 24f);
+
+        var hlg = rowObj.GetComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 10f;
+        hlg.childAlignment = TextAnchor.MiddleLeft;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+
+        GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        icObj.transform.SetParent(rRt, false);
+        icObj.GetComponent<RectTransform>().sizeDelta = new Vector2(18f, 18f);
+        Image ic = icObj.GetComponent<Image>();
+        ic.sprite = icon;
+        ic.preserveAspect = true;
+        ic.color = icon != null ? Color.white : Color.clear;
+
+        var nameLbl = LumiWorldUITheme.CreateLabel(rRt, "Name", label, 13.5f, LumiWorldUITheme.Text, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
+        nameLbl.rectTransform.sizeDelta = new Vector2(216f, 24f);
+
+        var amtLbl = LumiWorldUITheme.CreateLabel(
+            rRt, "Amount", $"{have} / {need}", 13.5f,
+            ok ? LumiWorldUITheme.Success : LumiWorldUITheme.Error,
+            headingFont: true, align: TextAlignmentOptions.MidlineRight);
+        amtLbl.rectTransform.sizeDelta = new Vector2(142f, 24f);
+    }
+
+    private void OnConfirmTowerUpgradeClicked()
+    {
+        var tower = ResolveFocusedTowerCluster();
+        if (tower == null || tower.Hexes.Count == 0 || SettlementClusterManager.Instance == null) return;
+
+        if (!SettlementClusterManager.Instance.TryDirectUpgrade(tower.Hexes[0], out string reason))
+        {
+            if (upgradeModalErrorText != null && !string.IsNullOrEmpty(reason))
+                upgradeModalErrorText.text = reason;
+            RefreshTowerUpgradeModal();
+            return;
+        }
+
+        CloseTowerUpgradeModal();
+        RefreshShelfView();
+    }
+
     private void OnTapChamberEmpty(int chamberIndex)
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         activeChamberIndex = chamberIndex;
         selectedParentA = null;
         selectedParentB = null;
@@ -1597,6 +2587,11 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnTapChamberBusy(int chamberIndex)
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         activeChamberIndex = chamberIndex;
         var ch = BreedingManager.Instance?.GetChamber(chamberIndex);
         if (ch != null && ch.IsReady)
@@ -1607,6 +2602,139 @@ public class CreationLabUI : MonoBehaviour
         {
             ShowView(2);
         }
+    }
+
+    private static bool IsPair(string a, string b, string t1, string t2)
+    {
+        return (a.Equals(t1, StringComparison.OrdinalIgnoreCase) && b.Equals(t2, StringComparison.OrdinalIgnoreCase)) ||
+               (a.Equals(t2, StringComparison.OrdinalIgnoreCase) && b.Equals(t1, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static CardData LoadOffspringCardBuildSafe(string resourceName, params string[] fallbackKeys)
+    {
+        if (!string.IsNullOrEmpty(resourceName))
+        {
+            CardData direct = Resources.Load<CardData>($"Cards/{resourceName}");
+            if (direct == null && resourceName.Equals("Petaluff", StringComparison.OrdinalIgnoreCase))
+            {
+                direct = Resources.Load<CardData>("Cards/Caterpillar");
+            }
+            if (direct != null)
+            {
+                BreedingManager.EnsureCardFullyConfigured(direct);
+                return direct;
+            }
+        }
+
+        CardData resolved = BreedingManager.ResolveCardSafe(resourceName, fallbackKeys);
+        if (resolved != null)
+        {
+            BreedingManager.EnsureCardFullyConfigured(resolved);
+            return resolved;
+        }
+
+        return null;
+    }
+
+    public static BreedingRecipe GetRecipeDirect(CardData a, CardData b)
+    {
+        if (a == null || b == null) return null;
+        string nameA = GetCreatureDisplayName(a);
+        string nameB = GetCreatureDisplayName(b);
+        if (string.IsNullOrEmpty(nameA) || string.IsNullOrEmpty(nameB)) return null;
+
+        string recName = "";
+        string goodRes = "";
+        string epicRes = "";
+        string legRes = "";
+        string dur = "01h 00m";
+        int fee = 50;
+        float sec = 3600f;
+        float gRate = 0.96f, eRate = 0.02f, lRate = 0.02f;
+
+        if (IsPair(nameA, nameB, "Heathorn", "Dandrift"))
+        {
+            recName = "Recipe_Dandrift_Heathorn_Bloomhorn";
+            goodRes = "Bloomhorn";
+            epicRes = "Mossgarg";
+            legRes  = "Breezehorn";
+            dur = "01h 45m";
+            fee = 55;
+            sec = 6300f;
+        }
+        else if (IsPair(nameA, nameB, "Spriglide", "Galume"))
+        {
+            recName = "Recipe_Galume_Spriglide_Featherglide";
+            goodRes = "Featherglide";
+            epicRes = "Breezehorn";
+            legRes  = "Prismagale";
+            dur = "01h 20m";
+            fee = 50;
+            sec = 4800f;
+        }
+        else if (IsPair(nameA, nameB, "Fernkin", "Pebbara"))
+        {
+            recName = "Recipe_Fernkin_Pebbara_Fernbara";
+            goodRes = "Fernbara";
+            epicRes = "Mossgarg";
+            legRes  = "Prismagale";
+            dur = "02h 15m";
+            fee = 65;
+            sec = 8100f;
+        }
+        else if (IsPair(nameA, nameB, "Lotelle", "Rivlet"))
+        {
+            recName = "Recipe_Lotelle_Rivlet_Lotriv";
+            goodRes = "Lotriv";
+            epicRes = "Mossgarg";
+            legRes  = "Seraphin";
+            dur = "02h 45m";
+            fee = 75;
+            sec = 9900f;
+        }
+        else if (IsPair(nameA, nameB, "Puddleaf", "Heliko"))
+        {
+            recName = "Recipe_Puddleaf_Heliko_Raincroak";
+            goodRes = "Raincroak";
+            epicRes = "Quetzalcroak";
+            legRes  = "Seraphin";
+            dur = "02h 00m";
+            fee = 60;
+            sec = 7200f;
+        }
+        else if (IsPair(nameA, nameB, "Bramblet", "Petaluff"))
+        {
+            recName = "Recipe_Bramblet_Petaluff_Braluff";
+            goodRes = "Braluff";
+            epicRes = "";
+            legRes  = "";
+            gRate = 1f; eRate = 0f; lRate = 0f;
+            dur = "01h 00m";
+            fee = 40;
+            sec = 3600f;
+        }
+
+        if (string.IsNullOrEmpty(recName)) return null;
+
+        var rec = ScriptableObject.CreateInstance<BreedingRecipe>();
+        rec.name = recName;
+        rec.parentA = a;
+        rec.parentB = b;
+        rec.durationDisplay = dur;
+        rec.feeCoins = fee;
+        rec.incubationSeconds = sec;
+        rec.goodRate = gRate;
+        rec.epicRate = eRate;
+        rec.legendRate = lRate;
+
+        // Load REAL serialized CardData assets from Resources/Cards/ so cardImage & prefabToPlace work in standalone builds!
+        rec.offspring = LoadOffspringCardBuildSafe(goodRes, goodRes.ToLowerInvariant(), $"creature_{goodRes.ToLowerInvariant()}");
+        if (!string.IsNullOrEmpty(epicRes))
+            rec.epicOffspring = LoadOffspringCardBuildSafe(epicRes, epicRes.ToLowerInvariant(), $"creature_{epicRes.ToLowerInvariant()}");
+        if (!string.IsNullOrEmpty(legRes))
+            rec.legendOffspring = LoadOffspringCardBuildSafe(legRes, legRes.ToLowerInvariant(), $"creature_{legRes.ToLowerInvariant()}");
+
+        return rec;
     }
 
     // ─── Setup View Refresh & Creature Selection ─────────────────────────────
@@ -1643,14 +2771,34 @@ public class CreationLabUI : MonoBehaviour
             slotParentBLbl.gameObject.SetActive(true);
         }
 
-        // 2. Check recipe and parameters
-        activeRecipe = BreedingManager.Instance?.FindRecipe(selectedParentA, selectedParentB);
+        // 2. Check recipe parameters & catalyst eligibility
+        activeRecipe = (selectedParentA != null && selectedParentB != null)
+            ? GetRecipeDirect(selectedParentA, selectedParentB)
+            : null;
+
         bool hasValidPair = (selectedParentA != null && selectedParentB != null && activeRecipe != null);
+        bool catalystsAllowed = activeRecipe == null || activeRecipe.HasMultiTierOffspring;
+
+        int silverOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Silver);
+        int goldOwned = BreedingManager.GetOwnedCatalystCount(BreedingCatalystType.Gold);
+        if (!catalystsAllowed ||
+            (selectedCatalyst == BreedingCatalystType.Silver && silverOwned <= 0) ||
+            (selectedCatalyst == BreedingCatalystType.Gold && goldOwned <= 0))
+        {
+            selectedCatalyst = BreedingCatalystType.None;
+        }
+        RefreshCatalystStripUI(silverOwned, goldOwned, catalystsAllowed);
 
         if (hasValidPair)
         {
-            if (valSuccessRateText != null) valSuccessRateText.text = activeRecipe.GetSuccessRateSummary();
-            if (valDurationText != null)    valDurationText.text = $"<b>{activeRecipe.durationDisplay}</b>";
+            float mult = BreedingManager.Instance != null ? BreedingManager.Instance.GetDurationMultiplier() : 1f;
+            int speedPct = BreedingManager.Instance != null ? BreedingManager.Instance.GetSpeedBonusPercent() : 0;
+            float scaledSec = activeRecipe.incubationSeconds * mult;
+            string durStr = BuildingRules.FormatDurationCompact(scaledSec);
+            if (speedPct > 0) durStr += $" (-{speedPct}%)";
+
+            if (valSuccessRateText != null) valSuccessRateText.text = activeRecipe.GetSuccessRateSummary(selectedCatalyst);
+            if (valDurationText != null)    valDurationText.text = $"<b>{durStr}</b>";
             if (valCostText != null)        valCostText.text = $"<b>{activeRecipe.feeCoins}</b>";
             if (coinIconObj != null)        coinIconObj.SetActive(true);
         }
@@ -1663,6 +2811,8 @@ public class CreationLabUI : MonoBehaviour
             if (coinIconObj != null)        coinIconObj.SetActive(false);
         }
 
+        UpdateInfoNoticeRates();
+
         // Confirm button enabled only if both parents selected
         bool canConfirm = hasValidPair;
         if (btnConfirmBreed != null) btnConfirmBreed.interactable = canConfirm;
@@ -1674,52 +2824,74 @@ public class CreationLabUI : MonoBehaviour
 
     private void PopulateCreatureSelectionList()
     {
+        if (creatureGridContent == null) return;
+
         // Clear old list items
         foreach (var item in creatureSelectCards)
         {
-            if (item != null && item.gameObject != null) Destroy(item.gameObject);
+            if (item != null && item.gameObject != null)
+            {
+                item.gameObject.SetActive(false);
+                Destroy(item.gameObject);
+            }
         }
         creatureSelectCards.Clear();
 
-        // Get all unique creature cards owned by player
+        // Get all unique creature cards currently held in player's hand
         List<CardData> ownedCreatures = GetOwnedCreatureCards();
+        if (emptyCreaturesLabel != null)
+        {
+            emptyCreaturesLabel.gameObject.SetActive(ownedCreatures.Count == 0);
+        }
+        string selA_Canon = GetCreatureDisplayName(selectedParentA);
+        string selB_Canon = GetCreatureDisplayName(selectedParentB);
 
         foreach (var card in ownedCreatures)
         {
             if (card == null) continue;
 
-            bool isSelected = (card == selectedParentA || card == selectedParentB);
-            bool isDimmed = false;
+            try
+            {
+                string cardCanon = GetCreatureDisplayName(card);
+                bool isSelectedA = !string.IsNullOrEmpty(selA_Canon) && cardCanon.Equals(selA_Canon, StringComparison.OrdinalIgnoreCase);
+                bool isSelectedB = !string.IsNullOrEmpty(selB_Canon) && cardCanon.Equals(selB_Canon, StringComparison.OrdinalIgnoreCase);
+                bool isSelected = isSelectedA || isSelectedB;
+                bool isDimmed = false;
 
-            if (selectedParentA == null && selectedParentB == null)
-            {
-                isDimmed = !HasValidBreedingRecipe(card);
-            }
-            else if (selectedParentA != null && selectedParentB == null)
-            {
-                if (card == selectedParentA) isDimmed = false;
+                if (selectedParentA == null && selectedParentB == null)
+                {
+                    isDimmed = !HasValidBreedingRecipe(card);
+                }
+                else if (selectedParentA != null && selectedParentB == null)
+                {
+                    if (isSelectedA) isDimmed = false;
+                    else isDimmed = !AreBreedingPartners(selectedParentA, card);
+                }
+                else if (selectedParentB != null && selectedParentA == null)
+                {
+                    if (isSelectedB) isDimmed = false;
+                    else isDimmed = !AreBreedingPartners(selectedParentB, card);
+                }
                 else
                 {
-                    bool match = BreedingManager.Instance != null && BreedingManager.Instance.FindRecipe(selectedParentA, card) != null;
-                    isDimmed = !match;
+                    // Both parents selected
+                    isDimmed = !isSelected;
                 }
-            }
-            else if (selectedParentB != null && selectedParentA == null)
-            {
-                if (card == selectedParentB) isDimmed = false;
-                else
-                {
-                    bool match = BreedingManager.Instance != null && BreedingManager.Instance.FindRecipe(selectedParentB, card) != null;
-                    isDimmed = !match;
-                }
-            }
-            else
-            {
-                isDimmed = !isSelected;
-            }
 
-            var item = CreateCreatureAvatarTile(creatureGridContent, card, isSelected, isDimmed);
-            creatureSelectCards.Add(item);
+                var item = CreateCreatureAvatarTile(creatureGridContent, card, isSelected, isDimmed);
+                creatureSelectCards.Add(item);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[CreationLabUI] Error creating avatar tile for {card?.cardName}: {ex.Message}");
+            }
+        }
+
+        // Force layout rebuild so tiles immediately layout properly in the grid
+        Canvas.ForceUpdateCanvases();
+        if (creatureGridContent != null)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(creatureGridContent);
         }
     }
 
@@ -1731,6 +2903,68 @@ public class CreationLabUI : MonoBehaviour
         return combined.Contains("braluff") || combined.Contains("fernbara") || combined.Contains("lotriv") ||
                combined.Contains("bloomhorn") || combined.Contains("raincroak") || combined.Contains("featherglide") ||
                combined.Contains("mossgarg");
+    }
+
+    public static bool IsKnownBreedingParent(CardData card)
+    {
+        if (card == null) return false;
+        if (IsOffspringOrHybrid(card)) return false;
+
+        string id = (card.cardID ?? "").ToLowerInvariant();
+        string name = (card.cardName ?? "").ToLowerInvariant();
+        string an = (card.name ?? "").ToLowerInvariant();
+
+        // Fox (Cáo lửa) is a wild creature without any breeding recipe - strictly reject!
+        if (id == "creature_fox" || name == "fox" || an == "fox" || id.Contains("cáo") || name.Contains("cáo"))
+        {
+            if (!id.Contains("fernkin") && !id.Contains("grassfox") && !name.Contains("fernkin"))
+                return false;
+        }
+
+        // Cow is a farm animal, not Highland Cow (Heathorn)
+        if (id == "creature_cow" || name == "cow" || an == "cow")
+            return false;
+
+        // Dragonfly, Crab, Grasshopper, Pufferfish are non-breeding wild creatures
+        if (id.Contains("dragonfly") || name.Contains("dragonfly") || an.Contains("dragonfly") ||
+            id.Contains("mossycrab") || name.Contains("mossycrab") || an.Contains("mossycrab") ||
+            id.Contains("grasshopper") || name.Contains("grasshopper") || an.Contains("grasshopper") ||
+            id.Contains("pufferfish") || name.Contains("pufferfish") || an.Contains("pufferfish"))
+            return false;
+
+        // The 12 valid breeding parents across the 6 pairs
+        if (id.Contains("dandrift") || name.Contains("dandrift") || an.Contains("dandrift") || id.Contains("flowerdog") || name.Contains("flowerdog")) return true;
+        if (id.Contains("heathorn") || name.Contains("heathorn") || an.Contains("heathorn") || id.Contains("highlandcow") || name.Contains("highlandcow")) return true;
+        if (id.Contains("galume") || name.Contains("galume") || an.Contains("galume") || id.Contains("peacock") || name.Contains("peacock")) return true;
+        if (id.Contains("spriglide") || name.Contains("spriglide") || an.Contains("spriglide") || id.Contains("flyingsquirrel") || name.Contains("squirrel")) return true;
+        if (id.Contains("fernkin") || name.Contains("fernkin") || an.Contains("fernkin") || id.Contains("grassfox") || name.Contains("grassfox")) return true;
+        if (id.Contains("pebbara") || name.Contains("pebbara") || an.Contains("pebbara") || id.Contains("capybara") || name.Contains("capybara")) return true;
+        if (id.Contains("lotelle") || name.Contains("lotelle") || an.Contains("lotelle") || id.Contains("swan") || name.Contains("swan") || id.Contains("lotusswan")) return true;
+        if (id.Contains("rivlet") || name.Contains("rivlet") || an.Contains("rivlet") || id.Contains("mudskipper") || name.Contains("mudskipper") || id.Contains("otter")) return true;
+        if (id.Contains("puddleaf") || name.Contains("puddleaf") || an.Contains("puddleaf") || id.Contains("blossomfrog") || name.Contains("blossomfrog") || (id.Contains("frog") && !id.Contains("raincroak") && !id.Contains("reedle"))) return true;
+        if (id.Contains("heliko") || name.Contains("heliko") || an.Contains("heliko") || id.Contains("parrot") || name.Contains("parrot")) return true;
+        if (id.Contains("bramblet") || name.Contains("bramblet") || an.Contains("bramblet") || id.Contains("deer") || name.Contains("deer")) return true;
+        if (id.Contains("petaluff") || name.Contains("petaluff") || an.Contains("petaluff") || id.Contains("caterpillar") || name.Contains("caterpillar")) return true;
+
+        return false;
+    }
+
+    public static bool AreBreedingPartners(CardData a, CardData b)
+    {
+        if (a == null || b == null) return false;
+
+        string nameA = GetCreatureDisplayName(a);
+        string nameB = GetCreatureDisplayName(b);
+        if (string.IsNullOrEmpty(nameA) || string.IsNullOrEmpty(nameB)) return false;
+
+        if (IsPair(nameA, nameB, "Dandrift", "Heathorn")) return true;
+        if (IsPair(nameA, nameB, "Galume", "Spriglide")) return true;
+        if (IsPair(nameA, nameB, "Fernkin", "Pebbara")) return true;
+        if (IsPair(nameA, nameB, "Lotelle", "Rivlet")) return true;
+        if (IsPair(nameA, nameB, "Puddleaf", "Heliko")) return true;
+        if (IsPair(nameA, nameB, "Bramblet", "Petaluff")) return true;
+
+        return false;
     }
 
     public static bool HasValidBreedingRecipe(CardData card)
@@ -1753,80 +2987,121 @@ public class CreationLabUI : MonoBehaviour
         if (id == "creature_cow" || name == "cow" || assetName == "cow")
             return false;
 
-        if (BreedingManager.Instance != null)
-        {
-            BreedingManager.Instance.EnsureDefaultRecipes();
-            return BreedingManager.Instance.HasRecipeWithParent(card);
-        }
+        // Dragonfly, Crab, Grasshopper, Pufferfish are non-breeding wild creatures
+        if (id.Contains("dragonfly") || name.Contains("dragonfly") || assetName.Contains("dragonfly") ||
+            id.Contains("mossycrab") || name.Contains("mossycrab") || assetName.Contains("mossycrab") ||
+            id.Contains("grasshopper") || name.Contains("grasshopper") || assetName.Contains("grasshopper") ||
+            id.Contains("pufferfish") || name.Contains("pufferfish") || assetName.Contains("pufferfish"))
+            return false;
 
-        return false;
+        return IsKnownBreedingParent(card);
     }
 
     private List<CardData> GetOwnedCreatureCards()
     {
         var result = new List<CardData>();
         var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var cardUIs = FindObjectsByType<CardUI>(FindObjectsInactive.Include);
-        if (cardUIs != null && cardUIs.Length > 0)
+
+        void TryAddCard(CardData c)
         {
-            foreach (var cui in cardUIs)
+            if (c == null) return;
+            if (!HasValidBreedingRecipe(c)) return;
+            string canon = GetCreatureDisplayName(c);
+            if (!string.IsNullOrEmpty(canon) && seenKeys.Add(canon))
             {
-                if (cui == null || cui.CardData == null || cui.Count <= 0) continue;
-                if (cui.CardData.cardType != CardType.Creature) continue;
-
-                // STRICT FILTER: Only creatures that currently have a valid breeding recipe are shown!
-                // Animals without recipes (e.g. Fox, Dragonfly, Cow) are completely hidden!
-                if (!HasValidBreedingRecipe(cui.CardData)) continue;
-
-                string key = cui.CardData.cardID ?? cui.CardData.name;
-                if (!string.IsNullOrEmpty(key) && seenKeys.Add(key))
-                {
-                    result.Add(cui.CardData);
-                }
+                result.Add(c);
             }
         }
 
-        // Fallback for testing when hand deck is empty
-        if (result.Count == 0)
+        bool hasLiveHand = CardDeskController.Instance != null;
+
+        // Source 1: Check CardDeskController held cards (exact cards currently in player's hand)
+        if (hasLiveHand)
         {
-            var fallbackPatterns = new string[] {
-                "pebbara", "capybara", "bramblet", "deer", "lotelle", "rivlet", "mudskipper",
-                "reedle", "heathorn", "highlandcow", "petaluff", "caterpillar", "spriglide", "squirrel",
-                "galume", "peacock", "dandrift", "flowerdog", "fernkin", "grassfox", "heliko", "parrot"
-            };
-            foreach (var p in fallbackPatterns)
+            try
             {
-                CardData c = FindCardInResources(p);
-                if (c != null && HasValidBreedingRecipe(c))
+                var held = CardDeskController.Instance.GetHeldCards();
+                if (held != null)
                 {
-                    string key = c.cardID ?? c.name;
-                    if (seenKeys.Add(key)) result.Add(c);
+                    foreach (var pair in held)
+                    {
+                        if (pair.Key != null && pair.Value > 0)
+                        {
+                            TryAddCard(pair.Key);
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // Source 2: Search CardUI components in the hand tray with Count > 0
+        try
+        {
+            var cardUIs = FindObjectsByType<CardUI>(FindObjectsInactive.Include);
+            if (cardUIs != null && cardUIs.Length > 0)
+            {
+                foreach (var cui in cardUIs)
+                {
+                    if (cui == null || cui.CardData == null || cui.Count <= 0) continue;
+                    TryAddCard(cui.CardData);
                 }
             }
         }
+        catch { }
+
+        // Fallback only when CardDeskController is not yet initialized in scene
+        if (!hasLiveHand)
+        {
+            try
+            {
+                var handCreatures = HandCards.Creatures();
+                if (handCreatures != null)
+                {
+                    foreach (var pair in handCreatures)
+                    {
+                        if (pair.Key != null && pair.Value > 0)
+                        {
+                            TryAddCard(pair.Key);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
+                if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.SavedHand != null)
+                {
+                    CardCatalog catalog = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : Resources.Load<CardCatalog>("CardCatalog");
+                    foreach (var stack in EconomySaveSystem.Instance.SavedHand)
+                    {
+                        if (stack == null || stack.count <= 0 || string.IsNullOrEmpty(stack.cardId)) continue;
+                        CardData c = catalog != null ? catalog.Find(stack.cardId) : null;
+                        if (c == null) c = BreedingManager.ResolveCardSafe(stack.cardId, stack.cardId);
+                        TryAddCard(c);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // Sort canonical species by pairs so partners are displayed side by side
+        var order = new List<string> {
+            "Bramblet", "Petaluff", "Dandrift", "Heathorn",
+            "Galume", "Spriglide", "Fernkin", "Pebbara",
+            "Lotelle", "Rivlet", "Puddleaf", "Heliko"
+        };
+        result.Sort((a, b) => {
+            int idxA = order.IndexOf(GetCreatureDisplayName(a));
+            int idxB = order.IndexOf(GetCreatureDisplayName(b));
+            if (idxA < 0) idxA = 999;
+            if (idxB < 0) idxB = 999;
+            int cmp = idxA.CompareTo(idxB);
+            return cmp != 0 ? cmp : string.Compare(a.cardName, b.cardName, StringComparison.OrdinalIgnoreCase);
+        });
 
         return result;
-    }
-
-    private static CardData FindCardInResources(params string[] patterns)
-    {
-        var allCards = Resources.LoadAll<CardData>("");
-        foreach (var c in allCards)
-        {
-            if (c == null) continue;
-            string id = (c.cardID ?? "").ToLowerInvariant();
-            string nm = (c.cardName ?? "").ToLowerInvariant();
-            string an = (c.name ?? "").ToLowerInvariant();
-
-            // Strictly reject wild Fox when searching for breeding candidates
-            if (id == "creature_fox" || nm == "fox" || an == "fox") continue;
-
-            foreach (var p in patterns)
-            {
-                if (id.Contains(p) || nm.Contains(p) || an.Contains(p)) return c;
-            }
-        }
-        return null;
     }
 
     private CreatureSelectCardItem CreateCreatureAvatarTile(RectTransform parent, CardData card, bool isSelected, bool isDimmed)
@@ -1834,11 +3109,15 @@ public class CreationLabUI : MonoBehaviour
         GameObject itemGo = new GameObject($"Tile_{card.cardName}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(CanvasGroup));
         itemGo.transform.SetParent(parent, false);
         RectTransform rect = itemGo.GetComponent<RectTransform>();
+        rect.localScale = Vector3.one;
+        rect.localPosition = Vector3.zero;
+        rect.sizeDelta = new Vector2(78f, 88f);
 
         Image bg = itemGo.GetComponent<Image>();
-        bg.sprite = EconomyHUD.RoundedSprite;
-        bg.type = Image.Type.Sliced;
-        bg.color = isSelected ? new Color(0.88f, 0.96f, 0.88f, 1f) : Color.white;
+        Sprite roundSp = EconomyHUD.RoundedSprite ?? LumiWorldUITheme.GetCapsuleSprite(16);
+        bg.sprite = roundSp;
+        bg.type = (roundSp != null && roundSp.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
+        bg.color = isSelected ? new Color(0.85f, 0.96f, 0.85f, 1f) : new Color(0.96f, 0.95f, 0.92f, 1f);
 
         CanvasGroup cg = itemGo.GetComponent<CanvasGroup>();
         cg.alpha = isDimmed ? 0.35f : 1f;
@@ -1853,25 +3132,27 @@ public class CreationLabUI : MonoBehaviour
         {
             Outline outline = itemGo.AddComponent<Outline>();
             outline.effectColor = GreenSuccess;
-            outline.effectDistance = new Vector2(3f, 3f);
+            outline.effectDistance = new Vector2(2.5f, 2.5f);
         }
 
         // Chibi Creature Avatar (from Portraits folder)
         RectTransform avtRect = EconomyHUD.CreateRect("Avatar", rect);
         avtRect.anchorMin = avtRect.anchorMax = avtRect.pivot = new Vector2(0.5f, 1f);
-        avtRect.anchoredPosition = new Vector2(0f, -6f);
-        avtRect.sizeDelta = new Vector2(58f, 58f);
+        avtRect.anchoredPosition = new Vector2(0f, -4f);
+        avtRect.sizeDelta = new Vector2(50f, 50f);
         Image avtImg = avtRect.gameObject.AddComponent<Image>();
-        avtImg.sprite = GetCreatureAvatar(card);
+        Sprite avtSprite = GetCreatureAvatar(card) ?? card.cardImage;
+        avtImg.sprite = avtSprite;
         avtImg.preserveAspect = true;
+        avtImg.color = avtSprite != null ? Color.white : Color.clear;
 
         // Name text below avatar
-        TextMeshProUGUI nameLbl = EconomyHUD.CreateText("Name", rect, 11.5f, TextDark, TextAlignmentOptions.Center);
+        TextMeshProUGUI nameLbl = EconomyHUD.CreateText("Name", rect, 10f, TextDark, TextAlignmentOptions.Center);
         nameLbl.rectTransform.anchorMin = new Vector2(0f, 0f);
         nameLbl.rectTransform.anchorMax = new Vector2(1f, 0f);
         nameLbl.rectTransform.pivot = new Vector2(0.5f, 0f);
-        nameLbl.rectTransform.anchoredPosition = new Vector2(0f, 6f);
-        nameLbl.rectTransform.sizeDelta = new Vector2(0f, 22f);
+        nameLbl.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+        nameLbl.rectTransform.sizeDelta = new Vector2(0f, 20f);
         nameLbl.text = $"<b>{GetCreatureDisplayName(card)}</b>";
 
         var widget = itemGo.AddComponent<CreatureSelectCardItem>();
@@ -1901,41 +3182,80 @@ public class CreationLabUI : MonoBehaviour
         if (id.Contains("tropiflora") || nm.Contains("tropiflora") || an.Contains("tropiflora")) return "Tropiflora";
 
         // Base Species (English Canonical Game Names)
-        if (id.Contains("bramblet") || nm.Contains("nai") || an.Contains("deer") || id.Contains("deer")) return "Bramblet";
-        if (id.Contains("petaluff") || nm.Contains("sâu") || nm.Contains("sau") || an.Contains("caterpillar") || id.Contains("caterpillar")) return "Petaluff";
-        if (id.Contains("lotelle") || nm.Contains("thiên nga") || nm.Contains("thien nga") || an.Contains("swan") || id.Contains("swan")) return "Lotelle";
-        if (id.Contains("rivlet") || id.Contains("otter") || nm.Contains("rái cá") || nm.Contains("rai ca") || an.Contains("otter")) return "Rivlet";
-        if (id.Contains("reedle") || id.Contains("mudskipper") || nm.Contains("thòi lòi") || nm.Contains("thoi loi") || an.Contains("mudskipper")) return "Reedle";
-        if (id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || nm.Contains("ếch") || nm.Contains("ech") || an.Contains("frog")) return "Puddleaf";
-        if (id.Contains("heathorn") || nm.Contains("bò lông") || nm.Contains("bo long") || an.Contains("highland") || id.Contains("highland") || (id.Contains("cow") && !id.Contains("croak"))) return "Heathorn";
-        if (id.Contains("spriglide") || nm.Contains("sóc") || nm.Contains("soc") || an.Contains("squirrel") || id.Contains("squirrel")) return "Spriglide";
-        if (id.Contains("galume") || nm.Contains("công") || nm.Contains("cong") || an.Contains("peacock") || id.Contains("peacock")) return "Galume";
-        if (id.Contains("dandrift") || id.Contains("flowerdog") || nm.Contains("chó hoa") || nm.Contains("cho hoa") || an.Contains("flowerdog")) return "Dandrift";
-        if (id.Contains("pebbara") || id.Contains("capybara") || nm.Contains("capybara") || an.Contains("capybara")) return "Pebbara";
-        if (id.Contains("craggle") || id.Contains("crab") || an.Contains("crab") || an.Contains("craggle")) return "Craggle";
-        if (id.Contains("iriwing") || nm.Contains("chuồn") || nm.Contains("chuon") || an.Contains("dragonfly") || id.Contains("dragonfly")) return "Iriwing";
-        if (id.Contains("frondle") || id.Contains("grasshopper") || nm.Contains("châu chấu") || nm.Contains("chau chau") || an.Contains("frondle")) return "Frondle";
-        if (id.Contains("fernkin") || id.Contains("grassfox") || nm.Contains("fernkin") || an.Contains("fernkin") || an.Contains("grassfox")) return "Fernkin";
-        if (id.Contains("heliko") || id.Contains("parrot") || nm.Contains("vẹt") || nm.Contains("heliko") || an.Contains("heliko") || an.Contains("parrot")) return "Heliko";
+        if (id.Contains("bramblet") || nm.Contains("bramblet") || an.Contains("bramblet") || nm.Contains("nai") || an.Contains("deer") || id.Contains("deer")) return "Bramblet";
+        if (id.Contains("petaluff") || nm.Contains("petaluff") || an.Contains("petaluff") || nm.Contains("sâu") || nm.Contains("sau") || an.Contains("caterpillar") || id.Contains("caterpillar")) return "Petaluff";
+        if (id.Contains("lotelle") || nm.Contains("lotelle") || an.Contains("lotelle") || nm.Contains("thiên nga") || nm.Contains("thien nga") || an.Contains("swan") || id.Contains("swan")) return "Lotelle";
+        if (id.Contains("rivlet") || nm.Contains("rivlet") || an.Contains("rivlet") || id.Contains("otter") || nm.Contains("rái cá") || nm.Contains("rai ca") || an.Contains("otter")) return "Rivlet";
+        if (id.Contains("reedle") || nm.Contains("reedle") || an.Contains("reedle") || id.Contains("mudskipper") || nm.Contains("thòi lòi") || nm.Contains("thoi loi") || an.Contains("mudskipper")) return "Reedle";
+        if (id.Contains("puddleaf") || nm.Contains("puddleaf") || an.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || nm.Contains("ếch") || nm.Contains("ech") || an.Contains("frog")) return "Puddleaf";
+        if (id.Contains("heathorn") || nm.Contains("heathorn") || an.Contains("heathorn") || nm.Contains("bò lông") || nm.Contains("bo long") || an.Contains("highland") || id.Contains("highland") || id.Contains("cow_1") || (id.Contains("cow") && !id.Contains("croak"))) return "Heathorn";
+        if (id.Contains("spriglide") || nm.Contains("spriglide") || an.Contains("spriglide") || nm.Contains("sóc") || nm.Contains("soc") || an.Contains("squirrel") || id.Contains("squirrel")) return "Spriglide";
+        if (id.Contains("galume") || nm.Contains("galume") || an.Contains("galume") || nm.Contains("công") || nm.Contains("cong") || an.Contains("peacock") || id.Contains("peacock")) return "Galume";
+        if (id.Contains("dandrift") || nm.Contains("dandrift") || an.Contains("dandrift") || id.Contains("flowerdog") || nm.Contains("chó hoa") || nm.Contains("cho hoa") || an.Contains("flowerdog")) return "Dandrift";
+        if (id.Contains("pebbara") || nm.Contains("pebbara") || an.Contains("pebbara") || id.Contains("capybara") || nm.Contains("capybara") || an.Contains("capybara")) return "Pebbara";
+        if (id.Contains("craggle") || nm.Contains("craggle") || an.Contains("craggle") || id.Contains("crab") || an.Contains("crab")) return "Craggle";
+        if (id.Contains("iriwing") || nm.Contains("iriwing") || an.Contains("iriwing") || nm.Contains("chuồn") || nm.Contains("chuon") || an.Contains("dragonfly") || id.Contains("dragonfly")) return "Iriwing";
+        if (id.Contains("frondle") || nm.Contains("frondle") || an.Contains("frondle") || id.Contains("grasshopper") || nm.Contains("châu chấu") || nm.Contains("chau chau") || an.Contains("grasshopper")) return "Frondle";
+        if (id.Contains("fernkin") || nm.Contains("fernkin") || an.Contains("fernkin") || id.Contains("grassfox") || an.Contains("grassfox")) return "Fernkin";
+        if (id.Contains("heliko") || nm.Contains("heliko") || an.Contains("heliko") || id.Contains("parrot") || nm.Contains("vẹt") || an.Contains("parrot")) return "Heliko";
 
         return card.cardName ?? card.name;
     }
 
     private void OnClickCreatureCardItem(CardData card)
     {
-        if (card == selectedParentA)
+        if (card == null) return;
+        string cardName = GetCreatureDisplayName(card);
+        string aName = GetCreatureDisplayName(selectedParentA);
+        string bName = GetCreatureDisplayName(selectedParentB);
+
+        // If clicking currently selected Parent A -> deselect A
+        if (!string.IsNullOrEmpty(aName) && cardName.Equals(aName, StringComparison.OrdinalIgnoreCase))
         {
             selectedParentA = null;
         }
-        else if (card == selectedParentB)
+        // If clicking currently selected Parent B -> deselect B
+        else if (!string.IsNullOrEmpty(bName) && cardName.Equals(bName, StringComparison.OrdinalIgnoreCase))
         {
             selectedParentB = null;
         }
         else
         {
-            if (selectedParentA == null) selectedParentA = card;
-            else if (selectedParentB == null) selectedParentB = card;
-            else selectedParentA = card;
+            // Neither selected yet
+            if (selectedParentA == null && selectedParentB == null)
+            {
+                selectedParentA = card;
+            }
+            else if (selectedParentA != null && selectedParentB == null)
+            {
+                // If partner of A, assign to B; otherwise replace A
+                if (AreBreedingPartners(selectedParentA, card))
+                {
+                    selectedParentB = card;
+                }
+                else
+                {
+                    selectedParentA = card;
+                }
+            }
+            else if (selectedParentB != null && selectedParentA == null)
+            {
+                // If partner of B, assign to A; otherwise replace B
+                if (AreBreedingPartners(selectedParentB, card))
+                {
+                    selectedParentA = card;
+                }
+                else
+                {
+                    selectedParentB = card;
+                }
+            }
+            else
+            {
+                // Both are already filled: if clicking another creature, start fresh with A = card
+                selectedParentA = card;
+                selectedParentB = null;
+            }
         }
 
         RefreshSetupView();
@@ -1997,33 +3317,128 @@ public class CreationLabUI : MonoBehaviour
         infoNoticeCoroutine = null;
     }
 
-    private void OnConfirmBreedClicked()
+    private void RefreshCatalystStripUI(int silverOwned, int goldOwned, bool catalystsAllowed)
     {
-        if (selectedParentA == null || selectedParentB == null) return;
+        if (lblCatalystSilver != null) lblCatalystSilver.text = $"<b>Silver ({silverOwned})</b>";
+        if (lblCatalystGold != null) lblCatalystGold.text = $"<b>Gold ({goldOwned})</b>";
 
-        int fee = activeRecipe != null ? activeRecipe.feeCoins : 50;
-        var wallet = CurrencyWallet.Instance;
+        Color inactiveBg = new Color(0.90f, 0.87f, 0.82f, 1f);
+        Color lockedBg = new Color(0.86f, 0.84f, 0.80f, 0.45f);
+        Color activeNone = new Color(0.74f, 0.85f, 0.72f, 1f);
+        Color activeSilver = new Color(0.75f, 0.88f, 0.98f, 1f);
+        Color activeGold = new Color(0.98f, 0.88f, 0.56f, 1f);
+        Color lockedText = new Color(TextDark.r, TextDark.g, TextDark.b, 0.38f);
+
+        if (btnCatalystSilver != null) btnCatalystSilver.interactable = catalystsAllowed;
+        if (btnCatalystGold != null) btnCatalystGold.interactable = catalystsAllowed;
+
+        if (bgCatalystNone != null) bgCatalystNone.color = selectedCatalyst == BreedingCatalystType.None ? activeNone : inactiveBg;
+        if (bgCatalystSilver != null)
+            bgCatalystSilver.color = !catalystsAllowed ? lockedBg : (selectedCatalyst == BreedingCatalystType.Silver ? activeSilver : inactiveBg);
+        if (bgCatalystGold != null)
+            bgCatalystGold.color = !catalystsAllowed ? lockedBg : (selectedCatalyst == BreedingCatalystType.Gold ? activeGold : inactiveBg);
+
+        if (lblCatalystSilver != null) lblCatalystSilver.color = catalystsAllowed ? TextDark : lockedText;
+        if (lblCatalystGold != null) lblCatalystGold.color = catalystsAllowed ? TextDark : lockedText;
+    }
+
+    private void UpdateInfoNoticeRates()
+    {
+        if (infoNoticeText == null) return;
+        if (activeRecipe != null && !activeRecipe.HasMultiTierOffspring)
+        {
+            string goodName = activeRecipe.offspring != null ? GetCreatureDisplayName(activeRecipe.offspring) : "Braluff";
+            infoNoticeText.text = $"<color=#A3E635><b>100%</b> {goodName}</color>  •  Catalysts disabled (single outcome)";
+            return;
+        }
+        if (selectedCatalyst == BreedingCatalystType.Silver)
+            infoNoticeText.text = "<color=#A3E635><b>92%</b> Common</color>  •  <color=#70C7FF><b>6%</b> Epic (×3)</color>  •  <color=#FFD700><b>2%</b> Legendary</color>";
+        else if (selectedCatalyst == BreedingCatalystType.Gold)
+            infoNoticeText.text = "<color=#A3E635><b>88%</b> Common</color>  •  <color=#70C7FF><b>6%</b> Epic (×3)</color>  •  <color=#FFD700><b>6%</b> Legendary (×3)</color>";
+        else
+            infoNoticeText.text = "<color=#A3E635><b>96%</b> Common</color>  •  <color=#70C7FF><b>2%</b> Epic</color>  •  <color=#FFD700><b>2%</b> Legendary</color>";
+    }
+
+    public static bool TryConfirmBreed(
+        BreedingManager manager,
+        CurrencyWallet wallet,
+        int chamberIndex,
+        CardData parentA,
+        CardData parentB,
+        BreedingRecipe recipe,
+        out string notice)
+    {
+        return TryConfirmBreed(manager, wallet, chamberIndex, parentA, parentB, recipe, BreedingCatalystType.None, out notice);
+    }
+
+    public static bool TryConfirmBreed(
+        BreedingManager manager,
+        CurrencyWallet wallet,
+        int chamberIndex,
+        CardData parentA,
+        CardData parentB,
+        BreedingRecipe recipe,
+        BreedingCatalystType catalyst,
+        out string notice)
+    {
+        notice = null;
+        if (parentA == null || parentB == null) return false;
+
+        int fee = recipe != null ? recipe.feeCoins : 50;
         if (wallet != null && !wallet.CanAfford(fee))
         {
-            GameDialogUI.ShowNotice($"Not enough coins! You need {fee} Coins to start breeding.");
+            notice = $"Not enough coins! You need {fee} Coins to start breeding.";
+            return false;
+        }
+
+        // Start breeding first (G-05-6: charge fee only after StartBreeding succeeds)
+        bool started = manager != null && manager.StartBreeding(chamberIndex, parentA, parentB, recipe, catalyst);
+        if (!started)
+        {
+            return false;
+        }
+
+        if (wallet != null)
+        {
+            wallet.TrySpend(fee, CoinReason.PlacementFee);
+        }
+        return true;
+    }
+
+    private void OnConfirmBreedClicked()
+    {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
+        if (selectedParentA == null || selectedParentB == null) return;
+
+        var rec = activeRecipe ?? GetRecipeDirect(selectedParentA, selectedParentB);
+        bool started = TryConfirmBreed(
+            BreedingManager.Instance,
+            CurrencyWallet.Instance,
+            activeChamberIndex,
+            selectedParentA,
+            selectedParentB,
+            rec,
+            selectedCatalyst,
+            out string notice);
+
+        if (!string.IsNullOrEmpty(notice))
+        {
+            GameDialogUI.ShowNotice(notice);
+        }
+        if (!started)
+        {
             return;
         }
 
-        CardData pA = selectedParentA;
-        CardData pB = selectedParentB;
-
-        // Starts breeding first (only spend fee & clear slots if breeding actually starts)
-        bool started = BreedingManager.Instance != null && BreedingManager.Instance.StartBreeding(activeChamberIndex, pA, pB);
-        if (started)
-        {
-            if (wallet != null && fee > 0)
-            {
-                wallet.TrySpend(fee, CoinReason.PlacementFee);
-            }
-            selectedParentA = null;
-            selectedParentB = null;
-            ShowView(2); // Go to In-Progress view
-        }
+        // Reset selected parent & catalyst variables only after breeding succeeds
+        selectedParentA = null;
+        selectedParentB = null;
+        selectedCatalyst = BreedingCatalystType.None;
+        ShowView(2); // Go to In-Progress view
     }
 
     private void ConsumeCardFromHand(CardData card)
@@ -2126,10 +3541,29 @@ public class CreationLabUI : MonoBehaviour
         }
     }
 
+    private int GetCurrentSpeedUpGemCost()
+    {
+        var ch = BreedingManager.Instance?.GetChamber(activeChamberIndex);
+        float remaining = ch != null ? ch.RemainingSeconds : 0f;
+        return BreedingManager.GetDynamicSpeedUpGemCost(remaining);
+    }
+
     private void OnSpeedUpClicked()
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         if (speedUpDialog != null)
         {
+            int gemCost = GetCurrentSpeedUpGemCost();
+            if (speedUpGemsTitleText != null) speedUpGemsTitleText.text = $"<b>{gemCost} Gems</b>";
+            if (speedUpGemsSubText != null)
+            {
+                speedUpGemsSubText.gameObject.SetActive(true);
+                speedUpGemsSubText.text = "1 Gem / 3 min • Instant";
+            }
             speedUpDialog.SetActive(true);
             speedUpDialog.transform.SetAsLastSibling();
         }
@@ -2137,6 +3571,12 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnSpeedUpWithCoins()
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            if (speedUpDialog != null) speedUpDialog.SetActive(false);
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         const int speedUpCost = 300;
         var wallet = CurrencyWallet.Instance;
         if (wallet == null || !wallet.CanAfford(speedUpCost) || !wallet.TrySpend(speedUpCost, CoinReason.PlacementFee))
@@ -2151,42 +3591,333 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnSpeedUpWithGems()
     {
-        const int gemCost = 50;
-        if (!GemWallet.CanAfford(gemCost) || !GemWallet.TrySpend(gemCost))
+        if (IsFocusedTowerUnderConstruction())
         {
-            GameDialogUI.ShowNotice($"Not enough gems! Need {gemCost} Gems to speed up.");
+            if (speedUpDialog != null) speedUpDialog.SetActive(false);
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
+        var ch = BreedingManager.Instance?.GetChamber(activeChamberIndex);
+        if (ch == null || !ch.IsBusy) return;
+
+        int gemCost = GetCurrentSpeedUpGemCost();
+        if (!GemWallet.CanAfford(gemCost))
+        {
+            var topup = FindAnyObjectByType<GemTopupUI>();
+            if (topup != null) topup.Open();
+            else GameDialogUI.ShowNotice($"Not enough gems! Need {gemCost} Gems to finish immediately.");
             return;
         }
 
-        if (speedUpDialog != null) speedUpDialog.SetActive(false);
-        ApplySpeedUpBoost("50 Gems");
+        // Server trừ Gem (lý do "lab_speedup" trong gem_spend_reasons); hoàn tất ngay khi server xác nhận
+        GemWallet.Spend(gemCost, "lab_speedup", (ok, message) =>
+        {
+            if (!ok)
+            {
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(message) ? $"Not enough gems! Need {gemCost} Gems to finish immediately." : message);
+                return;
+            }
+            if (speedUpDialog != null) speedUpDialog.SetActive(false);
+            if (BreedingManager.Instance != null)
+                BreedingManager.Instance.CompleteChamberByGemSpeedUp(activeChamberIndex);
+            else
+                ch.SpeedUp(ch.totalSeconds);
+            GameDialogUI.ShowNotice($"Instant Hatch Ready! (-{gemCost} Gems)");
+            if (currentViewMode == 0) RefreshShelfView();
+            else RefreshProgressView();
+        });
+    }
+
+    private static string GetTodayAdDateKey() => DateTime.Now.ToString("yyyy-MM-dd");
+
+    private static int GetDailyAdViewsUsed()
+    {
+        string today = GetTodayAdDateKey();
+        if (PlayerPrefs.GetString(PrefDailyAdDateKey, "") != today)
+            return 0;
+        return Mathf.Max(0, PlayerPrefs.GetInt(PrefDailyAdCountKey, 0));
+    }
+
+    private static void RecordDailyAdView()
+    {
+        string today = GetTodayAdDateKey();
+        int used = GetDailyAdViewsUsed() + 1;
+        PlayerPrefs.SetString(PrefDailyAdDateKey, today);
+        PlayerPrefs.SetInt(PrefDailyAdCountKey, used);
+        PlayerPrefs.Save();
+    }
+
+    private string PickRandomSpotlightVideoPath()
+    {
+        string root = Application.streamingAssetsPath;
+        if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return null;
+
+        var available = new List<string>(SpotlightVideoPool.Length);
+        for (int i = 0; i < SpotlightVideoPool.Length; i++)
+        {
+            string fullPath = Path.Combine(root, SpotlightVideoPool[i]);
+            if (File.Exists(fullPath))
+            {
+                available.Add(fullPath);
+            }
+        }
+
+        if (available.Count == 0) return null;
+        if (available.Count == 1)
+        {
+            lastPlayedSpotlightVideo = available[0];
+            return available[0];
+        }
+
+        // Avoid repeating the exact same video back-to-back
+        var candidates = new List<string>(available.Count);
+        for (int i = 0; i < available.Count; i++)
+        {
+            if (!string.Equals(available[i], lastPlayedSpotlightVideo, StringComparison.OrdinalIgnoreCase))
+            {
+                candidates.Add(available[i]);
+            }
+        }
+        if (candidates.Count == 0) candidates = available;
+
+        string picked = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        lastPlayedSpotlightVideo = picked;
+        return picked;
     }
 
     private void OnSpeedUpWithAd()
     {
         if (speedUpDialog != null) speedUpDialog.SetActive(false);
-        StartAdSequence();
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
+
+        if (GetDailyAdViewsUsed() >= MaxDailyAdViews)
+        {
+            GameDialogUI.ShowNotice(
+                $"Daily video limit reached ({MaxDailyAdViews}/{MaxDailyAdViews} views per day). Come back tomorrow!",
+                title: "Daily Limit Reached");
+            return;
+        }
+
+        if (adRoutine != null) StopCoroutine(adRoutine);
+        adRoutine = StartCoroutine(LaunchWebAdOrFallbackRoutine());
     }
 
-    private void StartAdSequence()
+    private IEnumerator LaunchWebAdOrFallbackRoutine()
+    {
+        bool webAdReachable = false;
+        if (!string.IsNullOrEmpty(WebRewardedAdUrl))
+        {
+            using (var req = UnityWebRequest.Head(WebRewardedAdUrl))
+            {
+                req.timeout = 4;
+                yield return req.SendWebRequest();
+                webAdReachable = req.result == UnityWebRequest.Result.Success &&
+                                 req.responseCode >= 200 && req.responseCode < 400;
+            }
+        }
+
+        if (webAdReachable)
+        {
+            // Bật local loopback listener để chỉ nhận thưởng khi trang watch-ad.html thật sự bấm nút và chạy hết 20s
+            int port = StartWebAdLoopbackListener(out string token);
+            if (port > 0)
+            {
+                string targetUrl = $"{WebRewardedAdUrl}?cb={port}&token={token}";
+                Application.OpenURL(targetUrl);
+                StartAdSequence(playLocalVideo: false);
+                yield break;
+            }
+        }
+
+        // Chỉ khi trang quảng cáo Web bị lỗi / mất mạng (hoặc không mở được cổng xác nhận) mới chiếu video Spotlight sẵn có trong game
+        StartAdSequence(playLocalVideo: true);
+    }
+
+    private int StartWebAdLoopbackListener(out string token)
+    {
+        StopWebAdLoopbackListener();
+        webAdVerified = false;
+        token = Guid.NewGuid().ToString("N");
+        webAdExpectedToken = token;
+
+        try
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            int freePort = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+
+            var listener = new HttpListener();
+            listener.Prefixes.Add($"http://127.0.0.1:{freePort}/");
+            listener.Start();
+            webAdListener = listener;
+
+            string expected = token;
+            webAdListenerThread = new Thread(() =>
+            {
+                try
+                {
+                    while (listener.IsListening)
+                    {
+                        var ctx = listener.GetContext();
+                        var req = ctx.Request;
+                        var resp = ctx.Response;
+                        resp.Headers.Add("Access-Control-Allow-Origin", "*");
+                        resp.Headers.Add("Access-Control-Allow-Methods", "GET, OPTIONS");
+                        resp.Headers.Add("Access-Control-Allow-Private-Network", "true");
+
+                        if (string.Equals(req.HttpMethod, "OPTIONS", StringComparison.OrdinalIgnoreCase))
+                        {
+                            resp.StatusCode = 204;
+                            resp.Close();
+                            continue;
+                        }
+
+                        string qToken = req.QueryString["token"];
+                        if (string.Equals(qToken, expected, StringComparison.Ordinal))
+                        {
+                            webAdVerified = true;
+                        }
+
+                        byte[] okBytes = System.Text.Encoding.UTF8.GetBytes("ok");
+                        resp.StatusCode = 200;
+                        resp.ContentLength64 = okBytes.Length;
+                        resp.OutputStream.Write(okBytes, 0, okBytes.Length);
+                        resp.Close();
+
+                        if (webAdVerified) break;
+                    }
+                }
+                catch { }
+            })
+            {
+                IsBackground = true
+            };
+            webAdListenerThread.Start();
+            return freePort;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[CreationLabUI] Could not start web ad loopback listener: " + ex.Message);
+            return -1;
+        }
+    }
+
+    private void StopWebAdLoopbackListener()
+    {
+        try
+        {
+            if (webAdListener != null)
+            {
+                if (webAdListener.IsListening) webAdListener.Stop();
+                webAdListener.Close();
+                webAdListener = null;
+            }
+        }
+        catch { }
+        webAdListenerThread = null;
+        webAdExpectedToken = null;
+    }
+
+    private void StartAdSequence(bool playLocalVideo)
     {
         if (adOverlay == null) return;
         adOverlay.SetActive(true);
         adOverlay.transform.SetAsLastSibling();
 
         if (adRoutine != null) StopCoroutine(adRoutine);
-        adRoutine = StartCoroutine(AdWatchRoutine());
+        adRoutine = StartCoroutine(AdWatchRoutine(playLocalVideo));
     }
 
-    private IEnumerator AdWatchRoutine()
+    private void OnAdVideoError(VideoPlayer source, string message)
     {
-        float totalSeconds = 30f;
-        float elapsed = 0f;
+        adVideoFailed = true;
+        Debug.LogWarning("[CreationLabUI] Spotlight video error: " + message);
+    }
 
-        // Reset UI
-        if (btnAdSkip != null) btnAdSkip.interactable = false;
+    private bool TryPrepareSpotlightVideo()
+    {
+        if (adVideoPlayer == null || adVideoSurface == null) return false;
+
+        string videoPath = PickRandomSpotlightVideoPath();
+        if (string.IsNullOrEmpty(videoPath) || !File.Exists(videoPath)) return false;
+
+        if (adVideoRenderTexture == null)
+        {
+            adVideoRenderTexture = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32);
+            adVideoRenderTexture.Create();
+        }
+        adVideoPlayer.targetTexture = adVideoRenderTexture;
+        adVideoSurface.texture = adVideoRenderTexture;
+
+        float targetVol = 0.85f;
+        var audio = GameAudioManager.Instance;
+        if (audio != null)
+        {
+            targetVol = audio.IsMuted ? 0f : Mathf.Clamp01(audio.MasterVolume * Mathf.Max(0.25f, audio.BGMVolume));
+        }
+
+        if (adVideoAudioSource != null)
+        {
+            adVideoAudioSource.Stop();
+            adVideoAudioSource.mute = (targetVol <= 0.001f);
+            adVideoAudioSource.volume = targetVol;
+            adVideoAudioSource.spatialBlend = 0f;
+        }
+
+        GameAudioManager.Instance?.SetBgmPaused(true);
+
+        adVideoFailed = false;
+        adVideoPlayer.Stop();
+        adVideoPlayer.source = VideoSource.Url;
+        adVideoPlayer.url = new Uri(videoPath).AbsoluteUri;
+        // CRITICAL for Unity VideoPlayer with URL source: must set controlledAudioTrackCount = 1
+        // and bind target AudioSource BEFORE Prepare(), otherwise audio track 0 is silent!
+        adVideoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        adVideoPlayer.controlledAudioTrackCount = 1;
+        adVideoPlayer.EnableAudioTrack(0, true);
+        adVideoPlayer.SetTargetAudioSource(0, adVideoAudioSource);
+        adVideoSurface.gameObject.SetActive(true);
+        if (adFallbackContent != null) adFallbackContent.SetActive(false);
+        adVideoPlayer.Prepare();
+        return true;
+    }
+
+    private void StopSpotlightVideo()
+    {
+        if (adVideoPlayer != null && (adVideoPlayer.isPlaying || adVideoPlayer.isPrepared))
+        {
+            adVideoPlayer.Stop();
+        }
+
+        if (adVideoRenderTexture != null)
+        {
+            RenderTexture prev = RenderTexture.active;
+            RenderTexture.active = adVideoRenderTexture;
+            GL.Clear(true, true, Color.black);
+            RenderTexture.active = prev;
+        }
+
+        if (adVideoSurface != null) adVideoSurface.gameObject.SetActive(false);
+        if (adFallbackContent != null) adFallbackContent.SetActive(true);
+
+        GameAudioManager.Instance?.SetBgmPaused(false);
+    }
+
+    private IEnumerator AdWatchRoutine(bool playLocalVideo)
+    {
+        // Reset UI: hide Skip button completely until full 20s elapsed
+        if (btnAdSkip != null)
+        {
+            btnAdSkip.interactable = false;
+            btnAdSkip.gameObject.SetActive(false);
+        }
         if (adSkipBg != null) adSkipBg.color = new Color(0.25f, 0.28f, 0.35f, 1f);
-        if (adSkipLabel != null) adSkipLabel.text = "<b>Skip in 30s</b>";
+        if (adSkipLabel != null) adSkipLabel.text = "<b>Skip Ad >></b>";
         if (adProgressBar != null) adProgressBar.fillAmount = 0f;
 
         // Random spotlight creature avatar
@@ -2207,6 +3938,84 @@ public class CreationLabUI : MonoBehaviour
             }
         }
 
+        bool usingVideo = playLocalVideo && TryPrepareSpotlightVideo();
+        if (usingVideo)
+        {
+            float prepWait = 0f;
+            while (!adVideoPlayer.isPrepared && !adVideoFailed && prepWait < 3.0f)
+            {
+                prepWait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            if (adVideoPlayer.isPrepared && !adVideoFailed)
+            {
+                adVideoPlayer.Play();
+            }
+            else
+            {
+                StopSpotlightVideo();
+                usingVideo = false;
+            }
+        }
+        else
+        {
+            StopSpotlightVideo();
+            if (adFallbackContent != null) adFallbackContent.SetActive(true);
+        }
+
+        // Chế độ Web Ad (playLocalVideo == false): KHÔNG đếm giờ trong game!
+        // Chỉ mở khóa nhận thưởng khi trang watch-ad.html thật sự bấm nút xem và chạy xong 20s gửi xác nhận về.
+        if (!playLocalVideo)
+        {
+            if (adTimerText != null) adTimerText.gameObject.SetActive(false);
+            if (adProgressBar != null && adProgressBar.transform.parent != null)
+                adProgressBar.transform.parent.gameObject.SetActive(false);
+
+            if (adFallbackHeadline != null) adFallbackHeadline.text = "<b>WAITING FOR SPONSOR AD</b>";
+            if (adFallbackSubhead != null) adFallbackSubhead.text = "Click <b>\"Mở trang quảng cáo (20s)\"</b> in your browser and finish the 20s countdown.";
+            if (adFallbackFeatures != null) adFallbackFeatures.text = "Reward unlocks automatically only after the web timer finishes.";
+            if (adFooterText != null) adFooterText.text = "<i>Complete the 20s sponsor countdown in your browser to claim your speed up!</i>";
+
+            while (!webAdVerified)
+            {
+                yield return null;
+            }
+
+            StopWebAdLoopbackListener();
+
+            if (adFallbackHeadline != null) adFallbackHeadline.text = "<b><color=#4ADE80>AD COMPLETED!</color></b>";
+            if (adFallbackSubhead != null) adFallbackSubhead.text = "Your sponsor ad was verified. Click <b>Claim Reward</b> to accelerate incubation!";
+            if (adFallbackFeatures != null) adFallbackFeatures.text = "";
+
+            if (adTimerText != null)
+            {
+                adTimerText.gameObject.SetActive(true);
+                adTimerText.text = "<b><color=#4ADE80>Reward Ready!</color></b>";
+            }
+            if (btnAdSkip != null)
+            {
+                btnAdSkip.gameObject.SetActive(true);
+                btnAdSkip.interactable = true;
+                if (adSkipBg != null) adSkipBg.color = new Color(0.18f, 0.75f, 0.32f, 1f);
+            }
+            if (adSkipLabel != null) adSkipLabel.text = "<b>Claim Reward</b>";
+
+            adRoutine = null;
+            yield break;
+        }
+
+        // Chế độ Fallback Offline (chỉ chạy khi trang quảng cáo Web bị lỗi / mất mạng)
+        if (adTimerText != null) adTimerText.gameObject.SetActive(true);
+        if (adProgressBar != null && adProgressBar.transform.parent != null)
+            adProgressBar.transform.parent.gameObject.SetActive(true);
+        if (adFooterText != null) adFooterText.text = "<i>Watch 20s video to accelerate your incubation progress!</i>";
+
+        float totalSeconds = (usingVideo && adVideoPlayer.length > 5.0)
+            ? Mathf.Min(AdRequiredWatchSeconds, (float)adVideoPlayer.length)
+            : AdRequiredWatchSeconds;
+        float elapsed = 0f;
+
         while (elapsed < totalSeconds)
         {
             elapsed += Time.unscaledDeltaTime;
@@ -2216,31 +4025,19 @@ public class CreationLabUI : MonoBehaviour
             if (adTimerText != null)
                 adTimerText.text = $"Reward in: <b>{remSec}s</b>";
 
-            if (adSkipLabel != null && (btnAdSkip == null || !btnAdSkip.interactable))
-                adSkipLabel.text = $"<b>Skip in {remSec}s</b>";
-
             if (adProgressBar != null)
                 adProgressBar.fillAmount = Mathf.Clamp01(elapsed / totalSeconds);
-
-#if UNITY_EDITOR
-            // In Unity Editor, allow clicking skip after 3 seconds for rapid iteration and testing
-            if (elapsed >= 3f && btnAdSkip != null && !btnAdSkip.interactable)
-            {
-                btnAdSkip.interactable = true;
-                if (adSkipBg != null) adSkipBg.color = new Color(0.18f, 0.68f, 0.32f, 1f);
-                if (adSkipLabel != null) adSkipLabel.text = $"<b>Skip ({remSec}s) [Dev]</b>";
-            }
-#endif
 
             yield return null;
         }
 
-        // Ad is finished! Enable Skip / Claim
+        // Ad is finished! Reveal and enable Skip / Claim button
         if (adTimerText != null)
             adTimerText.text = "<b><color=#4ADE80>Reward Ready!</color></b>";
 
         if (btnAdSkip != null)
         {
+            btnAdSkip.gameObject.SetActive(true);
             btnAdSkip.interactable = true;
             if (adSkipBg != null) adSkipBg.color = new Color(0.18f, 0.75f, 0.32f, 1f);
         }
@@ -2256,13 +4053,16 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnAdCompleted()
     {
+        StopWebAdLoopbackListener();
         if (adRoutine != null)
         {
             StopCoroutine(adRoutine);
             adRoutine = null;
         }
+        StopSpotlightVideo();
         if (adOverlay != null) adOverlay.SetActive(false);
 
+        RecordDailyAdView();
         ApplySpeedUpBoost("Rewarded Ad");
     }
 
@@ -2275,13 +4075,15 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
+        StopWebAdLoopbackListener();
         if (adRoutine != null)
         {
             StopCoroutine(adRoutine);
             adRoutine = null;
         }
+        StopSpotlightVideo();
         if (adOverlay != null) adOverlay.SetActive(false);
-        GameDialogUI.ShowNotice("Ad cancelled. Watch full 30s video to claim reward.");
+        GameDialogUI.ShowNotice("Ad cancelled. Finish the 20s sponsor ad in your browser to claim reward.");
     }
 
     private void ApplySpeedUpBoost(string sourceLabel)
@@ -2323,7 +4125,17 @@ public class CreationLabUI : MonoBehaviour
 
     public void TriggerHatchSequence(int chamberIndex, bool fromProgressView)
     {
+        if (IsFocusedTowerUnderConstruction())
+        {
+            ShowTowerUpgradeLockedNotice();
+            return;
+        }
         if (isHatching) return;
+        if (congratsPopup != null && congratsPopup.activeSelf) return;
+
+        var ch = BreedingManager.Instance?.GetChamber(chamberIndex);
+        if (ch == null || !ch.IsReady) return;
+
         StartCoroutine(HatchEggSequence(chamberIndex, fromProgressView));
     }
 
@@ -2391,12 +4203,18 @@ public class CreationLabUI : MonoBehaviour
             flashOverlay.gameObject.SetActive(false);
         }
 
-        // 3. Claim offspring from BreedingManager
-        CardData offspring = BreedingManager.Instance?.ClaimOffspring(chamberIndex);
+        // 3. Peek hatched offspring first so player can optionally Reroll once (60 Gems) before claiming!
+        CardData offspring = BreedingManager.Instance?.PeekOffspring(chamberIndex);
+        if (offspring == null)
+        {
+            isHatching = false;
+            yield break;
+        }
 
+        pendingClaimChamberIndex = chamberIndex;
         pendingClaimOffspring = offspring;
 
-        // 4. Show Congratulations Modal with Silver/Gold Rarity Frame
+        // 4. Show Congratulations Modal with Silver/Gold Rarity Frame + optional Reroll button
         ShowCongratsPopup(offspring);
 
         isHatching = false;
@@ -2406,7 +4224,7 @@ public class CreationLabUI : MonoBehaviour
     {
         if (congratsPopup == null) return;
 
-        string creatureName = offspring != null ? (offspring.cardName ?? offspring.name) : "Hybrid";
+        string creatureName = offspring != null ? GetCreatureDisplayName(offspring) : "Hybrid";
         CardRarity rarity = offspring != null ? offspring.rarity : CardRarity.Common;
 
         if (congratsTitle != null)
@@ -2414,13 +4232,13 @@ public class CreationLabUI : MonoBehaviour
             switch (rarity)
             {
                 case CardRarity.Legend:
-                    congratsTitle.text = "<b><color=#FFD700>LEGENDARY DISCOVERY!</color></b>";
+                    congratsTitle.text = "<b><color=#D99B00>LEGENDARY DISCOVERY!</color></b>";
                     break;
                 case CardRarity.Epic:
-                    congratsTitle.text = "<b><color=#E0F2FE>EPIC DISCOVERY!</color></b>";
+                    congratsTitle.text = "<b><color=#0284C7>EPIC DISCOVERY!</color></b>";
                     break;
                 default:
-                    congratsTitle.text = "<b><color=#2ecc71>CONGRATULATIONS!</color></b>";
+                    congratsTitle.text = "<b><color=#16A34A>CONGRATULATIONS!</color></b>";
                     break;
             }
         }
@@ -2430,13 +4248,13 @@ public class CreationLabUI : MonoBehaviour
             switch (rarity)
             {
                 case CardRarity.Legend:
-                    congratsRarityBadge.text = "<b><color=#FFD700>★ LEGENDARY CREATURE (GOLD FRAME) ★</color></b>";
+                    congratsRarityBadge.text = "<b><color=#D99B00>LEGENDARY CREATURE (GOLD FRAME)</color></b>";
                     break;
                 case CardRarity.Epic:
-                    congratsRarityBadge.text = "<b><color=#E0F2FE>◆ EPIC CREATURE (SILVER FRAME) ◆</color></b>";
+                    congratsRarityBadge.text = "<b><color=#0284C7>EPIC CREATURE (SILVER FRAME)</color></b>";
                     break;
                 default:
-                    congratsRarityBadge.text = "<b><color=#4ade80>● GOOD HYBRID CREATURE ●</color></b>";
+                    congratsRarityBadge.text = "<b><color=#16A34A>GOOD HYBRID CREATURE</color></b>";
                     break;
             }
         }
@@ -2461,19 +4279,68 @@ public class CreationLabUI : MonoBehaviour
                 ref congratsDummyLower);
         }
 
+        bool canReroll = BreedingManager.Instance != null && BreedingManager.Instance.CanRerollChamber(pendingClaimChamberIndex);
+        if (btnRerollCongrats != null)
+        {
+            btnRerollCongrats.gameObject.SetActive(canReroll);
+            btnRerollCongrats.interactable = !rerollingCongrats;
+        }
+        if (btnClaimCongrats != null)
+        {
+            var claimRt = btnClaimCongrats.GetComponent<RectTransform>();
+            if (claimRt != null)
+            {
+                claimRt.anchoredPosition = canReroll ? new Vector2(106f, -185f) : new Vector2(0f, -185f);
+                claimRt.sizeDelta = canReroll ? new Vector2(188f, 46f) : new Vector2(240f, 48f);
+            }
+        }
+
         congratsPopup.SetActive(true);
         congratsPopup.transform.SetAsLastSibling();
         GameAudioManager.Instance?.PlayPlace();
     }
 
+    private void OnRerollCongratsClicked()
+    {
+        if (rerollingCongrats || pendingClaimChamberIndex < 0 || BreedingManager.Instance == null) return;
+        if (!BreedingManager.Instance.CanRerollChamber(pendingClaimChamberIndex)) return;
+
+        if (!GemWallet.CanAfford(BreedingManager.RerollEggGemCost))
+        {
+            var topup = FindAnyObjectByType<GemTopupUI>();
+            if (topup != null) topup.Open();
+            else GameDialogUI.ShowNotice($"Not enough Gems! Need {BreedingManager.RerollEggGemCost} Gems to reroll.");
+            return;
+        }
+
+        rerollingCongrats = true;
+        if (btnRerollCongrats != null) btnRerollCongrats.interactable = false;
+        if (rerollCongratsLabel != null) rerollCongratsLabel.text = "<b>Rerolling...</b>";
+
+        BreedingManager.Instance.RerollOffspringWithGems(pendingClaimChamberIndex, (ok, newOffspring, err) =>
+        {
+            rerollingCongrats = false;
+            if (rerollCongratsLabel != null) rerollCongratsLabel.text = $"<b>Reroll  {BreedingManager.RerollEggGemCost}</b>";
+            if (!ok)
+            {
+                if (btnRerollCongrats != null) btnRerollCongrats.interactable = true;
+                GameDialogUI.ShowNotice(string.IsNullOrEmpty(err) ? "Could not reroll this egg." : err);
+                return;
+            }
+
+            pendingClaimOffspring = newOffspring;
+            ShowCongratsPopup(newOffspring);
+        });
+    }
+
     private void OnClaimCongratsClicked()
     {
-        if (pendingClaimOffspring != null)
+        if (pendingClaimChamberIndex >= 0 && BreedingManager.Instance != null)
         {
-            BreedingManager.EnsureCardFullyConfigured(pendingClaimOffspring);
-            CardDeskController.Instance?.AddRewardCard(pendingClaimOffspring);
-            pendingClaimOffspring = null;
+            BreedingManager.Instance.ClaimOffspring(pendingClaimChamberIndex);
         }
+        pendingClaimChamberIndex = -1;
+        pendingClaimOffspring = null;
 
         if (congratsPopup != null) congratsPopup.SetActive(false);
         ShowView(0); // Return to Overview Shelf
@@ -2534,16 +4401,14 @@ public class CreationLabUI : MonoBehaviour
             return LoadSpriteSafe("CreatureAvatars/13_Pebbara") ?? LoadSpriteSafe("CreatureAvatars/06_Capybara") ?? LumiWorldUITheme.CreatureDetailArt("Pebbara");
         if (id.Contains("lotelle") || id.Contains("swan") || name.Contains("thiên nga") || assetName.Contains("lotelle"))
             return LoadSpriteSafe("CreatureAvatars/10_Lotelle") ?? LumiWorldUITheme.CreatureDetailArt("Lotelle");
-        if (id.Contains("rivlet") || id.Contains("otter") || name.Contains("rái cá") || assetName.Contains("rivlet") || assetName.Contains("otter"))
-            return LoadSpriteSafe("CreatureAvatars/12_Rivlet") ?? LumiWorldUITheme.CreatureDetailArt("Rivlet");
-        if (id.Contains("reedle") || id.Contains("mudskipper") || name.Contains("cá thòi lòi") || name.Contains("thòi lòi") || assetName.Contains("reedle") || assetName.Contains("mudskipper"))
-            return LoadSpriteSafe("CreatureAvatars/08_Reedle") ?? LoadSpriteSafe("CreatureAvatars/07_Mudskipper") ?? LumiWorldUITheme.CreatureDetailArt("Reedle");
-        if (id.Contains("puddleaf") || id.Contains("blossomfrog") || id.Contains("frog") || name.Contains("ếch") || assetName.Contains("puddleaf"))
-            return LoadSpriteSafe("CreatureAvatars/15_Puddleaf") ?? LumiWorldUITheme.CreatureDetailArt("Puddleaf");
-        if (id.Contains("fernkin") || id.Contains("grassfox") || assetName.Contains("fernkin") || assetName.Contains("grassfox"))
-            return LoadSpriteSafe("CreatureAvatars/14_Fernkin") ?? LumiWorldUITheme.CreatureDetailArt("Fernkin");
-        if (id.Contains("heliko") || id.Contains("parrot") || name.Contains("vẹt") || assetName.Contains("heliko") || assetName.Contains("parrot"))
-            return LoadSpriteSafe("CreatureAvatars/16_Heliko") ?? LumiWorldUITheme.CreatureDetailArt("Heliko");
+        if (id.Contains("rivlet") || id.Contains("mudskipper") || name.Contains("cá thòi lòi") || assetName.Contains("rivlet"))
+            return LoadSpriteSafe("CreatureAvatars/12_Rivlet") ?? LoadSpriteSafe("CreatureAvatars/07_Mudskipper") ?? LumiWorldUITheme.CreatureDetailArt("Rivlet");
+        if (id.Contains("puddleaf") || name.Contains("puddleaf") || assetName.Contains("puddleaf") || id.Contains("blossomfrog") || canonicalName == "Puddleaf")
+            return LoadSpriteSafe("CreatureAvatars/15_Puddleaf") ?? LoadSpriteSafe("CreatureAvatars/Puddleaf") ?? LumiWorldUITheme.CreatureDetailArt("Puddleaf");
+        if (id.Contains("heliko") || name.Contains("heliko") || assetName.Contains("heliko") || id.Contains("parrot") || canonicalName == "Heliko")
+            return LoadSpriteSafe("CreatureAvatars/16_Heliko") ?? LoadSpriteSafe("CreatureAvatars/Heliko") ?? LumiWorldUITheme.CreatureDetailArt("Heliko");
+        if ((id.Contains("reedle") || (id.Contains("frog") && !id.Contains("blossomfrog") && !id.Contains("puddleaf")) || name.Contains("ếch") || assetName.Contains("reedle")) && !id.Contains("blossomfrog") && !name.Contains("puddleaf") && canonicalName != "Puddleaf")
+            return LoadSpriteSafe("CreatureAvatars/08_Reedle") ?? LumiWorldUITheme.CreatureDetailArt("Reedle");
         if (id.Contains("heathorn") || id.Contains("highland") || id.Contains("cow") || name.Contains("bò lông") || assetName.Contains("heathorn"))
             return LoadSpriteSafe("CreatureAvatars/07_Heathorn") ?? LoadSpriteSafe("CreatureAvatars/12_HighlandCow") ?? LumiWorldUITheme.CreatureDetailArt("Heathorn");
         if (id.Contains("spriglide") || id.Contains("squirrel") || name.Contains("sóc bay") || assetName.Contains("spriglide"))
@@ -2558,6 +4423,9 @@ public class CreationLabUI : MonoBehaviour
             return LoadSpriteSafe("CreatureAvatars/09_Craggle") ?? LumiWorldUITheme.CreatureDetailArt("Craggle");
         if (id.Contains("dragonfly") || id.Contains("iriwing") || name.Contains("chuồn") || name.Contains("chuon"))
             return LoadSpriteSafe("CreatureAvatars/11_Iriwing") ?? LumiWorldUITheme.CreatureDetailArt("Iriwing");
+
+        // 5. Fallback to Card Artwork Image
+        if (card.cardImage != null) return card.cardImage;
 
         return null;
     }
@@ -2626,25 +4494,22 @@ public class CreationLabUI : MonoBehaviour
         if (n.Equals("Chuồn Chuồn", StringComparison.OrdinalIgnoreCase) || i.Contains("dragonfly") || i.Contains("iriwing"))
             return "Iriwing";
 
-        if (n.Equals("Ếch Hoa", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Hoa", StringComparison.OrdinalIgnoreCase) || i.Contains("blossomfrog") || i.Contains("puddleaf") || i.Contains("frog"))
+        if (n.Equals("Puddleaf", StringComparison.OrdinalIgnoreCase) || n.Equals("Ếch Hoa", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Hoa", StringComparison.OrdinalIgnoreCase) || i.Contains("blossomfrog") || i.Contains("puddleaf"))
             return "Puddleaf";
+
+        if (n.Equals("Heliko", StringComparison.OrdinalIgnoreCase) || i.Contains("heliko") || i.Contains("parrot"))
+            return "Heliko";
+
+        if (n.Equals("Reedle", StringComparison.OrdinalIgnoreCase) || n.Equals("Ếch Cỏ", StringComparison.OrdinalIgnoreCase) || n.Equals("Ech Co", StringComparison.OrdinalIgnoreCase) || i.Contains("reedle") || (i.Contains("frog") && !i.Contains("blossomfrog") && !i.Contains("puddleaf")))
+            return "Reedle";
 
         if (n.Equals("Thiên Nga", StringComparison.OrdinalIgnoreCase) || n.Equals("Thien Nga", StringComparison.OrdinalIgnoreCase) || i.Contains("swan") || i.Contains("lotelle"))
             return "Lotelle";
 
-        if (n.Equals("Rái Cá", StringComparison.OrdinalIgnoreCase) || n.Equals("Rai Ca", StringComparison.OrdinalIgnoreCase) || i.Contains("otter") || i.Contains("rivlet"))
+        if (n.Equals("Cá Thòi Lòi", StringComparison.OrdinalIgnoreCase) || n.Equals("Ca Thoi Loi", StringComparison.OrdinalIgnoreCase) || i.Contains("mudskipper") || i.Contains("rivlet"))
             return "Rivlet";
 
-        if (n.Equals("Cá Thòi Lòi", StringComparison.OrdinalIgnoreCase) || n.Equals("Ca Thoi Loi", StringComparison.OrdinalIgnoreCase) || i.Contains("mudskipper") || i.Contains("reedle"))
-            return "Reedle";
-
-        if (i.Contains("grassfox") || i.Contains("fernkin"))
-            return "Fernkin";
-
-        if (i.Contains("parrot") || i.Contains("heliko"))
-            return "Heliko";
-
-        if (i.Contains("crab") || i.Contains("craggle"))
+        if (n.Equals("Cá Nóc", StringComparison.OrdinalIgnoreCase) || n.Equals("Ca Noc", StringComparison.OrdinalIgnoreCase) || i.Contains("canoc") || i.Contains("puffer") || i.Contains("craggle"))
             return "Craggle";
 
         if (n.Equals("Châu Chấu", StringComparison.OrdinalIgnoreCase) || n.Equals("Chau Chau", StringComparison.OrdinalIgnoreCase) || i.Contains("grasshopper") || i.Contains("frondle"))

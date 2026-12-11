@@ -23,7 +23,7 @@ public enum MinigameType
 public class MinigameContext
 {
     public string SpeciesName { get; set; } = "Linh Thú";
-    public AnimalRank Rank { get; set; } = AnimalRank.Common;
+    public AnimalDifficulty Rank { get; set; } = AnimalDifficulty.Easy;
     public string BiomeName { get; set; } = "Đất Hoang";
     public CardData CreatureCard { get; set; }
     public WildPackIncident Incident { get; set; }

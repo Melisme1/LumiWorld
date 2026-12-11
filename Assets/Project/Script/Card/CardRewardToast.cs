@@ -49,6 +49,11 @@ public class CardRewardToast : MonoBehaviour
     private CanvasGroup canvasGroup;
 
     private Vector2 targetAnchoredPosition;
+    private static readonly System.Collections.Generic.List<CardRewardToast> ActiveToasts =
+        new System.Collections.Generic.List<CardRewardToast>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticToasts() => ActiveToasts.Clear();
 
     // =========================================================
     // SPAWNER
@@ -76,14 +81,19 @@ public class CardRewardToast : MonoBehaviour
         string title,
         string body,
         Vector2 anchoredPosition,
-        Sprite cardIcon = null)
+        Sprite cardIcon = null,
+        Transform parentOverride = null)
     {
+        ActiveToasts.RemoveAll(t => t == null);
+        Vector2 stackedPosition = anchoredPosition + Vector2.up * (ActiveToasts.Count * 96f);
+
         GameObject toastObj = new GameObject("CardRewardToast");
         toastObj.SetActive(false);
 
         CardRewardToast toast = toastObj.AddComponent<CardRewardToast>();
         toast.Build(title, body, cardIcon);
-        toast.SetPosition(anchoredPosition);
+        toast.SetPosition(stackedPosition, parentOverride);
+        ActiveToasts.Add(toast);
 
         toastObj.SetActive(true);
         return toast;
@@ -196,10 +206,17 @@ public class CardRewardToast : MonoBehaviour
         // Nếu cần viền chữ, set outline sau khi TMP đã khởi tạo (ví dụ trong Start).
     }
 
-    private void SetPosition(Vector2 anchoredPosition)
+    private void SetPosition(Vector2 anchoredPosition, Transform parentOverride = null)
     {
         targetAnchoredPosition = anchoredPosition;
         rectTransform.anchoredPosition = anchoredPosition;
+
+        if (parentOverride != null)
+        {
+            transform.SetParent(parentOverride, false);
+            transform.SetAsLastSibling();
+            return;
+        }
 
         // Banner phải nằm cùng Canvas với hand để dùng chung hệ toạ độ anchoredPosition.
         Canvas parentCanvas = FindAnyObjectByType<Canvas>();
@@ -212,6 +229,11 @@ public class CardRewardToast : MonoBehaviour
     private void Start()
     {
         StartCoroutine(PlayRoutine());
+    }
+
+    private void OnDestroy()
+    {
+        ActiveToasts.Remove(this);
     }
 
     // =========================================================
@@ -227,7 +249,7 @@ public class CardRewardToast : MonoBehaviour
         float time = 0f;
         while (time < introDuration)
         {
-            time += Time.deltaTime;
+            time += Time.unscaledDeltaTime;
             float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / introDuration));
 
             rectTransform.anchoredPosition = Vector2.Lerp(startPosition, basePosition, t);
@@ -244,7 +266,7 @@ public class CardRewardToast : MonoBehaviour
         float settle = 0f;
         while (settle < 0.12f)
         {
-            settle += Time.deltaTime;
+            settle += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(settle / 0.12f);
 
             rectTransform.localScale = Vector3.one * Mathf.Lerp(1.06f, 1f, t);
@@ -258,7 +280,7 @@ public class CardRewardToast : MonoBehaviour
         time = 0f;
         while (time < holdDuration)
         {
-            time += Time.deltaTime;
+            time += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(time / holdDuration);
 
             rectTransform.anchoredPosition = basePosition + Vector2.up * (riseDistance * t);
@@ -273,7 +295,7 @@ public class CardRewardToast : MonoBehaviour
         time = 0f;
         while (time < outroDuration)
         {
-            time += Time.deltaTime;
+            time += Time.unscaledDeltaTime;
             float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / outroDuration));
 
             rectTransform.anchoredPosition = Vector2.Lerp(outroStart, outroEnd, t);

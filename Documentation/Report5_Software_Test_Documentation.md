@@ -1,0 +1,333 @@
+# Capstone Project Report: Report 5 – Software Test Documentation
+
+**Project Name:** LumiWorld – 3D Cozy Nature Building and Creature Collection Game  
+**Project Code:** `FA26SE18` · **Course:** `SWP490` · **Supervisor:** Đào Quốc Tuấn (`TuanDQ19@fe.edu.vn`)  
+**Build / Baseline:** Unity Client `MapBuilding` (`2208ac34` + client persistence/test-drift/localization fixes) & Backend `Lumi.Api` (`D:\Lumi` + `D:\LumiDB` migrations `001–018`)  
+**Companion Workbooks (v1.3 / v1.2, 08/12/2026):** `Report5_Test Report` v1.3 (311 TCs) & `Report5_Unit Test` v1.2 (262 UTCIDs)
+
+## I. Record of Changes
+
+| Date | A* M, D | In charge | Change Description |
+|---|---|---|---|
+| 29/11/2026 | A | LumiWorld QA & Dev Team | Initialized workflow-driven test specification (WF-01..WF-26, 237 functional test cases) from SRS §3, §5 and repository inspection. |
+| 30/11/2026 | M | LumiWorld QA & Dev Team | Renumbered core workflows to WF-01..WF-06 and supporting workflows to WF-07..WF-26 to match SWP490 Review 2 / Defense 1.1. |
+| 02/12/2026 | A | LumiWorld QA & Dev Team | Compiled Report 5 v1.0, Report5_Unit Test (FN-01..FN-20, 100 UTCIDs) and Report5_Test Report (237 TCs); recorded Round 1 Pure C# and Unity Test Runner (36/36) results. |
+| 08/12/2026 | M/A | LumiWorld QA & Dev Team | Merged Round 2 backend & DB verification (Lumi.Api.Tests 104/104, db_checks.sh 18/18), added BE-01..BE-04 & FN-25..FN-40 (Report5_Unit Test v1.2: 262 UTCIDs; Report5_Test Report v1.2: 311 TCs), and fixed client DEF-15-01. |
+| 08/12/2026 | M/A | LumiWorld QA & Dev Team | Fixed client DEF-18-01 (AutoFeedUI -> EconomySaveData), DEF-05-02 (BreedingManager -> EconomySaveData), DEF-08-01 (SaveSync English messages), and all 7 drifted EditMode/PlayMode tests + added TC-18-08 & TC-05-13; re-ran Run-AllChecks (7/7 PASS) & Unity EditMode/PlayMode (43/43 PASS, 0 Failed); updated Report5_Test Report to v1.3 (273 Pass / 0 Fail / 38 Pending). |
+
+*\*A - Added, M - Modified, D - Deleted*
+
+## II. Testing Documentation
+
+### 1. Scope of Testing
+
+Test Objectives: Verify that all 6 Core Workflows (WF-01–WF-06), 20 Supporting Workflows (WF-07–WF-26), 4 Backend/Database test suites (BE-01–BE-04), 59 Business Rules (BR-01–BR-59), and 16 State Machines (STATE-01–STATE-16) satisfy the SRS (Report 3), GDD (§3.4), and SWP490 Defense 1.1 readiness criteria: zero unintended item/Coin/Gem duplication or loss (BR-01, NFR-01), deterministic simulation without runtime AI (GDD §3.4.12), client snapshot payloads < 300 KB (NFR-05, BR-25), target frame rate >= 60 FPS on recommended 1080p Windows PC (NFR-04), common API latency < 1 s (NFR-06), and zero open Critical/Major defects at release.
+
+Test Levels Applied: Testing spans Unit (Pure C# domain suites in Tests/, Unity EditMode, and server MarketRules/DB rule checks), Integration (IntegrationChecks, Unity PlayMode, and Lumi.Api.Tests in-memory WebApplicationFactory against lumi_test PostgreSQL), System (WF-01..WF-26 functional suites against Staging API/VNPay Sandbox), and Acceptance (SWP490 Defense 1.1 demo scenarios DS-01a/b..DS-06a/b and DS-24a).
+
+Constraints and Scope Notes: (1) Round 2 backend xUnit (Lumi.Api.Tests 104/104) and SQL checks (db_checks.sh 18/18) were executed by the backend owner on an in-memory host against cloud PostgreSQL 16.15 / .NET 8.0.134 (D:\Lumi + D:\LumiDB migrations 001–018); re-execution against the team PC PostgreSQL 18 fixture is pending before final submission. (2) Several systems evolved between the November Review 2 documents and the December 2026 MapBuilding (2208ac34) build: Care expanded from Rank I–III (60/90/120s) to Rank I–V (600/750/950/1200/1500s) with crafted-only food and auto-feed <= 20%; Breeding added 96%/2%/2% tiers, catalysts, and Gem actions; Proposed FR-19 (VNPay Sandbox Gem top-up, WF-06) was integrated. (3) Live Staging E2E (2-PC sync, VNPay browser checkout), NFR-04 FPS profiling, NFR-06 latency benchmarks, and formal moderated playtest/audio checklists remain pending.
+
+| Feature | SRS / GDD Section | Priority | Test Types |
+|---|---|---|---|
+| Hex Grid, Biomes (3/6/10), River Network & Island Expansion | FR-02, FR-03, FR-17 · GDD §3.4.3, §3.4.8 | High | Functional, Geometry/Unit, Persistence (WF-01, 10, 12, 13, 14) |
+| Controls, Camera & Bi-Fold HUD | FR-02.03, FR-03.03 · GDD §3.4.9 | High | Functional, Usability, PlayMode UI |
+| Island Modes, Harmony Milestones & Wet Island Unlock | FR-08 · GDD §3.4.4, §3.4.6 | High | Functional, State Machine (WF-11, WF-21) |
+| Resource Production, Warehouse, Crafting, Card Shop, Order Board & Gem Top-Up | FR-05, FR-06, FR-07, Proposed FR-19 · GDD §3.4.5–3.4.6 · Report 6 | High | Functional, Economy, Time Simulation, Security HMAC (WF-02, 06, 19, 20, BE-03) |
+| Creatures, Hunger Care, Rank I–V Enhancement, Recall & Breeding Sanctuary | FR-04, FR-18 · GDD §3.4.3, §3.4.7 | High | Functional, Balance/Probability, State Machine (WF-02, 05, 17, 18) |
+| Environmental Disasters & Wild Alpha Taming (Rhythm/Runner) | FR-09, FR-16 · GDD §3.4.3, §3.4.12 | High | Functional, Minigame Timing/Physics, Offline Clock (WF-04, 15, 16) |
+| First-Session Onboarding Flow | GDD §3.4.10 | Medium | Functional, Usability (covered in WF-01, WF-02) |
+| Asynchronous Online: World Map, Read-Only Visits, Market, Card Swap & Leaderboards | FR-10, FR-11, FR-12, FR-13 · GDD §3.4.11 | High | Network, Concurrency, Idempotency, Payload Size (WF-03, 22, 23, BE-01, BE-02) |
+| Non-AI Deterministic Tuning & Admin Portal (/admin) | FR-14, BR-58 · GDD §3.4.12 | Medium | Functional, RBAC, Config Bounds, Audit Logging (WF-24, 25, 26, BE-02) |
+| Account Auth, Revisioned Cloud Save & PostgreSQL Constraints | FR-01, NFR-01/02 · GDD §3.4.14 · Report 3 §4.2 | High | Functional, Security, Optimistic Concurrency, SQL Checks (WF-07, 08, 09, BE-01, BE-04) |
+| Audio & Visual Assets (SFX, BGM, Shaders) | Report 4 §§4–5 | Medium | Smoke / Manual check (no automated audio test suite in Round 2) |
+
+| Out of scope | Reason |
+|---|---|
+| Creature Sickness & Medicine (FR-04.04, FR-04.06) | Planned for Iteration 2; STATE-04 Sick/Recovering states have no runtime setters in current build. |
+| Birth Year, Parental Consent & Playtime Limit (FR-15.01–15.04) | Planned for Iteration 3; current registration (WF-07) collects username and password only. |
+| Real-money VNPay Production Payments | Testing uses VNPay Sandbox only (WF-06 / BR-31–34). |
+| Server-held Coins Escrow (BR-09) & Individual Creature Lock Registry (BR-13) | Iteration 2 target design; current Iteration 1 build uses client-side Coins & pending operation recovery (BR-24). |
+| Mobile / Android / iOS Builds & Formal Audio / FPS Benchmark Execution | Target platform is Windows 10/11 64-bit PC only (Report 1 §1.1, Report 3 §4.1); formal Unity Profiler FPS logs (NFR-04) and Sound Design checklist runs are not yet recorded. |
+
+| Term | Meaning |
+|---|---|
+| Build | A compiled game client or server release submitted for testing (e.g., Unity Windows client MapBuilding @ 2208ac34 / LumiWorld_v0.1.0_Win64.zip + Lumi.Api). |
+| Smoke test | A ~15-minute check verifying that Pure C# checks pass and the build launches, authenticates, places a biome/creature, crafts/feeds, and reloads cloud save. |
+| Regression test | Re-running Pure C# Run-AllChecks.ps1, Unity EditMode/PlayMode, Lumi.Api.Tests, and db_checks.sh after changes to confirm no existing behavior broke. |
+| Playtest | A moderated session where target players play the build while the team observes usability and collects satisfaction feedback (pending Stage 3/4 execution). |
+| Min spec | The weakest hardware configuration supported by the game (Windows 10/11 64-bit, Integrated GPU, 8 GB RAM, 1280×720). |
+| Pure C# Suite | Standalone .NET 8 console harnesses in Tests/ compiling production game scripts directly with managed stand-ins for fast regression. |
+| Idempotency-Key | Unique client-generated operation key (opKeys) on mutating HTTP POST calls ensuring network retries never duplicate rewards, orders, trades, or purchases (BR-23). |
+
+### 2. Test Strategy
+
+#### 2.1 Testing Types
+
+| Test type | What it checks (Objective & Criteria) | Method / technique |
+|---|---|---|
+| Functional | Verifies all 26 workflows (WF-01–WF-26), 4 backend modules (BE-01–BE-04), 59 Business Rules, and 16 State Machines including invalid paths and forbidden transitions. | Scripted TCs in Report5_Test Report; Pure C# harnesses, Unity PlayMode, and Lumi.Api xUnit. |
+| Gameplay / balance | Verifies 3/6/10 biome capacities, Rank I–V satiety decay (600–1500s), 17 crafting recipes, Breeding odds (96/2/2) + catalysts, Disaster thresholds, and Market price bounds (0.5x–3.0x). | Pure C# suites (WorldChecks, CareChecks, CraftingChecks, DisasterChecks, OnlineClientChecks) & EditMode. |
+| Unit / Logic | Verifies isolated math, hex geometry, rivers, timers, recipes, market rules, and SQL constraints (target norm >= 15 TCs/KLOC). | Equivalence partitioning and Boundary Value Analysis (N/A/B cases) across FN-01..FN-40. |
+| Regression | Ensures code merges on MapBuilding and backend do not break passing features. | Tests/Run-AllChecks.ps1 (7/7 suites), Run-UnityTests.ps1 (43/43 tests), Lumi.Api.Tests (104), db_checks.sh (18). |
+| Performance | Verifies published snapshot <= 300 KB (NFR-05) and save part <= 1 MB (BR-42). Client >= 60 FPS (NFR-04) and API < 1s (NFR-06) are SRS targets pending formal benchmark logs. | Automated byte-size assertions in OnlineClientChecks & WorldAndInboxTests; Unity Profiler run pending. |
+| Network & recovery | Verifies Idempotency-Key retries, 409 SAVE_CONFLICT optimistic locking, LocalWorldSaveStore .bak/.broken quarantine, and offline clock freeze/cap policies. | Fake clocks, JSON corruption tests, xUnit concurrency races (5 buyers racing 1 lot); multi-PC Staging sync pending. |
+| Compatibility & localization | Verifies Windows 10/11 64-bit behavior at 1920x1080 and English player-facing messages. | Windows standalone build + PlayMode UI text assertions (DEF-08-01 localized and verified Pass in TC-08-03 on 08/12/2026). |
+| Security & DB integrity | Verifies salted password hashes, 168h JWT, 10/min rate limit, admin RBAC, read-only visit guards (BR-02), VNPay HMAC-SHA512 IPN checks, DB roles, and SQL constraints. | Negative API tests in Lumi.Api.Tests (FN-25, 33, 35, 36) and psql constraint tests in db_checks.sh (FN-39, 40). |
+| Usability & Playtest / Audio | Verifies drag-drop hex preview, non-color-only alerts (NFR-07), and live demo clarity. Formal scored playtest survey and Sound Design (Report 4 §5) checklist have not yet been executed. | PlayMode UI checks & Stage 3/4 dry-runs; formal playtest survey scheduled pre-Defense 1.1. |
+
+#### 2.2 Test Levels
+
+| Type of Tests | Unit | Integration | System | Acceptance |
+|---|---|---|---|---|
+| Functional & Business Rules (BR-01–BR-59) | X | X | X | X |
+| State Machine Transitions (STATE-01–STATE-16) | X | X | X |  |
+| Economy, Balance & Time Simulation | X | X | X |  |
+| Client–Server API, Concurrency & PostgreSQL Constraints | X | X | X | X |
+| Security, RBAC & VNPay HMAC-SHA512 | X | X | X |  |
+| UI Drag-Drop, Bi-Fold HUD & Demo Scenarios (DS-01..06, 24) |  |  | X | X |
+
+- **Unit Level:** Isolated domain modules (`FN-01..FN-24`) plus backend/SQL rule units (`FN-11`, `FN-25..FN-40`).
+- **Integration Level:** `IntegrationChecks`, `PlayModeWorkflowTests`, and `Lumi.Api.Tests` (`WebApplicationFactory` + `lumi_test`).
+- **System & Acceptance Level:** Windows build (`LumiWorld_v0.1.0_Win64.zip`) + Staging server + VNPay Sandbox for `WF-01..WF-26` & Defense 1.1 demos.
+
+#### 2.3 Supporting Tools
+
+| Purpose | Tool | Vendor / In-house | Version |
+|---|---|---|---|
+| Pure C# automated runner | PowerShell + Tests/Run-AllChecks.ps1 (.NET 8 SDK bundled) | Microsoft / In-house | Unity 6000.5.1f1 (.NET 8) |
+| Unity unit & UI/PlayMode tests | Unity Test Framework (EditMode & PlayMode) | Unity Technologies | Unity 6000.5.1f1 |
+| Backend API & integration tests | xUnit + Microsoft.AspNetCore.Mvc.Testing (Lumi.Api.Tests) | xUnit / Microsoft | .NET 8.0 / 8.0.134 |
+| Database role & constraint checks | psql + db_checks.sh | PostgreSQL / In-house | PostgreSQL 16.15 (cloud) / 18 (target) |
+| Staging server & HTTPS | Docker Compose + Caddy / Cloudflare Tunnel | Docker / Caddy / Cloudflare | Staging/docker-compose.yml |
+| Payment sandbox | VNPay Sandbox Gateway | VNPay | Sandbox |
+| Test case & defect management | Google Sheets (Report5_Test Report, Report5_Unit Test) + GitHub | Google / GitHub | v1.3 / v1.2 (08/12/2026) |
+
+### 3. Test Plan
+
+#### 3.1 Human Resources
+
+| Worker / Doer | Role | Specific Responsibilities / Ownership |
+|---|---|---|
+| Đào Quốc Tuấn | Capstone Supervisor (TuanDQ19@fe.edu.vn) | Academic advisor; final Report 5 / Defense 1.1 sign-off review. |
+| Võ Minh Toàn | Leader (SE194279) · Gameplay QA & Producer | Project planning & tracking; owns WF-02, WF-17, WF-18, WF-20 and Tests/Care/, Tests/Crafting/, Tests/Time/ (FN-06..10, FN-21). |
+| Nguyễn Bá Tuấn Anh | Member (SE190905) · Backend, Online & DB QA | Owns WF-03, WF-07..09, WF-19, WF-21, WF-23, WF-24..26 (backend/admin), Tests/OnlineClient/, Lumi.Api.Tests (FN-11..13, 19, 20, 25..40) & db_checks.sh; authored Report5 v1.2 backend/DB. |
+| Đỗ Quang Vinh | Member (SE192570) · World & Minigame QA | Owns WF-01, WF-10..14, WF-16 and Tests/World/, Tests/Islands/ (FN-01..05, FN-16, FN-18, FN-22). |
+| Nguyễn Chí Tân | Member (SE184029) · Visits & Disasters QA | Owns WF-04, WF-15, WF-22, Harmony/WorldMap and Tests/Disasters/ (FN-14, FN-15, FN-23, FN-24). |
+| Nguyễn Phúc An Khang | Member (SE182851) · Breeding QA & Report 5 Coordinator | Owns WF-05 Breeding (FN-17); assigned Report 5 Test Documentation & CI coordination (Report 2 §4) plus Audio/VFX verification. |
+
+#### 3.2 Test Environment
+
+| Purpose | Tool / Component | Provider / Location | Version / Config |
+|---|---|---|---|
+| Game Client | Unity Editor & Standalone Build (LumiWorld_v0.1.0_Win64.zip) | Unity Technologies / Git MapBuilding | Unity 6000.5.1f1 (URP 17.5.0) |
+| Backend API | Lumi.Api (ASP.NET Core Minimal API, port 8080) | Docker / D:\Lumi / origin/backend | .NET 8.0 (ASPNETCORE_ENVIRONMENT=Staging) |
+| Database | PostgreSQL (lumi staging, lumi_test xUnit/psql) | Docker / Cloud test runner | PostgreSQL 18 (target) / 16.15 (cloud); migrations 001–018 |
+| HTTPS / Reverse Proxy | Caddy (--profile https) or Cloudflare Tunnel | Caddy / Cloudflare | Enforces https:// (insecureHttpOption = 0) |
+| Payment Sandbox | VNPay Sandbox (TMN_CODE, HASH_SECRET via .env) | VNPay | Sandbox (WF-06 /topup) |
+
+| Tier | Device | OS | RAM | Notes |
+|---|---|---|---|---|
+| Low (Min spec) | PC with Integrated GPU, 1280×720 | Windows 10 / 11 (64-bit) | 8 GB | Baseline UI layout & launch verification (Report 5 §3.2). |
+| Mid / Recommended | Dev / Demo PC with Dedicated GPU, 1920×1080 | Windows 11 (64-bit) | 16+ GB | Primary Unity Test Runner & Defense demo target (SRS §4.1, NFR-04). |
+| Mobile / Tablet | N/A – Not Applicable | N/A (PC only) | N/A | Target platform is Windows 10/11 64-bit PC only (Report 1 §1.1, Report 3 §4.1). |
+
+| Network profile | Latency | Packet loss | Use |
+|---|---|---|---|
+| Good Wi-Fi / LAN | ~30 ms | 0% | Default baseline API & staging checks. |
+| Offline / Reconnect | — | 100% for 10–60 s | Idempotency-Key retry (TC-03-09, TC-04-09), dirty save recovery (TC-09-06), offline work tolerance (NFR-03). |
+| 4G / Poor 3G | Not benchmarked | Not benchmarked | PC game target uses Wi-Fi/LAN; mobile cellular throttling not separately measured. |
+
+*Staging Seed Accounts (`Staging/seed-staging.ps1`): `staging_admin`, `demo_vinh`, `demo_toan`, `demo_tan` (>72h age for `BR-26`), `demo_tuananh`, `demo_buyer`, `demo_khang`.*
+
+#### 3.3 Test Milestones
+
+| Milestone | Build / Scope | Start Date | End Date | Test Focus |
+|---|---|---|---|---|
+| Prototype (Review 2 Iter 1) | client ab25f31a / server 7f044491 | 01/10/2026 | 05/11/2026 | Hex grid, biomes, core economy & early backend endpoints (WF-01..WF-07 baseline). |
+| Alpha (M1 – Round 1 Unit & Client) | MapBuilding @ 5d8d6aa6 | 29/11/2026 | 02/12/2026 | 26 Workflows (237 TCs), FN-01..20 (100 UTCIDs), Pure C# 7/7 & Unity Test Runner (36/36). |
+| Beta (M2 – Round 2 Client + Backend/DB) | MapBuilding (post-2208ac34) + D:\Lumi (mig 001–018) | 03/12/2026 | 08/12/2026 | Run-AllChecks 7/7 PASS, Unity Test Runner 43/43 PASS (0 Failed; DEF-15-01/18-01/05-02/08-01 Closed), Lumi.Api.Tests 104/104 & db_checks.sh 18/18 PASS. |
+| Release Candidate (M3 – Staging E2E) | LumiWorld_v0.1.0_Win64.zip + Staging | In Progress | Pre-Defense 1.1 | Re-run Lumi.Api.Tests & db_checks.sh on team PC PostgreSQL 18, execute remaining 38 Pending Staging/manual TCs, run NFR-04/06 benchmarks, audio checklist & playtest. |
+| Release (M4 – Defense 1.1 & Viva) | Frozen RC (cheats removed) | Week 14–15 | Pending Council | Final regression pass, live demo WF-01..WF-06 & DS-24a, Report 5–7 sign-off. |
+
+#### 3.4 Smoke Test and Regression Strategy (Game Projects)
+
+Every new build on `MapBuilding` or `backend` runs a ~15-minute smoke test before deep testing:
+1. Run `Tests\Run-AllChecks.ps1` (must exit `0` across 7/7 suites).
+2. Launch client with Staging `https://` URL and verify login (`WF-07`).
+3. Place 3 connected Nature tiles + 1 compatible Creature (`WF-01`) and verify `Producing`.
+4. Harvest, craft food, claim output, and feed a resident (`WF-02`).
+5. Restart client and verify cloud save reloads exact biome & residents (`WF-09`).
+
+**Regression:** Re-run failed TCs, related workflow TCs, `Run-AllChecks.ps1`, `Run-UnityTests.ps1`, `Lumi.Api.Tests`, and `db_checks.sh` after any fix or merge.
+
+#### 3.5 Entry, Suspension and Exit Criteria (Game Projects)
+
+| Criteria | Conditions |
+|---|---|
+| Entry | Code compiles with 0 errors (Assembly-CSharp.csproj & Lumi.Api); PostgreSQL migrations 001–018 applied; Staging/seed-staging.ps1 succeeds; Tests/Run-AllChecks.ps1 passes 7/7. |
+| Suspension | Client crashes on startup or login; > 30% of smoke checks fail; Staging API or PostgreSQL unreachable > 2 hours; SchemaCheck blocks startup due to migration mismatch. |
+| Exit (Defense 1.1 Gate) | 100% of planned functional TCs executed; overall pass rate >= 90% (>= 95% course stretch target); 100% pass on main paths of mandatory features; >= 50% of TCs automated in CI; 0 open Critical or High/Major defects (all tracked client defects resolved; complete 38 Staging/manual TCs & team PostgreSQL 18 re-run); 100% of WF-01..WF-06 end-to-end demos pass (>= 80% exception demos). |
+
+#### 3.6 Defect Management (Game Projects)
+
+| Severity | Definition | LumiWorld Example |
+|---|---|---|
+| Critical | Crash, data/currency/card loss, game unplayable | Breeding restart wipes incubating chamber & parent cards in BreedingManager.cs (DEF-05-02 / G-05-2 — fixed & verified Pass on 08/12/2026). |
+| Major (High) | Core feature or Business Rule broken with no workaround | Breeding fee charged before StartBreeding failure check (G-05-6 — fixed and verified Pass at CreationLabUI.cs). |
+| Medium | Feature partially broken, local workaround exists, or spec drift | AutoFeedUI PlayerPrefs vs cloud save (DEF-18-01 — fixed & verified Pass on 08/12/2026); DEF-15-01 offline disaster timer (fixed 08/12/2026); Cyclone rain threshold 4 vs spec 6 (TC-15-07 doc drift). |
+| Minor (Low) | Cosmetic, localization, or non-blocking polish | SaveSync New Game Vietnamese notices (DEF-08-01 — fixed & verified Pass in TC-08-03 on 08/12/2026); Settlement buff aura visual only (G-14-1). |
+
+| Priority | Meaning |
+|---|---|
+| P1 – Urgent | Fix now; blocks Defense 1.1 or causes data loss (e.g., DEF-05-02, now Closed). |
+| P2 – High | Fix before next milestone / RC freeze (e.g., DEF-18-01 and the 7 drifted EditMode/PlayMode tests, now Closed). |
+| P3 – Normal | Fix when scheduled in iteration (e.g., DEF-08-01 localization now Closed; TC-06-12 / TC-15-07 spec wording open). |
+| P4 – Low | Nice to fix; polish/cosmetic if time permits. |
+
+**Lifecycle:** `New → Confirmed → In progress → Fixed → Verified → Closed` (or `Reopened`).
+
+#### 3.7 Test Risks and Mitigation (Game Projects)
+
+| Risk | Impact | Likelihood | Mitigation |
+|---|---|---|---|
+| Backend .sln / PostgreSQL lumi_test absent on client dev PCs | High | High | Run Staging/docker-compose.yml locally or execute Lumi.Api.Tests & db_checks.sh on team PostgreSQL 18 machine (Round 2 ran on cloud PostgreSQL 16.15; re-run on team PC PostgreSQL 18 before submission). |
+| Unity batchmode blocked when Editor is open | Medium | High | Close Unity Editor before running Tests/Run-UnityTests.ps1 or invoke EditMode/PlayMode suites directly inside Unity Test Runner. |
+| UI / Save-schema evolution causes test-script drift (observed & resolved: 7 EditMode.xml fails on Save v5, P06_CreaturePopupOverlay, TradeOfferWindow) | Medium | Medium | Update PlayModeUIWorkflowTests / EditModeWorkflowTests and Pure C# stubs together in the same PR as gameplay/UI refactors (all 7 fixed on 08/12/2026 -> 43/43 PASS). |
+| VNPay Sandbox IPN callback unreachable behind local NAT | High | Medium | Expose Staging port 8080 via Caddy HTTPS or Cloudflare Tunnel and keep QueryDR / VnPayReconcileService fallback active (TC-06-10). |
+
+### 4. Test Cases
+
+Detailed test cases are maintained in two companion Google Sheets (exported under Documentation/): (1) Report5_Unit Test v1.2 — 40 modules (FN-01..FN-40), 262 UTCIDs (105 Normal, 104 Abnormal, 53 Boundary); and (2) Report5_Test Report v1.3 — 311 System/Workflow & Backend test cases across 26 workflows (WF-01..WF-26: 249 TCs) and 4 Backend/DB suites (BE-01..BE-04: 62 TCs). Under SWP490 §9.3 minimum sizing (3F + W + T + N = 3×19 + 6 + 48 + 5 = 116), the 311 planned TCs exceed the minimum threshold by 2.68×.
+
+| Prefix | Feature / Scope | SRS / GDD Section |
+|---|---|---|
+| WF-01, 10..14 | Hex world, island expansion, Wet Island, biomes, rivers, settlements | FR-02, FR-03, FR-08.03, FR-17 · GDD §3.4.3–3.4.8 |
+| WF-02, 17, 18, 20 | Production, crafting queue, creature hunger care, Rank I–V, AutoFeed, Order Board | FR-04..07 · GDD §3.4.3, §3.4.5–3.4.7 |
+| WF-03, 19, 21, 23 | Player Market, Card Shop, Achievements/Milestones, Direct Card Swap | FR-07, FR-08, FR-11, FR-12 · GDD §3.4.5–3.4.11 |
+| WF-04, 15, 16, 22 | Obstacles, Disasters & Rain cure, Wild Alpha Taming, World Map/Share/Visits | FR-09, FR-10, FR-12, FR-13, FR-16 · GDD §3.4.11–3.4.12 |
+| WF-05 | Creation Lab Breeding, Catalysts, Chamber Unlock, Egg Reroll, SpeedUp | FR-18 · Report 3 §3.2.12 |
+| WF-06 | Gem Top-Up Orders, VNPay Redirect, IPN HMAC-SHA512 & /topup | Proposed FR-19 · Report 6 WF-06 |
+| WF-07, 08, 09 | Auth, JWT, New Game, Cloud Save Revision Sync & Local Backup | FR-01 · GDD §3.4.14 |
+| WF-24, 25, 26 | Admin Suspend/Unsuspend, Game Config Tuning & Role Changes | FR-14 · Report 3 §3.3.4 |
+| BE-01..BE-04 | Backend API platform, Leaderboards/Stats, Gem Server Rules & PostgreSQL DB checks | FR-01, 10, 11, 13, 14, 17, 19 & NFRs (migrations 001–018) |
+| FN-01..FN-40 | Unit/DB Matrices (UTCID01..UTCIDnn) across Client C# (FN-01..24) & Server/DB (FN-11, 25..40) | Report5_Unit Test v1.2 |
+
+| Field | Value |
+|---|---|
+| Test case ID | TC-05-13 |
+| Title | [E] G-05-2 · Breeding chamber persistence across client restart (WF-05 / FR-18.05) |
+| Feature / SRS section | Creation Lab Breeding — SRS FR-18.05, WF-05 |
+| Priority / Test type | P1 – Critical / Functional & Persistence |
+| Preconditions | Own island opened; Chamber 0 has an active incubating breeding job. |
+| Test data | Quit game and restart client while Chamber 0 incubation timer advances offline via completeAtUtc. |
+| Device / build | Dev Windows 11 PC — Unity 6000.5.1f1 (MapBuilding, PlayModeUIWorkflowTests) |
+| Steps | 1. Start breeding in Creation Lab Chamber 0. 2. Persist EconomySaveData JSON, destroy BreedingManager & reload fresh EconomySaveSystem after offline interval. 3. Inspect restored Chamber 0. |
+| Expected result | Incubating chamber state persists in EconomySaveData.breedingChambers with completeAtUtc and restores/completes offline without losing parents or rolledOffspring. |
+| Actual result / Status | Pass — Previously failed (DEF-05-02 Open); fixed on 08/12/2026 via BreedingChamberSaveRecord in EconomySaveData & verified Pass in TC_05_13_BreedingManager_EconomySavePersistenceAcrossRestart_PlayMode. |
+| Bug ID / Tester / Date | DEF-05-02 (Closed) — Nguyễn Phúc An Khang / Automated PlayMode (08/12/2026) |
+
+| ID | Title | Preconditions | Steps | Expected result | Pri. |
+|---|---|---|---|---|---|
+| SMK-01 | All Pure C# harnesses compile & pass | Unity 6000.5.1f1 (.NET 8 SDK) | 1. Run Tests/Run-AllChecks.ps1 | Exit code 0; 7/7 suites PASS (verified 08/12/2026) | H |
+| SMK-02 | Client launches & authenticates on Staging | Valid Staging https:// URL | 1. Launch build 2. Login via WF-07 | Main Menu displays Logged in as {name} | H |
+| SMK-03 | Establish 3-hex biome & produce (WF-01) | New island, 3 Nature + 1 Creature | 1. Place 3 connected tiles 2. Drop creature | Biome Inhabited; slot enters Producing | H |
+| SMK-04 | Harvest, craft & feed resident (WF-02) | Producing biome, Warehouse room | 1. Harvest buffer 2. Craft food 3. Claim & feed | Warehouse balances; resident resumes Healthy | H |
+| SMK-05 | Cloud save persists across restart (WF-09) | Completed SMK-03 + 10s debounce | 1. Wait 10s sync 2. Quit & restart build | Exact tiles, residents, Coins reload cleanly | H |
+
+| Field | Value |
+|---|---|
+| Bug ID / Title | DEF-05-02 – Incubating breeding chambers and parents lost on game restart |
+| Linked test case | TC-05-13 (WF-05 / G-05-2) |
+| Build / device / OS | Found on MapBuilding @ 2208ac34 / Fixed on 08/12/2026 / Windows 11 64-bit / Unity 6000.5.1f1 |
+| Severity / priority | Critical / P1 – Urgent (see 3.6) |
+| Steps to reproduce | 1. Open Creation Lab and start breeding with two valid parent cards. 2. Quit client while chamber is Incubating. 3. Reopen game and inspect Creation Lab. |
+| Expected / Actual & Fix | Expected: Chamber state and timers persist in save data. / Initial Actual: BreedingManager.cs stored chambers in memory only. / Fix: Added BreedingChamberSaveRecord to EconomySaveData.cs plus LoadFromSave/CaptureToSave/SaveToEconomy (completeAtUtc) in BreedingManager.cs & CreationLabUI.cs. |
+| Verification | 100% Pass in automated PlayMode TC_05_13_BreedingManager_EconomySavePersistenceAcrossRestart_PlayMode (EditMode.xml 43/43 PASS on 08/12/2026). |
+| Attachments | Assets/Project/Script/Breeding/BreedingManager.cs; EconomySaveData.cs; Report5_Test Report (WF-05 row 22) |
+| Assigned to / Status | Nguyễn Phúc An Khang / Verified & Closed (08/12/2026) |
+
+### 5. Test Reports
+
+#### 5.1 Execution Log & Defect Resolution Summary
+
+| Date | Build / Scope | Environment | Test / Case ID | Status | Bug / Issue Ref | Tester / Source |
+|---|---|---|---|---|---|---|
+| 02/12/2026 | MapBuilding @ 5d8d6aa6 | Local PC / Unity 6000.5.1f1 | Run-AllChecks (7/7) + Unity Runner (36/36) | Pass (Round 1) | — | Client QA (observed) |
+| 08/12/2026 | MapBuilding @ 2208ac34 | Local PC / .NET 8 SDK | Tests/Run-AllChecks.ps1 (7/7 suites) | Pass | — | Client QA (after stub fixes) |
+| 08/12/2026 | D:\Lumi + D:\LumiDB (mig 001–018) | Cloud PostgreSQL 16.15 / .NET 8.0.134 | Lumi.Api.Tests (104/104) & db_checks.sh (18/18) | Pass | — | Nguyễn Bá Tuấn Anh (teammate xlsx) |
+| 08/12/2026 | MapBuilding @ 2208ac34 | DisasterRuntimeManager.cs + Run-DisasterChecks | TC-15-09 (Offline disaster timer = 0) | Pass (Closed) | DEF-15-01 CLOSED | Nguyễn Chí Tân (DisasterChecks 8/8) |
+| 08/12/2026 | MapBuilding (post-2208ac34) | Local PC / Unity EditMode.xml | Unity Test Runner (43/43 Passed, 0 Failed) | Pass (v1.3) | 7 drift fails FIXED + 2 new | Client QA (Run-UnityTests.ps1) |
+| 08/12/2026 | MapBuilding (post-2208ac34) | PlayModeUIWorkflowTests + EditMode | TC-02-13, 03-13, 04-08, 05-01, 17-09, 17-10, 23-02 | Pass (Closed) | ISS-009 CLOSED (UI/v5 test alignment) | Unity Test Runner (43/43) |
+| 08/12/2026 | MapBuilding (post-2208ac34) | BreedingManager + EconomySaveData | TC-05-13 (Restart / offline breeding persist) | Pass (Closed) | DEF-05-02 / ISS-011 CLOSED | Unity PlayMode (TC_05_13) |
+| 08/12/2026 | MapBuilding (post-2208ac34) | AutoFeedUI + EconomySaveData | TC-18-08 (Cross-PC Granary setup persist) | Pass (Closed) | DEF-18-01 / ISS-012 CLOSED | Unity PlayMode (TC_18_08) |
+| 08/12/2026 | MapBuilding (post-2208ac34) | SaveSync.cs + PlayModeUIWorkflowTests | TC-08-03 (English New Game guard messages) | Pass (Closed) | DEF-08-01 localization CLOSED | Unity PlayMode (TC_08_03) |
+
+#### 5.1.1 Consolidated Defects List
+
+| Defect ID | Title / Description | Linked TC | Severity / Priority | Resolution & Fix Verification | Status (Date) |
+|---|---|---|---|---|---|
+| G-05-6 | Breeding fee deducted before StartBreeding failure check | WF-05 (TC-05-15) | Major / P2 | Fixed in CreationLabUI.TryConfirmBreed; verified Pass in TC_05_15 PlayMode test. | Closed (02/12/2026) |
+| G-05-7 | Main hatch claim flow & Chamber state consistency | WF-05 (TC-05-01) | Medium / P2 | Aligned Bramblet+Petaluff -> Braluff hatch sequence & claim assertion; verified Pass in TC_05_01 PlayMode test. | Closed (08/12/2026) |
+| DEF-15-01 | Live disaster timers kept elapsing while game closed | WF-15 (TC-15-09) | Medium / P2 | Fixed offline = 0 freeze policy in DisasterRuntimeManager.cs:290-343; verified Pass in Run-DisasterChecks 8/8. | Closed (08/12/2026) |
+| DEF-18-01 | Granary Post Auto-Feed setup stored in local PlayerPrefs only | WF-18 (TC-18-08) | Medium / P2 | Migrated per-cluster slots/budgets to EconomySaveData.autoFeedClusters in AutoFeedUI.cs; verified Pass in TC_18_08 PlayMode. | Closed (08/12/2026) |
+| DEF-05-02 | Active breeding chambers & parents kept in RAM only and lost on restart | WF-05 (TC-05-13) | Critical / P1 | Added BreedingChamberSaveRecord (completeAtUtc) to EconomySaveData, BreedingManager.cs & CreationLabUI.cs; verified Pass in TC_05_13 PlayMode. | Closed (08/12/2026) |
+| DEF-08-01 | SaveSync StartNewGame guard messages remained in Vietnamese | WF-08 (TC-08-03..06) | Minor / P3 | Translated all 7 StartNewGame error notices in SaveSync.cs to English; verified Pass in TC_07_12_08_03 PlayMode test. | Closed (08/12/2026) |
+
+#### 5.2 Summary per Feature (`Report5_Test Report` v1.3)
+
+| Module / Feature | Total | Pass | Fail | Blocked | Pending / Not run |
+|---|---|---|---|---|---|
+| WF-01: Establish the first functional biome | 10 | 8 | 0 | 0 | 2 |
+| WF-02: Restore creature production with crafted food | 13 | 13 | 0 | 0 | 0 |
+| WF-03: Trade resources and Creature Cards on the market | 14 | 14 | 0 | 0 | 0 |
+| WF-04: Deliver an obstacle to another player's island | 14 | 11 | 0 | 0 | 3 |
+| WF-05: Breed two creatures into a hybrid offspring | 18 | 13 | 0 | 0 | 5 |
+| WF-06: Top up Gems through VNPay | 14 | 9 | 0 | 0 | 5 |
+| WF-07: Register an account and sign in | 12 | 8 | 0 | 0 | 4 |
+| WF-08: Start a new game on the account | 7 | 2 | 0 | 0 | 5 |
+| WF-09: Resume the island on a second computer | 7 | 7 | 0 | 0 | 0 |
+| WF-10: Expand the island with new land | 7 | 6 | 0 | 0 | 1 |
+| WF-11: Open the Wet Island | 7 | 6 | 0 | 0 | 1 |
+| WF-12: Form a biome on the Wet Island | 9 | 9 | 0 | 0 | 0 |
+| WF-13: Build a connected river that survives saving | 8 | 8 | 0 | 0 | 0 |
+| WF-14: Grow a settlement into a town | 7 | 7 | 0 | 0 | 0 |
+| WF-15: Recover the island from a natural disaster | 9 | 9 | 0 | 0 | 0 |
+| WF-16: Tame a wild Alpha | 6 | 6 | 0 | 0 | 0 |
+| WF-17: Raise a creature's quality rank | 11 | 10 | 0 | 0 | 1 |
+| WF-18: Set up automatic feeding for a biome | 9 | 8 | 0 | 0 | 1 |
+| WF-19: Buy cards in the Card Shop | 8 | 7 | 0 | 0 | 1 |
+| WF-20: Fulfil a customer order | 9 | 8 | 0 | 0 | 1 |
+| WF-21: Claim an achievement or milestone reward | 9 | 7 | 0 | 0 | 2 |
+| WF-22: Share an island and visit another player | 10 | 6 | 0 | 0 | 4 |
+| WF-23: Swap Creature Cards directly during a visit | 10 | 9 | 0 | 0 | 1 |
+| WF-24: Suspend a rule-breaking player | 7 | 6 | 0 | 0 | 1 |
+| WF-25: Tune a game parameter | 8 | 8 | 0 | 0 | 0 |
+| WF-26: Change a player's role | 6 | 6 | 0 | 0 | 0 |
+| BE-01: Server platform, cloud save, world sharing & inbox API | 17 | 17 | 0 | 0 | 0 |
+| BE-02: Leaderboards, admin statistics & /admin web page | 16 | 16 | 0 | 0 | 0 |
+| BE-03: Gem wallet, payment server & market rules | 11 | 11 | 0 | 0 | 0 |
+| BE-04: Database integrity, roles & migrations (001–018) | 18 | 18 | 0 | 0 | 0 |
+| Total (System / Workflow + Backend / DB) | 311 | 273 | 0 | 0 | 38 |
+
+**Unit & Database Summary (`Report5_Unit Test` v1.2, `FN-01..FN-40`):** `253` Passed, `0` Failed, `9` Untested (`FN-21`: 1, `FN-22`: 4, `FN-24`: 4) / `262` Total UTCIDs (`96.56%` coverage; `105` Normal `40.08%`, `104` Abnormal `39.69%`, `53` Boundary `20.23%`).
+
+#### 5.3 Test Metrics & Viva Readiness
+
+| Metric | How it is calculated | Target | Current Actual (08/12/2026) |
+|---|---|---|---|
+| Test execution | Executed cases / planned cases (273 / 311) | 100% | 87.78% (38 manual/Staging TCs pending) |
+| Test successful coverage | Passed cases / planned cases (273 / 311) | 100% (>= 90% exit) | 87.78% |
+| Pass rate | Passed cases / executed cases (273 / 273) | >= 95% (>= 90% exit) | 100.00% |
+| Unit test coverage | Executed UTCIDs / total UTCIDs (253 / 262) | 100% | 96.56% (103/112 Client + 150/150 Backend/DB) |
+| Open bugs by severity | Count of open product defects + test-drift fails | 0 Critical / 0 Major | 0 Critical, 0 Major, 0 Medium, 0 Minor localization (DEF-05-02, DEF-18-01, DEF-15-01, DEF-08-01 & 7 test-drift fails all CLOSED 08/12/2026) |
+| Bug fix rate | Closed tracked defects / total defects (Round 1–2) | Continuous (>= 1.0/wk) | 6 closed (G-05-6, G-05-7, DEF-15-01, DEF-18-01, DEF-05-02, DEF-08-01) / 6 tracked product defects (100.0%) |
+| Playtest satisfaction | Average 'fun' score from moderated playtest survey | >= 4 / 5 | Not yet conducted (Pending Stage 3/4 playtest) |
+
+*Honesty Note:* Client results (`Run-AllChecks 7/7`, `EditMode.xml 43/43`) were executed directly on `08/12/2026` after fixes; backend results (`Lumi.Api.Tests 104/104`, `db_checks.sh 18/18`) come from the backend owner's `D:\Lumi` / `D:\LumiDB` cloud run (`PostgreSQL 16.15 / .NET 8.0.134`) and remain queued for re-run on team PC `PostgreSQL 18`. Unrun checks (38 Staging/manual TCs, FPS benchmarks, playtest survey, audio checklist) are reported as Pending / Not yet conducted.
+
+| Role | Name | Signature | Date |
+|---|---|---|---|
+| QA lead | Nguyễn Phúc An Khang / Nguyễn Bá Tuấn Anh |  |  |
+| Leader / Producer | Võ Minh Toàn |  |  |
+| Supervisor | Đào Quốc Tuấn |  |  |
+

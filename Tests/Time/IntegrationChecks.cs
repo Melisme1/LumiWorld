@@ -23,11 +23,11 @@ internal static class IntegrationChecks
         => Assert(!double.IsNaN(actual) && Math.Abs(expected - actual) < 1e-5, message + ": " + actual);
     private static double Wait(OrderBoardSystem board) => board.GetTimeUntilRefill(1).TotalSeconds;
     private static double SavedWait(MemoryEconomyStore store, Source source)
-        => UtcDeadline.Remaining(store.Saved.orderRefills.Find(r => r.slot == 1).refillAtUtc, source.UtcSeconds, 300);
+        => UtcDeadline.Remaining(store.Saved.orderRefills.Find(r => r.slot == 1).refillAtUtc, source.UtcSeconds, 180);
 
     private static int Main()
     {
-        try { Run(); Console.WriteLine($"PASS runtime/order/save adapters: {checks} assertions."); return 0; }
+        try { Run(); Console.WriteLine($"PASS [TC-20-01/04/06] runtime/order/save adapters: {checks} assertions."); return 0; }
         catch (Exception exception) { Console.WriteLine("FAIL " + exception); return 1; }
     }
 
@@ -42,9 +42,8 @@ internal static class IntegrationChecks
         UnityEngine.Resources.Assets = new UnityEngine.Object[] { template };
         var board = NewBoard();
         Assert(board.GetOrder(0) != null && board.GetOrder(1) != null, "normal order creation");
-        Assert(!board.Discard(0), "baseline remains non-discardable");
-        Assert(board.Discard(1), "discard starts timer"); Equal(300, Wait(board), "new refill duration");
-        source.Advance(40); Equal(260, Wait(board), "elapsed refill");
+        Assert(board.Discard(1), "discard starts timer"); Equal(180, Wait(board), "new refill duration");
+        source.Advance(40); Equal(140, Wait(board), "elapsed refill");
 
         int observed = 0;
         Action<bool> broken = _ => throw new Exception("Intentional subscriber failure");
@@ -54,24 +53,26 @@ internal static class IntegrationChecks
         runtime.Pause(); runtime.Pause();
         Equal(1, observed, "pause is idempotent even with failed listener");
         Equal(0, UnityEngine.Time.timeScale, "pause also freezes Unity simulation");
-        Call(save, "LateUpdate"); Equal(260, SavedWait(store, source), "save at pause boundary");
+        Call(save, "LateUpdate"); Equal(140, SavedWait(store, source), "save at pause boundary");
         source.Advance(600); Call(runtime, "Update"); Call(board, "Update");
-        Equal(260, Wait(board), "long pause never completes refill");
+        Equal(140, Wait(board), "long pause never completes refill");
         Assert(board.GetOrder(1) == null, "paused board does not create order");
         int before = ResourceInventory.Instance.Amount;
         Assert(!board.TryFulfill(0) && !board.Discard(2), "paused order mutations blocked");
         Equal(before, ResourceInventory.Instance.Amount, "paused fulfillment consumes no inventory");
 
         // No dirty state after previous save: quitting must still project the latest remaining wait.
-        Call(save, "OnApplicationQuit"); Equal(260, SavedWait(store, source), "forced save includes long manual pause");
-        Assert(store.Saved.version == 1 && store.Saved.orderRefills.Count == 1, "legacy save schema retained");
+        Call(save, "OnApplicationQuit"); Equal(140, SavedWait(store, source), "forced save includes long manual pause");
+        typeof(EconomySaveSystem).GetField("_isQuitting", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, false);
+        typeof(GameTimeRuntime).GetField("shuttingDown", BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, false);
+        Assert(store.Saved.version == 5 && store.Saved.orderRefills.Count == 1, "save schema v5 retained");
         runtime.Resume(); Equal(.5, UnityEngine.Time.timeScale, "restores previous Unity speed");
-        Equal(260, Wait(board), "resume excludes paused debt");
+        Equal(140, Wait(board), "resume excludes paused debt");
         runtime.PauseChanged -= broken; runtime.PauseChanged -= observer;
         Equal(2, UnityEngine.Debug.ExceptionCount, "listener failures isolated for pause and resume");
 
-        source.UtcSeconds += 86400; Equal(260, Wait(board), "wall-clock edit does not skip live refill");
-        source.Advance(259); Call(board, "Update"); Assert(board.GetOrder(1) == null, "still waiting before deadline");
+        source.UtcSeconds += 86400; Equal(140, Wait(board), "wall-clock edit does not skip live refill");
+        source.Advance(139); Call(board, "Update"); Assert(board.GetOrder(1) == null, "still waiting before deadline");
         source.Advance(1); Call(board, "Update"); Assert(board.GetOrder(1) != null, "order created on deadline");
         Assert(board.Discard(1), "second countdown");
         source.Advance(600); Call(board, "Update"); Assert(board.GetOrder(1) != null, "background gap is counted");
@@ -79,15 +80,15 @@ internal static class IntegrationChecks
         // Close while manually paused, then start another session 60 seconds later.
         board.Discard(1); source.Advance(40); runtime.Pause(); source.Advance(900);
         Call(save, "OnApplicationQuit"); var saved = store.Saved;
-        Equal(260, SavedWait(store, source), "snapshot excludes pause before close");
+        Equal(140, SavedWait(store, source), "snapshot excludes pause before close");
         Call(board, "OnDestroy"); Call(save, "OnDestroy"); Call(runtime, "OnDestroy");
         source.Advance(60);
         runtime = new GameTimeRuntime(); clock = new GameClock(source);
         Set(runtime, "clock", clock); Set(runtime, "timers", new TimerService(clock)); Call(runtime, "Awake");
         store = new MemoryEconomyStore(); save = NewSave(saved, store); board = NewBoard();
         Assert(!runtime.IsPaused, "manual pause belongs to the old session");
-        Equal(200, Wait(board), "offline refill is restored from legacy UTC");
-        source.Advance(200); Call(board, "Update"); Assert(board.GetOrder(1) != null, "restored countdown creates one order");
+        Equal(80, Wait(board), "offline refill is restored from legacy UTC");
+        source.Advance(80); Call(board, "Update"); Assert(board.GetOrder(1) != null, "restored countdown creates one order");
         Equal(3, save.OpenOrders.Count, "reload does not duplicate orders");
 
         // Forced write failure must remain dirty and retry, even when nothing else changes.

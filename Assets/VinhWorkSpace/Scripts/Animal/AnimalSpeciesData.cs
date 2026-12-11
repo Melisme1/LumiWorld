@@ -3,27 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Các phẩm cấp (Rank) của động vật tương ứng với cấp sao từ 1★ đến 5★
-/// </summary>
-public enum AnimalRank
-{
-    [InspectorName("1★ Phổ thông (Common)")]
-    Common = 1,
-
-    [InspectorName("2★ Hảo hạng (Uncommon)")]
-    Uncommon = 2,
-
-    [InspectorName("3★ Quý hiếm (Rare)")]
-    Rare = 3,
-
-    [InspectorName("4★ Sử thi (Epic)")]
-    Epic = 4,
-
-    [InspectorName("5★ Huyền thoại (Legendary)")]
-    Legendary = 5
-}
-
-/// <summary>
 /// Các thiên phú / tính cách độc nhất của con thú
 /// </summary>
 public enum AnimalTrait

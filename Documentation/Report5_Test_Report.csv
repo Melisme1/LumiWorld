@@ -1,0 +1,583 @@
+﻿,TEST REPORT DOCUMENT,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Project Name,LumiWorld,,,Creator,LumiWorld QA & Dev Team,,,,,,,,,,,,
+Project Code,LUMIWORLD,,,Issue Date,02/12/2026,,,,,,,,,,,,
+Document Code,LumiWorld_TestReport_v1.0,,,Version,1.0,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Record of change,,,,,,,,,,,,,,,,,
+Effective Date,Version,Change Item,"*A,D,M",Change description,Reference,,,,,,,,,,,,
+02/12/2026,1.0,Full 26-Workflow Test Catalogue & Round 1 Results,A,237 functional test cases (TC-01-01..TC-26-06) with Pure C# Round 1 results & SWP490 Defense 1.1 fields.,LumiWorld Workflow Spec + SWP490 Review 2,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,TEST CASE LIST,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,Project Name,,LumiWorld,,,,,,,,,,,,,,
+,Project Code,,LUMIWORLD,,,,,,,,,,,,,,
+,Test Environment Setup Description,,"1. Unity 6000.5.1f1 Client (MapBuilding commit 5d8d6aa6) + Tests/Run-AllChecks.ps1
+2. Staging ASP.NET Core 8 Lumi.Api + PostgreSQL 18 (lumi / lumi_test)
+3. VNPay Sandbox + Cloudflare HTTPS Tunnel",,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,No,Function Name,Sheet Name,Description,Pre-Condition,,,,,,,,,,,,
+,1,WF-01 - Establish the first functional biome,WF-01,"FR-01.01, FR-01.04, FR-02.01..05, FR-03.01..04 (BR-03, 04, 06, 16, 35, 42)","Logged in, not suspended, on own new island; hand holds Nature cards & >=1 Creature Card.",,,,,,,,,,,,
+,2,WF-02 - Restore creature production with crafted food,WF-02,"FR-04.03, 04.05..07, FR-05.01..06, FR-06.01..04 (BR-01, 05, 06, 17, 18, 19)",WF-01 complete; on own island; raw resources in biome buffer or Warehouse.,,,,,,,,,,,,
+,3,WF-03 - Trade resources and Creature Cards on the market,WF-03,"FR-11.01..07, FR-12.01..02 (BR-01, 09, 10, 20, 21, 22, 23, 24)",Both accounts logged in; item has base value in game_config; buyer has Coins & room.,,,,,,,,,,,,
+,4,WF-04 - Deliver an obstacle to another player's island,WF-04,"FR-09.02..07, FR-10.01..05, FR-12.01..05 (BR-02, 10, 11, 23..28)","Owner shared snapshot <=300 KB; Visitor logged in, not suspended, >=20 Coins.",,,,,,,,,,,,
+,5,WF-05 - Breed two creatures into a hybrid offspring,WF-05,"FR-18.01..09 (BR-01, 13, 14, 23, 29, 30, 38)","Own island, Empty chamber, both parents in hand, player has recipe Coin fee.",,,,,,,,,,,,
+,6,WF-06 - Top up Gems through VNPay,WF-06,"Proposed FR-19.01..07 (BR-10, 23, 31, 32, 33, 34)",Logged in (game or /topup); VNPay Sandbox keys configured; <5 Pending orders.,,,,,,,,,,,,
+,7,WF-07 - Register an account and sign in,WF-07,"FR-01.01, 01.06, 15.01 (BR-36, 40)",Server box holds valid https:// LumiServer URL.,,,,,,,,,,,,
+,8,WF-08 - Start a new game on the account,WF-08,"FR-01.02, 01.03 (BR-35, 41)",Logged in player on Main Menu.,,,,,,,,,,,,
+,9,WF-09 - Resume the island on a second computer,WF-09,"FR-01.04..06 (BR-09, 35, 42)",Same account logged in on PC A and PC B.,,,,,,,,,,,,
+,10,WF-10 - Expand the island with new land,WF-10,FR-02.01 (BR-43),On own unlocked island.,,,,,,,,,,,,
+,11,WF-11 - Open the Wet Island,WF-11,"FR-08.03 (BR-02, BR-44)",On own Starter island; Wet Island Hidden.,,,,,,,,,,,,
+,12,WF-12 - Form a biome on the Wet Island,WF-12,"FR-03.01, 03.02, 03.04 (BR-04, 16, 45, 46)","Wet Island Unlocked; hand holds Wet Nature, Rain, Raise/Lower Land.",,,,,,,,,,,,
+,13,WF-13 - Build a connected river that survives saving,WF-13,"FR-17.01..06 (BR-01, BR-47)",Own island; River cards in hand.,,,,,,,,,,,,
+,14,WF-14 - Grow a settlement into a town,WF-14,FR-02.02 (BR-48),Own island; settlement cards in hand.,,,,,,,,,,,,
+,15,WF-15 - Recover the island from a natural disaster,WF-15,"FR-09.01..07 (BR-11, BR-49, BR-50)",Own island with land; no active disaster.,,,,,,,,,,,,
+,16,WF-16 - Tame a wild Alpha,WF-16,"FR-16.01..06 (BR-08, BR-51)",Wild incident active on >=3-tile cluster.,,,,,,,,,,,,
+,17,WF-17 - Raise a creature's quality rank,WF-17,"FR-04.08 (BR-02, BR-08, BR-52)",Resident creature on own island.,,,,,,,,,,,,
+,18,WF-18 - Set up automatic feeding for a biome,WF-18,"FR-04.03, 04.06 (BR-02, BR-53)",Own island; creature food in Warehouse.,,,,,,,,,,,,
+,19,WF-19 - Buy cards in the Card Shop,WF-19,"FR-02.05, 07.02 (BR-03, BR-54)","Own island, not visiting.",,,,,,,,,,,,
+,20,WF-20 - Fulfil a customer order,WF-20,FR-07.02..04 (BR-55),"Own island, not paused, not visiting, >=1 producing biome.",,,,,,,,,,,,
+,21,WF-21 - Claim an achievement or milestone reward,WF-21,"FR-07.05, FR-08.01..02 (BR-07, 39, 56)","Own island, not visiting, saving active.",,,,,,,,,,,,
+,22,WF-22 - Share an island and visit another player,WF-22,"FR-10.01..05, FR-13.01 (BR-02, 25, 57)",Both players logged in; owner opened island at least once.,,,,,,,,,,,,
+,23,WF-23 - Swap Creature Cards directly during a visit,WF-23,"FR-11.11..14, FR-12.06 (BR-10, 15, 23, 24, 37)",Visitor visiting owner's shared island; holds Creature Cards.,,,,,,,,,,,,
+,24,WF-24 - Suspend a rule-breaking player,WF-24,"FR-14.01..06 (BR-36, BR-57)","Caller logged in on /admin with role admin, not suspended.",,,,,,,,,,,,
+,25,WF-25 - Tune a game parameter,WF-25,"FR-14.01..06 (BR-36, BR-58)","Caller logged in on /admin with role admin, not suspended.",,,,,,,,,,,,
+,26,WF-26 - Change a player's role,WF-26,"FR-14.01..06 (BR-36, BR-59)","Caller logged in on /admin with role admin, not suspended.",,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,TEST STATISTICS,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,Project Name,LumiWorld,,Creator,LumiWorld QA & Dev Team,,,,,,,,,,,,
+,Project Code,LUMIWORLD,,Reviewer/Approver,Leader / Supervisor,,,,,,,,,,,,
+,Document Code,LumiWorld_TestReport_v1.0,,Issue Date,,02/12/2026,,,,,,,,,,,
+,Notes,"Round 1 executed Pure C# suites (Tests/Run-AllChecks.ps1) + Unity Test Runner (36/36 EditMode, PlayMode UI, and Placement tests) on 02/12/2026. Lumi.Api.Tests & Staging pending DB.",,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,No,Module code,Passed,Failed,Pending,N/A,Number of test cases,,,,,,,,,,
+,1,WF-01: Establish the first functional biome,8,0,2,0,10,,,,,,,,,,
+,2,WF-02: Restore creature production with crafted food,10,0,0,0,10,,,,,,,,,,
+,3,WF-03: Trade resources and Creature Cards on the market,5,0,9,0,14,,,,,,,,,,
+,4,WF-04: Deliver an obstacle to another player's island,4,0,10,0,14,,,,,,,,,,
+,5,WF-05: Breed two creatures into a hybrid offspring,11,1,3,0,15,,,,,,,,,,
+,6,WF-06: Top up Gems through VNPay,0,0,14,0,14,,,,,,,,,,
+,7,WF-07: Register an account and sign in,2,0,10,0,12,,,,,,,,,,
+,8,WF-08: Start a new game on the account,2,0,5,0,7,,,,,,,,,,
+,9,WF-09: Resume the island on a second computer,5,0,2,0,7,,,,,,,,,,
+,10,WF-10: Expand the island with new land,6,0,1,0,7,,,,,,,,,,
+,11,WF-11: Open the Wet Island,6,0,1,0,7,,,,,,,,,,
+,12,WF-12: Form a biome on the Wet Island,9,0,0,0,9,,,,,,,,,,
+,13,WF-13: Build a connected river that survives saving,7,0,1,0,8,,,,,,,,,,
+,14,WF-14: Grow a settlement into a town,6,0,1,0,7,,,,,,,,,,
+,15,WF-15: Recover the island from a natural disaster,8,1,0,0,9,,,,,,,,,,
+,16,WF-16: Tame a wild Alpha,6,0,0,0,6,,,,,,,,,,
+,17,WF-17: Raise a creature's quality rank,8,0,0,0,8,,,,,,,,,,
+,18,WF-18: Set up automatic feeding for a biome,7,1,0,0,8,,,,,,,,,,
+,19,WF-19: Buy cards in the Card Shop,7,0,0,0,7,,,,,,,,,,
+,20,WF-20: Fulfil a customer order,8,0,0,0,8,,,,,,,,,,
+,21,WF-21: Claim an achievement or milestone reward,5,0,4,0,9,,,,,,,,,,
+,22,WF-22: Share an island and visit another player,3,0,7,0,10,,,,,,,,,,
+,23,WF-23: Swap Creature Cards directly during a visit,5,0,5,0,10,,,,,,,,,,
+,24,WF-24: Suspend a rule-breaking player,0,0,7,0,7,,,,,,,,,,
+,25,WF-25: Tune a game parameter,0,0,8,0,8,,,,,,,,,,
+,26,WF-26: Change a player's role,0,0,6,0,6,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,Sub total,138,3,96,0,237,,,,,,,,,,
+,,Test execution coverage,,59.49,%,(Executed / Total),,,,,,,,,,,
+,,Test successful coverage (of total),,58.23,%,(Passed / Total),,,,,,,,,,,
+,,Pass rate (of executed),,97.87,%,(Passed / Executed),,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Feature,WF-01 · Establish the first functional biome (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
+Test requirement,"FR-01.01, FR-01.04, FR-02.01..05, FR-03.01..04 (BR-03, 04, 06, 16, 35, 42)",,,,,,,,,,,,,,,,
+Number of TCs,10,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,8,0,2,0,,,,,,,,,,,,,
+Round 2,0,0,10,0,,,,,,,,,,,,,
+Round 3,0,0,10,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-01-01,WF-01,"[M] Main path · BR-03, BR-04, BR-06, BR-16",1. Place 3 connected matching tiles at same height. 2. Place creature. 3. Pick resource.,"3x Leafwood, 1x Bramblet","Biome Inhabited, slot Producing. Each tile fee charged once.","New island, 3 matching Nature cards, 1 compatible Creature Card",Auto (Pure C# WorldChecks + EditMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,Pure C# WorldChecks passed 02/12/2026; UI drag-drop in PlayMode
+TC-01-02,WF-01,[E] D1 · FR-02.04,Drag Nature card onto sea or occupied hex.,Invalid hex / slope normal < threshold,"""Cannot place here."" while previewing. Card and Coins unchanged.",Player holds Nature card,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,HexMetrics normal & coord checks passed 02/12/2026
+TC-01-03,WF-01,[E] D2 · BR-03,1. Preview Nature card. 2. Drop on valid hex.,Coins < {fee},"Preview: ""Not enough Coins ({fee} required)."" On drop returns to hand; 0 charged.",Coins below placement fee,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_01_03_07 passed in Unity Test Runner (27/27, 02/12/2026)"
+TC-01-04,WF-01,"[E,F] D3 · BR-04",Drag compatible Creature Card onto 2-tile group.,2x Nature tiles,"""Connect at least 3 matching biome tiles to house a creature."" Card stays in hand.",Only 2 matching connected tiles,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks verified <3 tiles capacity=0
+TC-01-05,WF-01,[E] D4 · BR-16,Drag creature whose species has no role in Affinity A.,Mismatched species,"""This creature cannot live in {Affinity} biomes.""",Established 3-tile biome of Affinity A,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_01_05 passed in Unity Test Runner (27/27, 02/12/2026)"
+TC-01-06,WF-01,[E] D5 · BR-16,Place 3rd compatible creature on 3-tile biome.,"3 tiles, 2 residents","""Expand this biome to 6 connected tiles to add more creatures.""",3-tile biome already holds 2 residents,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"WorldChecks verified 3->2, 6->4, 10->6"
+TC-01-07,WF-01,[E] Cancel · FR-02.04,"Start dragging card over hex, then cancel drag.",Any Nature card,"Card, Coins and tiles unchanged.",Player holds Nature card,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_01_03_07 passed in Unity Test Runner (27/27, 02/12/2026)"
+TC-01-08,WF-01,[F] Forbidden · BR-03,Move already placed object to another valid tile.,Placed object,No second placement fee charged.,Object already placed on island,Manual / PlayMode,Pending,,Do Quang Vinh,Pending,,,Pending,,,UI move check
+TC-01-09,WF-01,"[M] Step 6 · BR-35, BR-42",1. Complete TC-01-01. 2. Wait 10s quiet time. 3. Re-login.,10s debounce,Same biome and resident load; server revision is n+1.,Logged in on Staging,Manual / Staging E2E,Pending,,Do Quang Vinh,Pending,,,Pending,,,Requires Staging server
+TC-01-10,WF-01,[E] D5 · BR-16,Attempt to place 7th creature.,"10 tiles, 6 residents","""This biome is full (max 6 creatures).""",10-tile biome holds 6 residents,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks verified max capacity 6
+,,,,,,,,,,,,,,,,,
+Feature,WF-02 · Restore creature production with crafted food (Owner: Vo Minh Toan),,,,,,,,,,,,,,,,
+Test requirement,"FR-04.03, 04.05..07, FR-05.01..06, FR-06.01..04 (BR-01, 05, 06, 17, 18, 19)",,,,,,,,,,,,,,,,
+Number of TCs,10,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,10,0,0,0,,,,,,,,,,,,,
+Round 2,0,0,10,0,,,,,,,,,,,,,
+Round 3,0,0,10,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-02-01,WF-02,"[M] Main path · BR-17, BR-18, BR-19",1. Harvest buffer. 2. Craft food. 3. Claim. 4. Refill compartment.,50 Raspberries / crafted food,"Resident Fed, slot Producing. Warehouse totals balance.",Hungry resident with empty compartment,Auto (CareChecks + CraftingChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,175 Care + 241 Crafting assertions passed 02/12/2026
+TC-02-02,WF-02,[E] D1 · BR-17,Harvest biome buffer.,"Buffer=6, Stock=10/10","Buffer unchanged, ""Warehouse full"" feedback.",Warehouse full (at maxStackSize),Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,ResourceCollectionService InventoryFull passed
+TC-02-03,WF-02,[E] D1 · BR-17,Harvest biome buffer larger than free space.,"Buffer=6, Stock=6/10",Only 4 moves; 2 stays in buffer.,Warehouse has partial space,Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,ResourceCollectionService Partial passed
+TC-02-04,WF-02,[E] D2 · BR-19,Attempt to start 7th craft job.,6 active jobs,"""Crafting queue is full (6/6). Please claim completed items!"" Nothing deducted.",Crafting queue full (6/6),Auto (Pure C# CraftingChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CraftingChecks exact string verified
+TC-02-05,WF-02,[E] D3 · BR-19,Attempt to start craft job.,Stock=2 (needs 3),Missing input shown. Nothing deducted.,Missing >=1 recipe input,Auto (Pure C# CraftingChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CraftingChecks verified
+TC-02-06,WF-02,[M] Step 3 · BR-19,"Start job, close game past duration, reopen.","duration=5s, elapsed=5.1s","Job Completed, ready to claim.",Craft job started (offline timer),Auto (CraftingChecks + TimeChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,TimeChecks offline advance & CraftingChecks passed
+TC-02-07,WF-02,[E] D4 · BR-19,"Claim finished job, then free 1 slot and claim again.",Output cap=10/10,"""Warehouse full! Clear space to claim finished goods."" Job stays Completed; later claim succeeds once.",Completed job; Warehouse full for output,Auto (Pure C# CraftingChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CraftingChecks verified
+TC-02-08,WF-02,"[F] Forbidden · BR-01, BR-19",Claim the same completed job twice.,1 completed job,"""Items already claimed."" Output added once.",Completed craft job,Auto (Pure C# CraftingChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CraftingChecks verified
+TC-02-09,WF-02,[E] D5 · BR-18,"Move food not in species diet, or > stock.",Disliked food / over-stock,Transfer refused; compartment unchanged.,Resident compartment & Warehouse,Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks PreferencesAndScarcity & Transfers passed
+TC-02-10,WF-02,"[M] Trigger · BR-05, BR-06",Advance time until resident A hits 0 while resident B stays fed.,"Rank I=60s, Rank II=90s",Only hungry resident's contribution stops; other keeps producing.,"Two residents in habitat, one hungry",Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks DecayAndEligibility passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-03 · Trade resources and Creature Cards on the market (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
+Test requirement,"FR-11.01..07, FR-12.01..02 (BR-01, 09, 10, 20, 21, 22, 23, 24)",,,,,,,,,,,,,,,,
+Number of TCs,14,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,5,0,9,0,,,,,,,,,,,,,
+Round 2,0,0,14,0,,,,,,,,,,,,,
+Round 3,0,0,14,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-03-01,WF-03,"[M] Main path · BR-20, BR-22",1. Seller lists 10 units. 2. Buyer buys. 3. Both sync inbox.,10x resource / creature card,"Lot Sold. Buyer +10 units, seller +(price-fee) Coins via inbox.",Seller has 10 units; Buyer has Coins,Auto (OnlineClient + Backend xUnit),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Client escrow/TradeId passed in OnlineClientChecks; API MarketTests pending DB
+TC-03-02,WF-03,[E] D1 · BR-20,POST listing with price below minPriceFactor window.,price < floor(amt*0.5*base),400 PRICE_OUT_OF_RANGE with min and max. Goods returned.,Logged in seller,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MarketTests.Rejects_bad_listings_with_codes pending DB
+TC-03-03,WF-03,[E] D1 · BR-20,POST listing with price above maxPriceFactor window.,price > floor(amt*3*base),400 PRICE_OUT_OF_RANGE. Goods returned.,Logged in seller,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MarketTests pending DB
+TC-03-04,WF-03,[E] D2 · BR-21,POST 6th Active lot or 4th card lot.,5 active / 3 card lots,409 LISTING_LIMIT_REACHED. Goods returned.,Seller already has 5 Active or 3 card lots,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MarketTests & CardMarketTests pending DB
+TC-03-05,WF-03,[E] D1 · BR-20,POST card lot of 11 cards (>10).,amount=11,400 INVALID_AMOUNT.,Logged in seller,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,CardMarketTests pending DB
+TC-03-06,WF-03,[E] D4 · BR-22,Send concurrent buy requests for same lot.,5 buyers race,Exactly one 200; others 409 LISTING_UNAVAILABLE. Loser Coins refunded.,"1 Active lot, 5 concurrent buyers",Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MarketTests.Five_buyers_racing_for_one_lot pending DB
+TC-03-07,WF-03,[E] D5 · BR-22,Seller attempts to buy own lot.,Own listingId,400 OWN_LISTING. Coins refunded.,Seller has Active lot,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MarketTests.Cannot_buy_own_lot pending DB
+TC-03-08,WF-03,[E] D3 · BR-24,Press Buy on lot.,Coins < price,"""Not enough Coins."" No request sent.",Buyer Coins < lot price,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_03_08 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-03-09,WF-03,"[E] D6, D7 · BR-23, BR-24","Cut network after Buy, then restore and resend with same Idempotency-Key.",Same opKey,Resend returns stored result. Coins deducted once.,Buyer buys lot,Auto (OnlineClient + Backend),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks opKey persistence passed; API idempotency pending DB
+TC-03-10,WF-03,[M] Seller cancels · BR-22,Seller cancels Active lot.,Active lot,Cancelled. ItemsReturned applied once.,Seller owns Active lot,Auto (OnlineClient + Backend),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,CardLockManager release passed in OnlineClientChecks
+TC-03-11,WF-03,[M] D8 · BR-21,Run ListingExpiryService past 72h.,expires_at < now,Lot Expired; ItemsReturned applied once.,Active lot passes 72 hours,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MarketTests.Expired_lot_returns_goods pending DB
+TC-03-12,WF-03,[F] Forbidden · BR-22,Buy/cancel closed lot; another player cancels lot.,Closed / foreign lot,409 LISTING_UNAVAILABLE; 403 NOT_YOUR_LISTING.,Lot is Sold/Cancelled/Expired or owned by other,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,MarketTests pending DB
+TC-03-13,WF-03,[F] Step 5 · BR-10,"Apply inbox item, kill game before ack, reopen & sync.",appliedInboxIds,Next sync acknowledges without applying item again.,Inbox item applied locally,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC-F12-02 passed 02/12/2026
+TC-03-14,WF-03,[E] D6 · BR-23,Send buy POST without Idempotency-Key header.,Missing header,400 IDEMPOTENCY_KEY_MISSING.,Active lot,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Lumi.Api middleware check pending DB
+,,,,,,,,,,,,,,,,,
+Feature,WF-04 · Deliver an obstacle to another player's island (Owner: Nguyen Chi Tan),,,,,,,,,,,,,,,,
+Test requirement,"FR-09.02..07, FR-10.01..05, FR-12.01..05 (BR-02, 10, 11, 23..28)",,,,,,,,,,,,,,,,
+Number of TCs,14,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,4,0,10,0,,,,,,,,,,,,,
+Round 2,0,0,14,0,,,,,,,,,,,,,
+Round 3,0,0,14,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-04-01,WF-04,"[M] Main path · BR-26, 27, 28",1. Visitor sends allowed kind to valid tile. 2. Owner logs in home.,"20 Coins, >72h owner",Incident starts on tile with sender notice. Visitor -20 Coins.,Owner account >72h shared; Visitor >=20c,Auto (Backend xUnit) + Manual,Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests.Obstacle_lands_in_owner_inbox_once pending DB
+TC-04-02,WF-04,[E] D4 · BR-26,Visitor sends obstacle to protected island.,Account age <72h,409 OBSTACLE_PROTECTED with hours left. Fee refunded.,Owner account <72h old,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests pending DB
+TC-04-03,WF-04,[E] D5 · BR-27,Send 4th obstacle within 24h.,4th obstacle,409 OBSTACLE_DAILY_LIMIT. Fee refunded.,Sender already sent 3 obstacles in 24h,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests pending DB
+TC-04-04,WF-04,[E] D5 · BR-27,Send 3rd obstacle to same world.,2 pending,409 OBSTACLE_PENDING_LIMIT. Fee refunded.,Target world has 2 unreceived obstacles,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests pending DB
+TC-04-05,WF-04,[E] D2 · BR-26,Send kind not in obstacle.allowedKinds.,Invalid kind,400 OBSTACLE_KIND_NOT_ALLOWED.,Valid shared target,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests pending DB
+TC-04-06,WF-04,[E] D3 · BR-26,POST obstacle to sender's own playerId.,Own playerId,400 OBSTACLE_OWN_WORLD.,Owner targets own world,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests pending DB
+TC-04-07,WF-04,[E] D3 · BR-26,"POST obstacle targeting tile (q,r) not in snapshot.","Out-of-bounds q,r",400 OBSTACLE_TILE_NOT_FOUND.,Valid target world,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests pending DB
+TC-04-08,WF-04,[E] D1 · BR-27,Try sending obstacle from Visit HUD.,Coins < 20,"""Not enough Coins..."" No request sent.",Visitor has <20 Coins,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_04_08 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-04-09,WF-04,"[E] D6 · BR-23, BR-24","Cut network after Send, restore and resend with same Idempotency-Key.",Same opKey,Returns stored 201. Fee charged once.,Valid send,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,ObstacleTests pending DB
+TC-04-10,WF-04,[E] D7 · BR-28,Owner logs in and immediately visits another island.,IsVisit=true,Obstacle not applied until owner returns home.,Owner has pending Obstacle in inbox,Manual / PlayMode,Pending,,Nguyen Chi Tan,Pending,,,Pending,,,DisasterRuntimeManager.ApplyInboxObstacle
+TC-04-11,WF-04,[E] D7 · BR-28,Owner syncs inbox on home island.,Burned tile,Item kept unacknowledged on server; no incident created.,Target tile burned or already has same kind,Manual / PlayMode,Pending,,Nguyen Chi Tan,Pending,,,Pending,,,Related gap G-04-2
+TC-04-12,WF-04,[F] Forbidden · BR-02,"Attempt to place card, harvest or feed while visiting.",IsVisit=true,All owner mutations blocked.,Visitor inside VisitWorld,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_04_12 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-04-13,WF-04,"[F] Forbidden · BR-10, BR-28","Save incident, fail before inbox ack, resync.",appliedInboxIds,Next sync acknowledges only; one incident.,Obstacle saved locally,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,OnlineClientChecks TC-F12-02 passed 02/12/2026
+TC-04-14,WF-04,[E] Share · BR-25,"Attempt to share world snapshot >307,200 bytes.",>300 KB JSON,413 SNAPSHOT_TOO_LARGE.,Snapshot > 300 KB,Auto (Pure C# OnlineClient + Backend),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,Snapshot cap checked in OnlineClientChecks; 413 API pending
+,,,,,,,,,,,,,,,,,
+Feature,WF-05 · Breed two creatures into a hybrid offspring (Owner: Nguyen Phuc An Khang),,,,,,,,,,,,,,,,
+Test requirement,"FR-18.01..09 (BR-01, 13, 14, 23, 29, 30, 38)",,,,,,,,,,,,,,,,
+Number of TCs,15,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,11,1,3,0,,,,,,,,,,,,,
+Round 2,0,0,15,0,,,,,,,,,,,,,
+Round 3,0,0,15,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-05-01,WF-05,[M] Main path · BR-29,"Select both, Confirm, play 1h, tap egg, press Claim Card.","Bramblet+Petaluff, 40c",-40c once; parents consumed; +1 Braluff; chamber Empty.,"Bramblet + Petaluff, >=40c, chamber 1 Empty",Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_05_01 passed in Unity Test Runner (36/36, 02/12/2026); G-05-7 closed"
+TC-05-02,WF-05,[E] D2 · BR-29,Select only parent A in Creation Lab.,Parent A only,Confirm stays disabled; incompatible cards dimmed. Hand/Coins unchanged.,Bramblet in hand,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,BreedingRecipe.Matches symmetric check passed
+TC-05-03,WF-05,[E] D2 · BR-29,Select two creatures with no matching recipe.,Deer + Fox,Confirm stays disabled. Nothing charged.,Two incompatible creature cards,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,OnlineClientChecks TC-F17-03 passed
+TC-05-04,WF-05,[E] D3 · BR-29,Confirm Bramblet + Petaluff (fee 40).,30 Coins,"""Not enough coins! You need 40 Coins to start breeding."" Unchanged.",30 Coins (<40),Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_05_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-05-05,WF-05,[E] D1 · BR-29,Open Incubating chamber.,Busy chamber,"Shows ""Remaining Time: ..."", no second job starts.",Chamber 1 is Incubating,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 passed in Unity Test Runner (02/12/2026)
+TC-05-06,WF-05,[M] D5 · BR-30,Speed up with Coins.,300 Coins,"-300 Coins once; +30/50/70/100% progress, capped at 100%.","Incubating chamber, >=300 Coins",Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 passed in Unity Test Runner (02/12/2026)
+TC-05-07,WF-05,[E] D5 · BR-30,Press Speed Up with Coins.,Coins < 300,"""Not enough coins! Need 300 Coins to speed up."" Progress unchanged.",Fewer than 300 Coins,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_05_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-05-08,WF-05,"[M] D5 · BR-30, BR-38",Speed up with 50 Gems.,50 Gems,Server takes 50 Gems once (lab_speedup); progress rises.,>=50 Gems on server,Manual / Staging + Backend,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,GemSpendEndpoints check
+TC-05-09,WF-05,[E] D5 · BR-38,Speed up with Gems.,<50 Gems,"""Not enough gems! Need 50 Gems to speed up."" or 409 GEMS_NOT_ENOUGH.",<50 Gems or stale local balance,Manual / Staging + Backend,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,GemSpendEndpoints check
+TC-05-10,WF-05,[M] D5 · BR-30,Watch 20s rewarded ad to completion.,20s video,"""Speed Up (Rewarded Ad)! +{n}% Incubation Progress!"" View counted.","Incubating, <2 ad views today",Manual / PlayMode,Pending,,Nguyen Phuc An Khang,Pending,,,Pending,,,CreationLabUI ad check
+TC-05-11,WF-05,[E] D5 · BR-30,Close ad early; then attempt 3rd view same day.,Early close / 3rd view,"""Ad cancelled. Watch full 20s video to claim reward."" / ""Daily video limit reached (2/2 views per day)...""",Incubating,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_05_11 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-05-12,WF-05,[F] D6 · BR-14,Tap egg while Incubating; hatch same chamber twice.,Chamber 0,Nothing hatches early; 1 job gives 1 offspring.,Incubating chamber; then Done chamber,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,PlayModeWorkflowTests.TC_05_05_06_12 passed in Unity Test Runner (02/12/2026)
+TC-05-13,WF-05,[E] G-05-2 · FR-18.05,Restart game during incubation.,Restart client,Expected: job persists & advances offline. Actual: chamber resets Empty & parents lost (G-05-2).,Incubating chamber active,Manual / PlayMode,Fail,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,DEF-05-02 (Critical/P1) verified in BreedingManager.cs
+TC-05-14,WF-05,[M] Roll · BR-29,"Call RollOffspring with fixed random values 0.995, 0.98, 0.9799, 0.0.",Fixed float rolls,">=0.995 Legend, >=0.98 Epic, <0.98 Common; missing rarer falls back Common.",BreedingRecipe with 98/1.5/0.5 rates,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,OnlineClientChecks TC_05_14 passed 02/12/2026
+TC-05-15,WF-05,[F] G-05-6 · BR-29,CreationLabUI.TryConfirmBreed runs when StartBreeding returns false.,Start returns false,Fee is charged only after StartBreeding succeeds; 0 Coins lost.,Chamber 0 busy / start fails,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Phuc An Khang,Pending,,,Pending,,,G-05-6 fixed at CreationLabUI.cs:3035-3093; PlayModeWorkflowTests.TC_05_15 passed (02/12/2026)
+,,,,,,,,,,,,,,,,,
+Feature,WF-06 · Top up Gems through VNPay (Owner: To Assign (Backend)),,,,,,,,,,,,,,,,
+Test requirement,"Proposed FR-19.01..07 (BR-10, 23, 31, 32, 33, 34)",,,,,,,,,,,,,,,,
+Number of TCs,14,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,0,0,14,0,,,,,,,,,,,,,
+Round 2,0,0,14,0,,,,,,,,,,,,,
+Round 3,0,0,14,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-06-01,WF-06,[M] Main path · BR-31..34,"Select package, pay with VNPay sandbox test card.",Sandbox card,Order Paid; Gems +amount; 1 gem_ledger row; panel updates <=5s.,"Valid package, <5 Pending orders",Manual / Staging + Backend,Pending,,QA / Backend,Pending,,,Pending,,,Requires VNPay Sandbox + Lumi.Api
+TC-06-02,WF-06,[E] D1 · BR-31,POST order with unknown packageId or provider.,Invalid package/provider,404 GEM_PACKAGE_NOT_FOUND or 400 PAYMENT_PROVIDER_UNKNOWN.,Logged in,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,PaymentEndpoints xUnit (D:\Lumi)
+TC-06-03,WF-06,[E] D2 · BR-32,Create 6th payment order.,5 pending orders,409 PAYMENT_PENDING_LIMIT.,Player already has 5 Pending orders,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,PaymentEndpoints xUnit
+TC-06-04,WF-06,[E] D3 · BR-32,"Open same pay link twice, or after 5 minutes.",Used / >5m ticket,Pay page refuses; no VNPay redirect.,Pay ticket issued,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,VnPayEndpoints xUnit
+TC-06-05,WF-06,[E] D4 · BR-33,Call IPN with 1 parameter modified (bad HMAC).,Invalid vnp_SecureHash,RspCode 97. Nothing credited.,Pending order,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,VnPaySigner xUnit
+TC-06-06,WF-06,[E] D5 · BR-33,Cancel payment on VNPay page (code 24).,vnp_ResponseCode=24,Order Cancelled. 0 Gems credited.,Pending order on VNPay,Manual / Staging + Backend,Pending,,QA / Backend,Pending,,,Pending,,,DS-06b demo scenario
+TC-06-07,WF-06,"[E,F] D5 · BR-33, BR-34","Receive failed callback, then send success IPN for same Failed order.",Failed -> Paid,Order stays Failed; not credited automatically.,Order marked Failed,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,STATE-16 forbidden transition
+TC-06-08,WF-06,[E] D6 · BR-33,Call signed IPN with mismatched vnp_Amount.,Wrong amount,RspCode 04. Nothing credited.,Pending order,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,VnPayEndpoints xUnit
+TC-06-09,WF-06,[F] D7 · BR-34,Send identical successful IPN callback twice.,Duplicate IPN,Second reply RspCode 02; Gems credited once.,Paid order,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,GemCredit idempotency
+TC-06-10,WF-06,[E] D8 · BR-33,Pay on VNPay while IPN fails; return page / VnPayReconcileService runs.,QueryDR fallback,Credited once via QueryDR / Reconcile.,IPN blocked/unreachable,Manual / Backend,Pending,,QA / Backend,Pending,,,Pending,,,VnPayReconcileService
+TC-06-11,WF-06,[E] D9 · BR-34,Wait past 15m; run PaymentExpiryService.,>15 min unpaid,Order Expired; panel displays Expired.,Pending order unpaid 15m,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,PaymentExpiryService
+TC-06-12,WF-06,[E] D9 · BR-34,Late IPN confirmation arrives for Expired order.,Expired + valid IPN,Credited once; inbox item flagged wasExpired.,Expired order,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,GemCredit late payment
+TC-06-13,WF-06,[M] D10 · BR-32,Press Pay again for another/same package while waiting.,2nd Pay click,Order 2 Pending created; Order 1 stays Pending; paying either credits only itself.,Order 1 Pending,Manual / Staging,Pending,,QA / Backend,Pending,,,Pending,,,SCR-13 behavior
+TC-06-14,WF-06,[M] Web entry · BR-31,Log in on /topup web page and buy smallest package.,/topup web flow,Order Paid; web page and game client show same new Gem balance.,Valid game account,Manual / Staging Browser,Pending,,QA / Backend,Pending,,,Pending,,,/topup web flow
+,,,,,,,,,,,,,,,,,
+Feature,WF-07 · Register an account and sign in (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
+Test requirement,"FR-01.01, 01.06, 15.01 (BR-36, 40)",,,,,,,,,,,,,,,,
+Number of TCs,12,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,2,0,10,0,,,,,,,,,,,,,
+Round 2,0,0,12,0,,,,,,,,,,,,,
+Round 3,0,0,12,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-07-01,WF-07,[M] Main path · BR-40,Register tester_01 with matching >=8-char password.,tester_01,"Token stored (168h), ""Welcome, tester_01!"", ""Logged in as tester_01"", action_log row.",Fresh install,Auto (Backend) + Manual,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints + AuthScreen
+TC-07-02,WF-07,[M] Main path · BR-40,Log in with valid credentials.,Valid creds,Token stored; Continue loads island.,Existing account,Auto (Backend) + Manual,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints
+TC-07-03,WF-07,[E] D1 · BR-40,Press Log In with empty username or password.,Empty fields,"""Enter your username."" or ""Enter your password."" No request sent.",AuthScreen open,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_07_03 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-07-04,WF-07,[E] D2 · BR-40,"Register 'ab', then 'bad name!'.",Invalid usernames,400 USERNAME_INVALID both times with format message.,AuthScreen open,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints
+TC-07-05,WF-07,[E] D3 · BR-40,"Register with 7-char password, then mismatched confirm.",Short / mismatch pwd,"400 PASSWORD_TOO_SHORT, then 400 PASSWORD_MISMATCH.",AuthScreen open,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints
+TC-07-06,WF-07,[E] D4 · BR-40,Register Tester_01 (case variant).,Tester_01,"409 USERNAME_TAKEN ""That username is already taken.""",tester_01 exists,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Case-insensitive check
+TC-07-07,WF-07,[E] D5 · BR-40,"Login with wrong password, then unknown username.",Bad creds,401 INVALID_CREDENTIALS with identical message both times.,tester_01 exists,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AuthEndpoints
+TC-07-08,WF-07,[E] D6 · BR-36,"Login with right password, then wrong password.",Suspended account,403 ACCOUNT_SUSPENDED on right password; 401 on wrong password.,Account suspended,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,AdminPlayerTests / Auth
+TC-07-09,WF-07,[E] D7 · BR-40,Send 11 login attempts within 1 minute from 1 IP.,11 requests/min,11th gets 429 TOO_MANY_REQUESTS.,Auth endpoint,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Rate limiter
+TC-07-10,WF-07,[E] D8 · BR-40,"Attempt login against stopped server, bad link, and http:// link.",http:// link,Matching server-link message; buttons unlock; focus on Server box.,Server down / bad URL / http://,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,ApiClient 20s timeout / insecureHttpOption
+TC-07-11,WF-07,"[E] D9 · BR-36, BR-40",Send request with >168h token or rotated key.,Expired JWT,"401; game logs out to Login with ""Your session expired. Please log in again.""",Expired/rotated JWT,Manual / Backend,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,SessionGuard
+TC-07-12,WF-07,[F] Forbidden · FR-01.06,"Log out via account button, then press Continue.",Signed out,Login required; nothing from previous account shown.,Logged in previously,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_07_12_08_03 passed in Unity Test Runner (36/36, 02/12/2026)"
+,,,,,,,,,,,,,,,,,
+Feature,WF-08 · Start a new game on the account (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
+Test requirement,"FR-01.02, 01.03 (BR-35, 41)",,,,,,,,,,,,,,,,
+Number of TCs,7,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,2,0,5,0,,,,,,,,,,,,,
+Round 2,0,0,7,0,,,,,,,,,,,,,
+Round 3,0,0,7,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-08-01,WF-08,[M] Main path · BR-41,Choose New Game -> NEW GAME.,20 Gems,Fresh island & economy; revision n+1; shared island removed; Gems still 20.,Shared island & 20 Gems,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,SaveSync.StartNewGame
+TC-08-02,WF-08,[E] D1 · BR-41,Choose KEEP WORLD.,KEEP WORLD,Dialog closes; nothing changes; no request sent.,Confirmation dialog open,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_08_02 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-08-03,WF-08,[E] D2 · BR-41,Trigger New Game while logged out.,No token,"""Cần đăng nhập trước khi tạo world mới."" Old world kept.",Logged out / expired,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_07_12_08_03 passed in Unity Test Runner (36/36, 02/12/2026); G-08-1 noted"
+TC-08-04,WF-08,[E] D3 · BR-41,Press NEW GAME twice rapidly.,Double-click,"""New Game đang được xử lý."" Only 1 upload.",New Game clicked,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Concurrency guard
+TC-08-05,WF-08,[E] D4 · BR-41,Trigger New Game with server unreachable.,Server down,"""Không kiểm tra được save trên server. World cũ vẫn được giữ nguyên.""",Server stopped,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,SaveSync
+TC-08-06,WF-08,[E] D5 · BR-35,Another device uploads between read and upload.,409 conflict,"""Không tạo được world mới trên server. World cũ vẫn được giữ nguyên.""",Concurrent save on another PC,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Optimistic concurrency
+TC-08-07,WF-08,[F] Forbidden · BR-41,Search/visit old shared island link after New Game.,Old world,"404 WORLD_NOT_FOUND ""This island isn't shared.""",New Game finished,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,WorldEndpoints
+,,,,,,,,,,,,,,,,,
+Feature,WF-09 · Resume the island on a second computer (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
+Test requirement,"FR-01.04..06 (BR-09, 35, 42)",,,,,,,,,,,,,,,,
+Number of TCs,7,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,5,0,2,0,,,,,,,,,,,,,
+Round 2,0,0,7,0,,,,,,,,,,,,,
+Round 3,0,0,7,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-09-01,WF-09,[M] Main path · BR-42,"Play on A, wait 10s quiet time, log in on B.",10s sync,B loads A's newest island and economy.,Played on A,Auto (OnlineClient + EditMode) + Manual,Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,LocalWorldSaveStore & UnityJsonRoundTrip passed
+TC-09-02,WF-09,[E] D2 · BR-35,B saves newer revision; A uploads stale revision.,Stale baseRevision,"A gets 409, loads server copy, drops stale memory economy.",A & B both open,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Backup restore tested in OnlineClientChecks; 409 live sync in Staging
+TC-09-03,WF-09,[E] D1 · BR-42,"New account with no local save, then with local save.",404 SAVE_NOT_FOUND,New random island; or local island uploaded.,No server save (404),Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,LocalWorldSaveStore save/corrupt recovery passed
+TC-09-04,WF-09,[E] D3 · BR-42,Send save payload missing economy or malformed JSON.,Invalid save,"400 SAVE_INVALID ""The save must contain baseRevision, world and economy.""",API upload,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC-F12-03 passed; API 400 pending
+TC-09-05,WF-09,[E] D4 · BR-42,Send world save JSON > 1 MB.,>1 MB,413 SAVE_TOO_LARGE.,API upload,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,SaveEndpoints check
+TC-09-06,WF-09,[E] D5 · BR-42,"Cut network, edit, quit, restore network, restart.",Unsent dirty flag,Unsent change uploads at next start once.,Offline edit on PC A,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,LocalWorldSaveStore persistence passed
+TC-09-07,WF-09,[F] Forbidden · BR-35,Send 2 PUT /saves/me with same baseRevision.,baseRevision=n,Second returns 409 SAVE_CONFLICT. No update lost.,Two uploads with same baseRevision,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,SaveEndpoints check
+,,,,,,,,,,,,,,,,,
+Feature,WF-10 · Expand the island with new land (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
+Test requirement,FR-02.01 (BR-43),,,,,,,,,,,,,,,,
+Number of TCs,7,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,6,0,1,0,,,,,,,,,,,,,
+Round 2,0,0,7,0,,,,,,,,,,,,,
+Round 3,0,0,7,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-10-01,WF-10,[M] Main path · BR-43,Create -> position valid region -> Confirm -> Reload.,"1 charge, 80c","Tiles added, -80c once, ""Create (Locked)"", kit cards added, survives reload.","8 pts (1 charge), >=80 Coins",Manual / PlayMode,Pending,,Do Quang Vinh,Pending,,,Pending,,,HexPlacementController
+TC-10-02,WF-10,[E] D1 · BR-43,Inspect/click Create button.,0 charges,"Shows ""Create (Locked)"", cannot be used.",0 expansion charges,Auto (Unity PlayMode UI),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_10_02_03_04_05_07 passed (27/27, 02/12/2026)"
+TC-10-03,WF-10,[E] D2 · BR-43,Press Create / Confirm.,50 Coins,"""Need 80 Coins to expand land (have 50)."" 0 tiles, 0 Coins taken.","1 charge, 50 Coins (<80)",Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_10_02_03_04_05_07 passed (27/27, 02/12/2026)"
+TC-10-04,WF-10,[E] D3 · BR-43,Confirm overlapping existing land or disconnected.,Invalid position,"Nothing placed, nothing charged.","1 charge, >=80 Coins",Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_10_02_03_04_05_07 passed (27/27, 02/12/2026)"
+TC-10-05,WF-10,[M] Step 2 · BR-43,Perform 3 paid expansions in a row.,3 expansions,"Fees charged: 80, 130, 220 Coins.","3 charges, enough Coins",Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_10_02_03_04_05_07 passed (27/27, 02/12/2026)"
+TC-10-06,WF-10,[M] Step 5 · BR-43,Expand on Wet Island.,Wet expansion,3 copies of 1 Wet Nature card + 6 Rain cards added.,"Wet Island open, 1 charge",Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_10_06 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-10-07,WF-10,[F] Forbidden · BR-43,"Open expansion preview, then cancel.",Cancel preview,No Coins and no charge consumed.,"1 charge, >=80 Coins",Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_10_02_03_04_05_07 passed (27/27, 02/12/2026)"
+,,,,,,,,,,,,,,,,,
+Feature,WF-11 · Open the Wet Island (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
+Test requirement,"FR-08.03 (BR-02, BR-44)",,,,,,,,,,,,,,,,
+Number of TCs,7,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,6,0,1,0,,,,,,,,,,,,,
+Round 2,0,0,7,0,,,,,,,,,,,,,
+Round 3,0,0,7,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-11-01,WF-11,[M] Main path · BR-44,Trigger discovery -> Choose Open.,200c unlock,Camera moves to Wet; -200c once; starting land + 3 Wet Nature + 6 Rain granted.,"3 Starter habitats >=3 hex, >=3 residents, 250c",Auto (IslandChecks + EditMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,IslandChecks TC-F08-01 passed 02/12/2026
+TC-11-02,WF-11,[E] D1 · BR-44,Run discovery check.,<3 habitats/residents,Wet Island remains Hidden.,Only 2 habitats or 2 residents,Auto (Pure C# IslandChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,IslandChecks TC-F08-03 passed
+TC-11-03,WF-11,[E] D2 · BR-44,"Choose Later -> click ""Open · 200 Coins"" button.",Later -> Open,Dialog reopens and Open works normally.,Discovered,Auto (Pure C# IslandChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,IslandChecks verified Discovered persistence
+TC-11-04,WF-11,[E] D3 · BR-44,Choose Open.,199 Coins,"""Not enough Coins. Your island remains discovered.""","Discovered, 150/199 Coins",Auto (Pure C# IslandChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,IslandChecks boundary 199 vs 200 passed
+TC-11-05,WF-11,[E] D4 · BR-44,Simulate EconomySave failure during Open.,ShouldFailSave=true,"""Unable to save the purchase. Please try again."" 200 Coins refunded, rolled back.","Discovered, 300 Coins, save fails",Auto (Pure C# IslandChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,IslandChecks TC-F08-04 passed
+TC-11-06,WF-11,[F] Forbidden · BR-44,Restart game twice after opening Wet Island.,2 restarts,Starting cards are not granted again.,Wet Island Unlocked,Manual / PlayMode,Pending,,Do Quang Vinh,Pending,,,Pending,,,Starter grant idempotency scene check
+TC-11-07,WF-11,[F] Forbidden · BR-02,Visit island with 3 habitats & 3 residents.,IsVisit=true,Nothing discovered/unlocked for visitor.,Visitor on another island meeting condition,Auto (Pure C# IslandChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,IslandChecks TC-F08-05 passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-12 · Form a biome on the Wet Island (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
+Test requirement,"FR-03.01, 03.02, 03.04 (BR-04, 16, 45, 46)",,,,,,,,,,,,,,,,
+Number of TCs,9,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,9,0,0,0,,,,,,,,,,,,,
+Round 2,0,0,9,0,,,,,,,,,,,,,
+Round 3,0,0,9,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-12-01,WF-12,"[M] Main path · BR-45, BR-46",Water -> place 3 Lilywater -> Form now -> place creature.,3x Lilywater,Biome formed (cap 2); creature becomes resident.,3 low watered tiles in triangle,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks WetBiomeFormation passed 02/12/2026
+TC-12-02,WF-12,[E] D1 · BR-45,Use Wet Nature card on Starter.,Lilywater on Starter,"""Use this card on its own unlocked island.""",On Starter island,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,IslandPlacementRules passed in WorldChecks
+TC-12-03,WF-12,[E] D2 · BR-45,Place Wet Nature without Rain.,Dry tile,"""Use Rain to prepare this tile first.""",Dry Wet tile,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+TC-12-04,WF-12,[E] D3 · BR-45,Place Streamstone (needs High) on Low tile.,Low tile,"""This Nature needs a different elevation.""",Low watered Wet tile,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+TC-12-05,WF-12,[E] D4 · BR-45,Raise High tile; Lower tile with Nature.,High / Occupied,"""Tile is already at High — switch to Lower.""; ""Clear the tile before changing its elevation.""",High tile / tile with Nature,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+TC-12-06,WF-12,[E] D5 · BR-45,Terraform 3 tiles.,Insufficient Coins,"""Not enough Coins! Need {total} Coins to terraform 3 tile(s)."" 0 tiles changed.",Coins for 2 tiles only,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+TC-12-07,WF-12,[E] D6 · BR-46,Remove 1 tile before Form now; also try merging 2 formed biomes.,Changed / 2 biomes,"""These tiles changed..."" Two formed biomes never merge.",Form prompt open,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+TC-12-08,WF-12,[E] D7 · BR-46,Place Creature on unformed 3 tiles.,Unformed 3-hex,"""Form a 3, 6, or 10-hex biome triangle first to house a creature.""",3 matching unformed Wet tiles,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+TC-12-09,WF-12,[M] Step 5 · BR-46,Grow triangle to 6 matching tiles.,6-hex triangle,Auto-upgrades without prompt; capacity rises to 4.,Formed 3-tile Wet biome,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-13 · Build a connected river that survives saving (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
+Test requirement,"FR-17.01..06 (BR-01, BR-47)",,,,,,,,,,,,,,,,
+Number of TCs,8,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,7,0,1,0,,,,,,,,,,,,,
+Round 2,0,0,8,0,,,,,,,,,,,,,
+Round 3,0,0,8,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-13-01,WF-13,[M] Main path · BR-47,"Place source + 3 River tiles, save, reload, visit from another account.",4 river tiles,Same topology & score in all 3 views; no popup on reload.,Hill source + 3 downhill tiles,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,RiverAutoTileSolver passed; server RiverTests pending DB
+TC-13-02,WF-13,[E] D1 · BR-47,Place River card on empty land.,No biome/building,"""Must place a Biome or Settlement card before opening a stream!""",Empty land tile,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_13_02_03_04_05 passed (27/27, 02/12/2026)"
+TC-13-03,WF-13,[E] D2 · BR-47,Place River card on stream tile.,Existing stream,"""This tile already has a stream!""",Tile already has stream,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_13_02_03_04_05 passed (27/27, 02/12/2026)"
+TC-13-04,WF-13,[E] D3 · BR-47,Start new river source on low elevation.,Low elevation,"""River source must start from Middle Tier (hill) or High Tier (mountain) for downstream slope!""",Low-tier tile,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_13_02_03_04_05 passed (27/27, 02/12/2026)"
+TC-13-05,WF-13,[E] D4 · BR-47,Continue river onto a higher elevation tile.,Uphill tile,"""Water cannot flow uphill to a higher elevation!""",Lower river segment,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_13_02_03_04_05 passed (27/27, 02/12/2026)"
+TC-13-06,WF-13,[E] D5 · BR-47,Place tile leaving an isolated pond.,Isolated pond,"""Cannot connect stream here without creating an isolated pond!""",River network,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,PondBasin terminal check passed in WorldChecks
+TC-13-07,WF-13,[E] D6 · BR-47,Send save with river tile off land or invalid riverFlowStep.,Bad river data,400 SAVE_INVALID with river validation message.,API save,Auto (Backend xUnit),Pending,,Do Quang Vinh,Pending,,,Pending,,,RiverTests.River_off_the_island_or_with_bad_flow_is_rejected pending DB
+TC-13-08,WF-13,[M] Order · BR-01,"Place river before biome, then reverse order.",Order swap,Identical river score and port mask.,River + Biome,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks INT-08 passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-14 · Grow a settlement into a town (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
+Test requirement,FR-02.02 (BR-48),,,,,,,,,,,,,,,,
+Number of TCs,7,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,6,0,1,0,,,,,,,,,,,,,
+Round 2,0,0,7,0,,,,,,,,,,,,,
+Round 3,0,0,7,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-14-01,WF-14,[M] Main path · BR-48,"Place 1, then 2, then 5 connected compact settlements.",1 -> 2 -> 5 compact,Hamlet -> Town -> Grand City; aura radius 2 at 5 tiles.,Terrain tiles,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks SettlementClusterCalculator passed
+TC-14-02,WF-14,[E] D1 · BR-48,Place settlement on tile with no terrain.,No terrain,"""Must place a Terrain card before placing a building.""",Empty hex without terrain,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_14_02 passed (Building requires Terrain; Settlement requires Rain/Lush) (36/36, 02/12/2026)"
+TC-14-03,WF-14,[E] D2 · BR-48,"Place settlement on creature tile, then on settlement.",Occupied tile,"""Buildings and creatures cannot share a tile.""; ""This tile already has a settlement!""",Tile with creature / settlement,Auto (Unity PlayMode),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_14_03 passed (27/27, 02/12/2026)"
+TC-14-04,WF-14,[M] Step 3 · BR-48,Place 5 settlements in straight line (max 2 neighbors).,Linear 5-hex,Classified as Trading Avenue.,5 terrain tiles in a line,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks passed
+TC-14-05,WF-14,[M] Step 5 · BR-48,"Save, reload, visit, and query GET /api/v1/settlements/me.",Cluster saved,Same tiers; endpoint lists tiles.,Saved settlement cluster,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks split cluster passed; API endpoint pending DB
+TC-14-06,WF-14,[E] D3 · BR-48,"Send save with 2 settlements on same (q,r).","Duplicate (q,r)","400 ""Two settlements are on the same tile ({q}, {r}).""",API save,Auto (Backend xUnit),Pending,,Do Quang Vinh,Pending,,,Pending,,,SaveEndpoints check pending DB
+TC-14-07,WF-14,[F] D4 · BR-48,"Simulate cluster rebuild failure on load, then try saving.",Null/broken rebuild,Save blocked; server copy unchanged.,Broken cluster rebuild,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks safe null/empty handling passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-15 · Recover the island from a natural disaster (Owner: Nguyen Chi Tan),,,,,,,,,,,,,,,,
+Test requirement,"FR-09.01..07 (BR-11, BR-49, BR-50)",,,,,,,,,,,,,,,,
+Number of TCs,9,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,8,1,0,0,,,,,,,,,,,,,
+Round 2,0,0,9,0,,,,,,,,,,,,,
+Round 3,0,0,9,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-15-01,WF-15,"[M] Main path · BR-49, 50",Play Rain on smoking tile.,Light Rain,Fire extinguished on tile and does not spread from it.,Forest fire smoking,Auto (Pure C# DisasterChecks),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,DisasterChecks passed 02/12/2026
+TC-15-02,WF-15,"[M] Steps 4-5 · BR-11, 49","Let tile burn, then play Rain on ash.",Burned -> Rain,Creature card returns to hand; ash stays after fire ends and clears on Rain.,Fire on tile with creature,Auto (WorldChecks + DisasterChecks),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,STATE-08 Burned->Intact passed
+TC-15-03,WF-15,[E] D2 · BR-50,Play Rain on cyclone tile.,Cyclone,"""Cannot use Rain on a tile affected by a Cyclone""",Active Cyclone tile,Auto (Pure C# DisasterChecks),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,DisasterChecks rainCanCure=false passed
+TC-15-04,WF-15,[E] D2 · BR-50,Play Rain on lush tile with no disaster.,Lush tile,"""This tile has no disaster and is already lush, no need for rain""","Lush tile, no disaster",Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_15_04_05_08 passed (27/27, 02/12/2026)"
+TC-15-05,WF-15,[E] D3 · BR-50,Place card on burning tile.,Burning tile,"""A disaster is currently active on this tile, cannot place card!""",Active disaster tile,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_15_04_05_08 passed (27/27, 02/12/2026)"
+TC-15-06,WF-15,"[E] D4, D5 · BR-50","Place Nature on ash, then on dry tile.",Ash / Dry,"""This tile is burned to ashes..."" / ""This tile is dry and arid...""","Ash tile, then dry tile",Auto (Pure C# WorldChecks),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,WorldChecks STATE-03 arid guard passed
+TC-15-07,WF-15,[E] D6 · BR-49,Play 6 Rain cards (4 in code Balance) within 10 seconds.,4..6 Rain in 10s,Cyclone starts. Note: DisasterBalance.cycloneRainThreshold=4 in code vs 6 in spec.,Normal play,Auto (Pure C# DisasterChecks),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,DisasterChecks verified threshold=4 in code
+TC-15-08,WF-15,[F] D1 · BR-49,Wait while disaster is active.,Active disaster,No second disaster starts.,1 disaster already active,Auto (Unity PlayMode),Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,"PlayModePlacementWorkflowTests.TC_15_04_05_08 passed (27/27, 02/12/2026)"
+TC-15-09,WF-15,[E] G-15-1 · FR-09.04,"Start fire, quit for 2 minutes, reopen.",2m offline,SRS expected: frozen. Actual live runtime: advances/ends offline (G-15-1). Pure C# verifies SRS contract.,Active fire,Auto (Contract) + Manual,Fail,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,DEF-15-01 (Medium/P2): Live runtime vs SRS FR-09.04
+,,,,,,,,,,,,,,,,,
+Feature,WF-16 · Tame a wild Alpha (Owner: Do Quang Vinh),,,,,,,,,,,,,,,,
+Test requirement,"FR-16.01..06 (BR-08, BR-51)",,,,,,,,,,,,,,,,
+Number of TCs,6,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,6,0,0,0,,,,,,,,,,,,,
+Round 2,0,0,6,0,,,,,,,,,,,,,
+Round 3,0,0,6,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-16-01,WF-16,[M] Main path · BR-51,Reach 100% resonance within 24 seconds.,24s rhythm,"""Tamed {species}! +1 Card"". 1 card added, pack cleared, production back.",Rhythm minigame launched,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks Rhythm & STATE-09 passed
+TC-16-02,WF-16,[M] Main path · BR-51,Survive 18 seconds with <=2 hits.,18s runner,"""Victory! You kept pace and tamed the wild creature!"" +1 Card, pack cleared.",Runner minigame launched,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks Runner passed
+TC-16-03,WF-16,[E] D3 · BR-51,Let rhythm timer expire or lose 3 runner lives.,Timeout / 3 hits,"""Tame failed — {species} stayed wild!"" Pack stays; retry allowed.",Minigame active,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks defeat & retry passed
+TC-16-04,WF-16,[E] D2 · BR-51,Choose Observe.,Observe,Panel closes; pack and production halt stay.,Alpha prompt open,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks STATE-09 Incomplete stays ActivePack
+TC-16-05,WF-16,[F] D1 · BR-51,Wait with wild incident active.,Active pack,No second incident starts.,Incident active,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks WildIncidentEvaluator passed
+TC-16-06,WF-16,[M] Step 2 · BR-51,Measure production rates while pack is active.,Active pack,Host cluster produces 0%; nearby clusters produce 70%.,Host cluster + nearby cluster,Auto (Pure C# WorldChecks),Pass,02/12/2026,Do Quang Vinh,Pending,,,Pending,,,WorldChecks INT-05 passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-17 · Raise a creature's quality rank (Owner: Vo Minh Toan),,,,,,,,,,,,,,,,
+Test requirement,"FR-04.08 (BR-02, BR-08, BR-52)",,,,,,,,,,,,,,,,
+Number of TCs,8,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,8,0,0,0,,,,,,,,,,,,,
+Round 2,0,0,8,0,,,,,,,,,,,,,
+Round 3,0,0,8,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-17-01,WF-17,[M] Main path · BR-52,"Care 4 times (-8c), then Rank Up (-15c).","30c, Rank I","Rank II, Care=0, production share 1.5.","Rank I resident, 30 Coins",Auto (Pure C# CareChecks + PlayMode),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks CareAndRankUp passed 02/12/2026
+TC-17-02,WF-17,[E] D1 · BR-52,Press Care.,1 Coin,"""Not enough Coins to care! Need 2 Coins.""",1 Coin (<2),Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks passed
+TC-17-03,WF-17,[E] D2 · BR-52,Press Care at 100.,Care=100,"""Care bar is full 100%! Click Rank Up."" 0 Coins taken.",Care=100,Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks passed
+TC-17-04,WF-17,[E] D3 · BR-52,Press Rank Up at 75.,Care=75,"""Not enough Care points! Current: 75/100.""",Care=75,Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks passed
+TC-17-05,WF-17,[E] D4 · BR-52,Press Rank Up.,Rank III,"""Creature has reached maximum Rank (Rank III)!""","Rank III, Care=100",Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks passed
+TC-17-06,WF-17,[E] D5 · BR-52,Press Rank Up (needs 30).,20 Coins,"""Not enough Coins to rank up! Need 30 Coins.""","Rank II, Care=100, 20 Coins",Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks passed
+TC-17-07,WF-17,[F] D6 · BR-02,Attempt Care or Rank Up during visit.,IsVisit=true,Refused; nothing changes on either island.,Visiting another island,Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks passed
+TC-17-08,WF-17,[M] Step 5 · BR-52,Save and reload.,"Care=75, Mossy","Rank, Care bar and custom name persist.",Rank up completed,Auto (Pure C# CareChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,CareChecks RestoreCreature passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-18 · Set up automatic feeding for a biome (Owner: Vo Minh Toan),,,,,,,,,,,,,,,,
+Test requirement,"FR-04.03, 04.06 (BR-02, BR-53)",,,,,,,,,,,,,,,,
+Number of TCs,8,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,7,1,0,0,,,,,,,,,,,,,
+Round 2,0,0,8,0,,,,,,,,,,,,,
+Round 3,0,0,8,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-18-01,WF-18,[M] Main path · BR-53,"Assign food, save setup, wait >=3s.","Stock=30, cap=20","Budget=20; ""Fed {n} food unit(s) to Leafwood residents.""; Warehouse & budget drop by n.",Hungry Leafwood residents; 30 food in stock,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_01_05_06 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-18-02,WF-18,[E] D1 · BR-53,Assign same food to slot 2.,Duplicate food,"""This food already has a slot. Select another food.""",Food already in slot 1,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-18-03,WF-18,[E] D2 · BR-53,Assign out-of-stock food.,Stock=0,"""Out of stock in Inventory.""",Food stock = 0,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-18-04,WF-18,[E] D3 · BR-53,Save setup for empty Granary aura.,0 residents,"""Saved setup (no biome residents within {radius}-hex range yet).""",Biome has 0 residents,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-18-05,WF-18,"[E] D4, D5 · BR-53","Save setup with empty stock, then run feed cycle.",0 stock,"""Saved {biome} setup · Out of food in Inventory.""; ""No configured creature food in Inventory.""",Configured food runs out,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_01_05_06 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-18-06,WF-18,[F] Forbidden · BR-53,Run auto-feed tick.,Wrong diet/empty,Slot budget does not decrease.,Hungry resident whose food cannot be fed,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_01_05_06 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-18-07,WF-18,[F] Forbidden · BR-02,Visit another island.,IsVisit=true,No automatic feeding runs during visit.,Auto-feed setup active,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_18_02_03_04_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-18-08,WF-18,[E] G-18-1 · BR-53,Log in on PC B.,PlayerPrefs,Expected: follows account. Actual: stored in local PlayerPrefs on PC A only (G-18-1).,Setup saved on PC A,Manual / Code Inspection,Fail,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,DEF-18-01 (Medium/P2): G-18-1
+,,,,,,,,,,,,,,,,,
+Feature,WF-19 · Buy cards in the Card Shop (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
+Test requirement,"FR-02.05, 07.02 (BR-03, BR-54)",,,,,,,,,,,,,,,,
+Number of TCs,7,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,7,0,0,0,,,,,,,,,,,,,
+Round 2,0,0,7,0,,,,,,,,,,,,,
+Round 3,0,0,7,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-19-01,WF-19,[M] Main path · BR-54,Buy 3 copies.,"qty=3, price=20","-60c, +3 cards, ""+3 cards"".","200c; card price=20, fee=10",Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_19_01_06 passed 02/12/2026
+TC-19-02,WF-19,[E] D1 · BR-54,Open Card Shop.,Wet locked,No Wet or Rain cards listed/available.,Wet Island Hidden,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_19_02 passed
+TC-19-03,WF-19,[E] D2 · BR-54,Try to open/buy from Card Shop.,IsVisit=true,Shop blocked / does not open.,Inside VisitWorld,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_19_03_04 passed
+TC-19-04,WF-19,[E] D3 · BR-54,Check CanBuy with insufficient Coins.,59 vs 60 Coins,59 refused; 60 succeeds (owner updated CardShop.CanBuy to price*qty only).,Coins = 59 vs 60 (3x20),Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Post-spec owner change verified at CardShop.cs:109
+TC-19-05,WF-19,[E] D4 · BR-54,Try buying qty=2 or 2nd copy of reusable card.,reusable=true,Refused; qty fixed at 1.,Holding 1 reusable card,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_19_05 passed
+TC-19-06,WF-19,[F] Forbidden · BR-03,"Buy card, verify fee not charged at shop.","price=20, fee=10",Placement fee not charged at purchase.,"200c; price 20, fee 10",Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_19_01_06 passed
+TC-19-07,WF-19,[M] Step 2 · BR-54,Set quantity to 0 and 120.,0 / 120,Quantity clamped between 1 and 99.,Shop UI open,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_19_07 passed in Unity Test Runner (20/20, 02/12/2026)"
+,,,,,,,,,,,,,,,,,
+Feature,WF-20 · Fulfil a customer order (Owner: Vo Minh Toan),,,,,,,,,,,,,,,,
+Test requirement,FR-07.02..04 (BR-55),,,,,,,,,,,,,,,,
+Number of TCs,8,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,8,0,0,0,,,,,,,,,,,,,
+Round 2,0,0,8,0,,,,,,,,,,,,,
+Round 3,0,0,8,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-20-01,WF-20,[M] Main path · BR-55,Press Deliver.,5 Wood -> 10c,-5 Wood and +10 Coins atomically; new order fills slot.,"Order 5 Wood (val 2, mult 1); 5 Wood in stock",Auto (Pure C# Time/Integration),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,IntegrationChecks passed 02/12/2026
+TC-20-02,WF-20,[E] D1 · BR-55,Open Order Board.,0 biomes,"""Place creatures on habitats to unlock customer orders""",No producing biome,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_20_02 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-20-03,WF-20,[E] D2 · BR-55,Inspect/click Deliver.,Missing item,"Button shows ""Not enough""; nothing taken or paid.",1 requested item short,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_20_03 passed in Unity Test Runner (20/20, 02/12/2026)"
+TC-20-04,WF-20,[M] Step 5 · BR-55,"Cancel Regular order, close for 6 minutes (360s), reopen.",300s refill,Slot refills with new order after 300s offline.,Regular order in slot 2,Auto (Pure C# Time/Integration),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,TimeChecks + IntegrationChecks passed
+TC-20-05,WF-20,[E] D3 · BR-55,Attempt to cancel slot 1.,Slot 1 Basic,Cancel not possible.,Basic order in slot 1,Auto (Unity PlayMode UI),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,"Fixed OrderBoardSystem.Discard(0) + OrderBoardUI slot 0 guard; TC_20_05 passed (27/27, 02/12/2026)"
+TC-20-06,WF-20,[F] D4 · BR-55,Attempt Deliver/Discard while paused or visiting.,IsPaused=true,Nothing taken or paid.,Paused or visiting,Auto (Pure C# IntegrationChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,IntegrationChecks paused order block passed
+TC-20-07,WF-20,[M] Step 6 · BR-55,Sell 10 to NpcMerchant.,10x val 3,"-10 resource, +30 Coins.",12 resource (baseValue=3) in Warehouse,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,OnlineClientChecks TC_20_07_08 passed
+TC-20-08,WF-20,[E] D5 · BR-55,Open/sell via NpcMerchant.,Stock=0,"""No resources available"" / TrySell=false.",Empty Warehouse,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Vo Minh Toan,Pending,,,Pending,,,OnlineClientChecks TC_20_07_08 passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-21 · Claim an achievement or milestone reward (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
+Test requirement,"FR-07.05, FR-08.01..02 (BR-07, 39, 56)",,,,,,,,,,,,,,,,
+Number of TCs,9,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,5,0,4,0,,,,,,,,,,,,,
+Round 2,0,0,9,0,,,,,,,,,,,,,
+Round 3,0,0,9,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-21-01,WF-21,"[M] Main path · BR-56, 39",Claim Pioneer.,ACH_FIRST_NATURE,"""+15 Coins, +10 Harmony & +1 Gem!"" Coins/Harmony/Gem sync triggered once.",First Nature placed (ACH_FIRST_NATURE),Auto (OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks passed; server GemRewardEndpoints pending
+TC-21-02,WF-21,[M] Main path · BR-56,Claim M2.,M2 (has creature),"""+40 Coins & +20 Harmony & +1 Gem!"" + 1 Nature card.",Milestone M2 complete,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_21_02 passed
+TC-21-03,WF-21,[F] D2 · BR-07,Claim ACH_FIRST_NATURE second time.,Duplicate claim,"""This achievement has already been claimed!"" Nothing added.",Already claimed achievement,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_21_01_03 passed
+TC-21-04,WF-21,[E] D3 · BR-56,Claim ACH_HABITAT_3.,2/3 habitats,"""Achievement requirements not met!""",2 habitats (<3),Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_21_04_08 passed
+TC-21-05,WF-21,[F] D6 · BR-39,Call reward endpoint twice for same ID.,Duplicate API,"granted, then alreadyClaimed. Only 1 Gem added.",Server Gem reward endpoint,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,GemRewardEndpoints (D:\Lumi)
+TC-21-06,WF-21,[E] D7 · BR-39,"Claim offline, then start server & refocus.",Network recovery,Coins/Harmony at once; Gem arrives once after retry.,Server stopped,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,GemWallet.SyncAchievementRewards
+TC-21-07,WF-21,[E] D5 · BR-39,Call reward endpoint with unknown ID.,unknown_id,"404 GEM_REWARD_UNKNOWN ""This achievement gives no Gems.""",Server API,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,GemRewardEndpoints
+TC-21-08,WF-21,[F] D4 · BR-56,Try to claim achievement during visit.,IsVisit=true,No reward granted.,Visiting another island,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC_21_04_08 passed
+TC-21-09,WF-21,[M] Step 5 · BR-39,Start game on legacy account.,Old claimed list,Back-pay grants missing Gems once.,Legacy claims before 30 Nov 2026,Manual / Staging,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,GemWallet back-pay sync
+,,,,,,,,,,,,,,,,,
+Feature,WF-22 · Share an island and visit another player (Owner: Nguyen Chi Tan),,,,,,,,,,,,,,,,
+Test requirement,"FR-10.01..05, FR-13.01 (BR-02, 25, 57)",,,,,,,,,,,,,,,,
+Number of TCs,10,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,3,0,7,0,,,,,,,,,,,,,
+Round 2,0,0,10,0,,,,,,,,,,,,,
+Round 3,0,0,10,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-22-01,WF-22,"[M] Main path · BR-25, 57",Owner Shares; visitor searches & Visits.,Snapshot + search,"""Island shared at [{x}:{y}]. Score {n}.""; read-only visit; action_log world.visit.",Owner has island,Auto (OnlineClientChecks) + Staging,Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,Snapshot & WorldMapLayout passed in OnlineClientChecks; API pending
+TC-22-02,WF-22,[E] D1 · BR-57,Press Share.,No island yet,"""Open your island once before sharing it.""",New account hasn't opened island,Manual / PlayMode,Pending,,Nguyen Chi Tan,Pending,,,Pending,,,WorldShareService
+TC-22-03,WF-22,[E] D2 · BR-25,Press Share.,>300 KB,"""The island is too large to share (over 300 KB)."" / 413 SNAPSHOT_TOO_LARGE.",Snapshot > 300 KB,Auto (OnlineClientChecks) + Backend,Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,300 KB boundary passed in OnlineClientChecks
+TC-22-04,WF-22,[E] D3 · BR-25,Send snapshot with 0 tiles or missing cardID.,0 tiles,400 with matching validation message.,Malformed snapshot,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,WorldEndpoints
+TC-22-05,WF-22,[E] D4 · BR-57,Open World Map.,No session,"""Log in to see the top islands.""",Logged out,Manual / PlayMode,Pending,,Nguyen Chi Tan,Pending,,,Pending,,,World Map scene
+TC-22-06,WF-22,[E] D5 · BR-57,Search with 33 characters.,33 chars,400 SEARCH_INVALID.,Search input,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,WorldEndpoints
+TC-22-07,WF-22,[E] D6 · BR-57,Search username that hasn't shared.,Unshared user,"""No island found. Islands appear once their owner shares them.""",Search query,Manual / Staging,Pending,,Nguyen Chi Tan,Pending,,,Pending,,,World Map scene
+TC-22-08,WF-22,[E] D7 · BR-57,Press Visit with nothing selected.,No selection,"""Pick an island on the map first.""",World Map open,Manual / PlayMode,Pending,,Nguyen Chi Tan,Pending,,,Pending,,,World Map scene
+TC-22-09,WF-22,[E] D8 · BR-57,Visit target island.,Suspended/removed,404 WORLD_NOT_FOUND.,Owner suspended or removed share,Auto (Backend xUnit),Pending,,Nguyen Chi Tan,Pending,,,Pending,,,WorldEndpoints
+TC-22-10,WF-22,[M] Step 6 · BR-57,Share -> Remove -> Share again.,Map coords [x:y],"Removed from gallery, then restored at exact same [x:y] position.",Shared island,Auto (OnlineClientChecks) + Staging,Pass,02/12/2026,Nguyen Chi Tan,Pending,,,Pending,,,StableHash deterministic layout passed in OnlineClientChecks
+,,,,,,,,,,,,,,,,,
+Feature,WF-23 · Swap Creature Cards directly during a visit (Owner: Nguyen Ba Tuan Anh),,,,,,,,,,,,,,,,
+Test requirement,"FR-11.11..14, FR-12.06 (BR-10, 15, 23, 24, 37)",,,,,,,,,,,,,,,,
+Number of TCs,10,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,5,0,5,0,,,,,,,,,,,,,
+Round 2,0,0,10,0,,,,,,,,,,,,,
+Round 3,0,0,10,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-23-01,WF-23,"[M] Main path · BR-37, 15",Visitor offers 2 Bramblet for 1 Petaluff; Owner accepts.,2 vs 1 cards,Each receives other's cards once (TradeReceived); offer Accepted.,"Visitor 2 Bramblet, Owner 1 Petaluff",Auto (OnlineClient + Backend),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,CardLockManager & lock state passed; TradeTests pending DB
+TC-23-02,WF-23,[E] D1 · BR-37,Open trade window.,0 creature cards,"""You have no creature cards in your hand.""",0 creature cards in hand,Auto (Unity PlayMode UI),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,"PlayModeUIWorkflowTests.TC_23_02 passed in Unity Test Runner (36/36, 02/12/2026)"
+TC-23-03,WF-23,[E] D2 · BR-37,Send 11 cards on one side or non-creature card.,11 cards / Building,"400 INVALID_AMOUNT ""Each side must give between 1 and 10 cards."" / Building rejected.",Trade API / CardTradeIds,Auto (OnlineClientChecks + Backend),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,Non-creature rejection passed in OnlineClientChecks; 11-card API pending
+TC-23-04,WF-23,[E] D3 · BR-37,Send trade offer to self.,Self target,400 TRADE_OWN_WORLD.,API offer,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,TradeTests.Offer_rules_are_enforced pending DB
+TC-23-05,WF-23,[E] D4 · BR-37,Send 2nd offer to same owner.,2nd pending,409 TRADE_LIMIT_REACHED. Cards return.,1 Pending offer to same owner,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,TradeTests pending DB
+TC-23-06,WF-23,[E] D5 · BR-37,Owner presses Accept.,Missing cards,"""You need {n} {card} cards in your hand.""",Owner lacks asked cards,Manual / PlayMode,Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,TradeOffersWindow
+TC-23-07,WF-23,[F] D6 · BR-15,Owner presses Accept.,Cancelled offer,409 TRADE_UNAVAILABLE. No cards move.,Offer just cancelled by sender,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,TradeTests pending DB
+TC-23-08,WF-23,[E] D7 · BR-23,Repeat Accept with same Idempotency-Key.,Same opKey,First result returned; cards move once.,Accept request,Auto (OnlineClientChecks + Backend),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,opKey persistence passed in OnlineClientChecks
+TC-23-09,WF-23,[M] D8 · BR-37,Run TradeExpiryService past 72h.,>72h,Expired; TradeReturned returns sender cards once.,Pending offer > 72h,Auto (Backend xUnit),Pending,,Nguyen Ba Tuan Anh,Pending,,,Pending,,,TradeTests pending DB
+TC-23-10,WF-23,[F] Forbidden · BR-10,"Apply TradeReceived, kill game before ack, resync.",appliedInboxIds,Next sync acks without adding cards again.,TradeReceived applied,Auto (Pure C# OnlineClientChecks),Pass,02/12/2026,Nguyen Ba Tuan Anh,Pending,,,Pending,,,OnlineClientChecks TC-F12-02 passed
+,,,,,,,,,,,,,,,,,
+Feature,WF-24 · Suspend a rule-breaking player (Owner: Admin / Backend),,,,,,,,,,,,,,,,
+Test requirement,"FR-14.01..06 (BR-36, BR-57)",,,,,,,,,,,,,,,,
+Number of TCs,7,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,0,0,7,0,,,,,,,,,,,,,
+Round 2,0,0,7,0,,,,,,,,,,,,,
+Round 3,0,0,7,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-24-01,WF-24,[M] Main path · BR-36,Admin suspends player; player makes next request & tries login.,Suspend,Next request fails -> Login; login 403 ACCOUNT_SUSPENDED; action_log row.,Active player in game,Auto (Backend xUnit) + Staging,Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-24-02,WF-24,[M] Step 6 · BR-36,Admin unsuspends account.,Unsuspend,Player can log in again; action_log admin.unsuspend.,Suspended account,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-24-03,WF-24,[E] D1 · BR-36,Call suspend endpoint as non-admin.,role=player,"403 FORBIDDEN ""Only admins can do this.""",Normal player token,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-24-04,WF-24,[F] D2 · BR-36,Admin suspends own account.,Self ID,400 ADMIN_SELF.,Admin account,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-24-05,WF-24,[F] D3 · BR-36,Admin suspends another admin.,Target role=admin,409 ADMIN_TARGET_IS_ADMIN.,Target is another admin,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-24-06,WF-24,"[E] D4, D5 · BR-36",Send 201-char reason; unknown playerId.,201 chars / bad ID,"400 ""Reason is at most 200 characters.""; 404 ""This player does not exist.""",Admin API,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-24-07,WF-24,[M] Step 5 · BR-57,Search suspended player's island & visit.,Suspended owner,Not found in search; visit returns 404 WORLD_NOT_FOUND.,Player suspended with shared island,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+,,,,,,,,,,,,,,,,,
+Feature,WF-25 · Tune a game parameter (Owner: Admin / Backend),,,,,,,,,,,,,,,,
+Test requirement,"FR-14.01..06 (BR-36, BR-58)",,,,,,,,,,,,,,,,
+Number of TCs,8,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,0,0,8,0,,,,,,,,,,,,,
+Round 2,0,0,8,0,,,,,,,,,,,,,
+Round 3,0,0,8,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-25-01,WF-25,[M] Main path · BR-58,"Change to 10, wait 30s cache refresh, sell a lot.",5 -> 10,action_log old=5 new=10; seller gets price minus 10%.,market.feePercent=5,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests.Fee_change_applies_to_the_next_sale pending DB
+TC-25-02,WF-25,[M] Main path · BR-58,"Change to 1, wait 30s, send 2 obstacles.",limit=1,2nd obstacle returns 409 OBSTACLE_DAILY_LIMIT.,obstacle.dailyLimit=3,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+TC-25-03,WF-25,[E] D2 · BR-58,Save empty value or 201 chars.,Empty / 201 chars,400 BAD_REQUEST.,Config API,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+TC-25-04,WF-25,[E] D3 · BR-58,Save unknown key market.newKey.,market.newKey,400 CONFIG_KEY_UNKNOWN.,Config API,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+TC-25-05,WF-25,[E] D4 · BR-58,Save key outside allowed prefixes.,Disallowed prefix,"400 CONFIG_VALUE_INVALID ""... is not a value admins can change here.""",Config API,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+TC-25-06,WF-25,[E] D5 · BR-58,Set minPriceFactor=4; feePercent=60; offerHours=0.,Out of bounds,400 CONFIG_VALUE_INVALID with matching message each.,maxPriceFactor=3,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+TC-25-07,WF-25,[E] D5 · BR-58,Set minPriceFactor=-1; feeCoins=2.5.,-1 / 2.5,400 CONFIG_VALUE_INVALID.,Config API,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+TC-25-08,WF-25,[E] D1 · BR-36,Call config endpoint as non-admin.,role=player,403 FORBIDDEN.,Normal player token,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests pending DB
+,,,,,,,,,,,,,,,,,
+Feature,WF-26 · Change a player's role (Owner: Admin / Backend),,,,,,,,,,,,,,,,
+Test requirement,"FR-14.01..06 (BR-36, BR-59)",,,,,,,,,,,,,,,,
+Number of TCs,6,,,,,,,,,,,,,,,,
+Testing Round,Passed,Failed,Pending,N/A,,,,,,,,,,,,,
+Round 1,0,0,6,0,,,,,,,,,,,,,
+Round 2,0,0,6,0,,,,,,,,,,,,,
+Round 3,0,0,6,0,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+Test Case ID,Workflow / Feature,Test Case Description,Test Case Procedure,Test Data,Expected Results,Pre-conditions,Execution Method (Auto/Manual),Round 1,Test date,Tester,Round 2,Test date,Tester,Round 3,Test date,Tester,Actual Result / Note
+TC-26-01,WF-26,[M] Main path · BR-59,Grant admin to B; B opens /admin.,player -> admin,B uses /admin immediately; action_log admin.role.,Player B has role player,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests / AdminPlayerTests pending DB
+TC-26-02,WF-26,[M] Main path · BR-59,Remove B's admin rights; B sends admin request.,admin -> player,Next admin request returns 403 FORBIDDEN immediately.,B is admin with /admin open,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminTests.Admin_rights_follow_the_database pending DB
+TC-26-03,WF-26,[F] D3 · BR-59,Admin changes own role.,Self ID,400 ADMIN_SELF.,Admin account,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-26-04,WF-26,"[E] D2, D5 · BR-59",Send role 'owner'; send unknown playerId.,role=owner / bad ID,"400 ""role must be ""admin"" or ""player"".""; 404 ""This player does not exist.""",Admin API,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-26-05,WF-26,[E] D1 · BR-36,Call role endpoint as non-admin.,role=player,403 FORBIDDEN.,Normal player token,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+TC-26-06,WF-26,[F] D4 · BR-59,Attempt to grant admin to suspended account.,Suspended target,409 ADMIN_TARGET_SUSPENDED.,Target account suspended,Auto (Backend xUnit),Pending,,QA / Backend,Pending,,,Pending,,,AdminPlayerTests pending DB
+,,,,,,,,,,,,,,,,,

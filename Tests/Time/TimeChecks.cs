@@ -37,15 +37,15 @@ internal static class TimeChecks
 
     private static int Main()
     {
-        Run("Shared clock pause/focus gaps and wall-clock changes", Clock);
-        Run("Countdown, suspension, cancellation and completion consumption", Countdown);
-        Run("Intervals coalesce or count elapsed periods", Intervals);
-        Run("Work time is explicitly credited, never gained offline", Work);
-        Run("Snapshot round trip, offline policies and caps", Snapshots);
-        Run("Bad snapshots never partially replace live timers", InvalidSnapshots);
-        Run("Legacy order deadline survives pause/save/reload", LegacyOrder);
-        Run("Production ledger uses paused gameplay time", Production);
-        Run("Long and partitioned timer runs agree", Partitions);
+        Run("[WF-02] Shared clock pause/focus gaps and wall-clock changes", Clock);
+        Run("[TC-02-06] Countdown, suspension, cancellation and completion consumption", Countdown);
+        Run("[WF-02/15] Intervals coalesce or count elapsed periods", Intervals);
+        Run("[TC-02-01] Work time is explicitly credited, never gained offline", Work);
+        Run("[TC-02-06/20-04] Snapshot round trip, offline policies and caps", Snapshots);
+        Run("[TC-02-06] Bad snapshots never partially replace live timers", InvalidSnapshots);
+        Run("[TC-20-04] Legacy order deadline survives pause/save/reload", LegacyOrder);
+        Run("[TC-02-01/10] Production ledger uses paused gameplay time", Production);
+        Run("[TC-02-06] Long and partitioned timer runs agree", Partitions);
         Console.WriteLine($"{checks} assertions; {failed} failed groups.");
         return failed == 0 ? 0 : 1;
     }

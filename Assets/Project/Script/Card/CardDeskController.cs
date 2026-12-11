@@ -136,6 +136,18 @@ public class CardDeskController : MonoBehaviour
 
     private void Start()
     {
+        // Khi đi thăm đảo, khay thẻ không được dựng nhưng Image của CardDesk trong scene vẫn bật
+        // raycast và nằm đè lên tay thẻ chướng ngại, làm không kéo được thẻ. Tắt nó đi.
+        if (WorldLaunch.IsVisit)
+        {
+            Image deskImg = GetComponent<Image>();
+            if (deskImg != null)
+            {
+                deskImg.raycastTarget = false;
+                deskImg.enabled = false;
+            }
+        }
+
         BuildCardTrayUI();
         StartCoroutine(SpawnCards());
     }
@@ -152,7 +164,7 @@ public class CardDeskController : MonoBehaviour
     public static TrayCategory ClassifyCard(CardData data)
     {
         if (data == null) return TrayCategory.Nature;
-        if (data.IsRiverCard() || data.IsTileTransformCard() || data.cardType == CardType.Special ||
+        if (data.IsRestoreCard() || data.IsRiverCard() || data.IsTileTransformCard() || data.cardType == CardType.Special ||
             string.Equals(data.cardID, "Rain", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(data.cardID, "River", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(data.cardName, "Rain", StringComparison.OrdinalIgnoreCase) ||
@@ -600,7 +612,7 @@ public class CardDeskController : MonoBehaviour
         {
             if (card == null) continue;
             CardUI ui = card.GetComponent<CardUI>();
-            if (ui == null || !BelongsToActiveIsland(ui.CardData)) continue;
+            if (ui == null || ui.CardData == null || ui.CardData.IsBreedingCatalyst() || !BelongsToActiveIsland(ui.CardData)) continue;
             TrayCategory cat = ClassifyCard(ui.CardData);
             countsByCat[cat] = countsByCat[cat] + Mathf.Max(1, ui.Count);
         }
@@ -777,7 +789,8 @@ public class CardDeskController : MonoBehaviour
         foreach (GameObject card in cards)
         {
             CardUI ui = card.GetComponent<CardUI>();
-            bool match = ui != null && BelongsToActiveIsland(ui.CardData) && ClassifyCard(ui.CardData) == activeCategory;
+            bool match = ui != null && ui.CardData != null && !ui.CardData.IsBreedingCatalyst() &&
+                         BelongsToActiveIsland(ui.CardData) && ClassifyCard(ui.CardData) == activeCategory;
             if (match)
             {
                 visibleCards.Add(card);
@@ -982,6 +995,19 @@ public class CardDeskController : MonoBehaviour
                 }
             }
 
+            if (string.Equals(lookupId, "creature_lotusswan", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(lookupId, "lotusswan", StringComparison.OrdinalIgnoreCase))
+            {
+                CardData unifiedLotelle = catalog != null ? (catalog.Find("creature_lotelle") ?? catalog.Find("Lotelle")) : null;
+                if (unifiedLotelle != null)
+                {
+                    for (int i = 0; i < stack.count; i++) result.Add(unifiedLotelle);
+                    migratedLegacyCards = true;
+                    continue;
+                }
+                lookupId = "creature_lotelle";
+            }
+
             CardData data = catalog != null ? catalog.Find(lookupId) : null;
             if (data == null)
             {
@@ -1017,8 +1043,13 @@ public class CardDeskController : MonoBehaviour
     private bool deferHandFileWrite;
 
     public string ActiveIslandId { get; private set; } = "starter";
-    private bool BelongsToActiveIsland(CardData data) =>
-        LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(data, ActiveIslandId);
+    private bool BelongsToActiveIsland(CardData data)
+    {
+        if (data == null) return false;
+        // Mọi loại thẻ, kể cả thú, chỉ hiện ở khay bài khi thuộc đảo đang chọn (islandId, hoặc sharedAcross...).
+        // Thú của đảo khác vẫn nằm trên tay và trong bản lưu, chỉ ẩn khỏi khay cho tới khi chuyển về đúng đảo.
+        return LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(data, ActiveIslandId);
+    }
 
     public void SelectIsland(string islandId)
     {
@@ -1029,6 +1060,46 @@ public class CardDeskController : MonoBehaviour
     }
 
     public bool HandReady => handLoaded && !WorldLaunch.IsVisit;
+
+    public RectTransform GetDeckLandingRect(CardData cardData)
+    {
+        if (cardData != null && isTrayExpanded)
+        {
+            string key = GetCardKey(cardData);
+            if (slotByCardID.TryGetValue(key, out GameObject slot) && slot != null && slot.activeInHierarchy)
+            {
+                return slot.GetComponent<RectTransform>();
+            }
+
+            TrayCategory targetCat = ClassifyCard(cardData);
+            foreach (CategoryTabView tab in categoryTabs)
+            {
+                if (tab != null && tab.category == targetCat && tab.bg != null && tab.bg.gameObject.activeInHierarchy)
+                {
+                    return tab.bg.rectTransform;
+                }
+            }
+        }
+
+        if (trayMonolithRect != null && trayMonolithRect.gameObject.activeInHierarchy)
+            return trayMonolithRect;
+
+        return deskRectTransform;
+    }
+
+    public void NotifyFlyCardLanded(CardData cardData)
+    {
+        if (cardData != null && isTrayExpanded)
+        {
+            string key = GetCardKey(cardData);
+            if (slotByCardID.TryGetValue(key, out GameObject slot) && slot != null && slot.activeInHierarchy)
+            {
+                slot.GetComponent<CardAppear>()?.PlayRewardPunch();
+            }
+        }
+
+        GameAudioManager.Instance?.PlayCard();
+    }
 
     public int GetHeldCount(string cardId) => handCounts.TryGetValue(cardId, out int held) ? held : 0;
 
@@ -1075,9 +1146,11 @@ public class CardDeskController : MonoBehaviour
         return true;
     }
 
-    public void AddCardsWithoutSaving(CardData cardData, int count)
+    public bool AddCardsWithoutSaving(CardData cardData, int count)
     {
-        if (!HandReady || cardData == null || count <= 0) return;
+        if (!HandReady || cardData == null || count <= 0) return false;
+        string key = GetCardKey(cardData);
+        int heldBefore = GetHeldCount(key);
 
         bool wasSuppressed = suppressRewardFeedback;
         suppressRewardFeedback = true;
@@ -1091,6 +1164,7 @@ public class CardDeskController : MonoBehaviour
             deferHandFileWrite = false;
             suppressRewardFeedback = wasSuppressed;
         }
+        return GetHeldCount(key) - heldBefore == count || (cardData.reusable && heldBefore > 0);
     }
 
     private void GrantEarlyRewards()
@@ -1372,10 +1446,19 @@ public class CardDeskController : MonoBehaviour
         if (creatureIds != null) save.MarkCreaturesDiscovered(creatureIds);
     }
 
-    private static string GetCardKey(CardData data)
+    /// <summary>Khóa của lá bài trên tay (bài cùng khóa gộp chung một chồng).</summary>
+    public static string GetCardKey(CardData data)
     {
         if (data == null) return string.Empty;
-        if (!string.IsNullOrEmpty(data.cardID)) return data.cardID;
+        if (!string.IsNullOrEmpty(data.cardID))
+        {
+            if (string.Equals(data.cardID, "creature_lotusswan", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(data.cardID, "lotusswan", StringComparison.OrdinalIgnoreCase))
+            {
+                return "creature_lotelle";
+            }
+            return data.cardID;
+        }
         return data.cardName ?? string.Empty;
     }
 

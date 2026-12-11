@@ -1190,7 +1190,9 @@ public class MarketUI : MonoBehaviour
             if (string.IsNullOrEmpty(mId))
                 continue;
 
-            int baseVal = card.shopPrice > 0 ? card.shopPrice : 20;
+            // Server đồng bộ thẻ sinh vật theo base value chuẩn 50 coins (khoảng 25 - 150 coins / lá)
+            // thay vì lấy shopPrice (95, 170...) khiến UI hiển thị vượt mức server cho phép.
+            int baseVal = card.shopPrice > 0 ? Mathf.Min(card.shopPrice, 50) : 50;
 
             _sellEntries.Add(new SellableEntry
             {

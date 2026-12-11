@@ -18,11 +18,11 @@ MonoBehaviour:
   portraitColor: {r: 0.76, g: 0.24, b: 0.36, a: 1}
   requirements:
   - resource: {fileID: 11400000, guid: 26470e564c4230f41a2535bc43ef88eb, type: 2}
-    minAmount: 4
-    maxAmount: 6
+    minAmount: 3
+    maxAmount: 4
   - resource: {fileID: 11400000, guid: 2fdc25031f4d2f54eaced46ba7d85239, type: 2}
-    minAmount: 8
-    maxAmount: 12
-  rewardMultiplier: 1.65
+    minAmount: 5
+    maxAmount: 7
+  rewardMultiplier: 1.7
   isBaseline: 0
   minScoreRequired: 48

@@ -56,8 +56,13 @@ namespace LumiWorld.Economy.Crafting
         public void OpenRecipe(CraftingRecipeData recipe)
         {
             if (recipe == null || ui == null) return;
-            currentTab = recipe.category == CraftingCategory.Food ? TabFilter.Food :
-                recipe.category == CraftingCategory.Herbal ? TabFilter.Herbal : TabFilter.Paper;
+            currentTab = recipe.category switch
+            {
+                CraftingCategory.Food => TabFilter.Food,
+                CraftingCategory.Refined => TabFilter.Refined,
+                CraftingCategory.Herbal => TabFilter.Herbal,
+                _ => TabFilter.Paper
+            };
             selectedRecipe = recipe;
             selectedQuantity = 1;
             CloseIngredientPopover();

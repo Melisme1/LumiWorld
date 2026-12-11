@@ -19,10 +19,10 @@ MonoBehaviour:
   requirements:
   - resource: {fileID: 11400000, guid: a5625d01f8d270540bae2071a435b5be, type: 2}
     minAmount: 3
-    maxAmount: 5
+    maxAmount: 4
   - resource: {fileID: 11400000, guid: d18c55a6fab206d4faf1ac18fee715ad, type: 2}
     minAmount: 3
-    maxAmount: 5
-  rewardMultiplier: 1.75
+    maxAmount: 4
+  rewardMultiplier: 2.1
   isBaseline: 0
   minScoreRequired: 125

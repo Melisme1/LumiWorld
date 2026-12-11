@@ -24,9 +24,9 @@ namespace LumiWorld.Acs
 
         private static void Spawn()
         {
-            // Visit chỉ dựng snapshot để xem. Không tạo runtime thiên tai cho đảo khách,
-            // kể cả khi scene có HexWorldGenerator nhưng WorldLaunch chưa kịp cập nhật.
-            if (WorldLaunch.IsVisit || SceneManager.GetActiveScene().name == VisitSession.VisitScene) return;
+            // Đảo đang thăm cũng có manager, nhưng chỉ để HIỂN THỊ theo snapshot của chủ đảo (ô cháy, vật cản,
+            // lửa, lốc): ở chế độ thăm DisasterRuntimeManager không sinh, không lan, không đếm giờ và không lưu
+            // (Start gọi ApplyVisitBurnedTiles, Update thoát ngay khi WorldLaunch.IsVisit).
 
             if (Object.FindAnyObjectByType<DisasterRuntimeManager>(FindObjectsInactive.Include) != null) return;
 

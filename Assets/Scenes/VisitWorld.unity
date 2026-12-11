@@ -166,7 +166,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 34622036}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 322303d5937d3744184d8e4d71eb1f08, type: 3}
   m_Name: 
@@ -450,11 +450,28 @@ MonoBehaviour:
     rankIContribution: 1
     rankIIContribution: 1.5
     rankIIIContribution: 2
+    rankIVContribution: 1.9
+    rankVContribution: 2.3
     sharingPolicy: 1
     comboPolicy: 1
     tier1BufferCap: 100
     tier2BufferCap: 50
+  creatureCare:
+    rankIHungerSeconds: 600
+    rankIIHungerSeconds: 750
+    rankIIIHungerSeconds: 950
+    rankIVHungerSeconds: 1200
+    rankVHungerSeconds: 1500
+    autoFeedAtSatiety: 20
+    foodUnitsPerSecond: 10
+    food: {fileID: 0}
+    fallbackFoodResourceId: resource.leafwood.tender_leaves_crispy
+    seedFoodUnitsToFull: 5
+    additionalFoods: []
+    useDefaultSpeciesDiets: 1
+    speciesDiets: []
   displayRefreshSeconds: 0.5
+  riverProductivityBonus: 0.2
   inventory: {fileID: 0}
 --- !u!114 &88682140
 MonoBehaviour:
@@ -1030,7 +1047,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &575611699
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1467,6 +1484,8 @@ MonoBehaviour:
   createLandButtonText: {fileID: 74655635}
   readyTextFormat: Create ({0})
   lockedText: Create (Locked)
+  requireCoinsForExpansion: 1
+  expansionCoinCosts: 5000000082000000dc000000680100004e020000d4030000
   landPlacementRewardCards:
   - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
   - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
@@ -1786,20 +1805,6 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
---- !u!114 &2067890001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1357980047}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6ae77f5ba6c14d6db7831eaf6dbdb110, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::VisitObstacleHandController
-  cardPrefab: {fileID: 9100000000000000001, guid: f27b8d6a2e7c4a49b69b00b67b7a18df, type: 3}
-  targetHighlightShader: {fileID: 4800000, guid: c4a6224bf1164c7a94ecb36cf7a54210, type: 3}
 --- !u!224 &1357980051
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2398,56 +2403,48 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000012, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 10
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
-    - {fileID: 11400000, guid: 1787b00caf6b1de4db40a75e370b396d, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 15
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000013, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 21
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000003, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 28
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000008, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 36
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000010, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 45
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000004, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 55
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000005, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 66
     rewardCards:
@@ -2455,28 +2452,24 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000016, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 78
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000006, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 91
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000007, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 105
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000001, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 120
     rewardCards:
@@ -2484,21 +2477,18 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000002, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 136
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000009, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 153
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000014, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 171
     rewardCards:
@@ -2514,16 +2504,12 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000007, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000002, type: 2}
     grantLandExpansion: 1
   - scoreThreshold: 210
     rewardCards:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000014, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000009, type: 2}
     grantLandExpansion: 0
   - scoreThreshold: 235
     rewardCards:
@@ -2531,9 +2517,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000014, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000009, type: 2}
-    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000002, type: 2}
     grantLandExpansion: 1
   endlessInterval: 30
   endlessRainCard: {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
@@ -2541,13 +2524,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
   - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
   - {fileID: 11400000, guid: 87faf1d7c23602e47bd19b55edc61d75, type: 2}
-  - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000007, type: 2}
-  - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000013, type: 2}
-  - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000002, type: 2}
-  - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000014, type: 2}
-  - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000008, type: 2}
-  - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000006, type: 2}
-  - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000001, type: 2}
 --- !u!1 &1648801192
 GameObject:
   m_ObjectHideFlags: 0
@@ -3160,6 +3136,19 @@ RectTransform:
   m_AnchoredPosition: {x: -20, y: -3.3476}
   m_SizeDelta: {x: 1205.553, y: 726.8118}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2067890001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1357980047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ae77f5ba6c14d6db7831eaf6dbdb110, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VisitObstacleHandController
+  targetHighlightShader: {fileID: 4800000, guid: c4a6224bf1164c7a94ecb36cf7a54210, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

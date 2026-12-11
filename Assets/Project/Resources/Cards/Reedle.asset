@@ -16,6 +16,7 @@ MonoBehaviour:
   cardName: Reedle
   cardImage: {fileID: 21300000, guid: c6fb00001e809ed4c8c47a7ee9fabd4d, type: 3}
   cardType: 0
+  islandId: wet
   baseScore: 2
   alwaysBaseScore: 0
   shopPrice: 50

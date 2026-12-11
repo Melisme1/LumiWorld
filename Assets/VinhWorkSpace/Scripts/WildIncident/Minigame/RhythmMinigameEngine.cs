@@ -42,7 +42,7 @@ public enum RhythmPhase
 /// 3. Phản hồi thân thiện, chống bấm nhầm:
 ///    - Nếu bấm Space khi CHƯA gõ xong mũi tên: Báo nhắc nhở "Hãy gõ xong các mũi tên trước", KHÔNG phạt Miss!
 ///    - Cơ chế Debounce 160ms chống click đúp / spam nút.
-/// 4. Thuật toán sinh chuỗi Procedural theo phẩm cấp AnimalRank (3 đến 6 nốt).
+/// 4. Thuật toán sinh chuỗi Procedural theo mức độ khó AnimalDifficulty.
 /// </summary>
 public class RhythmMinigameEngine
 {
@@ -71,7 +71,7 @@ public class RhythmMinigameEngine
 
     // Trạng thái phiên chơi
     public RhythmPhase Phase { get; private set; } = RhythmPhase.ReadyCountdown;
-    public AnimalRank TargetRank { get; private set; } = AnimalRank.Common;
+    public AnimalDifficulty TargetRank { get; private set; } = AnimalDifficulty.Easy;
     public float TimeRemaining { get; private set; }
     public float TotalDuration { get; private set; }
     public float HarmonyProgress { get; private set; } = 0f; // 0.0 -> 1.0
@@ -117,7 +117,7 @@ public class RhythmMinigameEngine
     public event Action<float> OnHarmonyChanged;                          // progress 0..1
     public event Action<bool, string> OnSessionFinished;                  // (isSuccess, message)
 
-    public void Initialize(AnimalRank rank, float duration = 25f)
+    public void Initialize(AnimalDifficulty rank, float duration = 25f)
     {
         TargetRank = rank;
         TotalDuration = duration;
@@ -139,7 +139,7 @@ public class RhythmMinigameEngine
 
     public void Tick(float deltaTime)
     {
-        if (Phase == RhythmPhase.Victory || Phase == RhythmPhase.Timeout) return;
+        if (Phase == RhythmPhase.ReadyCountdown || Phase == RhythmPhase.Victory || Phase == RhythmPhase.Timeout) return;
 
         // 1. Trừ đồng hồ tổng của phiên chơi
         TimeRemaining -= deltaTime;
@@ -326,11 +326,11 @@ public class RhythmMinigameEngine
         OnPromptHint?.Invoke("Press arrows, then SPACE on the star!");
     }
 
-    private void GenerateSequenceForRank(AnimalRank rank)
+    private void GenerateSequenceForRank(AnimalDifficulty rank)
     {
         currentSequence.Clear();
 
-        int noteCount = random.Next(3, 6); // Random từ 3 đến 5 nhịp mỗi lượt
+        int noteCount = random.Next(4, 6); // Random từ 4 đến 5 nhịp mỗi lượt (bỏ 3 nhịp)
 
         RhythmDirection prev = (RhythmDirection)(-1);
         int repeatCount = 0;

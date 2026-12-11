@@ -98,6 +98,7 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 49ed2fd0abb0f1a46aee0db1e76da761, type: 3}
   - {fileID: 919132149155446097, guid: bf0c6cb9053cb30418c4bd4225771558, type: 3}
   - {fileID: 919132149155446097, guid: c5662e0df7ee67a489c9e82108c74d31, type: 3}
+  breedingTowerPrefab: {fileID: 1381103160244723653, guid: fb4abf880b9304b4195949a2db9cd5b6, type: 3}
   marketBuilding: {fileID: 919132149155446097, guid: a8f5f996e76fe644e8c2b52b5a00ce74, type: 3}
   windmillBuilding: {fileID: 919132149155446097, guid: b03f48821415c7341b7d5ed0d7cd19b0, type: 3}
   blacksmithBuilding: {fileID: 919132149155446097, guid: 5861897fe3e0d714cbe8f36f35f95236, type: 3}
@@ -167,6 +168,7 @@ MonoBehaviour:
   - {fileID: 7793058400058546285, guid: 4909610b43641574193cdb61b1915268, type: 3}
   - {fileID: 5888470778940352216, guid: 79e976f483d13cb4fab3b5c0c3f86a64, type: 3}
   - {fileID: 5308315454403622068, guid: 3c95c0b05da86a449b0e7a3021d0946f, type: 3}
+  spawnTerraceLadders: 0
   stoneStairsPrefab: {fileID: 0}
   woodStairsPrefab: {fileID: 919132149155446097, guid: 5579922f8dd336f41840a13e0a895669, type: 3}
   terraceBalustrade: {fileID: 0}

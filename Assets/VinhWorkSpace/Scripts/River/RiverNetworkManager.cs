@@ -418,6 +418,29 @@ public class RiverNetworkManager : MonoBehaviour
     /// Chá»n láº¡i hÃ¬nh vÃ  gÃ³c xoay cho má»i Ã´ sÃ´ng, má»—i Ã´ má»™t láº§n, Ä‘i tá»« Ä‘áº§u nguá»“n xuá»‘ng (flowStep tÄƒng dáº§n).
     /// </summary>
     [ContextMenu("Refresh All Rivers")]
+    /// <summary>
+    /// Gỡ đoạn suối tại một ô (thẻ Return khôi phục ô) rồi tính lại các đoạn còn lại,
+    /// để ô suối bên cạnh không còn vẽ phần nối về phía ô đã gỡ.
+    /// </summary>
+    public void RemoveRiver(HexCoordinates coords)
+    {
+        if (_riverMap.TryGetValue(coords, out RiverTileSegment seg) && seg != null)
+            seg.gameObject.SetActive(false); // Destroy của ô cha chỉ xoá vào cuối frame
+        _riverMap.Remove(coords);
+        if (_continuousRiverObjects.TryGetValue(coords, out GameObject continuous) && continuous != null)
+            Destroy(continuous);
+        _continuousRiverObjects.Remove(coords);
+
+        RefreshAllRivers();
+        // Ô láng giềng: vẽ lại hình đầu nối (RefreshAllRivers chỉ vẽ từng ô, không kèm láng giềng).
+        for (int dir = 0; dir < 6; dir++)
+        {
+            HexCoordinates neighbor = coords.GetNeighbor(dir);
+            if (_riverMap.TryGetValue(neighbor, out RiverTileSegment nSeg) && nSeg != null)
+                RefreshTileAndNeighbors(neighbor, nSeg.transform.position, includeNeighbors: false);
+        }
+    }
+
     public void RefreshAllRivers()
     {
         List<RiverTileSegment> segments = new List<RiverTileSegment>();
@@ -826,22 +849,21 @@ public class RiverNetworkManager : MonoBehaviour
         if (worldGen == null || worldGen.MapTiles == null) return score;
 
         // 1. KiÃ¡Â»Æ’m tra ÃƒÂ´ tÃ¡ÂºÂ¡i chÃ¡Â»â€” (Co-located Biome)
+        int coLocBiomePts = riverConfig != null ? riverConfig.pointsPerCoLocatedBiome : 0;
         if (worldGen.MapTiles.TryGetValue(riverHex, out GameObject centerTileObj) && centerTileObj != null)
         {
-            if (HasBiomeOnTile(centerTileObj))
+            if (coLocBiomePts > 0 && HasBiomeOnTile(centerTileObj))
             {
-                score += riverConfig != null ? riverConfig.pointsPerCoLocatedBiome : 2;
+                score += coLocBiomePts;
             }
 
-            // ThÃ†Â°Ã¡Â»Å¸ng BÃ¡ÂºÂ¿n nÃ†Â°Ã¡Â»â€ºc nÃ¡ÂºÂ¿u suÃ¡Â»â€˜i chÃ¡ÂºÂ£y qua ÃƒÂ´ Ã„â€˜ang cÃƒÂ³ thÃƒÂº sinh sÃ¡Â»â€˜ng
-            if (HasCreatureOnTile(centerTileObj, riverHex))
+            if (HasCreatureOnTile(centerTileObj, riverHex) && !HasOtherRiverTouch(riverHex, riverHex))
             {
                 score += riverConfig != null ? riverConfig.pointsPerAdjacentCreature : 5;
             }
         }
 
         // 2. QuÃƒÂ©t 6 ÃƒÂ´ lÃƒÂ¡ng giÃ¡Â»Âng xung quanh
-        int adjacentCreatureCount = 0;
         for (int dir = 0; dir < 6; dir++)
         {
             HexCoordinates nHex = riverHex.GetNeighbor(dir);
@@ -850,19 +872,35 @@ public class RiverNetworkManager : MonoBehaviour
                 // ThÃ†Â°Ã¡Â»Å¸ng Biome lÃƒÂ¡ng giÃ¡Â»Âng ven suÃ¡Â»â€˜i
                 if (HasBiomeOnTile(nTileObj))
                 {
-                    score += riverConfig != null ? riverConfig.pointsPerAdjacentBiome : 1;
+                    score += riverConfig != null ? riverConfig.pointsPerAdjacentBiome : 2;
                 }
 
                 // ThÃ†Â°Ã¡Â»Å¸ng BÃ¡ÂºÂ¿n nÃ†Â°Ã¡Â»â€ºc muÃƒÂ´n loÃƒÂ i nÃ¡ÂºÂ¿u cÃƒÂ³ thÃƒÂº sinh sÃ¡Â»â€˜ng
-                if (HasCreatureOnTile(nTileObj))
+                if (HasCreatureOnTile(nTileObj, nHex) && !HasOtherRiverTouch(nHex, riverHex))
                 {
-                    adjacentCreatureCount++;
                     score += riverConfig != null ? riverConfig.pointsPerAdjacentCreature : 5;
                 }
             }
         }
 
         return score;
+    }
+
+    private bool HasOtherRiverTouch(HexCoordinates targetHex, HexCoordinates excludedRiverHex)
+    {
+        if (targetHex != excludedRiverHex && _riverMap.ContainsKey(targetHex))
+        {
+            return true;
+        }
+        for (int dir = 0; dir < 6; dir++)
+        {
+            HexCoordinates nHex = targetHex.GetNeighbor(dir);
+            if (nHex != excludedRiverHex && _riverMap.ContainsKey(nHex))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>
@@ -897,10 +935,6 @@ public class RiverNetworkManager : MonoBehaviour
                 bonusScore += riverConfig.pointsPerAdjacentCreature;
 
                 // ThÃ†Â°Ã¡Â»Å¸ng thÃƒÂªm "BÃƒÂ¡n Ã„â€˜Ã¡ÂºÂ£o ÃƒÂªm Ã„â€˜Ã¡Â»Âm" nÃ¡ÂºÂ¿u Ã„â€˜Ã†Â°Ã¡Â»Â£c suÃ¡Â»â€˜i ÃƒÂ´m tÃ¡Â»Â« 2 phÃƒÂ­a trÃ¡Â»Å¸ lÃƒÂªn
-                if (touchingRiverCount >= 2)
-                {
-                    bonusScore += riverConfig.pointsPeninsulaBonus;
-                }
             }
         }
         // TRÃ†Â¯Ã¡Â»Å“NG HÃ¡Â»Â¢P 2: Ã„ÂÃ¡ÂºÂ¶T THÃ¡ÂºÂº Ã„ÂÃ¡Â»Å A HÃƒÅ’NH (TERRAIN / BIOME) TRÃƒÅ N HOÃ¡ÂºÂ¶C SÃƒÂT SUÃ¡Â»ÂI
@@ -1001,29 +1035,23 @@ public class RiverNetworkManager : MonoBehaviour
         {
             if (card == null || card.cardData == null || card.cardData.cardType != CardType.Creature)
                 continue;
-            bool isOnRiver = _riverMap.ContainsKey(card.placedHex);
-
-            int touchingRivers = 0;
-            for (int dir = 0; dir < 6; dir++)
-            {
-                HexCoordinates nHex = card.placedHex.GetNeighbor(dir);
-                if (_riverMap.ContainsKey(nHex))
-                {
-                    touchingRivers++;
-                }
-            }
-
-            if (isOnRiver || touchingRivers > 0)
+            if (IsHexWatered(card.placedHex))
             {
                 totalScore += riverConfig.pointsPerAdjacentCreature;
-                if (touchingRivers >= 2)
-                {
-                    totalScore += riverConfig.pointsPeninsulaBonus;
-                }
             }
         }
 
         return totalScore;
+    }
+
+    private bool IsHexWatered(HexCoordinates hex)
+    {
+        if (_riverMap.ContainsKey(hex)) return true;
+        for (int dir = 0; dir < 6; dir++)
+        {
+            if (_riverMap.ContainsKey(hex.GetNeighbor(dir))) return true;
+        }
+        return false;
     }
 
     // =========================================================================

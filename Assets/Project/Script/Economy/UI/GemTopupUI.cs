@@ -72,13 +72,18 @@ public class GemTopupUI : MonoBehaviour
 
     private void BuildChip()
     {
-        // Hàng trên bên phải: Settings (x -70..-118), Coins (-126..-264), World Map (-274..-322); ô Gem nằm bên trái World Map (-334..-468)
+        // Hàng trên bên phải: Events (-428..-476), Gem (-284..-418), Coins (-136..-274), World Map (-78..-126), Settings (-20..-68)
         chip = EconomyHUD.CreateRect("GemChip", transform);
         chip.anchorMin = chip.anchorMax = chip.pivot = new Vector2(1f, 1f);
-        chip.anchoredPosition = new Vector2(-334f, -14f);
+        chip.anchoredPosition = new Vector2(-284f, -14f);
         chip.sizeDelta = new Vector2(134f, 48f);
-        // Nút bo tròn cùng màu ô Coins (AddButton tự tạo Image nền, không thêm CreatePanel: một object chỉ có một Image)
+        // Nút bo capsule đồng bộ CoinHUD
         Button open = EconomyHUD.AddButton(chip, LumiWorld.Acs.LumiWorldUITheme.Primary);
+        if (open != null && open.targetGraphic is Image chipImg)
+        {
+            chipImg.sprite = LumiWorld.Acs.LumiWorldUITheme.GetCapsuleSprite(48);
+            chipImg.type = Image.Type.Sliced;
+        }
         open.onClick.AddListener(Toggle);
         LumiWorld.Acs.LumiWorldUITheme.AddSoftElevation(chip.gameObject, 3f, 0.16f);
 
@@ -414,7 +419,7 @@ public class GemTopupUI : MonoBehaviour
     private static string Vnd(int value) => value.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.') + " ₫";
 
     /// <summary>Viên ngọc tím (hình thoi chuyển màu), vẽ bằng code như đồng Coin.</summary>
-    private static Sprite GemSprite
+    public static Sprite GemSprite
     {
         get
         {

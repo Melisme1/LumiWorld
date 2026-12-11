@@ -4,7 +4,29 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// Cấu hình trọng số cấp sao của Thú Đầu Đàn (Alpha Leader) theo từng Mốc Tiến Trình (Milestone)
+/// Bậc độ khó cho Wild Alpha và Minigame thu phục (1..5).
+/// Tách biệt hoàn toàn với Quality Rank (1★–5★) và Rarity (CardRarity) của thú nuôi.
+/// </summary>
+public enum AnimalDifficulty
+{
+    [InspectorName("Tier 1 - Easy")]
+    Easy = 1,
+
+    [InspectorName("Tier 2 - Normal")]
+    Normal = 2,
+
+    [InspectorName("Tier 3 - Hard")]
+    Hard = 3,
+
+    [InspectorName("Tier 4 - Expert")]
+    Expert = 4,
+
+    [InspectorName("Tier 5 - Master")]
+    Master = 5
+}
+
+/// <summary>
+/// Cấu hình trọng số độ khó của Thú Đầu Đàn (Alpha Leader) theo từng Mốc Tiến Trình (Milestone)
 /// </summary>
 [Serializable]
 public class MilestoneRankWeight
@@ -90,9 +112,9 @@ public class WildIncidentConfig : ScriptableObject
     public List<BiomeSpeciesMapping> biomeSpeciesMappings = new List<BiomeSpeciesMapping>();
 
     /// <summary>
-    /// Tính toán Rank của Thú Đầu Đàn (Alpha Leader) dựa trên Tiến trình người chơi
+    /// Tính toán độ khó của Thú Đầu Đàn (Alpha Leader) dựa trên Tiến trình người chơi
     /// </summary>
-    public AnimalRank RollAlphaRank(int playerMilestoneIndex)
+    public AnimalDifficulty RollAlphaRank(int playerMilestoneIndex)
     {
         MilestoneRankWeight selectedWeight = null;
         // Tìm cấu hình phù hợp với milestone cao nhất mà người chơi đã đạt được
@@ -107,71 +129,147 @@ public class WildIncidentConfig : ScriptableObject
             }
         }
 
-        if (selectedWeight == null) return AnimalRank.Common;
+        if (selectedWeight == null) return AnimalDifficulty.Easy;
 
         float totalWeight = selectedWeight.weight1Star + selectedWeight.weight2Star +
                             selectedWeight.weight3Star + selectedWeight.weight4Star + selectedWeight.weight5Star;
-        if (totalWeight <= 0f) return AnimalRank.Common;
+        if (totalWeight <= 0f) return AnimalDifficulty.Easy;
 
         float roll = Random.Range(0f, totalWeight);
-        if (roll < selectedWeight.weight1Star) return AnimalRank.Common;
+        if (roll < selectedWeight.weight1Star) return AnimalDifficulty.Easy;
         roll -= selectedWeight.weight1Star;
 
-        if (roll < selectedWeight.weight2Star) return AnimalRank.Uncommon;
+        if (roll < selectedWeight.weight2Star) return AnimalDifficulty.Normal;
         roll -= selectedWeight.weight2Star;
 
-        if (roll < selectedWeight.weight3Star) return AnimalRank.Rare;
+        if (roll < selectedWeight.weight3Star) return AnimalDifficulty.Hard;
         roll -= selectedWeight.weight3Star;
 
-        if (roll < selectedWeight.weight4Star) return AnimalRank.Epic;
-        return AnimalRank.Legendary;
+        if (roll < selectedWeight.weight4Star) return AnimalDifficulty.Expert;
+        return AnimalDifficulty.Master;
     }
 
     /// <summary>
-    /// Lấy ngẫu nhiên Thẻ Linh Thú tương thích với Vùng Đất / Biome đã chọn (có fallback an toàn)
+    /// Lấy ngẫu nhiên Thẻ Linh Thú tương thích với Vùng Đất / Biome đã chọn (lọc theo SpeciesMappingRegistry để đảm bảo đặt được sau khi thuần hóa)
     /// </summary>
     public CardData GetCompatibleCreature(CardData terrainCard = null, string biomeKeyword = null)
     {
-        if (biomeSpeciesMappings == null || biomeSpeciesMappings.Count == 0) return null;
+        var registry = LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var hm) && hm.Catalog != null
+            ? hm.Catalog.speciesRegistry
+            : null;
+        var affinity = ResolveBiomeAffinity(terrainCard, biomeKeyword);
 
-        // 1. Khớp chính xác theo CardData
-        if (terrainCard != null)
+        if (biomeSpeciesMappings != null)
+        {
+            // 1. Khớp chính xác theo CardData
+            CardData picked = PickPlaceableFromMapping(FindMappingByTerrain(terrainCard), affinity, registry);
+            if (picked != null) return picked;
+
+            // 2. Khớp theo tên hoặc từ khóa Biome (ví dụ "Leafwood", "Bloomfield", "Windheath")
+            picked = PickPlaceableFromMapping(FindMappingByKeyword(biomeKeyword), affinity, registry);
+            if (picked != null) return picked;
+        }
+
+        // 3. Fallback theo SpeciesMappingRegistry của biome (ưu tiên Primary trước)
+        if (registry != null && affinity != LumiWorld.Acs.BiomeAffinity.None && registry.entries != null)
+        {
+            var primaryPool = new List<CardData>();
+            var secondaryPool = new List<CardData>();
+            foreach (var entry in registry.entries)
+            {
+                if (entry == null || !entry.IsActive || entry.creatureCard == null) continue;
+                var role = entry.GetRole(affinity);
+                if (role == LumiWorld.Acs.AffinityRole.Primary) primaryPool.Add(entry.creatureCard);
+                else if (role == LumiWorld.Acs.AffinityRole.Secondary) secondaryPool.Add(entry.creatureCard);
+            }
+            if (primaryPool.Count > 0) return primaryPool[Random.Range(0, primaryPool.Count)];
+            if (secondaryPool.Count > 0) return secondaryPool[Random.Range(0, secondaryPool.Count)];
+        }
+
+        // 4. Fallback an toàn cuối cùng từ config
+        if (biomeSpeciesMappings != null)
         {
             foreach (var mapping in biomeSpeciesMappings)
             {
-                if (mapping != null && mapping.terrainCard == terrainCard && mapping.compatibleCreatures != null && mapping.compatibleCreatures.Count > 0)
+                if (mapping != null && mapping.compatibleCreatures != null && mapping.compatibleCreatures.Count > 0)
                 {
                     return mapping.compatibleCreatures[Random.Range(0, mapping.compatibleCreatures.Count)];
                 }
             }
         }
 
-        // 2. Khớp theo tên hoặc từ khóa Biome (ví dụ "Leafwood", "Bloomfield", "Windheath")
-        if (!string.IsNullOrEmpty(biomeKeyword))
-        {
-            foreach (var mapping in biomeSpeciesMappings)
-            {
-                if (mapping != null && mapping.terrainCard != null && mapping.compatibleCreatures != null && mapping.compatibleCreatures.Count > 0)
-                {
-                    if (mapping.terrainCard.cardName.IndexOf(biomeKeyword, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        mapping.terrainCard.cardID.IndexOf(biomeKeyword, StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return mapping.compatibleCreatures[Random.Range(0, mapping.compatibleCreatures.Count)];
-                    }
-                }
-            }
-        }
+        return null;
+    }
 
-        // 3. Fallback an toàn: lấy ngẫu nhiên bất kỳ loài nào có trong config
+    private BiomeSpeciesMapping FindMappingByTerrain(CardData terrainCard)
+    {
+        if (terrainCard == null || biomeSpeciesMappings == null) return null;
         foreach (var mapping in biomeSpeciesMappings)
         {
-            if (mapping != null && mapping.compatibleCreatures != null && mapping.compatibleCreatures.Count > 0)
+            if (mapping != null && mapping.terrainCard == terrainCard) return mapping;
+        }
+        return null;
+    }
+
+    private BiomeSpeciesMapping FindMappingByKeyword(string biomeKeyword)
+    {
+        if (string.IsNullOrEmpty(biomeKeyword) || biomeSpeciesMappings == null) return null;
+        foreach (var mapping in biomeSpeciesMappings)
+        {
+            if (mapping != null && mapping.terrainCard != null &&
+                (mapping.terrainCard.cardName.IndexOf(biomeKeyword, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 mapping.terrainCard.cardID.IndexOf(biomeKeyword, StringComparison.OrdinalIgnoreCase) >= 0))
             {
-                return mapping.compatibleCreatures[Random.Range(0, mapping.compatibleCreatures.Count)];
+                return mapping;
             }
         }
-
         return null;
+    }
+
+    private static CardData PickPlaceableFromMapping(
+        BiomeSpeciesMapping mapping,
+        LumiWorld.Acs.BiomeAffinity affinity,
+        LumiWorld.Acs.SpeciesMappingRegistry registry)
+    {
+        if (mapping == null || mapping.compatibleCreatures == null || mapping.compatibleCreatures.Count == 0)
+            return null;
+
+        var valid = new List<CardData>(mapping.compatibleCreatures.Count);
+        foreach (var card in mapping.compatibleCreatures)
+        {
+            if (card == null || card.animalSpeciesData == null) continue;
+            if (registry != null && affinity != LumiWorld.Acs.BiomeAffinity.None)
+            {
+                if (!registry.TryGetActiveBySpeciesId(card.animalSpeciesData.speciesID, out var entry) ||
+                    entry.GetRole(affinity) == LumiWorld.Acs.AffinityRole.None)
+                {
+                    continue;
+                }
+            }
+            valid.Add(card);
+        }
+
+        return valid.Count > 0 ? valid[Random.Range(0, valid.Count)] : null;
+    }
+
+    private static LumiWorld.Acs.BiomeAffinity ResolveBiomeAffinity(CardData terrainCard, string biomeKeyword)
+    {
+        string key = biomeKeyword;
+        if (string.IsNullOrEmpty(key) && terrainCard != null)
+        {
+            key = string.IsNullOrEmpty(terrainCard.cardID) ? terrainCard.cardName : terrainCard.cardID;
+        }
+        if (string.IsNullOrEmpty(key)) return LumiWorld.Acs.BiomeAffinity.None;
+
+        foreach (LumiWorld.Acs.BiomeAffinity val in Enum.GetValues(typeof(LumiWorld.Acs.BiomeAffinity)))
+        {
+            if (val != LumiWorld.Acs.BiomeAffinity.None &&
+                key.IndexOf(val.ToString(), StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return val;
+            }
+        }
+        return LumiWorld.Acs.BiomeAffinity.None;
     }
 
     /// <summary>

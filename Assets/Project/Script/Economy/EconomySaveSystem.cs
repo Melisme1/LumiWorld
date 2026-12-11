@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -265,8 +265,7 @@ public class EconomySaveSystem : MonoBehaviour
                 }
 
                 if (obstacle == null || string.IsNullOrWhiteSpace(obstacle.kind) ||
-                    !LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasterManager) ||
-                    !disasterManager.ApplyInboxObstacle(obstacle, itemId))
+                    !LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasterManager))
                 {
                     return false;
                 }
@@ -276,6 +275,15 @@ public class EconomySaveSystem : MonoBehaviour
                     ? LumiWorld.Acs.DisasterCatalog.DisplayName(obstacleKind)
                     : obstacle.kind;
                 string senderName = string.IsNullOrWhiteSpace(obstacle.senderName) ? "Another player" : obstacle.senderName;
+
+                if (!disasterManager.ApplyInboxObstacle(obstacle, itemId, out bool discard))
+                {
+                    // Lỗi tạm: giữ trên server. Không bao giờ áp được: vẫn ghi id và ack để mục được bỏ khỏi hàng chờ.
+                    if (!discard) return false;
+                    appliedObstacleNotice = $"{senderName} sent {obstacleName} to [{obstacle.q}:{obstacle.r}], but it had no effect on that tile.";
+                    break;
+                }
+
                 appliedObstacleNotice = $"{senderName} sent {obstacleName} to your island at [{obstacle.q}:{obstacle.r}].";
                 break;
             }
@@ -424,6 +432,38 @@ public class EconomySaveSystem : MonoBehaviour
         return true;
     }
 
+    /// <summary>Cất một con thú vừa đưa về bộ bài. Lá bài của nó phải đã nằm trên tay. Không ghi file.</summary>
+    public void StoreCreature(StoredCreatureRecord record)
+    {
+        if (record == null || string.IsNullOrEmpty(record.cardId) || string.IsNullOrEmpty(record.placementId)) return;
+        EnsureLoaded();
+        data.storedCreatures.RemoveAll(r => r != null && r.placementId == record.placementId);
+        data.storedCreatures.Add(record);
+        MarkDirty();
+    }
+
+    /// <summary>Số con thú đã cất đang gắn với lá bài cardId.</summary>
+    public int CountStoredCreatures(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return 0;
+        EnsureLoaded();
+        return data.storedCreatures.FindAll(r => r != null && r.cardId == cardId).Count;
+    }
+
+    /// <summary>Lấy ra con thú cất gần nhất của lá bài cardId để dựng lại khi đặt lá đó xuống. Không ghi file.</summary>
+    public bool TryTakeStoredCreature(string cardId, out StoredCreatureRecord record)
+    {
+        record = null;
+        if (string.IsNullOrEmpty(cardId)) return false;
+        EnsureLoaded();
+        int index = data.storedCreatures.FindLastIndex(r => r != null && r.cardId == cardId);
+        if (index < 0) return false;
+        record = data.storedCreatures[index];
+        data.storedCreatures.RemoveAt(index);
+        MarkDirty();
+        return true;
+    }
+
     /// <summary>Cộng lá vào bản lưu, không ghi file.</summary>
     public void AddSavedHandCards(string cardId, int count)
     {
@@ -471,9 +511,13 @@ public class EconomySaveSystem : MonoBehaviour
         if (data.pendingTradeOps == null) data.pendingTradeOps = new List<PendingTradeOp>();
         if (data.claimedMilestoneIds == null) data.claimedMilestoneIds = new List<string>();
         if (data.claimedAchievementIds == null) data.claimedAchievementIds = new List<string>();
+        if (data.gemRewardedAchievementIds == null) data.gemRewardedAchievementIds = new List<string>();
         if (data.hand == null) data.hand = new List<HandCardStack>();
+        if (data.storedCreatures == null) data.storedCreatures = new List<StoredCreatureRecord>();
         if (data.discoveredCreatureIds == null) data.discoveredCreatureIds = new List<string>();
         if (data.craftingJobs == null) data.craftingJobs = new List<CraftingJobRecord>();
+        if (data.autoFeedClusters == null) data.autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
+        if (data.breedingChambers == null) data.breedingChambers = new List<BreedingChamberSaveRecord>();
     }
 
     public bool IsCreatureDiscovered(string cardId)
@@ -568,6 +612,7 @@ public class EconomySaveSystem : MonoBehaviour
             return;
         }
 
+        data.TrimStoredCreaturesToHand();
         data.savedAtUtc = DateTime.UtcNow.ToString("o");
         if (store.Save(data))
         {

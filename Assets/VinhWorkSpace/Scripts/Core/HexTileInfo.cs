@@ -12,6 +12,22 @@ public class HexTileInfo : MonoBehaviour
     [Tooltip("Prefab gốc được dùng để sinh ra ô này")]
     public GameObject sourcePrefab;
 
+    [HideInInspector] public GameObject originalSourcePrefab;
+    [HideInInspector] public int originalTerrainTypeIndex = -1;
+    [HideInInspector] public int originalElevationLevel = -1;
+    [HideInInspector] public bool originalHasLushEnvironment;
+    [HideInInspector] public bool hasOriginalTileState;
+
+    public void CaptureOriginalState(GameObject prefab, int terrainIndex, int elevation, bool lush)
+    {
+        if (prefab == null) return;
+        originalSourcePrefab = prefab;
+        originalTerrainTypeIndex = terrainIndex;
+        originalElevationLevel = elevation;
+        originalHasLushEnvironment = lush;
+        hasOriginalTileState = true;
+    }
+
     [Tooltip("Chỉ số tầng địa hình trong HexWorldGenerator.TerrainPrefabs")]
     public int terrainTypeIndex;
 

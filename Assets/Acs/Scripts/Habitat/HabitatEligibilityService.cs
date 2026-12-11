@@ -64,13 +64,16 @@ namespace LumiWorld.Acs
                 var individuals = new HashSet<string>(StringComparer.Ordinal);
                 if (habitat.residents != null)
                     foreach (var resident in habitat.residents)
-                        if (resident != null && resident.speciesId == entry.SpeciesId && resident.role == requirement.role &&
-                            !string.IsNullOrEmpty(resident.individualId) && habitat.ContainsHex(resident.homeHex) &&
-                            individuals.Add(resident.individualId))
+                    {
+                        if (resident == null || string.IsNullOrEmpty(resident.individualId) || !habitat.ContainsHex(resident.homeHex)) continue;
+                        bool matches = (resident.speciesId == entry.SpeciesId && resident.role == requirement.role) ||
+                                       HybridCreatureTraitService.CanSatisfySpecies(resident.speciesId, entry.SpeciesId);
+                        if (matches && individuals.Add(resident.individualId))
                         {
                             residentCount++;
                             if (canProduce == null || canProduce(resident.individualId)) count++;
                         }
+                    }
                 if (count < requirement.minimumCount)
                 {
                     string name = string.IsNullOrEmpty(entry.displayName) ? entry.gddKey : entry.displayName;
@@ -96,9 +99,7 @@ namespace LumiWorld.Acs
             if (definition == null || definition.tier != tier) return Reject("Resource not in catalog or wrong tier.");
             if (habitat.slots != null &&
                 habitat.slots.Exists(s => s != null && s.tier == tier && s.index != index && s.selectedResourceId == resourceId))
-                return Reject(tier == ResourceTier.Tier1
-                    ? "Both T1 slots cannot select the same resource."
-                    : "Both T2 slots cannot select the same resource.");
+                return Reject("Already producing in another slot. Choose a different resource.");
             return EvaluateResource(habitat, definition, catalog != null ? catalog.speciesRegistry : null, canProduce);
         }
 

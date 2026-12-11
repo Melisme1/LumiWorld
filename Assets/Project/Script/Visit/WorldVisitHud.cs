@@ -68,6 +68,10 @@ public class WorldVisitHud : MonoBehaviour
 
     private void BuildOwnPanel()
     {
+        // Trade offers on your own island live in the top-right HUD bar, left of the bell (TradeOffersButton).
+        // The floating pill is kept only as a fallback for scenes without that bar.
+        if (FindAnyObjectByType<CollapsibleHUDToolbar>() != null) return;
+
         // Compact trade-offer notification pill (hidden until an incoming offer arrives)
         tradeAlertPill = EconomyHUD.CreateRect("TradeOfferAlertPill", transform);
         SetTopLeft(tradeAlertPill, new Vector2(ColumnX, -PanelTop), new Vector2(260f, 42f));

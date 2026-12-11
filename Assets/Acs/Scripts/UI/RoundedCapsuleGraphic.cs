@@ -106,6 +106,19 @@ namespace LumiWorld.Acs
             SetVerticesDirty();
         }
 
+        public void SetStyleColors(Color fill, Color border, float borderWidth = -1f)
+        {
+            bool changed = fillColor != fill || borderColor != border;
+            fillColor = fill;
+            borderColor = border;
+            if (borderWidth >= 0f && !Mathf.Approximately(borderThickness, borderWidth))
+            {
+                borderThickness = borderWidth;
+                changed = true;
+            }
+            if (changed) SetVerticesDirty();
+        }
+
         public void ConfigureStyle(Color fill, Color border, Color shadow, float borderWidth = 1.4f)
         {
             fillColor = fill;
@@ -140,20 +153,87 @@ namespace LumiWorld.Acs
             }
 
             float inset = Mathf.Max(0f, borderThickness);
+            float aa = antiAliasWidth > 0.05f ? Mathf.Clamp(antiAliasWidth * 0.75f, 0.7f, 1.0f) : 0f;
+            float halfAA = aa * 0.5f;
             Color32 fill32 = MultiplyColor(fillColor, color);
-            AddFillFan(vh, fanCenter, Vector2.zero, -inset, fill32);
-
             Color32 border32 = MultiplyColor(borderColor, color);
-            if (inset > 0.05f)
-            {
-                AddPerimeterStrip(vh, Vector2.zero, -inset, 0f, border32, border32);
-            }
+            bool drawBorder = inset > 0.05f && border32.a > 0;
+            bool drawFill = fill32.a > 0;
 
-            if (antiAliasWidth > 0.05f)
+            if (drawFill && drawBorder)
             {
-                Color32 clearBorder = border32;
-                clearBorder.a = 0;
-                AddPerimeterStrip(vh, Vector2.zero, 0f, antiAliasWidth, border32, clearBorder);
+                if (aa > 0.05f)
+                {
+                    Color32 outerClear = border32;
+                    outerClear.a = 0;
+
+                    if (inset >= aa)
+                    {
+                        float innerBlendOut = -inset - halfAA;
+                        float innerSolidStart = -inset + halfAA;
+                        float outerSolidEnd = -halfAA;
+                        float outerBlendEnd = halfAA;
+
+                        AddFillFan(vh, fanCenter, Vector2.zero, innerBlendOut, fill32);
+                        AddPerimeterStrip(vh, Vector2.zero, innerBlendOut, innerSolidStart, fill32, border32);
+                        AddPerimeterStrip(vh, Vector2.zero, innerSolidStart, outerSolidEnd, border32, border32);
+                        AddPerimeterStrip(vh, Vector2.zero, outerSolidEnd, outerBlendEnd, border32, outerClear);
+                    }
+                    else
+                    {
+                        float coverage = Mathf.Clamp01(inset / aa);
+                        Color32 peakCol = Color32.Lerp(fill32, border32, coverage);
+                        float midOff = -inset * 0.5f;
+                        float innerStart = -inset - halfAA * 0.5f;
+
+                        AddFillFan(vh, fanCenter, Vector2.zero, innerStart, fill32);
+                        AddPerimeterStrip(vh, Vector2.zero, innerStart, midOff, fill32, peakCol);
+                        AddPerimeterStrip(vh, Vector2.zero, midOff, halfAA, peakCol, outerClear);
+                    }
+                }
+                else
+                {
+                    AddFillFan(vh, fanCenter, Vector2.zero, -inset, fill32);
+                    AddPerimeterStrip(vh, Vector2.zero, -inset, 0f, border32, border32);
+                }
+            }
+            else if (drawBorder)
+            {
+                if (aa > 0.05f)
+                {
+                    Color32 clearBorder = border32;
+                    clearBorder.a = 0;
+                    if (inset >= aa)
+                    {
+                        AddPerimeterStrip(vh, Vector2.zero, -inset - halfAA, -inset + halfAA, clearBorder, border32);
+                        AddPerimeterStrip(vh, Vector2.zero, -inset + halfAA, -halfAA, border32, border32);
+                        AddPerimeterStrip(vh, Vector2.zero, -halfAA, halfAA, border32, clearBorder);
+                    }
+                    else
+                    {
+                        float midOff = -inset * 0.5f;
+                        AddPerimeterStrip(vh, Vector2.zero, -inset - halfAA, midOff, clearBorder, border32);
+                        AddPerimeterStrip(vh, Vector2.zero, midOff, halfAA, border32, clearBorder);
+                    }
+                }
+                else
+                {
+                    AddPerimeterStrip(vh, Vector2.zero, -inset, 0f, border32, border32);
+                }
+            }
+            else if (drawFill)
+            {
+                if (aa > 0.05f)
+                {
+                    Color32 outerClear = fill32;
+                    outerClear.a = 0;
+                    AddFillFan(vh, fanCenter, Vector2.zero, -halfAA, fill32);
+                    AddPerimeterStrip(vh, Vector2.zero, -halfAA, halfAA, fill32, outerClear);
+                }
+                else
+                {
+                    AddFillFan(vh, fanCenter, Vector2.zero, 0f, fill32);
+                }
             }
         }
 
@@ -163,7 +243,7 @@ namespace LumiWorld.Acs
             Rect r = rectTransform.rect;
             float w = Mathf.Max(8f, r.width);
             float h = Mathf.Max(8f, r.height);
-            int seg = Mathf.Clamp(arcSegments, 6, 24);
+            int seg = Mathf.Clamp(Mathf.Max(arcSegments, Mathf.CeilToInt(cornerRadius * 1.15f)), 16, 28);
 
             float cx = r.center.x;
             float halfW = w * 0.5f;

@@ -18,12 +18,12 @@ namespace LumiWorld.Acs
             ResourceInventory inventory, Func<string, ResourceData> resolveResource,
             string habitatId = null, string resourceId = null)
         {
-            if (collecting) return Failure(ResourceCollectionStatus.Busy, "Đang xử lý lần thu trước.");
+            if (collecting) return Failure(ResourceCollectionStatus.Busy, "Collection is already in progress.");
             if (states == null || inventory == null || resolveResource == null)
-                return Failure(ResourceCollectionStatus.Unavailable, "Thiếu production hoặc Inventory.");
+                return Failure(ResourceCollectionStatus.Unavailable, "Production or Inventory is unavailable.");
             if (habitatId != null && string.IsNullOrWhiteSpace(habitatId) ||
                 resourceId != null && string.IsNullOrWhiteSpace(resourceId))
-                return Failure(ResourceCollectionStatus.Unavailable, "ID habitat hoặc tài nguyên không hợp lệ.");
+                return Failure(ResourceCollectionStatus.Unavailable, "Invalid habitat or resource ID.");
             collecting = true;
             try
             {
@@ -31,7 +31,7 @@ namespace LumiWorld.Acs
                 foreach (var state in states)
                     if (state != null && (habitatId == null || state.habitatId == habitatId)) sources.Add(state);
                 if (habitatId != null && sources.Count == 0)
-                    return Failure(ResourceCollectionStatus.Unavailable, "Habitat đã đổi hoặc không còn tồn tại; kiểm tra recovery buffer.");
+                    return Failure(ResourceCollectionStatus.Unavailable, "Habitat changed or is no longer available.");
                 sources.Sort((a, b) => string.CompareOrdinal(a.habitatId, b.habitatId));
 
                 var rooms = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -46,7 +46,7 @@ namespace LumiWorld.Acs
                     {
                         if (buffer == null || buffer.amount <= 0 || resourceId != null && buffer.resourceId != resourceId) continue;
                         if (string.IsNullOrWhiteSpace(buffer.resourceId) || !seenBuffers.Add(buffer))
-                            return Failure(ResourceCollectionStatus.Unavailable, "Buffer có ID thiếu hoặc nguồn bị lặp; chưa chuyển hàng.");
+                            return Failure(ResourceCollectionStatus.Unavailable, "Invalid or duplicate resource buffer.");
                         if (!resources.TryGetValue(buffer.resourceId, out var resource))
                         {
                             resource = resolveResource(buffer.resourceId);
@@ -57,7 +57,7 @@ namespace LumiWorld.Acs
                         {
                             missingResource = true;
                             items.Add(new ResourceCollectionItem(state.habitatId, buffer.resourceId, buffer.resourceId,
-                                buffer.amount, 0, "Thiếu ResourceData; giữ nguyên buffer."));
+                                buffer.amount, 0, "Missing ResourceData; kept in buffer."));
                             continue;
                         }
                         if (!rooms.TryGetValue(buffer.resourceId, out int room)) room = inventory.GetFreeSpace(resource);
@@ -70,18 +70,18 @@ namespace LumiWorld.Acs
                             transfers.Add(new Transfer { buffer = buffer, amount = accepted });
                         }
                         items.Add(new ResourceCollectionItem(state.habitatId, buffer.resourceId, resource.resourceName,
-                            buffer.amount, accepted, accepted == buffer.amount ? "Đã thu hết phần nguyên." : "Kho không đủ chỗ; giữ phần còn lại."));
+                            buffer.amount, accepted, accepted == buffer.amount ? "Collected." : "Inventory full; remainder kept."));
                     }
-                if (items.Count == 0) return Failure(ResourceCollectionStatus.Empty, "Chưa có tài nguyên nguyên đơn vị để thu.");
+                if (items.Count == 0) return Failure(ResourceCollectionStatus.Empty, "No ready resources to collect yet.");
 
                 bool remaining = items.Exists(i => i.Remaining > 0);
                 var status = transfers.Count > 0 ? (remaining ? ResourceCollectionStatus.Partial : ResourceCollectionStatus.Complete) :
                     missingResource ? ResourceCollectionStatus.Unavailable : ResourceCollectionStatus.InventoryFull;
                 var receipt = new ResourceCollectionReceipt(status,
-                    status == ResourceCollectionStatus.Complete ? "Đã chuyển tài nguyên vào kho." :
-                    status == ResourceCollectionStatus.Partial ? "Đã thu một phần; hàng còn lại giữ trong buffer." :
-                    status == ResourceCollectionStatus.InventoryFull ? "Kho đã đầy; buffer được giữ nguyên." :
-                    "Thiếu ResourceData; hàng chưa chuyển được vẫn giữ trong buffer.", items);
+                    status == ResourceCollectionStatus.Complete ? "Collected to Inventory." :
+                    status == ResourceCollectionStatus.Partial ? "Partially collected; remainder kept in buffer." :
+                    status == ResourceCollectionStatus.InventoryFull ? "Inventory is full; resources kept in buffer." :
+                    "Missing ResourceData; resources kept in buffer.", items);
                 if (transfers.Count == 0) return receipt;
 
                 var deposits = new List<ResourceInventory.Deposit>();
@@ -91,7 +91,7 @@ namespace LumiWorld.Acs
                 {
                     foreach (var transfer in transfers) transfer.buffer.amount -= transfer.amount;
                     // fractionalCarry belongs to future production and is never collected as a whole unit.
-                })) return Failure(ResourceCollectionStatus.Unavailable, "Sức chứa kho đã thay đổi; chưa chuyển hàng.");
+                })) return Failure(ResourceCollectionStatus.Unavailable, "Inventory capacity changed; collection cancelled.");
                 return receipt;
             }
             finally { collecting = false; }
