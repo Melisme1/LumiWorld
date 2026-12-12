@@ -83,14 +83,20 @@ public class HexPlacementController : MonoBehaviour
     }
     public UnityEngine.UI.Button CreateLandButton => createLandButton;
 
-    /// <summary>Đếm số mảng đất 19-hex do người chơi thực sự mở rộng (loại trừ tâm khởi đầu của các đảo).</summary>
+    /// <summary>
+    /// Đếm số mảng đất 19-hex do người chơi thực sự mở rộng trên đảo đang mở (loại trừ tâm khởi đầu của các đảo).
+    /// Mỗi đảo có bậc giá riêng: đảo mới mở khoá bắt đầu lại từ giá lần mở rộng thứ nhất.
+    /// </summary>
     private int CountPaidExpansionClusters()
     {
         int paid = 0;
-        var catalog = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance?.Catalog;
+        var islandRuntime = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        var catalog = islandRuntime?.Catalog;
+        string activeIslandId = islandRuntime != null ? islandRuntime.ActiveIslandId : null;
         foreach (HexCoordinates center in placedClusterCenters)
         {
             if (islandOriginCenters.Contains(center)) continue;
+            if (activeIslandId != null && islandRuntime.IslandAt(center) != activeIslandId) continue;
             bool isCatalogOrigin = false;
             if (catalog != null && catalog.islands != null)
             {
@@ -247,25 +253,52 @@ public class HexPlacementController : MonoBehaviour
             foreach (HexPointRecord point in progress.clusterCenters)
                 if (point != null) placedClusterCenters.Add(new HexCoordinates(point.q, point.r));
         }
-        else if (generator != null && generator.MapTiles != null)
+
+        // Luôn dò lại từ bản đồ, kể cả khi save có danh sách tâm: save cũ có thể thiếu tâm của các mảng
+        // đã mở rộng hoặc tâm đảo Wet. Thiếu tâm thì TryFindBestSuperHexSnap không sinh được vị trí ghép
+        // nào (mọi ô quanh các tâm còn lại đã có đất) và bóng xem trước luôn đỏ.
+        RecoverClusterCentersFromMap(generator);
+
+        UpdateCreateButtonState();
+    }
+
+    /// <summary>
+    /// Dò mạng Super-Hexagon từ (0, 0) và từ tâm mọi đảo trong IslandCatalog đã có đất,
+    /// thêm mọi tâm mảng có ô đất ở giữa. Tâm đảo trong catalog cũng được coi là tâm khởi đầu miễn phí.
+    /// </summary>
+    private void RecoverClusterCentersFromMap(HexWorldGenerator generator)
+    {
+        if (generator == null || generator.MapTiles == null) return;
+
+        var seeds = new List<HexCoordinates> { new HexCoordinates(0, 0) };
+        var catalog = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null
+            ? LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog
+            : null;
+        if (catalog != null && catalog.islands != null)
         {
-            HexCoordinates[] offsets = GetSuperHexOffsets(clusterRadius);
-            var frontier = new Queue<HexCoordinates>();
-            frontier.Enqueue(new HexCoordinates(0, 0));
-            while (frontier.Count > 0)
+            foreach (var island in catalog.islands)
             {
-                HexCoordinates center = frontier.Dequeue();
-                foreach (HexCoordinates offset in offsets)
-                {
-                    HexCoordinates next = center + offset;
-                    if (placedClusterCenters.Contains(next) || !generator.MapTiles.ContainsKey(next)) continue;
-                    placedClusterCenters.Add(next);
-                    frontier.Enqueue(next);
-                }
+                if (island == null || !generator.MapTiles.ContainsKey(island.center)) continue;
+                seeds.Add(island.center);
+                placedClusterCenters.Add(island.center);
+                islandOriginCenters.Add(island.center);
             }
         }
 
-        UpdateCreateButtonState();
+        HexCoordinates[] offsets = GetSuperHexOffsets(clusterRadius);
+        var frontier = new Queue<HexCoordinates>(seeds);
+        var visited = new HashSet<HexCoordinates>(seeds);
+        while (frontier.Count > 0)
+        {
+            HexCoordinates center = frontier.Dequeue();
+            foreach (HexCoordinates offset in offsets)
+            {
+                HexCoordinates next = center + offset;
+                if (!visited.Add(next) || !generator.MapTiles.ContainsKey(next)) continue;
+                placedClusterCenters.Add(next);
+                frontier.Enqueue(next);
+            }
+        }
     }
 
     /// <summary>
@@ -298,12 +331,29 @@ public class HexPlacementController : MonoBehaviour
         }
     }
 
+    private string lastPricedIslandId;
+
     private void Update()
     {
+        RefreshPriceOnIslandSwitch();
         if (!isInPlacementMode || currentCluster == null) return;
 
         HandleInput();
         UpdateGhostPositionAndValidity();
+    }
+
+    /// <summary>
+    /// Giá mở rộng tính riêng theo đảo, nên khi camera chuyển sang đảo khác thì cập nhật lại nút Create
+    /// và nhãn giá trên ScoreUI (gọi lại OnExpansionChargesChanged với cùng số lượt, không kích hoạt hiệu ứng nhận lượt).
+    /// </summary>
+    private void RefreshPriceOnIslandSwitch()
+    {
+        var islandRuntime = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        string activeIslandId = islandRuntime != null ? islandRuntime.ActiveIslandId : null;
+        if (activeIslandId == lastPricedIslandId) return;
+        lastPricedIslandId = activeIslandId;
+        UpdateCreateButtonState();
+        OnExpansionChargesChanged?.Invoke(availableExpansionCharges);
     }
 
     /// <summary>
@@ -664,6 +714,7 @@ public class HexPlacementController : MonoBehaviour
 
         // Ghi nhận tâm vùng mới vào danh sách Super-Hex
         placedClusterCenters.Add(currentHoverHex);
+        GameAudioManager.Instance?.PlayLandExpand();
 
         // Tiêu hao 1 lượt mở rộng đất và khóa lại nếu hết lượt
         availableExpansionCharges = Mathf.Max(0, availableExpansionCharges - 1);

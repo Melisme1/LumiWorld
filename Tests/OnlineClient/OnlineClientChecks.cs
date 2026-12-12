@@ -280,7 +280,7 @@ public static class OnlineClientChecks
         {
             var deer = ScriptableObject.CreateInstance<CardData>(); deer.cardID = "creature_deer"; deer.cardName = "Forest Deer";
             var cat  = ScriptableObject.CreateInstance<CardData>(); cat.cardID  = "creature_caterpillar"; cat.cardName = "Caterpillar";
-            var bral = ScriptableObject.CreateInstance<CardData>(); bral.cardID = "creature_braluff"; bral.cardName = "Braluff";
+            var bral = ScriptableObject.CreateInstance<CardData>(); bral.cardID = "creature_pinepang"; bral.cardName = "Pinepang";
 
             var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
             recipe.parentA = deer;
@@ -317,8 +317,8 @@ public static class OnlineClientChecks
 
         Run("TC-05-14", "M", "TC_05_14_roll_offspring: 98% Common, 1.5% Epic, 0.5% Legend + fallback when rarer missing", () =>
         {
-            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_bloomhorn";
-            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_mossgarg";
+            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_florawisp";
+            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_karstshell";
             var legend = ScriptableObject.CreateInstance<CardData>(); legend.cardID = "creature_breezehorn";
 
             var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
@@ -340,7 +340,7 @@ public static class OnlineClientChecks
             UnityEngine.Random.NextValue = 0.0f;
             AssertEqual(common, recipe.RollOffspring(), "Roll 0.0 returns Common");
 
-            // Recipe with no Epic/Legend (e.g. Braluff) always falls back to Common
+            // Recipe with no Epic/Legend always falls back to Common
             var simpleRecipe = ScriptableObject.CreateInstance<BreedingRecipe>();
             simpleRecipe.offspring = common;
             simpleRecipe.epicRate = 0.015f;
@@ -352,8 +352,8 @@ public static class OnlineClientChecks
 
         Run("TC-05-15", "M", "BreedingRecipe default 96%/2%/2% rates + Silver (6% Epic) & Gold (6% Epic, 6% Legend) catalysts", () =>
         {
-            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_bloomhorn";
-            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_mossgarg";
+            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_florawisp";
+            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_karstshell";
             var legend = ScriptableObject.CreateInstance<CardData>(); legend.cardID = "creature_breezehorn";
 
             var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();

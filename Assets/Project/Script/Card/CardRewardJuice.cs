@@ -111,6 +111,15 @@ public class CardRewardJuice : MonoBehaviour
             return;
         }
 
+        if (isNewSlot)
+        {
+            if (GameAudioManager.HasInstance)
+            {
+                GameAudioManager.Instance.PlaySuccessReward();
+                return;
+            }
+        }
+
         Instance.PlayRewardSound();
     }
 

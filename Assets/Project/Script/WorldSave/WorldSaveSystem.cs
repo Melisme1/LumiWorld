@@ -96,6 +96,8 @@ public class WorldSaveSystem : MonoBehaviour
                 + "Your original island is still safe in the save file. Please report this to the development team and avoid building on this island.");
     }
 
+    private bool migratedObsoleteHybrids;
+
     private void RestoreWorld()
     {
         // Đảo người khác tải từ server (VisitSession) thì dựng từ snapshot, không đọc file trên máy
@@ -106,6 +108,9 @@ public class WorldSaveSystem : MonoBehaviour
                 Debug.LogWarning($"[LumiWorld World] Không có file world của {WorldLaunch.WorldId} trên máy. Đảo sinh ra chỉ để xem, không được lưu.");
             return;
         }
+
+        // 7 thú lai cũ đã bị xoá trong bản Remaster hybrid: đổi thẻ đã đặt sang thú mới cùng cặp.
+        migratedObsoleteHybrids = ObsoleteHybridMigration.Migrate(data) && !WorldLaunch.IsVisit;
 
         // New Game writes an intentionally empty world to server and disk first. The
         // generator will create its starting island and save it in its own Start().
@@ -395,7 +400,8 @@ public class WorldSaveSystem : MonoBehaviour
         }
 
         keptPlacements.Clear();
-        if (upgradedLegacyIds || duplicateCount > 0) MarkDirty();
+        if (upgradedLegacyIds || duplicateCount > 0 || migratedObsoleteHybrids) MarkDirty();
+        migratedObsoleteHybrids = false;
         MarkPlacedCreaturesDiscovered();
         ReconcileOccupancy(generator);
         LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
@@ -463,9 +469,11 @@ public class WorldSaveSystem : MonoBehaviour
         {
             // TileRecord already stores the transformed tile. Replaying Rain would replace it twice.
             HexTileInfo tileInfo = tile.GetComponent<HexTileInfo>();
-            if (tileInfo != null && !tileInfo.hasOriginalTileState &&
-                card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab))
+            if (tileInfo != null && card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab) &&
+                (!tileInfo.hasOriginalTileState || tileInfo.originalSourcePrefab == null ||
+                 tileInfo.originalSourcePrefab == tileInfo.sourcePrefab))
             {
+                // Save cũ: ô gốc bị thiếu hoặc bị ghi nhầm bằng chính ô Lush; lấy lại ô khô theo luật của thẻ Rain.
                 tileInfo.CaptureOriginalState(originalPrefab, tileInfo.ElevationLevel,
                     tileInfo.ElevationLevel,
                     originalPrefab.name.IndexOf("_Lush", StringComparison.OrdinalIgnoreCase) >= 0);

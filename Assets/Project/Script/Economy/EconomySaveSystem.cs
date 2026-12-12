@@ -518,6 +518,9 @@ public class EconomySaveSystem : MonoBehaviour
         if (data.craftingJobs == null) data.craftingJobs = new List<CraftingJobRecord>();
         if (data.autoFeedClusters == null) data.autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
         if (data.breedingChambers == null) data.breedingChambers = new List<BreedingChamberSaveRecord>();
+
+        // 7 thú lai cũ đã bị xoá trong bản Remaster hybrid: đổi sang thú mới cùng cặp rồi ghi lại.
+        if (ObsoleteHybridMigration.Migrate(data)) isDirty = true;
     }
 
     public bool IsCreatureDiscovered(string cardId)

@@ -62,20 +62,8 @@ public class HexPlacementValidator : MonoBehaviour
                 lastValidationError = "This tile is hit by a disaster. Clear it with Rain before restoring it.";
                 return false;
             }
-            if (!info.hasOriginalTileState)
-            {
-                foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
-                {
-                    if (placed != null && placed.cardData != null &&
-                        placed.cardData.TryGetOriginalTilePrefab(tileObj, out GameObject originalPrefab))
-                    {
-                        info.CaptureOriginalState(originalPrefab, info.ElevationLevel,
-                            info.ElevationLevel,
-                            originalPrefab.name.IndexOf("_Lush", System.StringComparison.OrdinalIgnoreCase) >= 0);
-                        break;
-                    }
-                }
-            }
+            // Save cũ có thể thiếu hoặc ghi nhầm ô đất gốc (bằng chính ô Lush hiện tại): suy ra lại trước khi kiểm tra.
+            HexSinglePlacementController.RepairOriginalTileState(tileObj);
             if (!info.hasOriginalTileState || info.originalSourcePrefab == null)
             {
                 lastValidationError = "This tile has no saved original terrain to restore.";

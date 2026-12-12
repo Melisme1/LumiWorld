@@ -573,7 +573,7 @@ namespace LumiWorld.Tests.Editor
             var pB = ScriptableObject.CreateInstance<CardData>();
             pB.cardID = "creature_caterpillar"; pB.cardName = "Petaluff";
             var child = ScriptableObject.CreateInstance<CardData>();
-            child.cardID = "creature_braluff"; child.cardName = "Braluff";
+            child.cardID = "creature_pinepang"; child.cardName = "Pinepang";
             createdAssets.Add(pA);
             createdAssets.Add(pB);
             createdAssets.Add(child);

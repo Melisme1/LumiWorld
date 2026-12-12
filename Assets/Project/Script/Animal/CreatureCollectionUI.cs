@@ -43,7 +43,6 @@ public sealed class CreatureCollectionUI : MonoBehaviour
     };
     private static readonly HashSet<string> HiddenCardNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
     {
-        "braluff",
     };
 
     // Cheat: khi bảng đang mở, gõ RevealCheatCode để hiện mọi con chưa mở; gõ lại để ẩn.

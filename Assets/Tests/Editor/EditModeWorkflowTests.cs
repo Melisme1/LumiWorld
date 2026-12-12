@@ -278,7 +278,7 @@ namespace LumiWorld.Tests.EditMode
             float exactRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "caterpillar");
             float parentForHybridRankII = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
-                "braluff", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
+                "pinepang", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
             float diffCommonRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "cow");
             Assert.AreEqual(50f, exactRankII, 0.01f);

@@ -65,19 +65,16 @@ namespace LumiWorld.Acs
                 { "flowerdog", (new[] { FoodDaisyPollenBites, FoodRoastedAcorns, FoodHoneyAcorns, FoodBerryNutCake }, new[] { FoodToastedLichenCrisps, FoodDriedRaspberries }) },
                 { "dandrift", (new[] { FoodDaisyPollenBites, FoodRoastedAcorns, FoodHoneyAcorns, FoodBerryNutCake }, new[] { FoodToastedLichenCrisps, FoodDriedRaspberries }) },
                 { "florawisp", (new[] { FoodDaisyPollenBites, FoodHoneyAcorns, FoodBerryNutCake }, new[] { FoodToastedLichenCrisps, FoodRoastedAcorns }) },
-                { "bloomhorn", (new[] { FoodDaisyPollenBites, FoodDriedBlueberries, FoodBerryNutCake }, new[] { FoodCrispyLeaves }) },
                 { "breezehorn", (new[] { FoodDaisyPollenBites, FoodToastedLichenCrisps, FoodBerryNutCake }, new[] { FoodDriedRaspberries }) },
                 // Leafwood
                 { "flyingsquirrel", (new[] { FoodCrispyLeaves, FoodRoastedAcorns, FoodHoneyAcorns }, new[] { FoodToastedLichenCrisps, FoodDriedBlueberries }) },
                 { "spriglide", (new[] { FoodCrispyLeaves, FoodRoastedAcorns, FoodHoneyAcorns }, new[] { FoodToastedLichenCrisps, FoodDriedBlueberries }) },
-                { "braluff", (new[] { FoodCrispyLeaves, FoodRoastedAcorns, FoodDaisyPollenBites, FoodBerryNutCake }, new[] { FoodToastedLichenCrisps, FoodDriedBlueberries }) },
                 { "deer", (new[] { FoodCrispyLeaves, FoodDriedRaspberries, FoodDriedFruitMix }, new[] { FoodToastedLichenCrisps, FoodRoastedAcorns }) },
                 { "bramblet", (new[] { FoodCrispyLeaves, FoodDriedRaspberries, FoodDriedFruitMix }, new[] { FoodToastedLichenCrisps, FoodRoastedAcorns }) },
                 { "grasshopper", (new[] { FoodCrispyLeaves, FoodDriedRaspberries, FoodDaisyPollenBites }, new[] { FoodRoastedAcorns, FoodHoneyAcorns }) },
                 { "frondle", (new[] { FoodCrispyLeaves, FoodDriedRaspberries, FoodDaisyPollenBites }, new[] { FoodRoastedAcorns, FoodHoneyAcorns }) },
                 { "pinepang", (new[] { FoodRoastedAcorns, FoodHoneyAcorns, FoodCrispyLeaves }, new[] { FoodDaisyPollenBites, FoodDriedBlueberries }) },
                 { "sylvaegis", (new[] { FoodCrispyLeaves, FoodHoneyAcorns, FoodBerryNutCake }, new[] { FoodDriedBlueberries }) },
-                { "featherglide", (new[] { FoodCrispyLeaves, FoodRoastedAcorns, FoodDriedBlueberries, FoodBerryNutCake }, new[] { FoodDaisyPollenBites }) },
                 // Windheath
                 { "peacock", (new[] { FoodToastedLichenCrisps, FoodDriedBlueberries, FoodDriedFruitMix }, new[] { FoodCrispyLeaves, FoodRoastedAcorns }) },
                 { "galume", (new[] { FoodToastedLichenCrisps, FoodDriedBlueberries, FoodDriedFruitMix }, new[] { FoodCrispyLeaves, FoodRoastedAcorns }) },
@@ -98,7 +95,6 @@ namespace LumiWorld.Acs
                 { "dragonfly", (new[] { FoodDaisyPollenBites, FoodDriedRaspberries, FoodDriedFruitMix }, new[] { FoodRoastedAcorns, FoodHoneyAcorns }) },
                 { "iriwing", (new[] { FoodDaisyPollenBites, FoodDriedRaspberries, FoodDriedFruitMix }, new[] { FoodRoastedAcorns, FoodHoneyAcorns }) },
                 { "koipetal", (new[] { FoodDaisyPollenBites, FoodDriedFruitMix, FoodBerryNutCake }, new[] { FoodRoastedAcorns }) },
-                { "lotriv", (new[] { FoodDaisyPollenBites, FoodDriedBlueberries, FoodDriedFruitMix }, new[] { FoodRoastedAcorns }) },
                 { "seraphin", (new[] { FoodDaisyPollenBites, FoodDriedFruitMix, FoodBerryNutCake }, new[] { FoodToastedLichenCrisps }) },
                 // Streamstone & Rainleaf
                 { "otter", (new[] { FoodDriedBlueberries, FoodDriedFruitMix, FoodBerryNutCake }, new[] { FoodCrispyLeaves, FoodRoastedAcorns }) },
@@ -114,11 +110,8 @@ namespace LumiWorld.Acs
                 { "puddleaf", (new[] { FoodCrispyLeaves, FoodDaisyPollenBites, FoodDriedRaspberries }, new[] { FoodToastedLichenCrisps, FoodRoastedAcorns }) },
                 { "parrot", (new[] { FoodDriedBlueberries, FoodDriedFruitMix, FoodBerryNutCake }, new[] { FoodRoastedAcorns, FoodCrispyLeaves }) },
                 { "heliko", (new[] { FoodDriedBlueberries, FoodDriedFruitMix, FoodBerryNutCake }, new[] { FoodRoastedAcorns, FoodCrispyLeaves }) },
-                { "fernbara", (new[] { FoodCrispyLeaves, FoodHoneyAcorns, FoodDriedFruitMix }, new[] { FoodToastedLichenCrisps }) },
-                { "raincroak", (new[] { FoodCrispyLeaves, FoodDriedRaspberries, FoodDriedFruitMix }, new[] { FoodRoastedAcorns }) },
                 { "quetzalcroak", (new[] { FoodDriedFruitMix, FoodHoneyAcorns, FoodBerryNutCake }, new[] { FoodToastedLichenCrisps }) },
                 { "tropiflora", (new[] { FoodDaisyPollenBites, FoodDriedFruitMix, FoodBerryNutCake }, new[] { FoodRoastedAcorns }) },
-                { "mossgarg", (new[] { FoodRoastedAcorns, FoodHoneyAcorns, FoodBerryNutCake }, new[] { FoodDaisyPollenBites }) },
             };
 
         public bool TryGetRules(out CreatureCareRules rules, out string reason)

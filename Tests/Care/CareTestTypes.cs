@@ -139,8 +139,6 @@ public static class HandCards
 public static class WorldLaunch { public static bool IsVisit; }
 public static class BreedingManager
 {
-    public static AnimalSpeciesData GetOrCreateBraluffSpecies() => new AnimalSpeciesData { speciesID = "braluff" };
-    public static CardData GetOrCreateBraluffCard() => new CardData { cardID = "creature_braluff", cardName = "Braluff" };
     public static AnimalSpeciesData GetOrCreateHybridSpecies(string key, string name, AnimalLocomotionType loco = AnimalLocomotionType.Ground) => new AnimalSpeciesData { speciesID = key };
     public static CardData ResolveCardSafe(string name, params string[] searchKeys) => new CardData { cardID = name, cardName = name };
 }
