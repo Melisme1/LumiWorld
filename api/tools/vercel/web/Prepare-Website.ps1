@@ -21,6 +21,7 @@ foreach($item in Get-ChildItem "$Output/public" -Recurse -File){
     if($item.Extension -notin '.html','.js'){continue}
     $page=[IO.File]::ReadAllText($item.FullName)
     $page=$page -replace '\?v=(9|11|16)(?![.\d])','?v=18'
+    $page=$page -replace '/assets/js/ranking\.js\?v=\d+','/assets/js/ranking.js?v=20'
     $page=$page -replace '/assets/js/download\.js\?v=\d+','/assets/js/download.js?v=19'
     $page=$page -replace '/topup/(topup\.(?:css|js))\?v=\d+','/topup/$1?v=17'
     [IO.File]::WriteAllText($item.FullName,$page,$utf8)

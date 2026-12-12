@@ -21,7 +21,7 @@ function cell(text, className) {
   return td;
 }
 
-function renderRows(items, mine) {
+function renderRows(items) {
   const rows = $("boardRows");
   rows.replaceChildren();
   if (!items.length) {
@@ -32,19 +32,20 @@ function renderRows(items, mine) {
     rows.append(tr);
     return;
   }
-  for (const item of items) {
+  // Trên web, đánh số theo thứ tự server đã sắp xếp, kể cả khi bằng điểm.
+  for (const [index, item] of items.entries()) {
     const tr = document.createElement("tr");
-    // Bảng công khai không có id: nhận ra dòng của mình qua hạng + tên + điểm
-    const isMe = mine && mine.rank === item.rank && mine.displayName === item.displayName && mine.score === item.score;
+    const position = index + 1;
+    const isMe = item.isMe === true;
     if (isMe) tr.className = "row-me";
-    const rank = cell("#" + item.rank, "num rank");
-    if (item.rank <= 3) rank.classList.add("top-" + item.rank);
+    const rank = cell("#" + position, "num rank");
+    if (position <= 3) rank.classList.add("top-" + position);
     tr.append(rank, cell(item.displayName + (isMe ? " (bạn)" : "")), cell(number.format(item.score), "num"));
     rows.append(tr);
   }
 }
 
-function renderMine(mine) {
+function renderMine(board) {
   const box = $("myRank");
   $("guestHint").hidden = !!me;
   if (!me) {
@@ -52,9 +53,17 @@ function renderMine(mine) {
     return;
   }
   box.hidden = false;
-  box.textContent = mine
-    ? `Hạng của bạn: #${number.format(mine.rank)} · ${number.format(mine.score)} ${BOARDS[current].unit}`
-    : `Bạn chưa có ${BOARDS[current].unit} trên bảng này. Chơi tiếp để ghi tên nhé!`;
+  if (!board) {
+    box.textContent = "Chưa tải được hạng của bạn.";
+    return;
+  }
+  if (!board.me) {
+    box.textContent = `Bạn chưa có ${BOARDS[current].unit} trên bảng này. Chơi tiếp để ghi tên nhé!`;
+    return;
+  }
+  const position = board.items.findIndex(item => item.isMe) + 1;
+  const place = position ? "#" + number.format(position) : "Ngoài top 50";
+  box.textContent = `Hạng của bạn: ${place} · ${number.format(board.me.score)} ${BOARDS[current].unit}`;
 }
 
 async function load(board) {
@@ -73,14 +82,11 @@ async function load(board) {
   $("boardStatus").textContent = "Đang tải bảng xếp hạng...";
 
   try {
-    const [publicBoard, personal] = await Promise.all([
-      api(`/api/v1/leaderboards/${board}/public`, { auth: false }),
-      me ? api(`/api/v1/leaderboards/${board}?limit=1`).catch(() => null) : Promise.resolve(null)
-    ]);
+    const personal = me ? await api(`/api/v1/leaderboards/${board}?limit=50`).catch(() => null) : null;
+    const result = personal ?? await api(`/api/v1/leaderboards/${board}/public`, { auth: false });
     if (id !== requestId) return;
-    const mine = personal ? personal.me : null;
-    renderRows(publicBoard.items, mine);
-    renderMine(mine);
+    renderRows(result.items);
+    renderMine(personal);
     $("boardStatus").hidden = true;
   } catch (error) {
     if (id !== requestId) return;
