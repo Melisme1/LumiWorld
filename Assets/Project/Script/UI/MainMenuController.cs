@@ -13,7 +13,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button continueButton;
 
     [Header("Tutorial")]
-    [Tooltip("Link trang hướng dẫn online (https://...). Để trống thì mở bản đi kèm game trong StreamingAssets/Tutorial.")]
+    [Tooltip("Link trang hướng dẫn online (https://...). Để trống thì mở <server game>/huong-dan/, mất mạng thì mở bản offline trong StreamingAssets/Tutorial.")]
     [SerializeField] private string onlineTutorialUrl = "";
 
     // Scene đăng nhập, phải có trong Build Settings (xem Tools > LumiWorld > Set Up Login Scene)
@@ -259,10 +259,16 @@ public class MainMenuController : MonoBehaviour
 
     public void OnContinue() => OnPlay();
 
+    // Đang hỏi server trước khi mở hướng dẫn (chặn bấm nhiều lần)
+    private bool tutorialOpening;
+
     /// <summary>
-    /// Mở trang hướng dẫn. Có link online thì mở link đó; không thì mở bản HTML đi kèm game.
-    /// Bản đi kèm nằm trong StreamingAssets, khi build sẽ được chép vào [Tên game]_Data/StreamingAssets,
-    /// nên đường dẫn luôn tính theo chỗ người chơi giải nén game, không phụ thuộc máy build.
+    /// Mở trang hướng dẫn theo thứ tự:
+    /// 1. onlineTutorialUrl đặt trong Inspector (nếu có);
+    /// 2. trang /huong-dan/ trên website của server game đang dùng (ApiClient.BaseUrl), nếu server trả lời /health;
+    /// 3. bản HTML offline đi kèm game trong StreamingAssets/Tutorial (khi mất mạng hoặc server tắt).
+    /// Bản offline khi build được chép vào [Tên game]_Data/StreamingAssets, nên đường dẫn tính theo chỗ
+    /// người chơi giải nén game, không phụ thuộc máy build.
     /// </summary>
     public void OnTutorial()
     {
@@ -274,6 +280,34 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
+        if (tutorialOpening) return;
+        StartCoroutine(OpenTutorialRoutine());
+    }
+
+    private System.Collections.IEnumerator OpenTutorialRoutine()
+    {
+        tutorialOpening = true;
+        string server = ApiClient.BaseUrl.TrimEnd('/');
+        bool online = false;
+        using (var request = UnityEngine.Networking.UnityWebRequest.Get(server + "/health"))
+        {
+            request.timeout = 3;
+            yield return request.SendWebRequest();
+            online = request.result == UnityEngine.Networking.UnityWebRequest.Result.Success;
+        }
+        tutorialOpening = false;
+
+        if (online)
+        {
+            Application.OpenURL(server + "/huong-dan/");
+            yield break;
+        }
+
+        OpenOfflineTutorial();
+    }
+
+    private static void OpenOfflineTutorial()
+    {
         string tutorialPath = Path.GetFullPath(Path.Combine(Application.streamingAssetsPath, "Tutorial", "index.html"));
         if (!File.Exists(tutorialPath))
         {

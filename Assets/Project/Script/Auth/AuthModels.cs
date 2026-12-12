@@ -12,6 +12,10 @@ public class RegisterRequest
     public string username;
     public string password;
     public string confirmPassword;
+
+    // Bắt buộc từ server bản có migration 021: năm sinh (1900..năm nay) và đã tick đồng ý điều khoản
+    public int birthYear;
+    public bool acceptTerms;
 }
 
 [Serializable]
