@@ -59,6 +59,10 @@ public class MainMenuController : MonoBehaviour
     /// <summary>The player left the login screen with Back: forget the pending New Game.</summary>
     public static void CancelPendingNewGame() => startNewGameAfterLogin = false;
 
+    // Set by AuthScreen after a successful Log In / Register: the menu goes straight into the game
+    // behind the loading screen instead of waiting for the player to press Continue.
+    public static bool EnterGameAfterLogin;
+
 
     private void OnEnable()
     {
@@ -83,6 +87,34 @@ public class MainMenuController : MonoBehaviour
             }
         }
         InitializeMenu();
+
+        if (EnterGameAfterLogin)
+        {
+            EnterGameAfterLogin = false;
+            if (AuthSession.IsLoggedIn) StartCoroutine(EnterGameAfterLoginRoutine());
+            else LoadingScreen.Hide();
+        }
+    }
+
+    /// <summary>
+    /// Vừa đăng nhập xong: vào thẳng game. Tài khoản đã có world (hoặc không hỏi được server) thì như Continue;
+    /// tài khoản mới chưa có world thì tạo world đầu tiên. Lỗi thì ẩn màn tải và để người chơi ở menu.
+    /// </summary>
+    private System.Collections.IEnumerator EnterGameAfterLoginRoutine()
+    {
+        LoadingScreen.Show("Syncing your island...");
+        SaveSync.CloudSaveState state = SaveSync.CloudSaveState.Unknown;
+        yield return SaveSync.CheckCloudSave(s => state = s);
+        if (this == null) yield break;
+
+        if (state == SaveSync.CloudSaveState.Missing)
+        {
+            CancelSaveCheck();
+            saveState = state;
+            yield return CreateNewGame();
+            yield break;
+        }
+        OnPlay();
     }
 
 

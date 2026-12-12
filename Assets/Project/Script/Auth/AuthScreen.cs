@@ -358,6 +358,12 @@ public class AuthScreen : MonoBehaviour
             return;
         }
 
+        // Log In / Register đưa thẳng vào game: menu chỉ chạy ngầm sau màn tải rồi vào đảo.
+        if (gameSceneName == "MainMenu")
+        {
+            MainMenuController.EnterGameAfterLogin = true;
+            LoadingScreen.Show("Syncing your island...");
+        }
         SceneManager.LoadScene(gameSceneName);
     }
 
