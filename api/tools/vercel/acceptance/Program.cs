@@ -731,10 +731,17 @@ async Task PublicSite(){
  await p.Locator("#packages button").Nth(1).PressAsync("Enter");
  Check(!await p.IsVisibleAsync("#providers button:enabled")&& (await p.InnerTextAsync("#checkout-status")).Contains("đăng nhập"),"Live guest cannot pay");
  await CheckScreen("live-guest");
+ await p.Locator("header a.brand").ClickAsync();
+ await p.WaitForURLAsync(prod+"/");
+ Check(p.Url==prod+"/","Topup logo returns to homepage");
  await p.GotoAsync(prod+"/dang-nhap/");
  await p.WaitForSelectorAsync("#authUsername");
  Check(!await p.IsVisibleAsync("[data-admin-entry]:visible"),"No role before login on live website");
  await p.GotoAsync(prod+"/tai-game/");
+ var steps=await p.Locator("section:has(h2:text-is('Cách cài launcher')) ol li").AllInnerTextsAsync();
+ Check(steps.Count==3 && steps[0]=="Tải LumiWorldSetup.exe." && steps[2]=="Chọn Cài game.","Compact launcher instructions");
+ var downloadText=await p.InnerTextAsync("main");
+ Check(!downloadText.Contains("SHA-256") && !downloadText.Contains("PowerShell") && await p.Locator("#dlHashBox,#dlCopy").CountAsync()==0,"No manual hash verification UI");
  await p.WaitForFunctionAsync("()=>[...document.links].some(x=>x.href.includes('LumiWorldSetup.exe'))");
  Check(await p.EvaluateAsync<bool>("()=>[...document.links].some(x=>x.href.startsWith(location.origin+'/launcher/')&&x.href.endsWith('/LumiWorldSetup.exe'))"),"Existing launcher stays on website");
 }

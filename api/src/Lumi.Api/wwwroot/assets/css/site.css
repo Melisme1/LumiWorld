@@ -840,10 +840,6 @@ table.data th.num{text-align:right}
 
 /* ════════ Bước 2: Tải game, Xếp hạng ════════ */
 .dl-card h2.dl-title{font-family:var(--font-display)}
-.hash-box{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:rgba(2,15,14,.6);border:1px solid var(--line)}
-.hash-label{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--emerald)}
-.hash-value{flex:1 1 260px;min-width:0;font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-size:12.5px;color:#d6f1ea;overflow-wrap:anywhere;user-select:all}
-.hash-copied{font-size:12.5px;color:var(--emerald)}
 .steps-list{margin:0;padding-left:20px;display:grid;gap:8px;color:#d6f1ea;font-size:14.5px}
 .code-block{margin:10px 0;padding:12px 14px;border-radius:12px;background:rgba(2,15,14,.82);border:1px solid var(--line);overflow-x:auto;font-size:13px}
 .code-block code,.dl-desc code,.steps-list code,.muted code{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace}
@@ -914,7 +910,6 @@ table.data th.num{text-align:right}
 /* Khổ hẹp: dòng lệnh dài trong khung code cuộn trong khung, không đẩy cả trang rộng ra (lỗi ở /tai-game/ 375px) */
 .download-grid>*{min-width:0}
 .code-block{max-width:100%;overflow-x:auto}
-.hash-value{overflow-wrap:anywhere}
 
 /* Account session controls */
 .devices{margin-top:24px;padding:clamp(18px,3vw,32px)}
