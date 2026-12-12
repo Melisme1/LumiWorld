@@ -492,14 +492,7 @@ public class EconomySaveSystem : MonoBehaviour
         store = new LocalEconomySaveStore(SaveSlot.PlayerId);
         data = store.Load();
 
-        // Lần đầu đăng nhập mà tài khoản chưa có bản lưu thì lấy bản guest trên máy (nếu có),
-        // để không mất tiến trình đã chơi trước khi có đăng nhập.
-        if (data == null && SaveSlot.IsAccount)
-        {
-            data = new LocalEconomySaveStore(SaveSlot.GuestId).Load();
-            if (data != null) isDirty = true;
-        }
-
+        // Keep guest data in its own slot. An account may only use its verified cloud snapshot.
         data = data ?? new EconomySaveData();
         if (data.islandAccess == null) data.islandAccess = new List<LumiWorld.Acs.Islands.IslandAccessRecord>();
         if (data.achievementProgress == null) data.achievementProgress = new List<AchievementProgressRecord>();

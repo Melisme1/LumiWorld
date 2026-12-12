@@ -17,7 +17,7 @@ public sealed class LauncherAccount
     public string? Username {get;private set;}
     public LauncherAccount(HttpClient client,string site=Site)
     {
-        if(site!=Site && site!="http://127.0.0.1:18083") throw new ArgumentException("Invalid game server");
+        if(site!=Site && site!="http://127.0.0.1:18084") throw new ArgumentException("Invalid game server");
         http=client;
         endpoint=site+"/api/v1/auth/";
     }
@@ -26,7 +26,7 @@ public sealed class LauncherAccount
 
     public async Task Login(string username,string password,CancellationToken ct)
     {
-        using var result=await http.PostAsJsonAsync(endpoint+"login",new{username=username.Trim(),password},ct);
+        using var result=await http.PostAsJsonAsync(endpoint+"launcher/login",new{username=username.Trim(),password},ct);
         if(!result.IsSuccessStatusCode)throw new InvalidOperationException((int)result.StatusCode switch {
             401=>"Tên đăng nhập hoặc mật khẩu chưa đúng.",403=>"Tài khoản đang bị khóa.",
             429=>"Thử lại sau một phút.",_=>"Chưa thể đăng nhập. Vui lòng thử lại."});
@@ -37,7 +37,21 @@ public sealed class LauncherAccount
         Username=data.Username;
     }
 
-    public void Forget(){bearer=null;Username=null;}
+    public async Task<bool> Logout(CancellationToken ct)
+    {
+        if(bearer==null)return true;
+        using var request=new HttpRequestMessage(HttpMethod.Post,endpoint+"logout-current");
+        request.Headers.Authorization=new("Bearer",bearer);
+        Forget();
+        try
+        {
+            using var response=await http.SendAsync(request,ct);
+            return response.IsSuccessStatusCode;
+        }
+        catch(Exception e) when(e is HttpRequestException or OperationCanceledException){return false;}
+    }
+
+    private void Forget(){bearer=null;Username=null;}
 
     internal async Task<string> Ticket(CancellationToken ct)
     {

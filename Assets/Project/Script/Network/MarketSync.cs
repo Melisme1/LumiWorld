@@ -76,6 +76,8 @@ public class MarketSync : MonoBehaviour
 
     private void Start()
     {
+        AuthSession.AccountChanging -= inFlight.Clear;
+        AuthSession.AccountChanging += inFlight.Clear;
         StartCoroutine(ResendLoop());
     }
 
@@ -111,10 +113,13 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void ResendPending()
     {
-        if (!AuthSession.IsLoggedIn) return;
+        if (!GameSession.Ready) return;
 
         foreach (PendingMarketOp op in EconomySaveSystem.Instance.PendingMarketOps)
+        {
+            if (!SaveSync.CanReplay(op.playerId, op.generation)) continue;
             Send(op, null);
+        }
     }
 
     // =========================================================
@@ -155,6 +160,7 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void Sell(string resourceId, int amount, int priceCoins, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         if (CardTradeIds.IsCardId(resourceId))
         {
             SellCards(resourceId, amount, priceCoins, done);
@@ -236,6 +242,7 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void Buy(MarketListingDto lot, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         bool isCard = CardTradeIds.IsCardId(lot.resourceId);
         ResourceData resource = isCard ? null : ResourceCatalog.Find(lot.resourceId);
         if (isCard ? CardTradeIds.Find(lot.resourceId) == null : resource == null)
@@ -279,6 +286,7 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void Cancel(string listingId, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         PendingMarketOp op = NewOp(CancelKind);
         op.listingId = listingId;
 
@@ -298,10 +306,10 @@ public class MarketSync : MonoBehaviour
 
         // Kết quả về sau khi đã đổi tài khoản thì bỏ: bản lưu đang mở không còn là của người gửi.
         // Thao tác vẫn nằm trong bản lưu cũ và được gửi lại đúng opKey khi tài khoản đó vào lại.
-        string owner = AuthSession.PlayerId;
+        int owner = GameSession.Epoch;
         bool AccountChanged()
         {
-            if (AuthSession.PlayerId == owner) return false;
+            if (GameSession.Epoch == owner) return false;
             inFlight.Remove(op.opKey);
             return true;
         }
@@ -474,6 +482,8 @@ public class MarketSync : MonoBehaviour
 
     private static PendingMarketOp NewOp(string kind) => new PendingMarketOp
     {
+        playerId = AuthSession.PlayerId,
+        generation = AuthSession.Generation,
         opKey = Guid.NewGuid().ToString("N"),
         kind = kind,
         createdAtUtc = DateTime.UtcNow.ToString("o")

@@ -23,9 +23,11 @@ internal static class LauncherLogin
 #if UNITY_EDITOR
         if (Application.isBatchMode && Environment.GetEnvironmentVariable("LUMI_EDITOR_LOGIN_QA") == "1")
         {
-            TestServer = "http://127.0.0.1:18083";
+            TestServer = "http://127.0.0.1:18084";
             UseServer = true;
-            AuthSession.BeginLaunch();
+            if (Application.companyName != "LumiSessionLab" || Application.productName != "S2QA" ||
+                Environment.GetEnvironmentVariable("S2_PERSIST") != "1")
+                AuthSession.BeginLaunch();
         }
 #endif
         var name = Environment.GetEnvironmentVariable("LUMIWORLD_LOGIN_PIPE");
@@ -38,6 +40,14 @@ internal static class LauncherLogin
         AuthSession.BeginLaunch();
 #endif
     }
+
+#if UNITY_EDITOR
+    internal static void SimulateDisconnect(bool offline)
+    {
+        if (Application.isBatchMode && TestServer != null && Application.productName == "S2QA")
+            TestServer = offline ? "http://127.0.0.1:0" : "http://127.0.0.1:18084";
+    }
+#endif
 
     internal static void ReleaseServer()
     {
@@ -69,8 +79,10 @@ internal static class LauncherLogin
         while (!read.IsCompleted && Time.realtimeSinceStartup < until) yield return null;
         if (read.Status == TaskStatus.RanToCompletion)
         {
+            AuthResponse pending = null;
             yield return ApiClient.Post<Request, AuthResponse>("/api/v1/auth/launcher/exchange",
-                new Request { ticket = read.Result }, false, AuthSession.Save, _ => { });
+                new Request { ticket = read.Result }, false, r => pending = r, _ => { });
+            if (pending != null) yield return GameSession.Acquire(pending, SessionGuard.Notice);
         }
         else if (read.IsFaulted) Debug.LogWarning("Launcher pipe unavailable: " + read.Exception.GetBaseException().GetType().Name);
         pipe = null;

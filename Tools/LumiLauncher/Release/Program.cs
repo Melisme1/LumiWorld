@@ -69,8 +69,11 @@ if (args[0]=="update")
     if(string.IsNullOrEmpty(cfg.LauncherId))throw new InvalidDataException("Launcher package ID required.");
     Check.Version(args[5]);
     var pkg=File.ReadAllBytes(args[4]);
+    var mode=args.Length>6 ? args[6] : "normal";
+    if(mode is not ("normal" or "waiting" or "bridge") || (mode!="normal" && cfg.Preview))
+        throw new ArgumentException("Invalid release mode.");
     var policy=new LauncherPolicy(cfg.LauncherId,version,args[5],cfg.Preview,pkg.Length,Check.Sha(pkg),
-        Convert.ToHexString(SHA1.HashData(pkg)));
+        Convert.ToHexString(SHA1.HashData(pkg)),mode=="waiting",mode=="bridge" ? cfg.Origin : null);
     if(Path.GetFileName(args[4])!=policy.Name)throw new InvalidDataException("Wrong package.");
     using var key=CngKey.Open(cfg.Preview?"LumiWorld.LocalPreview.v1":"LumiWorld.Distribution.v1");
     using var signer=new ECDsaCng(key);

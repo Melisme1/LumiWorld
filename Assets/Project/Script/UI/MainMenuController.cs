@@ -43,16 +43,6 @@ public class MainMenuController : MonoBehaviour
     public static void CancelPendingNewGame() => startNewGameAfterLogin = false;
 
 
-    private void OnEnable()
-    {
-        ApiClient.SessionExpired += HandleSessionExpired;
-    }
-
-    private void OnDisable()
-    {
-        ApiClient.SessionExpired -= HandleSessionExpired;
-    }
-
     private System.Collections.IEnumerator Start()
     {
         if (LauncherLogin.Pending)
@@ -64,6 +54,12 @@ public class MainMenuController : MonoBehaviour
                 SceneManager.LoadScene(LoginSceneName);
                 yield break;
             }
+        }
+        if (AuthSession.IsLoggedIn)
+        {
+            int epoch = GameSession.Epoch;
+            yield return GameSession.Verify(true);
+            if (epoch != GameSession.Epoch) yield break;
         }
         InitializeMenu();
     }
@@ -155,6 +151,12 @@ public class MainMenuController : MonoBehaviour
 
     private void ApplySaveState()
     {
+        if (saveState == SaveSync.CloudSaveState.Unknown && AuthSession.IsLoggedIn)
+        {
+            if (accountText != null) accountText.text = "Cloud save unavailable. Continue to retry.";
+        }
+        if (SaveSync.NeedsReview(AuthSession.PlayerId) && accountText != null)
+            accountText.text = AuthSession.Username + " · Unsynced save kept for review";
         bool isNewAccount = saveState == SaveSync.CloudSaveState.Missing;
         ShowPlayButtons(showContinue: !isNewAccount, showNewGame: isNewAccount, interactable: true);
     }
@@ -206,13 +208,19 @@ public class MainMenuController : MonoBehaviour
 
         if (startingGame) return;
         startingGame = true;
-        if (accountText != null) Destroy(accountText.gameObject);
-        if (accountButton != null) Destroy(accountButton.gameObject);
         // Rời đảo người khác bằng đường khác ngoài Back home (về menu) thì vẫn vào đảo của mình
         if (VisitSession.Active) VisitSession.End();
         // Loading screen covers the cloud sync and the scene load until the island is built.
         LoadingScreen.Show("Syncing your island...");
-        StartCoroutine(SaveSync.PullBeforePlay(() => LoadingScreen.LoadScene(gameSceneName)));
+        StartCoroutine(SaveSync.PullBeforePlay(() => LoadingScreen.LoadScene(gameSceneName), () =>
+        {
+            LoadingScreen.Hide();
+            startingGame = false;
+            GameDialogUI.ShowNotice(SaveSync.NeedsReview(AuthSession.PlayerId)
+                ? "Unsynced progress was kept for review. No local save was uploaded. Check the cloud save and try again."
+                : "Could not load your cloud save. Check your connection and try again.");
+            RefreshPlayButtons(true);
+        }));
     }
 
     public void OnNewGame()
@@ -230,7 +238,7 @@ public class MainMenuController : MonoBehaviour
         if (startingGame) return;
 
         // New Game is a one-time start for a new account; an existing world is never replaced here.
-        if (saveState == SaveSync.CloudSaveState.Exists)
+        if (saveState != SaveSync.CloudSaveState.Missing)
         {
             GameDialogUI.ShowNotice("This account already has a world. Press Continue to keep playing.");
             ApplySaveState();
@@ -363,26 +371,22 @@ public class MainMenuController : MonoBehaviour
     {
         if (AuthSession.IsLoggedIn)
         {
-            AuthSession.LogOut();
-            sessionRejected = false;
-            RefreshAccountBar();
-            RefreshPlayButtons(recheck: false);
+            if (startingGame) return;
+            startingGame = true;
+            StartCoroutine(SaveSync.Logout(confirmed =>
+            {
+                startingGame = false;
+                sessionRejected = false;
+                RefreshAccountBar();
+                RefreshPlayButtons(recheck: false);
+                if (!confirmed) GameDialogUI.ShowNotice("Signed out locally. Server sign-out could not be confirmed.");
+            }));
             return;
         }
 
         startNewGameAfterLogin = false;
         AuthScreen.OpenRegisterNext = false;
         SceneManager.LoadScene(LoginSceneName);
-    }
-
-    private void HandleSessionExpired()
-    {
-        sessionRejected = true;
-        RefreshAccountBar();
-        // Token rejected: do not ask the server again; Continue leads back through login.
-        CancelSaveCheck();
-        saveState = SaveSync.CloudSaveState.Unknown;
-        ShowPlayButtons(showContinue: true, showNewGame: false, interactable: true);
     }
 
     private void OnDestroy()

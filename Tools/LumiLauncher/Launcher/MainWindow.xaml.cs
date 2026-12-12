@@ -274,13 +274,6 @@ public partial class MainWindow : Window
         finally {FinishAction();}
     }
     static void Open(string path)=>Process.Start(new ProcessStartInfo(SiteUrl+path){UseShellExecute=true});
-    async void CopyAddress(object sender,RoutedEventArgs e)
-    {
-        try { Clipboard.SetText(SiteUrl); CopyServer.Content="Đã sao chép"; }
-        catch(System.Runtime.InteropServices.COMException){CopyServer.Content="Thử sao chép lại";}
-        await Task.Delay(1800);
-        CopyServer.Content="Sao chép link server";
-    }
     void Site(object sender,RoutedEventArgs e)=>Open("/");
     void Guide(object sender,RoutedEventArgs e)=>Open("/huong-dan/");
 }

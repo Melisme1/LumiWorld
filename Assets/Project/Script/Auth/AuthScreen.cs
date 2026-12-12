@@ -196,9 +196,9 @@ public class AuthScreen : MonoBehaviour
         {
             ShowMessage(Texts.LoggingIn, false);
 
-            var body = new LoginRequest { username = username, password = password };
+            var body = new LoginRequest { username = username, password = password, deviceLabel = "Windows PC" };
             StartCoroutine(ApiClient.Post<LoginRequest, AuthResponse>(
-                "/api/v1/auth/login", body, false, succeeded, failed, null, ServerTimeoutSeconds));
+                "/api/v1/auth/game/login", body, false, succeeded, failed, null, ServerTimeoutSeconds));
         }
         else
         {
@@ -303,7 +303,37 @@ public class AuthScreen : MonoBehaviour
         if (this == null)
             return;
 
-        AuthSession.Save(response);
+        if (timeoutWatch != null) { StopCoroutine(timeoutWatch); timeoutWatch = null; }
+        StartCoroutine(FinishLogin(response, requestAttempt));
+    }
+
+    private IEnumerator FinishLogin(AuthResponse response, int attempt)
+    {
+        if (mode == Mode.Register && response != null)
+        {
+            // Registration grants a web session only. Exchange credentials through the game endpoint.
+            yield return ApiClient.SessionCall("logout-current", response.accessToken, "{}", _ => { }, _ => { });
+            var body = new LoginRequest { username = response.username, password = passwordField.text, deviceLabel = "Windows PC" };
+            response = null;
+            yield return ApiClient.Post<LoginRequest, AuthResponse>("/api/v1/auth/game/login", body,
+                false, r => response = r, _ => { }, null, ServerTimeoutSeconds);
+            if (response == null)
+            {
+                SetBusy(false);
+                SetMode(Mode.Login);
+                ShowMessage("Account created. Please log in to play.", false);
+                yield break;
+            }
+        }
+        string failure = null;
+        yield return GameSession.Acquire(response, message => failure = message);
+        if (this == null || attempt != requestAttempt) yield break;
+        if (failure != null || !AuthSession.IsLoggedIn)
+        {
+            ShowMessage(failure ?? Texts.ServerNoReply, true);
+            SetBusy(false);
+            yield break;
+        }
         ShowMessage(string.Format(Texts.Welcome, response.displayName), false);
 
         if (!CanLoadGameScene())
@@ -315,7 +345,7 @@ public class AuthScreen : MonoBehaviour
             );
             ShowMessage(Texts.GameSceneMissing, true);
             SetBusy(false);
-            return;
+            yield break;
         }
 
         SceneManager.LoadScene(gameSceneName);

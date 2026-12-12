@@ -34,6 +34,8 @@ public class GemWallet : MonoBehaviour
         _instance = null;
         Balance = -1;
         Changed = null;
+        AuthSession.AccountChanging -= ForgetBalance;
+        AuthSession.AccountChanging += ForgetBalance;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -45,6 +47,7 @@ public class GemWallet : MonoBehaviour
         _instance = go.AddComponent<GemWallet>();
     }
 
+    private static void ForgetBalance() => Balance = -1;
     private bool syncingRewards;
 
     private void Start()
@@ -69,7 +72,7 @@ public class GemWallet : MonoBehaviour
     public static void SyncAchievementRewards()
     {
         GemWallet wallet = Instance;
-        if (wallet.syncingRewards || !AuthSession.IsLoggedIn || WorldLaunch.IsVisit) return;
+        if (wallet.syncingRewards || !GameSession.Ready || WorldLaunch.IsVisit) return;
         wallet.StartCoroutine(wallet.SyncRewardsRoutine());
     }
 
@@ -80,7 +83,7 @@ public class GemWallet : MonoBehaviour
         if (progress == null) yield break;
 
         syncingRewards = true;
-        string account = AuthSession.PlayerId;
+        int account = GameSession.Epoch;
         // Thành tựu và cột mốc đảo (M1..M4, "wet:M..") dùng chung API và danh sách đã cộng (id không trùng nhau)
         var pending = progress.claimedAchievementIds.FindAll(id => !progress.gemRewardedAchievementIds.Contains(id));
         if (progress.claimedMilestoneIds != null)
@@ -97,7 +100,7 @@ public class GemWallet : MonoBehaviour
             yield return ApiClient.Post<EmptyRequest, AchievementGemResponse>(
                 "/api/v1/gems/rewards/achievements/" + UnityEngine.Networking.UnityWebRequest.EscapeURL(id),
                 new EmptyRequest(), true, r => result = r, e => error = e);
-            if (AuthSession.PlayerId != account) break;
+            if (GameSession.Epoch != account) break;
 
             // Server đã trả lời (cộng, đã nhận trước đó, hoặc thành tựu không có Gem): ghi nhận để không gửi lại.
             // Mất mạng hoặc server lỗi: dừng, lần sau gửi tiếp.
@@ -112,9 +115,9 @@ public class GemWallet : MonoBehaviour
             }
         }
 
-        if (pending.Count > 0 && AuthSession.PlayerId == account) save.SaveNow();
+        if (pending.Count > 0 && GameSession.Epoch == account) save.SaveNow();
         syncingRewards = false;
-        if (latest >= 0 && AuthSession.PlayerId == account) Set(latest, gained);
+        if (latest >= 0 && GameSession.Epoch == account) Set(latest, gained);
     }
 
     /// <summary>Đọc lại số Gem từ server (bỏ qua nếu chưa đăng nhập hoặc đang đọc).</summary>
@@ -128,13 +131,13 @@ public class GemWallet : MonoBehaviour
     private IEnumerator RefreshRoutine()
     {
         refreshing = true;
-        string account = AuthSession.PlayerId;
+        int account = GameSession.Epoch;
         GemMeResponse me = null;
         yield return ApiClient.Get<GemMeResponse>("/api/v1/gems/me", true, r => me = r, _ => { });
         refreshing = false;
 
         // Đổi tài khoản giữa chừng thì bỏ kết quả của tài khoản cũ
-        if (me == null || AuthSession.PlayerId != account) yield break;
+        if (me == null || GameSession.Epoch != account) yield break;
         // Lần đọc đầu (Balance = -1) chỉ hiện số, không tính là "vừa nhận"
         long gained = Balance >= 0 ? Math.Max(0, me.balance - Balance) : 0;
         Set(me.balance, gained);
@@ -169,6 +172,7 @@ public class GemWallet : MonoBehaviour
     /// </summary>
     public static void Spend(long amount, string reason, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         if (amount <= 0)
         {
             done?.Invoke(true, null);
@@ -184,14 +188,14 @@ public class GemWallet : MonoBehaviour
 
     private IEnumerator SpendRoutine(long amount, string reason, Action<bool, string> done)
     {
-        string account = AuthSession.PlayerId;
+        int account = GameSession.Epoch;
         GemSpendResponse result = null;
         ApiError error = null;
         yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
             new GemSpendRequest { amount = amount, reason = reason }, true,
             r => result = r, e => error = e, Guid.NewGuid().ToString("N"));
 
-        if (AuthSession.PlayerId != account) yield break;
+        if (GameSession.Epoch != account) yield break;
         if (result == null)
         {
             // Nếu server chưa whitelist reason mới trong gem_spend_reasons (trả lỗi "Gems cannot be spent on this."),
@@ -207,7 +211,7 @@ public class GemWallet : MonoBehaviour
                 yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
                     new GemSpendRequest { amount = amount, reason = "lab_speedup" }, true,
                     r => result = r, e => fallbackError = e, Guid.NewGuid().ToString("N"));
-                if (AuthSession.PlayerId != account) yield break;
+                if (GameSession.Epoch != account) yield break;
                 error = fallbackError;
             }
         }

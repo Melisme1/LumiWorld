@@ -1,10 +1,14 @@
 # LumiWorld Launcher cho Windows x64
 
+## Bộ cài công khai trước ngày phát hành game
+
+Xem [hướng dẫn phát hành và R2](../../Documentation/Phat-hanh-Launcher-va-R2.md). `Build-LauncherOnly.ps1` tạo bộ cài và kênh chờ ký số. `Prepare-LauncherOnlySite.ps1` nhận bản sao sạch của portal tĩnh trước khi phát hành. Chỉ đưa thư mục public và cấu hình Vercel đã kiểm tra lên web. Không đưa thư mục làm việc, khóa hay bộ thử nội bộ lên web. Bản 0.4.0 dùng kênh Vercel để nhận gói chuyển sang R2 khi game sẵn sàng.
+
 ## Dùng bản thử trên máy demo
 
 - Bật server qua `D:\LumiDeploy\Start-LumiWorld.cmd` nếu chưa chạy, chờ READY. Mở shortcut **LumiWorld Preview** trên Desktop. Launcher sẽ kiểm tra bản cài trước khi cho chơi.
 - Muốn thử lại trang tải và cài, mở `D:\LumiDeploy\StageC\Start-Preview.cmd`. Trang thử [Tải launcher](http://127.0.0.1:18421/tai-game/) chỉ truy cập được trên máy này. Trang này mô phỏng kho phát hành, không có API tài khoản. Website và API demo thật ở [Vercel](https://lumiworld-tanh.vercel.app).
-- Chọn **Sao chép link server**, sau đó **Chơi**. Bản Development cũ mở vào MainMenu. Chọn **Log In** ở góc phải, **Server settings** bên dưới nút Log In, nhập `https://lumiworld-tanh.vercel.app` trước khi đăng nhập. Không dùng bản này để phát hành công khai.
+- Chọn **Chơi** trong bản thử nội bộ. Bản Development cũ mở vào MainMenu. Chọn **Log In** ở góc phải, **Server settings** bên dưới nút Log In, nhập `https://lumiworld-tanh.vercel.app` trước khi đăng nhập. Không dùng bản này để phát hành công khai.
 - Thư mục game mặc định là `%LOCALAPPDATA%\Games\LumiWorldPreview`. Launcher lưu đường dẫn và bản sao metadata đã ký ở `%LOCALAPPDATA%\LumiWorldPreviewSettings`. Kho tải nội bộ lắng nghe duy nhất ở 127.0.0.1, cổng 18421. Khởi động lại Windows thì bật lại kho nếu muốn tải thêm. Bản đã cài có thể mở từ dữ liệu đã xác minh khi kho tắt và API game còn hoạt động.
 
 ## Thử cập nhật và quay lui
@@ -19,7 +23,7 @@ Xem [checklist và log](../../Documentation/Checklist-demo-website.md) để đ�
 
 ## Đăng nhập chung và cập nhật launcher
 
-Trên máy demo, mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để bật kho cổng 18423 và mở **LumiWorld Login Preview**. Hồ sơ này dùng thư mục game `D:\LumiDeploy\StageE\play`. Launcher 0.3.1 có nút Đăng nhập. Gói game 0.1.0 vẫn dùng màn đăng nhập riêng. C và D giữ nguyên. Xem [kết quả thử](../../Documentation/Checklist-demo-website.md).
+Trên máy demo, mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để bật kho cổng 18423 và mở **LumiWorld Login Preview**. Hồ sơ này dùng thư mục game `D:\LumiDeploy\StageE\play`. Launcher 0.3.2 giữ nút Đăng nhập và bỏ nút sao chép địa chỉ server. Gói game 0.1.0 vẫn dùng màn đăng nhập riêng. C và D giữ nguyên. Xem [kết quả thử](../../Documentation/Checklist-demo-website.md).
 
 ### Phiên đăng nhập
 
