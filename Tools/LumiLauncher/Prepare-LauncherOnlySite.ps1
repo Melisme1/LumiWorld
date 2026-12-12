@@ -1,7 +1,7 @@
 # Use on a fresh copy of the static portal, before publishing the game.
 param([Parameter(Mandatory)][string]$Portal,[Parameter(Mandatory)][string]$Release,
       [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
-      [Parameter(Mandatory)][datetime]$Date)
+      [Parameter(Mandatory)][datetime]$Date,[string]$PreviousPortal)
 $ErrorActionPreference='Stop'
 $base="$Portal/public"
 $path="/launcher/$Version/LumiWorldSetup.exe"
@@ -12,10 +12,24 @@ if((Get-Content "$base/assets/js/release-config.js" -Raw).Trim() -ne 'export con
 if((Test-Path "$base/launcher") -or (Test-Path "$base/channels")){throw 'Expected a clean staging folder.'}
 $channel=Get-Content "$Release/public/channels/launcher.json" -Raw | ConvertFrom-Json
 $policy=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($channel.payload))|ConvertFrom-Json
-if(!$policy.waitingForGame -or $policy.preview -or $policy.version -ne $Version){throw 'Wrong channel.'}
+if($policy.waitingForGame -or $policy.preview -or $policy.version -ne $Version){throw 'Wrong channel.'}
 $null=New-Item -ItemType Directory -Path "$base/launcher/$Version","$base/channels"
 Copy-Item $exe.FullName "$base$path"
 Copy-Item "$Release/public/channels/launcher.json" "$base/channels/"
+$config=Get-Content "$Release/config/feed.json" -Raw | ConvertFrom-Json
+Copy-Item "$Release/config/feed.json" "$Portal/distribution.json"
+Copy-Item "$PSScriptRoot/vercel-launcher.mjs" "$Portal/vercel-launcher.mjs"
+$previous=@{}
+if($PreviousPortal){
+    $setups=Get-ChildItem "$PreviousPortal/public/launcher" -Recurse -File -Filter LumiWorldSetup.exe
+    foreach($old in $setups){
+        if($old.Directory.Name -eq $Version){throw 'Choose a new launcher version.'}
+        $previous[$old.Directory.Name]=(Get-FileHash $old.FullName).Hash.ToLowerInvariant()
+    }
+}
+$previous|ConvertTo-Json|Set-Content "$Portal/previous-setups.json" -Encoding utf8
+$js=[IO.File]::ReadAllText("$PSScriptRoot/game-channel.js").Replace('__PUBLIC_KEY__',$config.publicKey)
+[IO.File]::WriteAllText("$base/assets/js/game-channel.js",$js)
 foreach($file in Get-ChildItem $base -Recurse -File -Filter '*.html'){
     $html=[IO.File]::ReadAllText($file.FullName)
     $page=$html.Replace('href="/tai-game/">Tải game</a>','href="/tai-game/">Tải launcher</a>')
@@ -42,11 +56,21 @@ foreach($file in Get-ChildItem $base -Recurse -File -Filter '*.html'){
         $page=$page.Replace('Sau khi kiểm tra xong, bấm <strong>Chơi</strong> và đăng nhập bằng tài khoản LumiWorld.','Khi game ra mắt, mở lại launcher hoặc bấm <strong>Kiểm tra lại</strong> để nhận bản cập nhật.')
         if(!$page.Contains($sha) -or !$page.Contains($path)){throw 'Download template changed.'}
     }
+    if($page.Contains('id="homeDownload"') -or $page.Contains('id="dlButton"')){
+        $page=$page.Replace('</head>','<script type="module" src="/assets/js/game-channel.js?v='+$Version+'"></script></head>')
+        $page=$page.Replace('Phiên bản: <strong','Launcher: <strong')
+        $page=$page.Replace('Mở bộ cài. Sau khi cài xong, launcher sẽ báo <strong>Game chưa phát hành</strong>.','Mở bộ cài. Launcher sẽ kiểm tra bản game mới nhất khi khởi động.')
+        $page=$page.Replace('Khi game ra mắt, mở lại launcher hoặc bấm <strong>Kiểm tra lại</strong> để nhận bản cập nhật.','Chọn <strong>Cài game</strong> nếu đã có bản phát hành. Nếu chưa, hãy quay lại sau và bấm <strong>Kiểm tra lại</strong>.')
+        $page=$page.Replace('Cài launcher trước để nhận bản cập nhật khi LumiWorld phát hành.','Dùng launcher để cài đặt, cập nhật và sửa game.')
+    }
     if($html -ne $page){[IO.File]::WriteAllText($file.FullName,$page)}
 }
 $vercel=Get-Content "$Portal/vercel.json" -Raw|ConvertFrom-Json
+$vercel | Add-Member -NotePropertyName buildCommand -NotePropertyValue 'node vercel-launcher.mjs' -Force
+$vercel | Add-Member -NotePropertyName rewrites -NotePropertyValue @(@{source='/channels/stable.json';destination=($config.gameOrigin+'channels/stable.json')}) -Force
 $vercel.headers+=@(
-    @{source=$path;headers=@(@{key='Content-Disposition';value='attachment; filename="LumiWorldSetup.exe"'},@{key='Content-Type';value='application/octet-stream'})},
+    @{source='/channels/stable.json';headers=@(@{key='Cache-Control';value='no-store'})},
+    @{source='/launcher/:version/LumiWorldSetup.exe';headers=@(@{key='Content-Disposition';value='attachment; filename="LumiWorldSetup.exe"'},@{key='Content-Type';value='application/octet-stream'})},
     @{source='/channels/launcher.json';headers=@(@{key='Cache-Control';value='no-store'})}
 )
 $vercel | ConvertTo-Json -Depth 8 | Set-Content "$Portal/vercel.json" -Encoding utf8

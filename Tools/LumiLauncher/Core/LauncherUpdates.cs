@@ -20,10 +20,7 @@ public record LauncherPolicy(string PackageId,string Version,string Minimum,bool
         if(p.PackageId!=config.LauncherId || p.Preview!=config.Preview || p.Size is <=0 or > 536870912
             || System.Version.Parse(p.Minimum)>System.Version.Parse(p.Version) || p.Sha1.Length!=40 ||
             !p.Sha1.All(Uri.IsHexDigit))throw new InvalidDataException("Sai kênh cập nhật launcher.");
-        if(p.UpdateOrigin!=null && (p.Preview || p.WaitingForGame ||
-            !Uri.TryCreate(p.UpdateOrigin,UriKind.Absolute,out var origin) ||
-            origin.Scheme!=Uri.UriSchemeHttps || origin.IsLoopback || origin.HostNameType!=UriHostNameType.Dns ||
-            origin.UserInfo!="" || origin.AbsolutePath!="/" || origin.Query!="" || origin.Fragment!="" || !origin.IsDefaultPort))
+        if(p.UpdateOrigin!=null)
             throw new InvalidDataException("Địa chỉ cập nhật launcher không hợp lệ.");
         return p;
     }
@@ -82,7 +79,7 @@ public sealed class LauncherUpdates(HttpClient client, BuildConfig config,string
             string temp=path+"."+Guid.NewGuid().ToString("N")+".part";
             try
             {
-                var source=policy.UpdateOrigin==null ? Url(policy.Key) : new Uri(new Uri(policy.UpdateOrigin),policy.Key);
+                var source=Url(policy.Key);
                 using var response=await client.GetAsync(source,HttpCompletionOption.ResponseHeadersRead,ct);
                 response.EnsureSuccessStatusCode();
                 await using var stream=await response.Content.ReadAsStreamAsync(ct);

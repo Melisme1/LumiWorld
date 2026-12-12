@@ -1,4 +1,4 @@
-# PowerShell 7.4+. Builds only the public Windows launcher and a signed waiting channel.
+# PowerShell 7.4+. Builds only the public Windows launcher and the signed launcher channel on Vercel.
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$LauncherVersion,
     [Parameter(Mandatory)][string]$Output,
@@ -15,7 +15,8 @@ try {
     $null=New-Item -ItemType Directory -Path $Output -Force
     $tool="$Output/publisher/Release.exe"
     dotnet build Release -c Release -o "$Output/publisher" -p:NuGetAudit=false
-    & $tool config "$Output/config" 'https://lumiworld-tanh.vercel.app/' release $package
+    $null=New-Item -ItemType Directory -Path "$Output/config" -Force
+    Copy-Item "$PSScriptRoot/distribution.json" "$Output/config/feed.json"
     $config="$Output/config/feed.json"
     dotnet publish Launcher -c Release --self-contained -r win-x64 "-p:Version=$LauncherVersion" "-p:PinnedConfig=$config" -o "$Output/app" -p:NuGetAudit=false
     if(!$Vpk){
@@ -23,9 +24,10 @@ try {
         $Vpk="$Output/tools/vpk.exe"
     }
     & $Vpk pack --packId $package --packTitle 'LumiWorld Launcher' --packAuthors LumiWorld --packVersion $LauncherVersion --packDir "$Output/app" --mainExe LumiWorld.Launcher.exe --outputDir "$Output/setup" --delta None --runtime win-x64
-    & $tool update "$Output/feed" $LauncherVersion $config "$Output/setup/$package-$LauncherVersion-full.nupkg" $LauncherVersion waiting
+    & $tool update "$Output/feed" $LauncherVersion $config "$Output/setup/$package-$LauncherVersion-full.nupkg" $LauncherVersion normal
     $dir=New-Item -ItemType Directory -Path "$Output/public/launcher/$LauncherVersion" -Force
     Copy-Item "$Output/setup/$package-win-Setup.exe" "$dir/LumiWorldSetup.exe"
     Copy-Item "$Output/feed/channels" "$Output/public" -Recurse
+    Copy-Item "$Output/feed/updates" "$Output/public" -Recurse
     Get-FileHash "$dir/LumiWorldSetup.exe" -Algorithm SHA256 | Format-List
 } finally { Pop-Location }
