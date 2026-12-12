@@ -68,6 +68,46 @@ public sealed class SaveTests(LumiApiFactory factory)
     }
 
     [Fact]
+    public async Task Auto_refresh_only_existing_shares_and_never_expose_private_fields()
+    {
+        var owner = await factory.CreateClient().RegisterAsync();
+        var visitor = await factory.CreateClient().RegisterAsync();
+        var client = factory.As(owner);
+        var other = factory.As(visitor);
+        var route = $"/api/v1/worlds/{owner.PlayerId}";
+        object Save(int revision) => new
+        {
+            baseRevision = revision, islandScore = 27, islandRegion = "starter",
+            world = new {
+                version = 1, hand = "private-hand",
+                tiles = new[] { new { q = 0, r = 0, model = "Leafwood", secret = "private-tile" } },
+                placements = new[] { new { q = 0, r = 0, cardID = "Leafwood", placementId = "private-id" } },
+                disasters = new { tiles = new[] { new { q = 0, r = 0, isBurned = true, hasObstacle = true } } }
+            },
+            economy = new { coins = 200, secret = "private-wallet" }
+        };
+        async Task<string?> Put(int revision) => (await (await client.PutAsJsonAsync("/api/v1/saves/me", Save(revision)))
+            .JsonAsync()).GetProperty("sharing").GetString();
+        Assert.Equal("private", await Put(0));
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(route)).StatusCode);
+        (await client.PutAsJsonAsync("/api/v1/worlds/me", new {
+            version=1, score=1, tiles=new[] { new {q=0,r=0} }, placements=Array.Empty<object>()
+        })).EnsureSuccessStatusCode();
+        Assert.Equal("updated", await Put(1));
+        var view = await (await other.GetAsync(route)).JsonAsync();
+        Assert.Equal(27,view.GetProperty("score").GetInt32());
+        var snapshot = view.GetProperty("snapshot");
+        Assert.Equal(1,snapshot.GetProperty("burned").GetArrayLength());
+        Assert.True(snapshot.GetProperty("disasterTiles")[0].GetProperty("hasObstacle").GetBoolean());
+        Assert.DoesNotContain("private-", snapshot.GetRawText());
+        Assert.Equal("unchanged", await Put(2));
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync("/api/v1/saves/me",Save(2))).StatusCode);
+        (await client.DeleteAsync("/api/v1/worlds/me")).EnsureSuccessStatusCode();
+        Assert.Equal("private", await Put(3));
+        Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync(route)).StatusCode);
+    }
+
+    [Fact]
     public async Task New_game_removes_the_old_island_from_the_world_map()
     {
         var owner = await factory.CreateClient().RegisterAsync();

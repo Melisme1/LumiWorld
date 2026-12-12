@@ -38,12 +38,7 @@ public static class WorldEndpoints
         group.MapGet("/{playerId:guid}", GetOne);
     }
 
-    private static async Task<IResult> Publish(
-        ClaimsPrincipal user,
-        [FromBody] JsonElement snapshot,
-        NpgsqlDataSource db,
-        GameConfigService config,
-        CancellationToken ct)
+    internal static IResult? ValidateSnapshot(JsonElement snapshot, int maxTiles)
     {
         string json = snapshot.GetRawText();
         if (Encoding.UTF8.GetByteCount(json) > MaxSnapshotBytes)
@@ -65,8 +60,7 @@ public static class WorldEndpoints
             return ApiProblem.Create(400, ErrorCodes.SnapshotInvalid, "The snapshot needs tiles and placements.");
         }
 
-        var settings = await config.GetAsync(ct);
-        if (tiles.GetArrayLength() == 0 || tiles.GetArrayLength() > settings.WorldMaxTiles)
+        if (tiles.GetArrayLength() == 0 || tiles.GetArrayLength() > maxTiles)
             return ApiProblem.Create(400, ErrorCodes.SnapshotInvalid, "The snapshot has too many or too few tiles.");
 
         foreach (var placement in placements.EnumerateArray())
@@ -87,6 +81,20 @@ public static class WorldEndpoints
         if (SettlementEndpoints.Validate(snapshot) is string settlementError)
             return ApiProblem.Create(400, ErrorCodes.SnapshotInvalid, settlementError);
 
+        return null;
+    }
+
+    private static async Task<IResult> Publish(
+        ClaimsPrincipal user,
+        [FromBody] JsonElement snapshot,
+        NpgsqlDataSource db,
+        GameConfigService config,
+        CancellationToken ct)
+    {
+        var settings = await config.GetAsync(ct);
+        if (ValidateSnapshot(snapshot, settings.WorldMaxTiles) is { } failure) return failure;
+        string json = snapshot.GetRawText();
+        int version = SupportedVersion;
         int score = snapshot.TryGetProperty("score", out var scoreElement) && scoreElement.TryGetInt32(out int s)
             ? Math.Max(0, s)
             : 0;
@@ -112,6 +120,7 @@ public static class WorldEndpoints
         var (x, y) = await EnsurePositionAsync(conn, playerId, ct);
 
         await ActionLog.WriteAsync(conn, playerId, "world.publish", new { score }, tx, ct);
+        await UpdateRelay.Notify(tx, "world:" + user.PlayerId(), ct);
         await tx.CommitAsync(ct);
         return Results.Ok(new { published = true, score, x, y });
     }
@@ -159,7 +168,8 @@ public static class WorldEndpoints
         if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
         await using var cmd = new NpgsqlCommand("delete from world_snapshots where player_id = @p", conn);
         cmd.Parameters.AddWithValue("p", user.PlayerId());
-        await cmd.ExecuteNonQueryAsync(ct);
+        if (await cmd.ExecuteNonQueryAsync(ct) > 0)
+            await UpdateRelay.Notify(tx, "world:" + user.PlayerId(), ct);
         await tx.CommitAsync(ct);
         return Results.NoContent();
     }

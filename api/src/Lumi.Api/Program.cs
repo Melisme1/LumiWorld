@@ -45,6 +45,18 @@ var sessions = new SessionPolicy(builder.Configuration.GetValue<bool>("Sessions:
 builder.Services.AddSingleton(sessions);
 var portal = builder.Configuration.GetValue<bool>("AdminPortal:Enabled") ? new AdminPortal(builder.Configuration) : null;
 if (portal != null) builder.Services.AddSingleton(portal);
+bool realtime = sessions.Enabled && portal?.AdminOnly != true;
+if (realtime)
+{
+    builder.Services.AddSignalR(options =>
+    {
+        options.MaximumReceiveMessageSize = 1024;
+        options.ClientTimeoutInterval = TimeSpan.FromSeconds(45);
+        options.KeepAliveInterval = TimeSpan.FromSeconds(10);
+    });
+    builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, PlayerUpdateIds>();
+    builder.Services.AddHostedService<UpdateRelay>();
+}
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(new LauncherTickets(TimeProvider.System));
 builder.Services.AddSingleton<IPasswordHasher<PlayerAccount>, PasswordHasher<PlayerAccount>>();
@@ -274,6 +286,15 @@ app.MapGet("/health", IResult () => string.IsNullOrEmpty(demoInstance)
     : Results.Ok(new { status = "ok", instance = demoInstance }));
 app.MapAuthEndpoints();
 app.MapConfigEndpoints();
+if (realtime)
+{
+    app.MapHub<PlayerUpdates>("/api/v1/inbox/live", options =>
+    {
+        options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
+        options.LongPolling.PollTimeout = TimeSpan.FromSeconds(12);
+        options.CloseOnAuthenticationExpiration = true;
+    }).RequireAuthorization();
+}
 app.MapSaveEndpoints();
 app.MapWorldEndpoints();
 app.MapRiverEndpoints();

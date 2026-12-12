@@ -3,6 +3,8 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Lumi.Api.Features.Rivers;
+using Lumi.Api.Features.Config;
+using Lumi.Api.Features.Worlds;
 using Lumi.Api.Features.Settlements;
 using Lumi.Api.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -60,6 +62,7 @@ public static class SaveEndpoints
     private static async Task<IResult> PutMine(
         ClaimsPrincipal user,
         [FromBody] JsonElement body,
+        GameConfigService config,
         NpgsqlDataSource db,
         CancellationToken ct)
     {
@@ -90,6 +93,7 @@ public static class SaveEndpoints
             return ApiProblem.Create(413, ErrorCodes.SaveTooLarge, "The save is too large.");
 
         Guid playerId = user.PlayerId();
+        int maxTiles = (await config.GetAsync(ct)).WorldMaxTiles;
 
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
@@ -131,13 +135,16 @@ public static class SaveEndpoints
         // New Game (world.initializeNewWorld = true): gỡ đảo cũ đã Share khỏi World map ngay trong lần ghi này,
         // để người khác không còn thăm đảo cũ. Giữ ô trên bản đồ (world_positions): Share lại thì về đúng chỗ cũ.
         bool newGame = world.TryGetProperty("initializeNewWorld", out var reset) && reset.ValueKind == JsonValueKind.True;
+        string sharing = "private";
         bool unshared = false;
         if (newGame)
         {
             await using var unshare = new NpgsqlCommand("delete from world_snapshots where player_id = @p", conn, tx);
             unshare.Parameters.AddWithValue("p", playerId);
             unshared = await unshare.ExecuteNonQueryAsync(ct) > 0;
+            if (unshared) await UpdateRelay.Notify(tx, "world:" + playerId, ct);
         }
+        else sharing = await SharedIsland.Refresh(tx, playerId, body, world, maxTiles, ct);
 
         await ActionLog.WriteAsync(conn, playerId, "save",
             newGame ? new { revision = next, newGame, unshared } : (object)new { revision = next }, tx, ct);
@@ -146,6 +153,7 @@ public static class SaveEndpoints
         return Results.Ok(new
         {
             revision = next,
+            sharing,
             updatedAt = DateTimeOffset.UtcNow.ToString("o", CultureInfo.InvariantCulture)
         });
     }

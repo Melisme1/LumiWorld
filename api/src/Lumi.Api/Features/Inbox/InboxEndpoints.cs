@@ -103,7 +103,7 @@ public static class InboxEndpoints
         CancellationToken ct = default)
     {
         await using var cmd = new NpgsqlCommand(
-            "insert into inbox_items (id, player_id, kind, payload) values (@id, @p, @k, @d)", conn, tx);
+            "insert into inbox_items (id, player_id, kind, payload) values (@id, @p, @k, @d) returning pg_notify('lumi_updates', player_id::text)", conn, tx);
         cmd.Parameters.AddWithValue("id", itemId);
         cmd.Parameters.AddWithValue("p", playerId);
         cmd.Parameters.AddWithValue("k", kind);
