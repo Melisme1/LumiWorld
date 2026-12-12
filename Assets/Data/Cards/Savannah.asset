@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardID: savannah_001
   cardName: Savannah
-  cardImage: {fileID: 21300000, guid: 880b008a9e884404b5815f6fb574a127, type: 3}
+  cardImage: {fileID: 21300000, guid: e043e4b476e345aab59b3f5f1eabdef4, type: 3}
   cardType: 1
   islandId: desert
   baseScore: 1

@@ -4,7 +4,7 @@ using UnityEngine;
 using LumiWorld.Acs;
 
 /// <summary>
-/// Resolves canonical creature names, 16 official front-view portraits (Resources/UI/Production/Creatures),
+/// Resolves canonical creature names, official face portraits (Resources/UI/Production/Creatures),
 /// 3D model prefabs (Resources/CreatureModels), and clean biome display names for P-05 / P-06.
 /// </summary>
 public static class HabitatCreaturePanelStyle
@@ -95,6 +95,30 @@ public static class HabitatCreaturePanelStyle
         { "quetzalcroak", ("Quetzalcroak", "Quetzalcroak", "Quetzalcroak_anm") },
         { "tropiflora",   ("Tropiflora",   "Tropiflora",   "Tropiflora_anm") }
     };
+
+    // Island 3 has HUD art before playable species assets. Never substitute an unrelated model.
+    private static readonly string[] EmberDuneSpecies =
+    {
+        "Sparkrunner", "Gildscarab", "Agavethorn", "Ambersting",
+        "Mesamoth", "Pyrosable", "Sunquill", "Floradiloph",
+        "Prismfin", "Vapormel", "Miraray", "Miragelynx",
+        "Cinderlotl", "Ashplume", "Calderoise", "Pyrohawk"
+    };
+
+    static HabitatCreaturePanelStyle()
+    {
+        foreach (string name in EmberDuneSpecies)
+            speciesMap[name] = (name, name, name + "_anm");
+    }
+
+    public static Sprite EmberDunePortrait(string speciesId)
+    {
+        if (string.IsNullOrWhiteSpace(speciesId)) return null;
+        string key = HybridPassiveCatalog.NormalizeKey(NormalizeSpeciesName(speciesId));
+        if (!speciesMap.TryGetValue(key, out var mapped) || Array.IndexOf(EmberDuneSpecies, mapped.canonicalName) < 0)
+            return null;
+        return LumiWorldUITheme.CreaturePortrait(mapped.canonicalName);
+    }
 
     public static void ClearCache()
     {

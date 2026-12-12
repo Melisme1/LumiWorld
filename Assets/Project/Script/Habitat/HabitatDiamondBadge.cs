@@ -515,12 +515,13 @@ public class HabitatDiamondBadge : MonoBehaviour
                 var placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
                 foreach (var pc in placedCards)
                 {
-                    if (pc != null && pc.CardType == CardType.Creature && pc.cardData != null && pc.cardData.cardImage != null)
+                    if (pc != null && pc.CardType == CardType.Creature && pc.cardData != null)
                     {
-                        if (!sprites.Contains(pc.cardData.cardImage))
-                        {
-                            sprites.Add(pc.cardData.cardImage);
-                        }
+                        string species = pc.cardData.animalSpeciesData?.speciesID;
+                        var portrait = HabitatCreaturePanelStyle.EmberDunePortrait(species)
+                            ?? HabitatCreaturePanelStyle.EmberDunePortrait(pc.cardData.cardID)
+                            ?? pc.cardData.cardImage;
+                        if (portrait != null && !sprites.Contains(portrait)) sprites.Add(portrait);
                     }
                 }
 
@@ -643,6 +644,8 @@ public class HabitatDiamondBadge : MonoBehaviour
     {
         if (string.IsNullOrEmpty(speciesId)) return null;
         if (creatureSpriteCache.TryGetValue(speciesId, out var cached) && cached != null) return cached;
+        Sprite portrait = HabitatCreaturePanelStyle.EmberDunePortrait(speciesId);
+        if (portrait != null) return creatureSpriteCache[speciesId] = portrait;
 
         // 1. Tìm thông qua SpeciesMappingRegistry của Acs
         if (HabitatRuntimeManager.TryGetActive(out var hrm) && hrm.Catalog != null && hrm.Catalog.speciesRegistry != null)

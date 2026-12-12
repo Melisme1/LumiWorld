@@ -18,7 +18,7 @@ namespace LumiWorld.Acs
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-80)]
-    public sealed class DisasterRuntimeManager : MonoBehaviour
+    public sealed partial class DisasterRuntimeManager : MonoBehaviour
     {
         private static DisasterRuntimeManager instance;
 
@@ -247,6 +247,7 @@ namespace LumiWorld.Acs
                     {
                         if (!Enum.TryParse(name, out DisasterKind kind)) continue;
                         state.Mark(kind, visitId);
+                        if (kind == DisasterKind.Sandstorm) WindSweepVfx.Show(tileObj, true);
                         if (kind == DisasterKind.ForestFire) ShowFireOnTile(visitId, tileObj);
                         else if (kind == DisasterKind.Cyclone)
                         {
@@ -280,6 +281,7 @@ namespace LumiWorld.Acs
             data.appliedInboxObstacleIds.Clear();
             data.appliedInboxObstacleIds.AddRange(appliedInboxObstacleIds);
             double now = clock.NowSeconds;
+            data.windUseAges = windUses.ConvertAll(time => Math.Max(0, now - time));
             data.nextSpawnInSeconds = nextSpawnAt >= double.MaxValue / 2 ? -1 : Math.Max(0, nextSpawnAt - now);
 
             foreach (var state in TileDisasterState.All)
@@ -339,6 +341,10 @@ namespace LumiWorld.Acs
             // and relative timers were captured when leaving, so menu/map/visit/offline time is excluded.
             const double offline = 0;
             double now = clock.NowSeconds;
+            windUses.Clear();
+            if (data.windUseAges != null)
+                foreach (double age in data.windUseAges)
+                    if (age >= 0 && age <= balance.sandstormWindWindowSeconds) windUses.Add(now - age);
 
             // 1. Dấu trên từng ô
             foreach (var tileRecord in data.tiles)
@@ -414,6 +420,7 @@ namespace LumiWorld.Acs
                 foreach (var state in TileDisasterState.All)
                 {
                     if (state == null || !state.HasInstance(kind, instance.instanceId)) continue;
+                    if (kind == DisasterKind.Sandstorm) WindSweepVfx.Show(state.gameObject, true);
                     if (kind == DisasterKind.ForestFire) ShowFireOnTile(instance.instanceId, state.gameObject);
                     else if (kind == DisasterKind.Cyclone)
                     {
@@ -887,6 +894,7 @@ namespace LumiWorld.Acs
                 GetReclamationPrefab(hex) == null || hex.DistanceTo(clusterCenter) != 2 ||
                 worldGenerator == null || !worldGenerator.MapTiles.TryGetValue(hex, out var tile)) return;
             var state = TileDisasterState.Ensure(tile);
+            state.coordinates = hex;
             if (state.hasObstacle || state.HasAnyDisaster) return;
             if (((hex.Q - clusterCenter.Q) + 2 * (hex.R - clusterCenter.R)) % 3 != 0)
             {
@@ -929,7 +937,11 @@ namespace LumiWorld.Acs
             {
                 return null;
             }
-            if (!IsBiomeTile(origin, originTile)) return null;
+            if (kind == DisasterKind.Sandstorm)
+            {
+                if (!CanCoverWithSand(origin, originTile)) return null;
+            }
+            else if (!IsBiomeTile(origin, originTile)) return null;
             if (kind == DisasterKind.ForestFire && IsFireProofTile(origin, originTile)) return null;
 
             if (HybridAuraResolver.TryGetActive(out var auraResolver) &&
@@ -960,6 +972,11 @@ namespace LumiWorld.Acs
             spreadFrontier[instance.instanceId] = new List<HexCoordinates> { origin };
 
             ApplyToTile(instance, originTile);
+            if (kind == DisasterKind.Sandstorm)
+            {
+                lastTick[instance.instanceId] = clock.NowSeconds;
+                CoverWithSand(instance);
+            }
 
             // Ô gốc cũng trải qua thời gian khói báo trước như mọi ô lửa lan tới.
             // Chỉ sau FireCreationDelaySeconds mới chuyển thành ô cháy thật trong ResolvePendingFire.
@@ -1016,6 +1033,7 @@ namespace LumiWorld.Acs
             var state = TileDisasterState.Ensure(tileObj);
             if (state == null) return;
 
+            if (tileObj.TryGetComponent<HexTileInfo>(out var tileInfo)) state.coordinates = tileInfo.coordinates;
             // Cyclone rain acts like one light Rain card when it first covers a tile.
             // Apply before marking Cyclone so this rain cannot increment/cure the cyclone itself.
             if (instance.kind == DisasterKind.Cyclone)
@@ -1026,6 +1044,7 @@ namespace LumiWorld.Acs
 
             if (instance.kind == DisasterKind.BarrenLand) state.aridity = 1f;
 
+            if (instance.kind == DisasterKind.Sandstorm) WindSweepVfx.Show(tileObj, true);
             if (instance.kind == DisasterKind.Obstacle) SpawnObstacleVisual(instance, tileObj);
 
             if (instance.kind == DisasterKind.Cyclone && TryResolveTileHex(tileObj, out var cycloneHex))
@@ -1745,6 +1764,7 @@ namespace LumiWorld.Acs
             var state = tileObj.GetComponent<TileDisasterState>();
             if (state == null) return false;
 
+            if (state.Has(DisasterKind.Sandstorm) || IsReclamation(state)) return false;
             bool anyAccepted = false;
 
             // Ô đang bốc khói có thể chưa được Mark(ForestFire) cho tới khi hết thời gian chuẩn bị.
@@ -1867,13 +1887,6 @@ namespace LumiWorld.Acs
             {
                 if (!state.ActiveDisasters.TryGetValue(kind, out var instanceId)) continue;
                 if (!disasters.TryGetValue(instanceId, out var instance)) continue;
-                if (kind == DisasterKind.Obstacle && instanceId.StartsWith(ReclamationPrefix, StringComparison.Ordinal))
-                {
-                    if (strength != DisasterRainStrength.Heavy) continue;
-                    EndDisaster(instance);
-                    anyAccepted = true;
-                    continue;
-                }
                 if (!balance.CanBeCuredByRain(kind)) continue;
                 if (!KindAcceptsRain(kind, strength)) continue;
 
@@ -2257,6 +2270,7 @@ namespace LumiWorld.Acs
                 }
             }
 
+            for (int i = 0; i < windUses.Count; i++) windUses[i] += pausedDelta;
             for (int i = 0; i < rainTimestamps.Count; i++)
             {
                 rainTimestamps[i] += pausedDelta;

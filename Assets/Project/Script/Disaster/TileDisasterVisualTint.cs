@@ -173,6 +173,8 @@ namespace LumiWorld.Acs
 
             // Cyclone tint takes visual priority over the ash tint so its affected area
             // remains readable even when it passes over a tile burned earlier.
+            if (state.Has(DisasterKind.Sandstorm))
+                return DisasterCatalog.TintMultiplier(DisasterKind.Sandstorm);
             if (state.Has(DisasterKind.Cyclone))
             {
                 Color cycloneColor = cycloneTint;

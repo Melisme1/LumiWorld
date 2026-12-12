@@ -206,6 +206,8 @@ public class CardData : ScriptableObject
         return isTerraformTool || elevationChange != 0;
     }
 
+    public bool IsWindSweep() => cardID == "WindSweep";
+
     public bool IsRainCard()
     {
         return isTriangleRain

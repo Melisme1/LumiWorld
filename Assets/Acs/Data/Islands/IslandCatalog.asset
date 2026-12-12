@@ -88,7 +88,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: eafbfa522363428d81cc577ebe3af8bb, type: 2}
     startingTools:
     - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
-    - {fileID: 11400000, guid: 93ed2826386172c4bbd8b04867122b47, type: 2}
+    - {fileID: 11400000, guid: ae6aa5d566d54856b365e07871196bc3, type: 2}
     - {fileID: 11400000, guid: 50825e7c01474c84585ac400c3b9a797, type: 2}
     - {fileID: 11400000, guid: 469808dfefaca5248b6b47ee8a17a392, type: 2}
     centerLandmark: {fileID: 4940283592293680668, guid: a153d77b091a3db40ae34f33bdbb24a9, type: 3}

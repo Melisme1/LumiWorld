@@ -1619,7 +1619,11 @@ public class CardShopUI : MonoBehaviour
             // Special cards (Rain, River, Restore, Terraform): show island tag only when locked to a specific island (e.g. Pouring Rain on Rainy marsh)
             bool specificWet = string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)
                                && !card.sharedAcrossUnlockedIslands && !card.IsSharedRainCard();
-            if (specificWet)
+            if (card.IsWindSweep())
+            {
+                info.islandName = info.badgeLabel = "Ember Dune";
+            }
+            else if (specificWet)
             {
                 info.islandName = "Rainy marsh";
                 info.badgeLabel = "Rainy marsh";
@@ -1639,6 +1643,7 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return "Starter plain";
         if (card.sharedAcrossUnlockedIslands) return "All islands";
+        if (card.islandId == "desert") return "Ember Dune";
         if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
         return LumiWorldUITheme.GetCardOriginIslandName(card);
     }
@@ -1682,6 +1687,7 @@ public class CardShopUI : MonoBehaviour
         {
             case HabitatIsland.Starter: return "Starter plain";
             case HabitatIsland.Wet: return "Rainy marsh";
+            case HabitatIsland.Arid: return "Ember Dune";
             default: return "Starter plain";
         }
     }
