@@ -131,7 +131,11 @@ public class LeaderboardUI : MonoBehaviour
         headerText.text = label;
 
         var rows = new List<LeaderboardEntryDto>(data.items);
+        // Không đồng hạng: server trả top đã sắp theo điểm, bằng điểm thì ai đạt trước đứng trên,
+        // nên hạng hiển thị = vị trí trong danh sách (1, 2, 3…), kể cả khi server còn gửi hạng trùng (rank()).
+        for (int i = 0; i < rows.Count; i++) rows[i].rank = i + 1;
         bool meInTop = data.HasMe && rows.Exists(r => r.isMe);
+        if (meInTop) data.me.rank = rows.Find(r => r.isMe).rank;
         int y = 0;
         foreach (LeaderboardEntryDto entry in rows) AddRow(entry, ref y);
 
