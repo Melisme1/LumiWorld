@@ -18,7 +18,7 @@ public static class AdminDailyStatsEndpoints
 
     public static void MapAdminDailyStatsEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/v1/admin/stats/daily", Daily).RequireAuthorization();
+        app.MapGet("/api/v1/admin/stats/daily", Daily).RequireAdmin();
     }
 
     private sealed class Day
@@ -29,6 +29,7 @@ public static class AdminDailyStatsEndpoints
         public readonly List<object> TopCards = new();
         public long Offered, Accepted, Declined, TradesCancelled, TradesExpired;
         public long Shares, SharingPlayers, Visits, Obstacles;
+        public long AdsIssued, AdsCompleted, AdsClaimed, AdsPlayers;
     }
 
     private static async Task<IResult> Daily(
@@ -117,6 +118,15 @@ public static class AdminDailyStatsEndpoints
             d.Obstacles = r.GetInt64(4);
         });
 
+        // Quảng cáo có thưởng (migration 022): vé cấp, xem xong, nhận thưởng, số người nhận
+        await ReadAsync("select day, issued, completed, claimed, players from report_ads_daily", (r, d) =>
+        {
+            d.AdsIssued = r.GetInt64(1);
+            d.AdsCompleted = r.GetInt64(2);
+            d.AdsClaimed = r.GetInt64(3);
+            d.AdsPlayers = r.GetInt64(4);
+        });
+
         object worldNow, economyNow;
         await using (var cmd = new NpgsqlCommand("select shared_worlds, avg_score, max_score from report_world_now", conn))
         await using (var r = await cmd.ExecuteReaderAsync(ct))
@@ -171,6 +181,13 @@ public static class AdminDailyStatsEndpoints
                     sharingPlayers = pair.Value.SharingPlayers,
                     visits = pair.Value.Visits,
                     obstacles = pair.Value.Obstacles
+                },
+                ads = new
+                {
+                    issued = pair.Value.AdsIssued,
+                    completed = pair.Value.AdsCompleted,
+                    claimed = pair.Value.AdsClaimed,
+                    players = pair.Value.AdsPlayers
                 }
             }).ToList(),
             now = new { world = worldNow, economy = economyNow }

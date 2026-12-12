@@ -3,9 +3,11 @@
 # In ra địa chỉ https://....trycloudflare.com và chép vào clipboard. Địa chỉ đổi mỗi lần chạy.
 # Ctrl+C trong cửa sổ này tắt cả tunnel và server.
 #   powershell -ExecutionPolicy Bypass -File D:\LumiDB\scripts\share-server.ps1
+# Mặc định bật trang tài liệu API /swagger để demo; thêm -NoSwagger để tắt khi không cần.
 param(
     [string]$ServerDir = 'D:\Lumi\src\Lumi.Api',
-    [int]$Port = 8080
+    [int]$Port = 8080,
+    [switch]$NoSwagger
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '_env.ps1')
@@ -44,6 +46,8 @@ $env:ConnectionStrings__Lumi = "Host=$env:PGHOST;Port=$env:PGPORT;Database=lumi;
 $env:Jwt__Key = $env:LUMI_JWT_KEY
 # Nạp Gem: có domain cố định thì dùng cho Return URL / IPN; để trống thì server lấy địa chỉ từ request (link tunnel)
 if ($env:PAYMENTS_PUBLIC_BASE_URL) { $env:Payments__PublicBaseUrl = $env:PAYMENTS_PUBLIC_BASE_URL }
+# Trang /swagger liệt kê mọi endpoint cho ai có link; Production mặc định tắt nên bật rõ ở đây
+if ($NoSwagger) { $env:Swagger__Enabled = 'false' } else { $env:Swagger__Enabled = 'true' }
 
 $server = $null
 $tunnel = $null
@@ -83,6 +87,7 @@ try {
     Write-Host 'Đã chép vào clipboard. Gửi địa chỉ này cho bạn bè; họ dán vào ô server ở màn đăng nhập.'
     $payBase = if ($env:PAYMENTS_PUBLIC_BASE_URL) { $env:PAYMENTS_PUBLIC_BASE_URL.TrimEnd('/') } else { $publicUrl }
     Write-Host "Trang nạp Gem: $payBase/topup"
+    if (-not $NoSwagger) { Write-Host "Swagger: $publicUrl/swagger" }
     Write-Host "IPN SePay (dán vào my.sepay.vn > Cổng thanh toán > Cấu hình > IPN nếu link đổi): $payBase/payments/sepay/ipn"
     Write-Host 'Giữ cửa sổ này mở. Ctrl+C để tắt cả tunnel và server.'
 

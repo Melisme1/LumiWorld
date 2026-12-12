@@ -22,7 +22,7 @@ public static class AdminPlayerEndpoints
 
     public static void MapAdminPlayerEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/admin/players").RequireAuthorization();
+        var group = app.MapGroup("/api/v1/admin/players").RequireAdmin();
         group.MapGet("/", List);
         group.MapPost("/{id:guid}/suspend", Suspend);
         group.MapPost("/{id:guid}/unsuspend", Unsuspend);
@@ -108,7 +108,10 @@ public static class AdminPlayerEndpoints
             if (target.Role == "admin")
                 return ApiProblem.Create(409, ErrorCodes.AdminTargetIsAdmin, "Remove admin rights before suspending this account.");
 
-            await UpdateAsync(conn, tx, "update players set is_suspended = true where id = @p", id, ct);
+            // Khóa thì thu hồi luôn mọi token (game và admin) của người đó
+            await UpdateAsync(conn, tx,
+                "update players set is_suspended = true, token_version = token_version + 1, " +
+                "admin_token_version = admin_token_version + 1 where id = @p", id, ct);
             await ActionLog.WriteAsync(conn, adminId, "admin.suspend",
                 new { playerId = id, target.Username, reason = reason.Length > 0 ? reason : null }, tx, ct);
             return null;
@@ -146,7 +149,9 @@ public static class AdminPlayerEndpoints
             if (role == "admin" && target.Suspended)
                 return ApiProblem.Create(409, ErrorCodes.AdminTargetSuspended, "Unsuspend this account before making it an admin.");
 
-            await using (var cmd = new NpgsqlCommand("update players set role = @r where id = @p", conn, tx))
+            // Đổi role thì token admin cũ của người đó hết tác dụng (token game giữ nguyên)
+            await using (var cmd = new NpgsqlCommand(
+                "update players set role = @r, admin_token_version = admin_token_version + 1 where id = @p", conn, tx))
             {
                 cmd.Parameters.AddWithValue("r", role);
                 cmd.Parameters.AddWithValue("p", id);

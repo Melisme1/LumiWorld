@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập — LumiWorld</title>
+<meta name="description" content="Đăng nhập hoặc tạo tài khoản LumiWorld để đồng bộ đảo, Gem và chợ giữa web và game.">
+<meta name="theme-color" content="#041513">
+<link rel="canonical" href="/dang-nhap/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LumiWorld">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Đăng nhập — LumiWorld">
+<meta property="og:description" content="Đăng nhập hoặc tạo tài khoản LumiWorld để đồng bộ đảo, Gem và chợ giữa web và game.">
+<meta property="og:url" content="/dang-nhap/">
+<meta property="og:image" content="/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Creation Lab trong game LumiWorld">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<meta name="robots" content="noindex">
+<link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=6">
+<script type="module" src="/assets/js/bg.js?v=6"></script>
+<script type="module" src="/assets/js/login.js?v=6"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<canvas id="bio-canvas" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+
+<!-- ─── Top Navigation ─── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-hex" aria-hidden="true">⬡</span>
+      <span>LumiWorld</span>
+    </a>
+    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu">☰</button>
+    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính">
+      <a href="/#features">Thế giới</a>
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="userChip" class="user-chip show" hidden>
+        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
+        <span id="userGemPill" class="gem-pill">💎 --</span>
+        <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+      </div>
+      <div id="guestActions" class="guest-actions">
+        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login">Đăng nhập</a>
+        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="auth-page">
+    <section class="auth-card" aria-labelledby="authTitle">
+      <div class="section-eyebrow">LumiWorld Account</div>
+      <h1 id="authTitle">Đăng nhập tài khoản</h1>
+
+      <div class="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký">
+        <button id="tabLogin" class="auth-tab active" type="button" role="tab" aria-selected="true" aria-controls="authForm">Đăng nhập</button>
+        <button id="tabRegister" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="authForm" tabindex="-1">Đăng ký</button>
+      </div>
+
+      <form id="authForm" role="tabpanel" novalidate>
+        <div class="field">
+          <label for="authUsername">Tên tài khoản (Username)</label>
+          <input id="authUsername" name="username" type="text" required maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Nhập username của bạn" aria-describedby="usernameHint">
+          <small id="usernameHint" class="field-hint" hidden>3–20 ký tự: chữ không dấu, số hoặc dấu gạch dưới (_).</small>
+        </div>
+        <div class="field">
+          <label for="authPassword">Mật khẩu</label>
+          <input id="authPassword" name="password" type="password" required maxlength="128" autocomplete="current-password" placeholder="Nhập mật khẩu" aria-describedby="passwordHint">
+          <small id="passwordHint" class="field-hint" hidden>Từ 8 đến 128 ký tự.</small>
+        </div>
+        <div id="confirmField" class="field" hidden>
+          <label for="authConfirm">Xác nhận mật khẩu</label>
+          <input id="authConfirm" name="confirmPassword" type="password" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu">
+        </div>
+        <div id="birthField" class="field" hidden>
+          <label for="authBirthYear">Năm sinh</label>
+          <select id="authBirthYear" name="birthYear" aria-describedby="birthHint">
+            <option value="">Chọn năm sinh</option>
+          </select>
+          <small id="birthHint" class="field-hint">Dùng để áp dụng quy định về giờ chơi và nạp Gem cho người dưới 18 tuổi.</small>
+          <small id="minorHint" class="field-hint warn" hidden>Bạn dưới 18 tuổi: hãy hỏi ý kiến phụ huynh trước khi nạp Gem và chơi không quá 180 phút mỗi ngày.</small>
+        </div>
+        <div id="termsField" class="field check-field" hidden>
+          <input id="authTerms" name="acceptTerms" type="checkbox">
+          <label for="authTerms">Tôi đã đọc và đồng ý <a href="/dieu-khoan/" target="_blank" rel="noopener">Điều khoản sử dụng</a> và <a href="/chinh-sach/" target="_blank" rel="noopener">Chính sách bảo mật</a> (mở tab mới).</label>
+        </div>
+        <div id="authStatus" class="auth-status" role="status" aria-live="polite"></div>
+        <button id="authSubmitBtn" class="btn btn-primary btn-block" type="submit">Đăng nhập ngay</button>
+      </form>
+
+      <p id="switchRegisterRow" class="auth-switch">Chưa có tài khoản? <button id="switchToRegister" class="link-btn" type="button">Đăng ký ngay</button></p>
+      <p id="switchLoginRow" class="auth-switch" hidden>Đã có tài khoản? <button id="switchToLogin" class="link-btn" type="button">Đăng nhập</button></p>
+    </section>
+  </div>
+
+  <footer>
+    <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
+    <nav class="footer-links" aria-label="Liên kết cuối trang">
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+      <a href="/ho-tro/">Hỗ trợ</a>
+      <a href="/chinh-sach/">Chính sách bảo mật</a>
+      <a href="/dieu-khoan/">Điều khoản sử dụng</a>
+      <a href="/dieu-khoan/#do-tuoi">Độ tuổi &amp; giờ chơi</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>

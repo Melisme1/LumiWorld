@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
 using Lumi.Api.Features.Config;
+using Lumi.Api.Features.Site;
+using Lumi.Api.Features.Ads;
 using Lumi.Api.Infrastructure;
 using Npgsql;
 
@@ -29,7 +31,7 @@ public static class AdminEndpoints
 
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/admin").RequireAuthorization();
+        var group = app.MapGroup("/api/v1/admin").RequireAdmin();
 
         group.MapGet("/config", ListConfig);
         group.MapPut("/config", UpdateConfig);
@@ -41,6 +43,10 @@ public static class AdminEndpoints
         app.MapGet("/api/v1/leaderboard", Leaderboard).RequireAuthorization();
     }
 
+    /// <summary>
+    /// Kiểm tra admin dùng chung: AdminOnlyFilter gọi hàm này cho mọi route /api/v1/admin/*;
+    /// các handler admin vẫn gọi lại ở đầu hàm như lớp bảo vệ thứ hai.
+    /// </summary>
     internal static async Task<IResult?> RequireAdminAsync(ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -84,11 +90,35 @@ public static class AdminEndpoints
 
         string key = (body?.Key ?? string.Empty).Trim();
         string value = (body?.Value ?? string.Empty).Trim();
-        if (key.Length == 0 || key.Length > 100 || value.Length == 0 || value.Length > 200)
-            return ApiProblem.Create(400, ErrorCodes.BadRequest, "Key and value are required (value at most 200 characters).");
 
-        if (!IsValid(key, value, out string? problem))
-            return ApiProblem.Create(400, ErrorCodes.ConfigValueInvalid, problem!);
+        // Thông tin bản tải trên website (site.download.*): được để rỗng (chưa có), cấu hình và nhật ký
+        // thay đổi dài tới 4000 ký tự; mỗi khóa có luật riêng trong SiteEndpoints.IsValid
+        bool siteKey = SiteEndpoints.IsSiteKey(key);
+        if (siteKey)
+        {
+            if (key.Length > 100 || value.Length > SiteEndpoints.LongTextMax)
+                return ApiProblem.Create(400, ErrorCodes.BadRequest, $"Value at most {SiteEndpoints.LongTextMax} characters.");
+            if (!SiteEndpoints.IsValid(key, value, out string? siteProblem))
+                return ApiProblem.Create(400, ErrorCodes.ConfigValueInvalid, siteProblem!);
+            if (key == SiteEndpoints.Sha256Key) value = value.ToLowerInvariant();
+        }
+        else if (key.StartsWith(AdsEndpoints.Prefix, StringComparison.Ordinal))
+        {
+            // Quảng cáo có thưởng (ads.*): công tắc true/false, số có giới hạn, link https được để rỗng (chế độ thử)
+            if (key.Length > 100 || value.Length > 500)
+                return ApiProblem.Create(400, ErrorCodes.BadRequest, "Value at most 500 characters.");
+            if (key == AdsEndpoints.EnabledKey) value = value.ToLowerInvariant();
+            if (!AdsEndpoints.IsValid(key, value, out string? adsProblem))
+                return ApiProblem.Create(400, ErrorCodes.ConfigValueInvalid, adsProblem!);
+        }
+        else
+        {
+            if (key.Length == 0 || key.Length > 100 || value.Length == 0 || value.Length > 200)
+                return ApiProblem.Create(400, ErrorCodes.BadRequest, "Key and value are required (value at most 200 characters).");
+
+            if (!IsValid(key, value, out string? problem))
+                return ApiProblem.Create(400, ErrorCodes.ConfigValueInvalid, problem!);
+        }
 
         // Giá sàn lớn hơn giá trần thì mọi lô đều bị từ chối
         if (key is MinPriceFactorKey or MaxPriceFactorKey)
@@ -256,7 +286,7 @@ public static class AdminEndpoints
         });
     }
 
-    /// <summary>Bảng xếp hạng world theo điểm. Người bị khóa không hiện.</summary>
+    /// <summary>Bảng xếp hạng world theo điểm. Người bị khóa hoặc bị admin ẩn (hide_from_leaderboard) không hiện.</summary>
     private static async Task<IResult> Leaderboard(int? limit, NpgsqlDataSource db, CancellationToken ct)
     {
         int size = Math.Clamp(limit ?? 10, 1, 50);
@@ -264,7 +294,7 @@ public static class AdminEndpoints
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(
             "select w.player_id, p.display_name, w.score from world_snapshots w " +
-            "join players p on p.id = w.player_id where not p.is_suspended " +
+            "join players p on p.id = w.player_id where not p.is_suspended and not p.hide_from_leaderboard " +
             "order by w.score desc, w.updated_at limit @n", conn);
         cmd.Parameters.AddWithValue("n", size);
         await using var reader = await cmd.ExecuteReaderAsync(ct);

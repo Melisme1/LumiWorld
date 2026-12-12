@@ -17,7 +17,7 @@ public sealed class AdminPlayerTests(LumiApiFactory factory)
             .CreateCommand("update players set role = 'admin' where id = @p");
         cmd.Parameters.AddWithValue("p", Guid.Parse(admin.PlayerId));
         await cmd.ExecuteNonQueryAsync();
-        return admin;
+        return await factory.AdminLoginAsync(admin);
     }
 
     private Task<HttpResponseMessage> PostAsync(ApiHelpers.Auth who, string url, object? body = null) =>
@@ -87,8 +87,15 @@ public sealed class AdminPlayerTests(LumiApiFactory factory)
         var listed = await (await factory.As(admin).GetAsync("/api/v1/admin/players?suspended=true&pageSize=50")).JsonAsync();
         Assert.Contains(listed.GetProperty("items").EnumerateArray(), i => i.GetProperty("playerId").GetString() == target.PlayerId);
 
+        // Mở khóa: token cũ đã bị thu hồi lúc khóa (token_version tăng), đăng nhập lại thì chơi tiếp được
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(admin, $"/api/v1/admin/players/{target.PlayerId}/unsuspend")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await targetClient.GetAsync("/api/v1/trades/incoming")).StatusCode);
+        var stale = await targetClient.GetAsync("/api/v1/trades/incoming");
+        Assert.Equal(HttpStatusCode.Unauthorized, stale.StatusCode);
+        Assert.Equal("TOKEN_REVOKED", await stale.CodeAsync());
+
+        var relogin = await (await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login",
+            new { username = target.Username, password = "password123" })).Content.ReadFromJsonAsync<ApiHelpers.Auth>();
+        Assert.Equal(HttpStatusCode.OK, (await factory.As(relogin!).GetAsync("/api/v1/trades/incoming")).StatusCode);
     }
 
     [Fact]
@@ -106,13 +113,18 @@ public sealed class AdminPlayerTests(LumiApiFactory factory)
 
         var promote = await PostAsync(admin, url + "/role", new { role = "admin" });
         Assert.Equal("admin", (await promote.JsonAsync()).GetProperty("role").GetString());
-        Assert.Equal(HttpStatusCode.OK, (await factory.As(target).GetAsync("/api/v1/admin/config")).StatusCode);
+        // Token game của admin mới không dùng cho trang admin; phải đăng nhập /api/v1/admin/login
+        Assert.Equal("ADMIN_TOKEN_REQUIRED", await (await factory.As(target).GetAsync("/api/v1/admin/config")).CodeAsync());
+        var targetAdmin = await factory.AdminLoginAsync(target);
+        Assert.Equal(HttpStatusCode.OK, (await factory.As(targetAdmin).GetAsync("/api/v1/admin/config")).StatusCode);
         Assert.Equal(1, await LogCountAsync("admin.role", target.PlayerId));
 
         // Admin khác phải bị gỡ quyền trước khi khóa
         Assert.Equal("ADMIN_TARGET_IS_ADMIN", await (await PostAsync(admin, url + "/suspend")).CodeAsync());
 
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(admin, url + "/role", new { role = "player" })).StatusCode);
+        // Bị gỡ quyền: token admin cũ bị thu hồi ngay
+        Assert.Equal("TOKEN_REVOKED", await (await factory.As(targetAdmin).GetAsync("/api/v1/admin/config")).CodeAsync());
         Assert.Equal(HttpStatusCode.Forbidden, (await factory.As(target).GetAsync("/api/v1/admin/config")).StatusCode);
 
         // Tài khoản đang bị khóa không được cấp quyền admin

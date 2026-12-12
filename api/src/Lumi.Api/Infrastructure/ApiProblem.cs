@@ -10,6 +10,8 @@ public static class ErrorCodes
     public const string UsernameInvalid = "USERNAME_INVALID";
     public const string PasswordTooShort = "PASSWORD_TOO_SHORT";
     public const string PasswordMismatch = "PASSWORD_MISMATCH";
+    public const string BirthYearInvalid = "BIRTH_YEAR_INVALID";
+    public const string TermsNotAccepted = "TERMS_NOT_ACCEPTED";
     public const string InvalidCredentials = "INVALID_CREDENTIALS";
     public const string AccountSuspended = "ACCOUNT_SUSPENDED";
     public const string TooManyRequests = "TOO_MANY_REQUESTS";
@@ -48,6 +50,9 @@ public static class ErrorCodes
     public const string NotYourTrade = "NOT_YOUR_TRADE";
 
     public const string Forbidden = "FORBIDDEN";
+    public const string TokenRevoked = "TOKEN_REVOKED";
+    public const string AdminTokenRequired = "ADMIN_TOKEN_REQUIRED";
+    public const string AdminTokenNotAllowed = "ADMIN_TOKEN_NOT_ALLOWED";
     public const string PaymentProviderUnknown = "PAYMENT_PROVIDER_UNKNOWN";
     public const string GemPackageNotFound = "GEM_PACKAGE_NOT_FOUND";
     public const string PaymentPendingLimit = "PAYMENT_PENDING_LIMIT";
@@ -55,6 +60,7 @@ public static class ErrorCodes
     public const string GemRewardUnknown = "GEM_REWARD_UNKNOWN";
     public const string GemSpendReasonUnknown = "GEM_SPEND_REASON_UNKNOWN";
     public const string GemsNotEnough = "GEMS_NOT_ENOUGH";
+    public const string LeaderboardNotFound = "LEADERBOARD_NOT_FOUND";
     public const string PaymentOrderClosed = "PAYMENT_ORDER_CLOSED";
     public const string PaymentProviderUnavailable = "PAYMENT_PROVIDER_UNAVAILABLE";
     public const string AdminSelf = "ADMIN_SELF";
@@ -69,6 +75,15 @@ public static class ErrorCodes
     public const string ObstacleProtected = "OBSTACLE_PROTECTED";
     public const string ObstacleDailyLimit = "OBSTACLE_DAILY_LIMIT";
     public const string ObstaclePendingLimit = "OBSTACLE_PENDING_LIMIT";
+
+    public const string AdsDisabled = "ADS_DISABLED";
+    public const string AdDailyLimit = "AD_DAILY_LIMIT";
+    public const string AdPurposeInvalid = "AD_PURPOSE_INVALID";
+    public const string AdTicketNotFound = "AD_TICKET_NOT_FOUND";
+    public const string AdTicketExpired = "AD_TICKET_EXPIRED";
+    public const string AdTicketUsed = "AD_TICKET_USED";
+    public const string AdNotStarted = "AD_NOT_STARTED";
+    public const string AdNotFinished = "AD_NOT_FINISHED";
 }
 
 /// <summary>

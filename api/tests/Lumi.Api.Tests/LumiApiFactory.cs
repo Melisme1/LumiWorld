@@ -65,6 +65,9 @@ public sealed class LumiApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Lumi", ConnectionString);
         builder.UseSetting("Jwt:Key", "test-only-key-0123456789abcdef0123456789");
         builder.UseSetting("RateLimit:AuthPerMinute", "1000");
+        builder.UseSetting("RateLimit:PublicPerMinute", "1000");
+        // Xếp hạng công khai không giữ cache trong test: thay đổi (ẩn, khóa người chơi) thấy ngay
+        builder.UseSetting("Leaderboards:PublicCacheSeconds", "0");
     }
 }
 

@@ -1,0 +1,22 @@
+@PATH huong-dan/index.html
+@TITLE Hướng dẫn chơi — LumiWorld
+@DESC Hướng dẫn người chơi mới LumiWorld: thẻ bài, thẻ môi trường, thẻ thú và điểm Harmony, kèm ảnh minh hoạ từng bước.
+@SCRIPT guide.js
+---
+  <section class="section page-head" aria-labelledby="pageTitle">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Academy Guide</div>
+        <h1 id="pageTitle" class="section-title">Hướng dẫn người chơi mới</h1>
+        <p class="section-sub">Chọn từng chương bên dưới để xem hướng dẫn trực quan từng bước. Bấm vào ảnh để phóng to rõ nét.</p>
+      </div>
+    </div>
+    <div id="tutorialTabs" class="tut-tabs" role="tablist" aria-label="Chương hướng dẫn"></div>
+    <div id="tutorialGrid" class="step-grid" role="tabpanel"></div>
+  </section>
+===AFTER===
+<!-- ─── IMAGE LIGHTBOX ─── -->
+<div id="lightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ảnh hướng dẫn phóng to">
+  <button id="lightboxClose" class="modal-close lightbox-close" type="button" aria-label="Đóng">×</button>
+  <img id="lightboxImg" class="lightbox-img" alt="">
+</div>

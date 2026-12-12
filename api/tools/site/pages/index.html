@@ -1,0 +1,145 @@
+@PATH index.html
+@TITLE LumiWorld — Thế Giới Đảo Lục Giác &amp; Sinh Vật Huyền Ảo
+@DESC LumiWorld — Game xây dựng đảo lục giác, lai tạo sinh vật và cân bằng hệ sinh thái. Đăng nhập, xem hướng dẫn và tải bản PC chính thức.
+@SCRIPT home.js
+---
+  <!-- ─── HERO SECTION ─── -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <!-- Nền hero là ảnh tĩnh (nhẹ); video chỉ phát trong khung giới thiệu khi người xem bấm -->
+    <img class="hero-video-bg" src="/assets/img/natureBeauty.webp" alt="" aria-hidden="true" width="687" height="485" fetchpriority="high">
+    <div class="hero-overlay"></div>
+
+    <div class="hero-left">
+      <span class="pill-tag"><span class="pulse-dot" aria-hidden="true"></span> Bio-Tech Hex Sanctuary · PC Edition</span>
+      <h1 id="heroTitle">Kiến Tạo Hệ Sinh Thái.<br>Đánh Thức Sự Sống.</h1>
+      <p class="hero-desc">
+        Bước vào LumiWorld — nơi công nghệ sinh học hòa quyện cùng thiên nhiên nguyên sơ.
+        Ghép các khối lục giác, nuôi dưỡng sinh vật huyền ảo, lai tạo giống loài Epic &amp; Legendary trong Creation Lab và phát triển quần đảo của riêng bạn.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#download">⬇ Tải LumiWorld (PC)</a>
+        <a class="btn btn-ghost" href="/huong-dan/">📖 Xem Hướng Dẫn Chơi</a>
+        <a class="btn btn-gold" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">✦ Tạo Tài Khoản</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box"><strong>12+ Loài</strong><span>Sinh vật gốc &amp; lai tạo</span></div>
+        <div class="stat-box"><strong>Hex Biome</strong><span>Cân bằng sinh thái động</span></div>
+        <div class="stat-box"><strong>Cloud Save</strong><span>Đồng bộ tài khoản &amp; chợ</span></div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="holo-deck">
+        <div class="holo-screen">
+          <span id="reelBadge" class="holo-badge">● REEL · Intro Showcase</span>
+          <img id="showcasePoster" src="/assets/img/natureBeauty.webp" alt="Ảnh minh hoạ: Intro Showcase" width="687" height="485">
+          <!-- Có kho video (site.media.baseUrl) thì hiện nút phát; chưa có thì giữ ảnh poster -->
+          <button id="showcasePlay" class="showcase-play" type="button" hidden>▶ Phát video</button>
+          <span id="showcaseNote" class="hero-poster-note">Video giới thiệu sắp ra mắt</span>
+        </div>
+        <div class="reel-tabs" aria-label="Chọn đoạn giới thiệu">
+          <button class="reel-btn active" type="button" aria-pressed="true" data-video="LumiWorld_Intro.mp4" data-title="Intro Showcase" data-poster="/assets/img/natureBeauty.webp">🌿 Giới thiệu</button>
+          <button class="reel-btn" type="button" aria-pressed="false" data-video="LumiWorld_Spot02_HexBiomes.mp4" data-title="Hex Biomes" data-poster="/assets/img/Nature.webp">⬡ Đảo Lục Giác</button>
+          <button class="reel-btn" type="button" aria-pressed="false" data-video="LumiWorld_Spot03_CreatureCare.mp4" data-title="Creature Care" data-poster="/assets/img/Creture.webp">🦊 Chăm Sóc Thú</button>
+          <button class="reel-btn" type="button" aria-pressed="false" data-video="LumiWorld_Spot04_GoodHybrids.mp4" data-title="Creation Lab" data-poster="/assets/img/BuildingBreeding.webp">🧬 Lai Tạo Gen</button>
+          <button class="reel-btn" type="button" aria-pressed="false" data-video="LumiWorld_Spot05_EpicLegends.mp4" data-title="Epic &amp; Legendary" data-poster="/assets/img/CretureCollection.webp">✨ Hiếm &amp; Truyền Thuyết</button>
+          <button class="reel-btn" type="button" aria-pressed="false" data-video="LumiWorld_Spot08_WetIsland.mp4" data-title="Wet Island" data-poster="/assets/img/ruleNature.webp">🌊 Đảo Ẩm Ướt</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CORE FEATURES ─── -->
+  <section id="features" class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Bio-Tech Ecosystem</div>
+        <h2 class="section-title">Thiên nhiên sống động gặp gỡ công nghệ tương lai</h2>
+      </div>
+    </div>
+    <div class="feature-grid">
+      <article class="glass-card">
+        <div class="hex-icon" aria-hidden="true">⬡</div>
+        <h3>Địa hình Lục giác Tương tác</h3>
+        <p>Nâng hạ cao độ, tưới mưa hồi sinh đất khô và kết nối cụm 3–6–10 ô để kích hoạt hệ sinh thái trù phú.</p>
+      </article>
+      <article class="glass-card">
+        <div class="hex-icon" aria-hidden="true">🧬</div>
+        <h3>Phòng thí nghiệm Creation Lab</h3>
+        <p>Kết hợp DNA giữa các loài thú, dùng bình tinh chất Silver &amp; Golden Essence nhân 3 tỷ lệ lai ra thú Epic và Legendary.</p>
+      </article>
+      <article class="glass-card">
+        <div class="hex-icon" aria-hidden="true">🌿</div>
+        <h3>Cư dân &amp; Sản xuất Tự động</h3>
+        <p>Thuần hóa thú hoang, chăm sóc độ no, thu hoạch tài nguyên và hoàn thành đơn hàng trên Order Board.</p>
+      </article>
+      <article class="glass-card">
+        <div class="hex-icon" aria-hidden="true">🌐</div>
+        <h3>Kinh tế Trực tuyến &amp; Ghé thăm Đảo</h3>
+        <p>Đăng nhập đồng bộ dữ liệu đám mây, trao đổi thẻ bài trên chợ toàn cầu và ghé thăm quần đảo của bạn bè.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─── INTERACTIVE TUTORIAL ─── -->
+  <section id="tutorial" class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Academy Guide</div>
+        <h2 class="section-title">Hướng dẫn người chơi mới</h2>
+        <p class="section-sub">Chọn từng chương bên dưới để xem hướng dẫn trực quan từng bước. Bấm vào ảnh để phóng to rõ nét.</p>
+      </div>
+    </div>
+    <div id="tutorialTabs" class="tut-tabs" role="tablist" aria-label="Chương hướng dẫn"></div>
+    <div id="tutorialGrid" class="step-grid" role="tabpanel"></div>
+    <div class="section-more"><a class="btn btn-ghost" href="/huong-dan/">Mở trang hướng dẫn đầy đủ →</a></div>
+  </section>
+
+  <!-- ─── DOWNLOAD HUB ─── -->
+  <section id="download" class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Direct Distribution</div>
+        <h2 class="section-title">Tải LumiWorld chính thức về máy</h2>
+      </div>
+    </div>
+    <div class="download-grid">
+      <div class="dl-card">
+        <span class="pill-tag">Phiên bản PC Windows · Trực tiếp từ Website</span>
+        <h3 class="dl-title">LumiWorld Installer (Windows 64-bit)</h3>
+        <p class="dl-desc">
+          Tải trực tiếp bộ cài độc lập — không cần Steam, không cần CH Play. Đăng nhập bằng tài khoản LumiWorld bạn vừa tạo ngay trên trang này.
+        </p>
+        <div class="dl-meta">
+          <span class="meta-chip">Phiên bản: <strong id="homeVersion">v1.0.0 Beta</strong></span>
+          <span class="meta-chip">Hệ điều hành: <strong>Windows 10 / 11 (64-bit)</strong></span>
+          <span class="meta-chip">Cập nhật: <strong>Online Cloud Save</strong></span>
+        </div>
+        <div class="dl-actions">
+          <a id="homeDownload" class="btn btn-primary" href="/tai-game/">⬇ Tải LumiWorld_PC.zip</a>
+          <a class="btn btn-ghost" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký tài khoản trước</a>
+        </div>
+        <p class="dl-note">
+          Mẹo: Sau khi tải về, giải nén thư mục và chạy file <code>LumiWorld.exe</code>.
+        </p>
+      </div>
+
+      <div class="glass-card">
+        <h3 class="spec-title">Cấu hình đề nghị</h3>
+        <ul class="spec-list">
+          <li><span>Hệ điều hành</span><strong>Windows 10/11 64-bit</strong></li>
+          <li><span>Vi xử lý (CPU)</span><strong>Intel Core i3 / Ryzen 3+</strong></li>
+          <li><span>Bộ nhớ RAM</span><strong>8 GB RAM</strong></li>
+          <li><span>Đồ họa (GPU)</span><strong>DirectX 11 / Shader 4.5</strong></li>
+          <li><span>Dung lượng trống</span><strong>2 GB trống</strong></li>
+          <li><span>Kết nối mạng</span><strong>Cần mạng để đồng bộ Save &amp; Gem</strong></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+===AFTER===
+<!-- ─── IMAGE LIGHTBOX ─── -->
+<div id="lightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ảnh hướng dẫn phóng to">
+  <button id="lightboxClose" class="modal-close lightbox-close" type="button" aria-label="Đóng">×</button>
+  <img id="lightboxImg" class="lightbox-img" alt="">
+</div>

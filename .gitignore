@@ -1,0 +1,10 @@
+# Unity leaves generated files in this checkout when switching to backend.
+/[Ll]ibrary/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Tt]emp/
+/[Oo]bj/
+/*.csproj
+/*.sln
+/*.slnx
+/.vs/

@@ -1,0 +1,86 @@
+@PATH tai-game/index.html
+@TITLE Tải LumiWorld cho PC — LumiWorld
+@DESC Tải bộ cài LumiWorld cho Windows 10/11 (64-bit): phiên bản mới nhất, dung lượng, mã SHA-256, cấu hình tối thiểu và hướng dẫn cài đặt.
+@SCRIPT download.js
+---
+  <div class="page-head">
+    <div class="section-eyebrow">Direct Distribution</div>
+    <h1 class="section-title">Tải LumiWorld chính thức về máy</h1>
+    <p class="section-sub">Tải trực tiếp bộ cài độc lập — không cần Steam, không cần CH Play. Đăng nhập bằng tài khoản LumiWorld của bạn.</p>
+  </div>
+
+  <div class="download-grid">
+    <div class="dl-card">
+      <span class="pill-tag">Phiên bản PC Windows · Trực tiếp từ Website</span>
+      <h2 class="dl-title">LumiWorld Installer (Windows 64-bit)</h2>
+      <p id="dlStatus" class="dl-desc" role="status">Đang tải thông tin bản cài...</p>
+      <div class="dl-meta">
+        <span class="meta-chip">Phiên bản: <strong id="dlVersion">—</strong></span>
+        <span class="meta-chip">Phát hành: <strong id="dlDate">—</strong></span>
+        <span class="meta-chip">Dung lượng: <strong id="dlSize">—</strong></span>
+      </div>
+      <div class="dl-actions">
+        <a id="dlButton" class="btn btn-primary" href="/tai-game/" rel="noopener" hidden>⬇ Tải LumiWorld_PC.zip</a>
+        <button id="dlSoon" class="btn btn-primary" type="button" disabled>Sắp ra mắt</button>
+        <a class="btn btn-ghost" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký tài khoản trước</a>
+      </div>
+      <div id="dlHashBox" class="hash-box" hidden>
+        <span class="hash-label">SHA-256</span>
+        <code id="dlSha" class="hash-value"></code>
+        <button id="dlCopy" class="btn btn-ghost btn-sm" type="button">Sao chép</button>
+        <span id="dlCopyStatus" class="hash-copied" role="status"></span>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h3 class="spec-title">Cấu hình tối thiểu</h3>
+      <ul id="dlSpecs" class="spec-list">
+        <li><span>Hệ điều hành</span><strong>Windows 10/11 64-bit</strong></li>
+        <li><span>Vi xử lý (CPU)</span><strong>Intel Core i3 / Ryzen 3+</strong></li>
+        <li><span>Bộ nhớ RAM</span><strong>8 GB RAM</strong></li>
+        <li><span>Đồ họa (GPU)</span><strong>DirectX 11 / Shader 4.5</strong></li>
+        <li><span>Dung lượng trống</span><strong>2 GB trống</strong></li>
+        <li><span>Kết nối mạng</span><strong>Cần mạng để đồng bộ Save &amp; Gem</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="installTitle">
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Cài đặt</div>
+        <h2 id="installTitle" class="section-title">Cài đặt và kiểm tra file</h2>
+      </div>
+    </div>
+    <div class="download-grid">
+      <div class="glass-card">
+        <h3>Các bước cài đặt</h3>
+        <ol class="steps-list">
+          <li>Bấm <strong>Tải LumiWorld_PC.zip</strong> và lưu file về máy.</li>
+          <li>Kiểm tra mã SHA-256 của file (khung bên cạnh) để chắc file không bị lỗi hay bị sửa.</li>
+          <li>Chuột phải vào file zip, chọn <strong>Extract All</strong> (Giải nén tất cả).</li>
+          <li>Mở thư mục vừa giải nén và chạy <code>LumiWorld.exe</code>.</li>
+          <li>Nếu Windows SmartScreen cảnh báo (bản cài chưa ký số), chọn <strong>More info</strong> rồi <strong>Run anyway</strong> — chỉ làm vậy khi mã SHA-256 khớp.</li>
+          <li>Đăng nhập bằng tài khoản LumiWorld. Tiến trình đảo và Gem được đồng bộ qua máy chủ.</li>
+        </ol>
+      </div>
+      <div class="glass-card">
+        <h3>Kiểm tra SHA-256 bằng PowerShell</h3>
+        <p class="muted">Mở PowerShell trong thư mục chứa file vừa tải và chạy:</p>
+        <pre class="code-block"><code>Get-FileHash .\LumiWorld_PC.zip -Algorithm SHA256</code></pre>
+        <p class="muted">So dòng <code>Hash</code> với mã SHA-256 ở trên (không phân biệt chữ hoa, chữ thường). Khác nhau thì đừng chạy file, hãy tải lại.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="changelogSection" class="section" aria-labelledby="changelogTitle" hidden>
+    <div class="section-head">
+      <div>
+        <div class="section-eyebrow">Changelog</div>
+        <h2 id="changelogTitle" class="section-title">Nhật ký thay đổi</h2>
+      </div>
+    </div>
+    <div class="glass-card">
+      <ul id="dlChangelog" class="changelog"></ul>
+    </div>
+  </section>

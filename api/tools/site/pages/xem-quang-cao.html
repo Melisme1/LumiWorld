@@ -1,0 +1,32 @@
+@PATH xem-quang-cao/index.html
+@TITLE Xem quảng cáo nhận tăng tốc — LumiWorld
+@DESC Xem quảng cáo 20 giây để nhận tăng tốc ấp trứng trong Creation Lab của LumiWorld.
+@SCRIPT watch-ad.js
+@NOINDEX 1
+---
+  <section class="auth-card ad-card" aria-labelledby="adTitle">
+    <span class="section-eyebrow">LumiWorld · Creation Lab Speed Up</span>
+    <h1 id="adTitle" class="ad-title">Xem quảng cáo nhận tăng tốc</h1>
+    <p id="adStatus" class="ad-status" role="status" aria-live="polite">Đang kiểm tra liên kết...</p>
+
+    <div id="adProgress" class="ad-progress" hidden>
+      <div id="adCountdown" class="ad-countdown">20s</div>
+      <div class="ad-bar" role="progressbar" aria-label="Thời gian xem quảng cáo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="adBar">
+        <div id="adBarFill" class="ad-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Chế độ thử (chưa có link quảng cáo): chiếu giới thiệu LumiWorld trong lúc đếm giờ -->
+    <div id="adPromo" class="ad-promo" hidden>
+      <img src="/assets/img/BuildingBreeding.webp" alt="Creation Lab trong LumiWorld" width="631" height="585" loading="lazy">
+      <p><strong>LumiWorld</strong> — xây đảo lục giác, lai tạo sinh vật huyền ảo và giao thương với người chơi khác.</p>
+    </div>
+
+    <div class="ad-actions">
+      <button id="adStart" class="btn btn-primary" type="button" hidden>▶ Mở quảng cáo (20 giây)</button>
+      <a id="adReopen" class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener noreferrer" hidden>Không thấy tab quảng cáo? Mở lại</a>
+    </div>
+
+    <p class="ad-note muted">Quảng cáo do Monetag cung cấp, mở trong tab mới. Phần thưởng chỉ là tăng tốc ấp trứng, nhận trong game sau khi xem đủ thời gian. Người dưới 18 tuổi nên xem cùng phụ huynh. Xem <a href="/dieu-khoan/#quang-cao">Điều khoản, mục 8</a>.</p>
+    <p class="ad-note"><a href="/">← Về trang chủ LumiWorld</a></p>
+  </section>

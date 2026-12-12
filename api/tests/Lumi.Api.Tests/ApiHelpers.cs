@@ -14,7 +14,19 @@ public static class ApiHelpers
     {
         username ??= NewName();
         var response = await client.PostAsJsonAsync("/api/v1/auth/register",
-            new { username, password = "password123", confirmPassword = "password123" });
+            new { username, password = "password123", confirmPassword = "password123", birthYear = 2000, acceptTerms = true });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Auth>())!;
+    }
+
+    /// <summary>
+    /// Đăng nhập trang admin (/api/v1/admin/login) bằng tài khoản đã được đặt role = 'admin',
+    /// trả token admin (kind = admin). Mật khẩu là mật khẩu RegisterAsync dùng.
+    /// </summary>
+    public static async Task<Auth> AdminLoginAsync(this LumiApiFactory factory, Auth account)
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/admin/login",
+            new { username = account.Username, password = "password123" });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<Auth>())!;
     }

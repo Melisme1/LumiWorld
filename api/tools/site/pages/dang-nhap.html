@@ -1,0 +1,51 @@
+@PATH dang-nhap/index.html
+@TITLE Đăng nhập — LumiWorld
+@DESC Đăng nhập hoặc tạo tài khoản LumiWorld để đồng bộ đảo, Gem và chợ giữa web và game.
+@SCRIPT login.js
+@NOINDEX 1
+---
+  <div class="auth-page">
+    <section class="auth-card" aria-labelledby="authTitle">
+      <div class="section-eyebrow">LumiWorld Account</div>
+      <h1 id="authTitle">Đăng nhập tài khoản</h1>
+
+      <div class="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký">
+        <button id="tabLogin" class="auth-tab active" type="button" role="tab" aria-selected="true" aria-controls="authForm">Đăng nhập</button>
+        <button id="tabRegister" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="authForm" tabindex="-1">Đăng ký</button>
+      </div>
+
+      <form id="authForm" role="tabpanel" novalidate>
+        <div class="field">
+          <label for="authUsername">Tên tài khoản (Username)</label>
+          <input id="authUsername" name="username" type="text" required maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Nhập username của bạn" aria-describedby="usernameHint">
+          <small id="usernameHint" class="field-hint" hidden>3–20 ký tự: chữ không dấu, số hoặc dấu gạch dưới (_).</small>
+        </div>
+        <div class="field">
+          <label for="authPassword">Mật khẩu</label>
+          <input id="authPassword" name="password" type="password" required maxlength="128" autocomplete="current-password" placeholder="Nhập mật khẩu" aria-describedby="passwordHint">
+          <small id="passwordHint" class="field-hint" hidden>Từ 8 đến 128 ký tự.</small>
+        </div>
+        <div id="confirmField" class="field" hidden>
+          <label for="authConfirm">Xác nhận mật khẩu</label>
+          <input id="authConfirm" name="confirmPassword" type="password" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu">
+        </div>
+        <div id="birthField" class="field" hidden>
+          <label for="authBirthYear">Năm sinh</label>
+          <select id="authBirthYear" name="birthYear" aria-describedby="birthHint">
+            <option value="">Chọn năm sinh</option>
+          </select>
+          <small id="birthHint" class="field-hint">Dùng để áp dụng quy định về giờ chơi và nạp Gem cho người dưới 18 tuổi.</small>
+          <small id="minorHint" class="field-hint warn" hidden>Bạn dưới 18 tuổi: hãy hỏi ý kiến phụ huynh trước khi nạp Gem và chơi không quá 180 phút mỗi ngày.</small>
+        </div>
+        <div id="termsField" class="field check-field" hidden>
+          <input id="authTerms" name="acceptTerms" type="checkbox">
+          <label for="authTerms">Tôi đã đọc và đồng ý <a href="/dieu-khoan/" target="_blank" rel="noopener">Điều khoản sử dụng</a> và <a href="/chinh-sach/" target="_blank" rel="noopener">Chính sách bảo mật</a> (mở tab mới).</label>
+        </div>
+        <div id="authStatus" class="auth-status" role="status" aria-live="polite"></div>
+        <button id="authSubmitBtn" class="btn btn-primary btn-block" type="submit">Đăng nhập ngay</button>
+      </form>
+
+      <p id="switchRegisterRow" class="auth-switch">Chưa có tài khoản? <button id="switchToRegister" class="link-btn" type="button">Đăng ký ngay</button></p>
+      <p id="switchLoginRow" class="auth-switch" hidden>Đã có tài khoản? <button id="switchToLogin" class="link-btn" type="button">Đăng nhập</button></p>
+    </section>
+  </div>

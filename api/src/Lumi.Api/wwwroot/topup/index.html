@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LumiWorld Gems</title>
-  <link rel="stylesheet" href="topup.css">
-  <script src="topup.js" defer></script>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="topup.css?v=2">
+  <script src="topup.js?v=2" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +21,8 @@
 
   <main class="page">
     <p class="sandbox">Test mode: payments use the VNPay sandbox. No real money is charged.</p>
+    <!-- Người chơi dưới 18 tuổi (theo năm sinh khi đăng ký): nhắc cần phụ huynh đồng ý, không chặn -->
+    <p id="minor-note" class="minor" role="note" hidden>You are under 18. Please ask a parent or guardian for permission before buying Gems. See our <a href="/dieu-khoan/#do-tuoi">age and playtime rules</a>.</p>
 
     <!-- Đăng nhập bằng tài khoản game (chỉ cần để mua; bảng giá xem được trước) -->
     <section id="login" class="card login" hidden>

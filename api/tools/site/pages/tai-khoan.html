@@ -1,0 +1,63 @@
+@PATH tai-khoan/index.html
+@TITLE Tài khoản của tôi — LumiWorld
+@DESC Hồ sơ tài khoản LumiWorld, số dư Gem và lịch sử đơn nạp Gem.
+@SCRIPT account.js
+@NOINDEX 1
+---
+  <div class="page-head">
+    <div class="section-eyebrow">LumiWorld Account</div>
+    <h1 class="section-title">Tài khoản của tôi</h1>
+  </div>
+
+  <p id="accountLoading" class="loading" role="status">Đang tải thông tin tài khoản...</p>
+
+  <div id="accountContent" hidden>
+    <div class="account-grid">
+      <section class="glass-card" aria-labelledby="profileTitle">
+        <h2 id="profileTitle">Hồ sơ</h2>
+        <dl class="info-list">
+          <dt>Tên hiển thị</dt><dd id="profileName">—</dd>
+          <dt>Tên tài khoản</dt><dd id="profileUsername">—</dd>
+          <dt>Ngày tạo</dt><dd id="profileCreated">—</dd>
+        </dl>
+        <div class="card-actions">
+          <button id="accountLogout" class="btn btn-ghost" type="button">Đăng xuất</button>
+        </div>
+      </section>
+
+      <section class="glass-card" aria-labelledby="gemTitle">
+        <h2 id="gemTitle">Số dư Gem</h2>
+        <p class="gem-balance"><span aria-hidden="true">💎 </span><span id="gemBalance">--</span></p>
+        <div class="card-actions">
+          <a class="btn btn-gold" href="/topup/">Nạp Gem</a>
+        </div>
+      </section>
+    </div>
+
+    <section class="section" aria-labelledby="ordersTitle">
+      <div class="section-head">
+        <div>
+          <div class="section-eyebrow">Lịch sử</div>
+          <h2 id="ordersTitle" class="section-title">Đơn nạp Gem gần đây</h2>
+          <p class="section-sub">20 đơn mới nhất của tài khoản.</p>
+        </div>
+      </div>
+      <p id="ordersError" class="auth-status err" role="alert" hidden></p>
+      <div class="glass-card table-wrap">
+        <table class="data">
+          <caption class="sr-only">Lịch sử đơn nạp Gem</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mã đơn</th>
+              <th scope="col" class="num">Gem</th>
+              <th scope="col" class="num">Số tiền</th>
+              <th scope="col">Kênh</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Thời gian tạo</th>
+            </tr>
+          </thead>
+          <tbody id="orders"><tr><td colspan="6" class="muted">Đang tải...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>

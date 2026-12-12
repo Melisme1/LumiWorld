@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Điều khoản sử dụng — LumiWorld</title>
+<meta name="description" content="Điều khoản sử dụng LumiWorld: tài khoản, hành vi bị cấm, Gem và hoàn tiền, độ tuổi và giờ chơi theo Nghị định 147/2024/NĐ-CP.">
+<meta name="theme-color" content="#041513">
+<link rel="canonical" href="/dieu-khoan/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LumiWorld">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Điều khoản sử dụng — LumiWorld">
+<meta property="og:description" content="Điều khoản sử dụng LumiWorld: tài khoản, hành vi bị cấm, Gem và hoàn tiền, độ tuổi và giờ chơi theo Nghị định 147/2024/NĐ-CP.">
+<meta property="og:url" content="/dieu-khoan/">
+<meta property="og:image" content="/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Creation Lab trong game LumiWorld">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=6">
+<script type="module" src="/assets/js/bg.js?v=6"></script>
+<script type="module" src="/assets/js/session.js?v=6"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<canvas id="bio-canvas" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+
+<!-- ─── Top Navigation ─── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-hex" aria-hidden="true">⬡</span>
+      <span>LumiWorld</span>
+    </a>
+    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu">☰</button>
+    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính">
+      <a href="/#features">Thế giới</a>
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="userChip" class="user-chip show" hidden>
+        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
+        <span id="userGemPill" class="gem-pill">💎 --</span>
+        <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+      </div>
+      <div id="guestActions" class="guest-actions">
+        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login">Đăng nhập</a>
+        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <div class="section-eyebrow">Pháp lý</div>
+    <h1 class="section-title">Điều khoản sử dụng</h1>
+    <div class="legal-meta">
+      <span class="meta-chip">Hiệu lực từ: <strong>11/12/2026</strong></span>
+      <span class="meta-chip">Áp dụng cho: <strong>website, game PC và máy chủ LumiWorld</strong></span>
+    </div>
+  </div>
+
+  <div class="legal-layout">
+    <nav class="glass-card legal-toc" aria-label="Mục lục">
+      <h2>Mục lục</h2>
+      <ol>
+        <li><a href="#chap-nhan">Chấp nhận điều khoản</a></li>
+        <li><a href="#tai-khoan">Tài khoản</a></li>
+        <li><a href="#hanh-vi-cam">Hành vi bị cấm</a></li>
+        <li><a href="#xu-ly">Khoá tài khoản</a></li>
+        <li><a href="#gem">Gem và vật phẩm ảo</a></li>
+        <li><a href="#hoan-tien">Giao dịch lỗi và hoàn tiền</a></li>
+        <li><a href="#do-tuoi">Độ tuổi và giờ chơi</a></li>
+        <li><a href="#quang-cao">Quảng cáo nhận thưởng</a></li>
+        <li><a href="#gioi-han">Giới hạn trách nhiệm</a></li>
+        <li><a href="#thay-doi">Thay đổi điều khoản</a></li>
+      </ol>
+    </nav>
+
+    <article class="glass-card legal-body">
+      <p class="notice-box">LumiWorld là sản phẩm đồ án của nhóm sinh viên, phát hành miễn phí bản PC tại website chính thức. Thanh toán qua VNPay đang chạy ở môi trường thử nghiệm (sandbox): không có tiền thật bị trừ.</p>
+
+      <h2 id="chap-nhan">1. Chấp nhận điều khoản</h2>
+      <p>Khi tạo tài khoản hoặc sử dụng LumiWorld, bạn đồng ý với các điều khoản này và <a href="/chinh-sach/">Chính sách bảo mật</a>. Nếu không đồng ý, vui lòng không sử dụng dịch vụ.</p>
+
+      <h2 id="tai-khoan">2. Tài khoản</h2>
+      <ul>
+        <li>Mỗi người nên dùng một tài khoản. Bạn chịu trách nhiệm giữ bí mật mật khẩu và mọi hoạt động trên tài khoản của mình.</li>
+        <li>Thông tin đăng ký (năm sinh) phải trung thực. Khai sai năm sinh để né quy định dành cho người dưới 18 tuổi là vi phạm điều khoản.</li>
+        <li>Tên tài khoản và tên hiển thị không được mang nội dung xúc phạm, mạo danh người khác hoặc quản trị viên.</li>
+      </ul>
+
+      <h2 id="hanh-vi-cam">3. Hành vi bị cấm</h2>
+      <ul>
+        <li>Dùng phần mềm gian lận, sửa bản lưu, can thiệp vào game client hoặc dữ liệu gửi lên máy chủ.</li>
+        <li>Khai thác lỗi (bug) để nhận Gem, tài nguyên hay vật phẩm. Khi phát hiện lỗi, hãy báo cho nhóm qua trang Hỗ trợ.</li>
+        <li>Tấn công, dò quét hoặc gửi yêu cầu tự động hàng loạt tới máy chủ.</li>
+        <li>Mua bán tài khoản, Gem hoặc vật phẩm bằng tiền thật ngoài kênh chính thức.</li>
+        <li>Quấy rối, lừa đảo người chơi khác trong chợ và trao đổi.</li>
+      </ul>
+
+      <h2 id="xu-ly">4. Khoá tài khoản</h2>
+      <p>Quản trị viên có quyền ẩn người chơi khỏi bảng xếp hạng, khoá tạm thời hoặc vĩnh viễn tài khoản vi phạm, và thu hồi Gem hoặc vật phẩm có được từ hành vi bị cấm. Tài khoản bị khoá không đăng nhập được và không hiện trên bảng xếp hạng. Nếu cho rằng bị khoá nhầm, hãy liên hệ qua <a href="/ho-tro/">trang Hỗ trợ</a>.</p>
+
+      <h2 id="gem">5. Gem và vật phẩm ảo</h2>
+      <ul>
+        <li>Gem, Coins, thẻ bài và sinh vật là vật phẩm ảo chỉ dùng trong LumiWorld. Bạn được quyền sử dụng chúng trong game, không phải quyền sở hữu tài sản.</li>
+        <li>Gem không đổi ngược ra tiền, không chuyển nhượng ra ngoài game.</li>
+        <li>Giá các gói Gem do máy chủ quy định và hiện rõ trước khi thanh toán.</li>
+        <li>Khi máy chủ ngừng hoạt động (ví dụ khi đồ án kết thúc), vật phẩm ảo cũng không còn sử dụng được.</li>
+      </ul>
+
+      <h2 id="hoan-tien">6. Giao dịch lỗi và hoàn tiền</h2>
+      <p>Nếu bạn đã thanh toán nhưng chưa nhận Gem, hoặc bị trừ tiền nhiều lần cho một đơn:</p>
+      <ol>
+        <li>Mở trang <a href="/tai-khoan/">Tài khoản</a> và ghi lại <strong>mã đơn</strong> (cột Mã đơn).</li>
+        <li>Gửi yêu cầu qua <a href="/ho-tro/">trang Hỗ trợ</a> kèm mã đơn, thời gian thanh toán và ảnh chụp biên nhận (nếu có).</li>
+        <li>Nhóm đối soát với cổng thanh toán. Đơn hợp lệ sẽ được cộng Gem; khoản trừ tiền sai được hoàn qua đúng kênh đã thanh toán.</li>
+      </ol>
+      <p>Gem đã cộng và đã dùng không được hoàn lại, trừ khi pháp luật có quy định khác. Hiện VNPay chạy sandbox nên không phát sinh tiền thật.</p>
+
+      <h2 id="do-tuoi">7. Độ tuổi và giờ chơi</h2>
+      <p>LumiWorld là game xây dựng đảo và nuôi sinh vật, không có bạo lực hay nội dung người lớn. Nhóm phát triển đề xuất game phù hợp với mọi lứa tuổi; đây là đề xuất của nhóm, game <strong>chưa được cơ quan có thẩm quyền phân loại độ tuổi</strong>.</p>
+      <p>Theo Nghị định 147/2024/NĐ-CP (hiệu lực từ 25/12/2024), người dưới 18 tuổi:</p>
+      <ul>
+        <li>Chơi không quá <strong>60 phút</strong> cho mỗi trò chơi và không quá <strong>180 phút</strong> trong một ngày (tổng các trò chơi).</li>
+        <li>Cần được cha mẹ hoặc người giám hộ đồng ý trước khi nạp Gem.</li>
+      </ul>
+      <p>Khuyến nghị cho mọi người chơi: nghỉ giải lao 5–10 phút sau mỗi 45–60 phút, không chơi khuya, giữ khoảng cách và độ sáng màn hình phù hợp. Năm sinh khai khi đăng ký được dùng để nhắc các quy định này (ví dụ ở trang nạp Gem).</p>
+
+      <h2 id="quang-cao">8. Quảng cáo nhận thưởng</h2>
+      <p>Một số tính năng cho phép xem quảng cáo do Monetag cung cấp để nhận thưởng nhỏ trong game (ví dụ tăng tốc). Nội dung quảng cáo do bên thứ ba cung cấp; nhóm không kiểm soát và có thể tắt tính năng này bất cứ lúc nào. Phụ huynh nên lưu ý khi trẻ dưới 18 tuổi dùng tính năng này.</p>
+
+      <h2 id="gioi-han">9. Giới hạn trách nhiệm</h2>
+      <p>LumiWorld được cung cấp như hiện có, phục vụ mục đích học tập. Máy chủ có thể tạm dừng để bảo trì hoặc khi máy của nhóm tắt. Nhóm cố gắng giữ an toàn dữ liệu nhưng không cam kết dịch vụ luôn sẵn sàng hay không có lỗi.</p>
+
+      <h2 id="thay-doi">10. Thay đổi điều khoản</h2>
+      <p>Khi điều khoản thay đổi, chúng tôi cập nhật ngày hiệu lực ở đầu trang. Tiếp tục sử dụng sau ngày hiệu lực nghĩa là bạn đồng ý với bản mới.</p>
+    </article>
+  </div>
+
+  <footer>
+    <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
+    <nav class="footer-links" aria-label="Liên kết cuối trang">
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+      <a href="/ho-tro/">Hỗ trợ</a>
+      <a href="/chinh-sach/">Chính sách bảo mật</a>
+      <a href="/dieu-khoan/">Điều khoản sử dụng</a>
+      <a href="/dieu-khoan/#do-tuoi">Độ tuổi &amp; giờ chơi</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>

@@ -40,6 +40,7 @@ public sealed class GameConfigService(NpgsqlDataSource db)
     private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(30);
     private readonly SemaphoreSlim _lock = new(1, 1);
     private GameConfig? _cached;
+    private IReadOnlyDictionary<string, string> _values = new Dictionary<string, string>();
     private DateTimeOffset _loadedAt;
 
     /// <summary>Bỏ cache để lần đọc kế tiếp lấy giá trị mới (dùng sau khi admin đổi tham số).</summary>
@@ -66,6 +67,7 @@ public sealed class GameConfigService(NpgsqlDataSource db)
             }
 
             var defaults = new GameConfig();
+            _values = values;
             _cached = new GameConfig
             {
                 MarketFeePercent = Int(values, "market.feePercent", defaults.MarketFeePercent),
@@ -99,6 +101,22 @@ public sealed class GameConfigService(NpgsqlDataSource db)
             _lock.Release();
         }
     }
+
+    /// <summary>
+    /// Toàn bộ cặp key/value của game_config (cùng cache 30 giây với GetAsync), cho các khóa không nằm trong
+    /// GameConfig như site.download.* của trang Tải game.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> GetValuesAsync(CancellationToken ct = default)
+    {
+        await GetAsync(ct);
+        return _values;
+    }
+
+    /// <summary>
+    /// Giá trị trong lần đọc gần nhất (không chạm DB), cho chỗ không await được như header của file tĩnh.
+    /// Middleware SitePages.UseSiteConfigWarmup đã gọi GetValuesAsync trước đó nên giá trị không quá 30 giây.
+    /// </summary>
+    public string? CachedValue(string key) => _values.TryGetValue(key, out var v) ? v : null;
 
     private static int Int(Dictionary<string, string> values, string key, int fallback) =>
         values.TryGetValue(key, out var raw) && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v)

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hỗ trợ người chơi — LumiWorld</title>
+<meta name="description" content="Liên hệ nhóm LumiWorld: báo lỗi, khiếu nại nạp Gem kèm mã đơn, yêu cầu xem hoặc xoá tài khoản.">
+<meta name="theme-color" content="#041513">
+<link rel="canonical" href="/ho-tro/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LumiWorld">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Hỗ trợ người chơi — LumiWorld">
+<meta property="og:description" content="Liên hệ nhóm LumiWorld: báo lỗi, khiếu nại nạp Gem kèm mã đơn, yêu cầu xem hoặc xoá tài khoản.">
+<meta property="og:url" content="/ho-tro/">
+<meta property="og:image" content="/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Creation Lab trong game LumiWorld">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=6">
+<script type="module" src="/assets/js/bg.js?v=6"></script>
+<script type="module" src="/assets/js/session.js?v=6"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<canvas id="bio-canvas" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+
+<!-- ─── Top Navigation ─── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-hex" aria-hidden="true">⬡</span>
+      <span>LumiWorld</span>
+    </a>
+    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu">☰</button>
+    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính">
+      <a href="/#features">Thế giới</a>
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="userChip" class="user-chip show" hidden>
+        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
+        <span id="userGemPill" class="gem-pill">💎 --</span>
+        <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+      </div>
+      <div id="guestActions" class="guest-actions">
+        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login">Đăng nhập</a>
+        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <div class="section-eyebrow">Support</div>
+    <h1 class="section-title">Hỗ trợ người chơi</h1>
+    <p class="section-sub">Gặp lỗi, nạp Gem chưa nhận được hay muốn xoá tài khoản? Liên hệ nhóm theo hướng dẫn dưới đây.</p>
+  </div>
+
+  <div class="legal-layout">
+    <nav class="glass-card legal-toc" aria-label="Mục lục">
+      <h2>Mục lục</h2>
+      <ol>
+        <li><a href="#lien-he">Kênh liên hệ</a></li>
+        <li><a href="#thoi-gian">Thời gian phản hồi</a></li>
+        <li><a href="#nap-gem">Lỗi nạp Gem</a></li>
+        <li><a href="#bao-loi">Báo lỗi game</a></li>
+        <li><a href="#xoa-tai-khoan">Xem hoặc xoá tài khoản</a></li>
+        <li><a href="#khoa">Tài khoản bị khoá</a></li>
+      </ol>
+    </nav>
+
+    <article class="glass-card legal-body">
+      <p class="notice-box">LumiWorld là sản phẩm đồ án của nhóm sinh viên. Thanh toán qua VNPay đang chạy ở môi trường thử nghiệm (sandbox): không có tiền thật bị trừ.</p>
+
+      <h2 id="lien-he">1. Kênh liên hệ</h2>
+      <ul>
+        <li>Email hỗ trợ: <a href="mailto:nguyenbatuananh05@gmail.com">nguyenbatuananh05@gmail.com</a></li>
+      </ul>
+      <p>Khi liên hệ, hãy ghi rõ <strong>tên tài khoản (username)</strong> và mô tả vấn đề. Nhóm không bao giờ hỏi mật khẩu của bạn.</p>
+
+      <h2 id="thoi-gian">2. Thời gian phản hồi</h2>
+      <p>Nhóm phản hồi trong vòng <strong>2 ngày làm việc</strong>. Khiếu nại về nạp Gem được ưu tiên xử lý trước.</p>
+
+      <h2 id="nap-gem">3. Lỗi nạp Gem</h2>
+      <ol>
+        <li>Mở trang <a href="/tai-khoan/">Tài khoản</a>, tìm đơn trong mục <strong>Đơn nạp Gem gần đây</strong> và ghi lại <strong>mã đơn</strong>.</li>
+        <li>Đơn ở trạng thái <em>Chờ thanh toán</em> sẽ tự hết hạn sau ít phút nếu chưa thanh toán; bạn không bị trừ tiền.</li>
+        <li>Nếu đã thanh toán mà đơn không chuyển sang <em>Đã thanh toán</em> sau 15 phút, gửi email gồm: mã đơn, username, thời gian thanh toán, số tiền và ảnh chụp biên nhận (nếu có).</li>
+      </ol>
+      <p>Chi tiết về hoàn tiền xem tại <a href="/dieu-khoan/#hoan-tien">Điều khoản sử dụng, mục 6</a>.</p>
+
+      <h2 id="bao-loi">4. Báo lỗi game</h2>
+      <p>Mô tả các bước làm xuất hiện lỗi, kèm ảnh chụp màn hình và phiên bản game (xem ở trang <a href="/tai-game/">Tải game</a>). Lỗi cho phép nhận Gem hay vật phẩm sai cách cần được báo ngay, không khai thác.</p>
+
+      <h2 id="xoa-tai-khoan">5. Xem hoặc xoá tài khoản</h2>
+      <ul>
+        <li>Thông tin tài khoản, số Gem và lịch sử nạp xem tại trang <a href="/tai-khoan/">Tài khoản</a>.</li>
+        <li>Để nhận bản sao dữ liệu hoặc xoá tài khoản, gửi email từ địa chỉ bạn dùng để liên hệ, ghi rõ username và yêu cầu. Nhóm có thể hỏi thêm để xác minh bạn là chủ tài khoản.</li>
+        <li>Xoá tài khoản sẽ xoá tiến trình đảo, thẻ bài và số Gem còn lại; không khôi phục được.</li>
+        <li>Phụ huynh của người chơi dưới 18 tuổi cũng có thể gửi yêu cầu này.</li>
+      </ul>
+
+      <h2 id="khoa">6. Tài khoản bị khoá</h2>
+      <p>Nếu đăng nhập báo tài khoản đang bị khoá và bạn cho rằng đây là nhầm lẫn, gửi email kèm username. Nhóm sẽ xem lại theo <a href="/dieu-khoan/#xu-ly">Điều khoản sử dụng, mục 4</a>.</p>
+    </article>
+  </div>
+
+  <footer>
+    <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
+    <nav class="footer-links" aria-label="Liên kết cuối trang">
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+      <a href="/ho-tro/">Hỗ trợ</a>
+      <a href="/chinh-sach/">Chính sách bảo mật</a>
+      <a href="/dieu-khoan/">Điều khoản sử dụng</a>
+      <a href="/dieu-khoan/#do-tuoi">Độ tuổi &amp; giờ chơi</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>

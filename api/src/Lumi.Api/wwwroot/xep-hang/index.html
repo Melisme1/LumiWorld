@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bảng xếp hạng — LumiWorld</title>
+<meta name="description" content="Bảng xếp hạng LumiWorld: top 50 người chơi theo điểm Harmony và số thành tựu.">
+<meta name="theme-color" content="#041513">
+<link rel="canonical" href="/xep-hang/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LumiWorld">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Bảng xếp hạng — LumiWorld">
+<meta property="og:description" content="Bảng xếp hạng LumiWorld: top 50 người chơi theo điểm Harmony và số thành tựu.">
+<meta property="og:url" content="/xep-hang/">
+<meta property="og:image" content="/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Creation Lab trong game LumiWorld">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v=6">
+<script type="module" src="/assets/js/bg.js?v=6"></script>
+<script type="module" src="/assets/js/ranking.js?v=6"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<canvas id="bio-canvas" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+
+<!-- ─── Top Navigation ─── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-hex" aria-hidden="true">⬡</span>
+      <span>LumiWorld</span>
+    </a>
+    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu">☰</button>
+    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính">
+      <a href="/#features">Thế giới</a>
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+    </nav>
+    <div class="nav-actions">
+      <div id="userChip" class="user-chip show" hidden>
+        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
+        <span id="userGemPill" class="gem-pill">💎 --</span>
+        <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+      </div>
+      <div id="guestActions" class="guest-actions">
+        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login">Đăng nhập</a>
+        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <div class="section-eyebrow">Leaderboard</div>
+    <h1 class="section-title">Bảng xếp hạng</h1>
+    <p class="section-sub">Top 50 người chơi trên toàn bộ quần đảo, cập nhật khoảng mỗi phút.</p>
+  </div>
+
+  <div class="tut-tabs" role="tablist" aria-label="Chọn bảng xếp hạng">
+    <button id="tabHarmony" class="tut-tab active" type="button" role="tab" aria-selected="true" aria-controls="boardPanel" data-board="harmony">Harmony</button>
+    <button id="tabAchievements" class="tut-tab" type="button" role="tab" aria-selected="false" aria-controls="boardPanel" data-board="achievements" tabindex="-1">Thành tựu</button>
+  </div>
+
+  <div id="boardPanel" role="tabpanel">
+    <p id="myRank" class="my-rank" hidden></p>
+    <p id="guestHint" class="my-rank muted" hidden><a href="/dang-nhap/" data-auth-link="login">Đăng nhập</a> để xem hạng của bạn.</p>
+    <p id="boardStatus" class="loading" role="status">Đang tải bảng xếp hạng...</p>
+    <div class="glass-card table-wrap">
+      <table class="data board-table">
+        <caption class="sr-only" id="boardCaption">Bảng xếp hạng Harmony</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="num">Hạng</th>
+            <th scope="col">Người chơi</th>
+            <th scope="col" class="num" id="scoreHeader">Điểm Harmony</th>
+          </tr>
+        </thead>
+        <tbody id="boardRows"></tbody>
+      </table>
+    </div>
+    <p class="muted board-note">Chỉ hiện tên hiển thị và điểm. Tài khoản bị khoá hoặc được ẩn khỏi bảng xếp hạng không xuất hiện. Bằng điểm thì cùng hạng.</p>
+  </div>
+
+  <footer>
+    <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
+    <nav class="footer-links" aria-label="Liên kết cuối trang">
+      <a href="/huong-dan/">Hướng dẫn</a>
+      <a href="/tai-game/">Tải game</a>
+      <a href="/xep-hang/">Xếp hạng</a>
+      <a href="/ho-tro/">Hỗ trợ</a>
+      <a href="/chinh-sach/">Chính sách bảo mật</a>
+      <a href="/dieu-khoan/">Điều khoản sử dụng</a>
+      <a href="/dieu-khoan/#do-tuoi">Độ tuổi &amp; giờ chơi</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>

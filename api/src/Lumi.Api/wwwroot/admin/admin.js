@@ -1,4 +1,5 @@
-// Trang quản trị LumiWorld: HTML/JS tĩnh do LumiServer phục vụ ở /admin, gọi /api/v1/admin/* bằng token admin.
+// Trang quản trị LumiWorld: HTML/JS tĩnh do LumiServer phục vụ ở /admin, gọi /api/v1/admin/* bằng token admin
+// (lấy từ /api/v1/admin/login, khác token chơi game). Ngoài /api/v1/admin chỉ gọi /api/v1/auth/me.
 // Token giữ trong sessionStorage (đóng tab là mất). Mọi chữ từ server đưa vào bằng textContent, không dùng innerHTML.
 "use strict";
 
@@ -41,8 +42,10 @@ async function api(path, { method = "GET", body } = {}) {
   if (!response.ok) {
     const code = data && data.code ? data.code : "HTTP_" + response.status;
     const message = (data && (data.detail || data.title)) || "The server refused the request.";
-    // Hết phiên, hoặc tài khoản vừa bị khóa / mất quyền admin: về màn đăng nhập
-    if (token && (response.status === 401 || code === "ACCOUNT_SUSPENDED" || code === "FORBIDDEN")) signOut(message);
+    // Hết phiên / bị thu hồi (401, gồm TOKEN_REVOKED), tài khoản vừa bị khóa / mất quyền admin,
+    // hoặc đang cầm token game thay vì token admin: về màn đăng nhập
+    if (token && (response.status === 401 || code === "ACCOUNT_SUSPENDED" || code === "FORBIDDEN"
+      || code === "ADMIN_TOKEN_REQUIRED")) signOut(message);
     throw new ApiError(response.status, code, message);
   }
   return data;
@@ -64,13 +67,27 @@ function signOut(message) {
   showLogin(message);
 }
 
+// Nút Sign out: báo server thu hồi token admin (mọi tab / máy), lỗi mạng cũng vẫn xóa phiên ở tab này
+async function logOut() {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (token) {
+    try {
+      await fetch("/api/v1/admin/logout", { method: "POST", headers: { Authorization: "Bearer " + token } });
+    } catch {
+      // Bỏ qua: token tự hết hạn sau tối đa 8 giờ
+    }
+  }
+  signOut("");
+}
+
 async function signIn(event) {
   event.preventDefault();
   const button = $("login-button");
   button.disabled = true;
   $("login-error").textContent = "";
   try {
-    const auth = await api("/api/v1/auth/login", {
+    // Đăng nhập riêng của admin: server từ chối (403) nếu tài khoản không phải admin, trả token admin sống 8 giờ
+    const auth = await api("/api/v1/admin/login", {
       method: "POST",
       body: { username: $("login-user").value.trim(), password: $("login-pass").value }
     });
@@ -104,11 +121,12 @@ function startApp(profile) {
 function route() {
   if (!me) return;
   const tab = (location.hash || "#overview").slice(1);
-  const name = ["overview", "players", "config"].includes(tab) ? tab : "overview";
+  const name = ["overview", "players", "leaderboard", "config"].includes(tab) ? tab : "overview";
   for (const section of document.querySelectorAll(".tab")) section.hidden = section.id !== "tab-" + name;
   for (const link of document.querySelectorAll(".tabs a")) link.classList.toggle("active", link.dataset.tab === name);
   if (name === "overview") loadOverview();
   else if (name === "players") loadPlayers();
+  else if (name === "leaderboard") loadBoard();
   else loadConfig();
 }
 
@@ -225,7 +243,8 @@ function fillDailyTable(days) {
       cell(fmt.format(day.trades.accepted), "num"),
       cell(fmt.format(day.world.shares), "num"),
       cell(fmt.format(day.world.visits), "num"),
-      cell(fmt.format(day.world.obstacles), "num")
+      cell(fmt.format(day.world.obstacles), "num"),
+      cell(fmt.format(day.ads ? day.ads.claimed : 0), "num")
     );
     rows.append(tr);
   }
@@ -341,6 +360,75 @@ function setRole(player, role) {
     role === "admin" ? `${player.username} is now an admin.` : `${player.username} is no longer an admin.`);
 }
 
+// ---------------------------------------------------------------- Bảng xếp hạng
+
+let board = "harmony";
+
+async function loadBoard() {
+  const status = $("board-status");
+  status.textContent = "Loading…";
+  try {
+    const result = await api(`/api/v1/admin/leaderboards/${board}?limit=200`);
+    renderBoard(result.items);
+    renderHidden(result.hidden);
+    status.textContent = `${fmt.format(result.total)} ranked player${result.total === 1 ? "" : "s"}` +
+      (result.total > result.items.length ? ` (showing the top ${result.items.length})` : "");
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+function renderBoard(items) {
+  const rows = $("board-rows");
+  rows.replaceChildren();
+  for (const entry of items) {
+    const tr = document.createElement("tr");
+    const actions = document.createElement("td");
+    actions.className = "actions";
+    actions.append(actionButton("Hide", () => setHidden(entry, true), "danger"));
+    tr.append(
+      cell("#" + fmt.format(entry.rank), "num"),
+      cell(entry.username),
+      cell(entry.displayName),
+      cell(fmt.format(entry.score), "num"),
+      cell(shortDate(entry.reachedAt)),
+      actions
+    );
+    rows.append(tr);
+  }
+}
+
+function renderHidden(items) {
+  const rows = $("hidden-rows");
+  rows.replaceChildren();
+  $("hidden-empty").hidden = items.length > 0;
+  for (const entry of items) {
+    const tr = document.createElement("tr");
+    const state = document.createElement("td");
+    state.append(entry.isSuspended ? badge("Suspended", "suspended") : badge("Active"));
+    const actions = document.createElement("td");
+    actions.className = "actions";
+    actions.append(actionButton("Show again", () => setHidden(entry, false)));
+    tr.append(cell(entry.username), cell(entry.displayName), cell(fmt.format(entry.score), "num"), state, actions);
+    rows.append(tr);
+  }
+}
+
+async function setHidden(entry, hidden) {
+  const question = hidden
+    ? `Hide ${entry.username} from the leaderboard? They can keep playing.`
+    : `Show ${entry.username} on the leaderboard again?`;
+  if (!confirm(question)) return;
+  const done = hidden ? `${entry.username} is hidden from the leaderboard.` : `${entry.username} is back on the leaderboard.`;
+  try {
+    await api(`/api/v1/admin/players/${entry.playerId}/leaderboard`, { method: "POST", body: { hidden } });
+    await loadBoard();
+    $("board-status").textContent = done;
+  } catch (error) {
+    $("board-status").textContent = error.message;
+  }
+}
+
 // ---------------------------------------------------------------- Tham số
 
 async function loadConfig() {
@@ -356,8 +444,10 @@ async function loadConfig() {
 }
 
 function renderConfig(items) {
+  // site.download.* và site.media.baseUrl có form riêng (Website), không hiện trong bảng tham số số
+  renderDownload(items.filter((item) => isSiteKey(item.key)));
   const groups = new Map();
-  for (const item of items) {
+  for (const item of items.filter((i) => !isSiteKey(i.key))) {
     const group = item.key.split(".")[0];
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(item);
@@ -389,7 +479,17 @@ function configRow(entry) {
   tr.className = "config-row";
   tr.dataset.key = entry.key;
 
-  const input = document.createElement("input");
+  // ads.enabled là công tắc bật/tắt quảng cáo có thưởng (tắt khi demo): chọn On/Off thay vì gõ chữ
+  const isSwitch = entry.key === "ads.enabled";
+  const input = document.createElement(isSwitch ? "select" : "input");
+  if (isSwitch) {
+    for (const [value, label] of [["true", "On"], ["false", "Off"]]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      input.append(option);
+    }
+  }
   input.value = entry.value;
   input.setAttribute("aria-label", entry.key);
   const save = actionButton("Save", () => saveConfig(entry, input, save, message), "primary");
@@ -397,10 +497,12 @@ function configRow(entry) {
   const message = document.createElement("span");
   message.className = "msg";
 
-  input.addEventListener("input", () => {
+  const changed = () => {
     save.disabled = input.value.trim() === entry.value;
     message.textContent = "";
-  });
+  };
+  input.addEventListener("input", changed);
+  input.addEventListener("change", changed);
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !save.disabled) save.click();
   });
@@ -433,6 +535,94 @@ async function saveConfig(entry, input, save, message) {
   }
 }
 
+// ---------------------------------------------------------------- Bản tải trên website
+
+const DOWNLOAD_PREFIX = "site.download.";
+const MEDIA_KEY = "site.media.baseUrl";
+const isSiteKey = (key) => key.startsWith(DOWNLOAD_PREFIX) || key === MEDIA_KEY;
+// Giá trị đang lưu trên server, để chỉ gửi ô nào đã đổi
+let downloadSaved = {};
+
+function downloadInputs() {
+  return [...document.querySelectorAll("#download-form [data-key]")];
+}
+
+function downloadValue(input) {
+  return input.value.trim();
+}
+
+function renderDownload(items) {
+  const form = $("download-form");
+  downloadSaved = {};
+  for (const item of items) downloadSaved[item.key] = item.value;
+  for (const input of downloadInputs()) {
+    input.value = downloadSaved[input.dataset.key] ?? "";
+    input.removeAttribute("aria-invalid");
+  }
+  $("dl-message").textContent = "";
+  updateDownloadSave();
+  form.hidden = items.length === 0;
+}
+
+function downloadChanges() {
+  return downloadInputs()
+    .filter((input) => input.dataset.key in downloadSaved && downloadValue(input) !== downloadSaved[input.dataset.key])
+    .map((input) => ({ input, key: input.dataset.key, value: downloadValue(input) }));
+}
+
+function updateDownloadSave() {
+  $("dl-save").disabled = downloadChanges().length === 0;
+}
+
+/** Kiểm tra giống server (SiteEndpoints.IsValid) để báo ngay, server vẫn kiểm tra lại. */
+function downloadProblem(key, value) {
+  if (key === "site.download.url" && value && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(value)) return "The link must start with https://.";
+  if (key === "site.download.sha256" && value && !/^[0-9a-f]{64}$/i.test(value)) return "SHA-256 must be 64 hexadecimal characters.";
+  if (key === MEDIA_KEY && value && !/^https:\/\/[^\s/?#"';]+(\/[^\s?#"';]*)?$/i.test(value)) return "The video link must be an https:// folder link without ? or #.";
+  if (key === "site.download.sizeBytes" && !/^[0-9]+$/.test(value)) return "Size must be a whole number of bytes (0 or more).";
+  return "";
+}
+
+async function saveDownload(event) {
+  event.preventDefault();
+  const changes = downloadChanges();
+  if (!changes.length) return;
+
+  const message = $("dl-message");
+  for (const change of changes) {
+    const problem = downloadProblem(change.key, change.value);
+    change.input.toggleAttribute("aria-invalid", !!problem);
+    if (problem) {
+      message.className = "msg error";
+      message.textContent = problem;
+      change.input.focus();
+      return;
+    }
+  }
+
+  const summary = changes.map((c) => `• ${c.key.replace(/^site\.(download\.)?/, "")}: ${c.value === "" ? "(empty)" : c.value.split("\n")[0].slice(0, 80)}`).join("\n");
+  if (!confirm(`Publish these changes on the public website?\n\n${summary}`)) return;
+
+  $("dl-save").disabled = true;
+  message.className = "msg";
+  message.textContent = "Saving…";
+  let saved = 0;
+  try {
+    for (const change of changes) {
+      const result = await api("/api/v1/admin/config", { method: "PUT", body: { key: change.key, value: change.value } });
+      downloadSaved[change.key] = result.value;
+      change.input.value = result.value;
+      saved++;
+    }
+    message.className = "msg ok";
+    message.textContent = `Saved ${saved} field${saved === 1 ? "" : "s"}. The website shows them now.`;
+  } catch (error) {
+    message.className = "msg error";
+    message.textContent = (saved ? `Saved ${saved}, then: ` : "") + error.message;
+  }
+  updateDownloadSave();
+}
+
 function applyConfigFilter() {
   const text = $("config-filter").value.trim().toLowerCase();
   for (const card of document.querySelectorAll(".config-group")) {
@@ -450,7 +640,7 @@ function applyConfigFilter() {
 
 document.addEventListener("DOMContentLoaded", () => {
   $("login-form").addEventListener("submit", signIn);
-  $("logout").addEventListener("click", () => signOut(""));
+  $("logout").addEventListener("click", logOut);
   window.addEventListener("hashchange", route);
 
   for (const button of document.querySelectorAll("[data-range]")) {
@@ -458,6 +648,14 @@ document.addEventListener("DOMContentLoaded", () => {
       range = Number(button.dataset.range);
       for (const other of document.querySelectorAll("[data-range]")) other.classList.toggle("active", other === button);
       loadOverview();
+    });
+  }
+
+  for (const button of document.querySelectorAll("[data-board]")) {
+    button.addEventListener("click", () => {
+      board = button.dataset.board;
+      for (const other of document.querySelectorAll("[data-board]")) other.classList.toggle("active", other === button);
+      loadBoard();
     });
   }
 
@@ -470,6 +668,12 @@ document.addEventListener("DOMContentLoaded", () => {
   $("players-prev").addEventListener("click", () => { playerPage = Math.max(1, playerPage - 1); loadPlayers(); });
   $("players-next").addEventListener("click", () => { playerPage++; loadPlayers(); });
   $("config-filter").addEventListener("input", applyConfigFilter);
+  $("download-form").addEventListener("submit", saveDownload);
+  $("download-form").addEventListener("input", (event) => {
+    if (event.target.dataset && event.target.dataset.key) event.target.removeAttribute("aria-invalid");
+    $("dl-message").textContent = "";
+    updateDownloadSave();
+  });
 
   // Còn phiên trong tab này: kiểm tra lại quyền rồi vào thẳng
   const token = sessionStorage.getItem(TOKEN_KEY);

@@ -1,0 +1,7 @@
+# LumiWorld: cho phép trang công khai; chặn trang quản trị, nạp Gem, API và trang chỉ dùng từ game.
+User-agent: *
+Disallow: /admin/
+Disallow: /topup/
+Disallow: /api/
+Disallow: /xem-quang-cao/
+Disallow: /tai-khoan/

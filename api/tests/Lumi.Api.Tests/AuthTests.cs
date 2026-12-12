@@ -37,7 +37,7 @@ public sealed class AuthTests(LumiApiFactory factory)
         await client.RegisterAsync(name);
 
         var again = await client.PostAsJsonAsync("/api/v1/auth/register",
-            new { username = name.ToUpperInvariant(), password = "password123", confirmPassword = "password123" });
+            new { username = name.ToUpperInvariant(), password = "password123", confirmPassword = "password123", birthYear = 2000, acceptTerms = true });
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("USERNAME_TAKEN", await again.CodeAsync());
@@ -51,7 +51,7 @@ public sealed class AuthTests(LumiApiFactory factory)
     public async Task Register_rejects_bad_input_with_client_codes(string username, string password, string confirm, string code)
     {
         var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/register",
-            new { username, password, confirmPassword = confirm });
+            new { username, password, confirmPassword = confirm, birthYear = 2000, acceptTerms = true });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);

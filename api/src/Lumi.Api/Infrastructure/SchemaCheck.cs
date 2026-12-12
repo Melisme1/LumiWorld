@@ -9,7 +9,7 @@ namespace Lumi.Api.Infrastructure;
 /// </summary>
 public static class SchemaCheck
 {
-    public static readonly string[] RequiredVersions = ["001_init", "002_market", "003_world_map", "004_crafted_resource_prices", "005_river_view", "006_creature_card_market", "007_card_trades", "009_report_views", "011_settlement_view", "013_gems_payments", "014_achievement_gems", "015_wet_achievement_gems", "016_milestone_gems", "017_gem_spend_unlimited"];
+    public static readonly string[] RequiredVersions = ["001_init", "002_market", "003_world_map", "004_crafted_resource_prices", "005_river_view", "006_creature_card_market", "007_card_trades", "009_report_views", "011_settlement_view", "013_gems_payments", "014_achievement_gems", "015_wet_achievement_gems", "016_milestone_gems", "017_gem_spend_unlimited", "018_leaderboards", "019_token_versions", "020_site_download", "021_player_age_terms", "022_ad_tickets", "023_site_media"];
 
     public static async Task EnsureAsync(NpgsqlDataSource dataSource, ILogger logger, CancellationToken ct = default)
     {

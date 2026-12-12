@@ -25,7 +25,7 @@ public sealed class AdminDailyStatsTests(LumiApiFactory factory)
             .CreateCommand("update players set role = 'admin' where id = @p");
         cmd.Parameters.AddWithValue("p", Guid.Parse(admin.PlayerId));
         await cmd.ExecuteNonQueryAsync();
-        return admin;
+        return await factory.AdminLoginAsync(admin);
     }
 
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string url, object? body)

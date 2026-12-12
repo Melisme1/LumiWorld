@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>LumiWorld Admin</title>
-  <link rel="stylesheet" href="admin.css">
-  <script src="admin.js" defer></script>
+  <link rel="stylesheet" href="admin.css?v=4">
+  <script src="admin.js?v=4" defer></script>
 </head>
 <body>
   <!-- Đăng nhập: chỉ tài khoản admin vào được, dữ liệu lấy qua /api/v1/admin/* -->
@@ -27,6 +27,7 @@
       <nav class="tabs" aria-label="Sections">
         <a href="#overview" data-tab="overview">Overview</a>
         <a href="#players" data-tab="players">Players</a>
+        <a href="#leaderboard" data-tab="leaderboard">Leaderboard</a>
         <a href="#config" data-tab="config">Settings</a>
       </nav>
       <span class="who"><span id="who-name"></span> <button id="logout" class="link">Sign out</button></span>
@@ -61,7 +62,7 @@
           <table class="data">
             <thead><tr>
               <th>Day</th><th>Active</th><th>New</th><th>Lots listed</th><th>Lots sold</th><th>Coins traded</th>
-              <th>Fees</th><th>Trades offered</th><th>Trades done</th><th>Shares</th><th>Visits</th><th>Obstacles</th>
+              <th>Fees</th><th>Trades offered</th><th>Trades done</th><th>Shares</th><th>Visits</th><th>Obstacles</th><th>Ads rewarded</th>
             </tr></thead>
             <tbody id="daily-rows"></tbody>
           </table>
@@ -95,6 +96,37 @@
       </div>
     </section>
 
+    <!-- Bảng xếp hạng: xem như người chơi thấy, ẩn / hiện người chơi -->
+    <section id="tab-leaderboard" class="tab" hidden>
+      <div class="section-head">
+        <h2>Leaderboard</h2>
+        <div class="segmented" role="group" aria-label="Board">
+          <button data-board="harmony" class="active">Harmony</button>
+          <button data-board="achievements">Achievements</button>
+        </div>
+      </div>
+      <p class="muted">All-time ranking across every island, as players see it. Hidden players keep playing but are not listed. Suspended accounts are left out automatically.</p>
+      <p id="board-status" class="muted" role="status"></p>
+      <div class="card table-wrap">
+        <table class="data">
+          <thead><tr>
+            <th>Rank</th><th>Username</th><th>Name</th><th>Score</th><th>Reached</th><th></th>
+          </tr></thead>
+          <tbody id="board-rows"></tbody>
+        </table>
+      </div>
+      <div class="card table-wrap">
+        <h3>Hidden players</h3>
+        <table class="data">
+          <thead><tr>
+            <th>Username</th><th>Name</th><th>Score</th><th>Status</th><th></th>
+          </tr></thead>
+          <tbody id="hidden-rows"></tbody>
+        </table>
+        <p id="hidden-empty" class="muted">No hidden players.</p>
+      </div>
+    </section>
+
     <!-- Tham số -->
     <section id="tab-config" class="tab" hidden>
       <div class="section-head">
@@ -103,6 +135,27 @@
       </div>
       <p class="muted">Changes apply to the next action on the server right away. Numbers only, except obstacle.allowedKinds.</p>
       <p id="config-status" class="muted" role="status"></p>
+
+      <!-- Thông tin bản tải cho trang /tai-game/ của website (game_config site.download.*) -->
+      <form id="download-form" class="card download-form" hidden>
+        <h3>Website: download (/tai-game/) and intro videos</h3>
+        <p class="muted">Shown on the public download page right after saving. Leave the link empty to show "Coming soon".</p>
+        <div class="form-grid">
+          <label>Version <input id="dl-version" data-key="site.download.version" maxlength="50" placeholder="1.0.0-beta"></label>
+          <label>Release date <input id="dl-released" data-key="site.download.releasedAt" type="date"></label>
+          <label class="wide">Download link (https) <input id="dl-url" data-key="site.download.url" type="url" maxlength="200" placeholder="https://github.com/.../LumiWorld_PC.zip"></label>
+          <label>Size (bytes) <input id="dl-size" data-key="site.download.sizeBytes" inputmode="numeric" pattern="[0-9]*" maxlength="15"></label>
+          <label class="wide">SHA-256 <input id="dl-sha" data-key="site.download.sha256" maxlength="64" spellcheck="false" placeholder="64 hex characters, from Get-FileHash"></label>
+          <label class="wide">Minimum specs <textarea id="dl-specs" data-key="site.download.minSpecs" rows="4" maxlength="4000" placeholder="One item per line"></textarea></label>
+          <label class="wide">Changelog <textarea id="dl-changelog" data-key="site.download.changelog" rows="6" maxlength="4000" placeholder="One change per line"></textarea></label>
+          <label class="wide">Intro video folder (https, homepage plays &lt;folder&gt;/LumiWorld_Intro.mp4…) <input id="dl-media" data-key="site.media.baseUrl" type="url" maxlength="500" placeholder="https://pub-xxxx.r2.dev/videos — leave empty to show pictures only"></label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary" id="dl-save" disabled>Save download info</button>
+          <span id="dl-message" class="msg" role="status"></span>
+        </div>
+      </form>
+
       <div id="config-groups"></div>
     </section>
   </div>

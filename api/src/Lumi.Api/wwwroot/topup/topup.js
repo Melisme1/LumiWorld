@@ -46,6 +46,7 @@ function signedIn() { return !!sessionStorage.getItem(TOKEN_KEY); }
 
 function signOut(message) {
   sessionStorage.removeItem(TOKEN_KEY);
+  $("minor-note").hidden = true;
   $("account").hidden = true;
   $("history-section").hidden = true;
   $("login").hidden = false;
@@ -74,6 +75,8 @@ async function signIn(event) {
 }
 
 async function showAccount() {
+  // Dưới 18 tuổi (isMinor từ /auth/me): hiện lời nhắc cần phụ huynh đồng ý trước khi nạp, không chặn
+  api("/api/v1/auth/me").then((me) => { $("minor-note").hidden = me.isMinor !== true; }).catch(() => {});
   $("login").hidden = true;
   $("account").hidden = false;
   $("history-section").hidden = false;

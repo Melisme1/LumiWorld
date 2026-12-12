@@ -145,3 +145,14 @@ table.data th { color: var(--muted); font-weight: 600; font-size: 13px; }
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
   .account { margin-left: 0; }
 }
+
+/* Nhắc người chơi dưới 18 tuổi cần phụ huynh đồng ý trước khi nạp */
+.minor {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #e0b24c;
+  background: rgba(224, 178, 76, 0.12);
+  font-size: 14px;
+}
+.minor a { color: inherit; text-decoration: underline; }
