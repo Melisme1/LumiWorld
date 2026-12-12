@@ -10,8 +10,8 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public class SaveSync : MonoBehaviour
 {
-    private const float DebounceSeconds = 10f;
-    private const float RetrySeconds = 30f;
+    private const float MinUploadInterval = 1f;
+    private const float RetrySeconds = 2f;
     private const string SavesPath = "/api/v1/saves/me";
 
     private static SaveSync instance;
@@ -19,7 +19,8 @@ public class SaveSync : MonoBehaviour
     private bool pending;
     private bool uploading;
     private bool resetting;
-    private float lastChangeTime;
+    private long localWrite, confirmedWrite, uncertainWrite;
+    private string uncertainId;
     private float nextRetryTime;
 
     /// <summary>
@@ -80,6 +81,7 @@ public class SaveSync : MonoBehaviour
     private class SaveHeader
     {
         public long revision;
+        public string sharing;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -105,6 +107,8 @@ public class SaveSync : MonoBehaviour
             instance.StopAllCoroutines();
             instance.pending = instance.uploading = instance.resetting = false;
             instance.nextRetryTime = 0f;
+            instance.localWrite = instance.confirmedWrite = 0;
+            instance.uncertainId = null;
         }
         if (!string.IsNullOrEmpty(AuthSession.PlayerId)) PreservePending(AuthSession.PlayerId);
         DestroyAccountRuntimeState();
@@ -167,7 +171,7 @@ public class SaveSync : MonoBehaviour
         if (instance == null || !SaveSlot.IsAccount || SavesSuspended || GameSession.Ending) return;
 
         instance.pending = true;
-        instance.lastChangeTime = Time.unscaledTime;
+        instance.localWrite++;
 
         // Ghi nhớ còn bản chưa gửi, phòng khi thoát game trước khi kịp gửi
         string key = PendingKey(SaveSlot.PlayerId);
@@ -180,7 +184,7 @@ public class SaveSync : MonoBehaviour
     }
 
     /// <summary>
-    /// Gửi ngay save đang chờ (không đợi 10 giây yên tĩnh), dùng trước khi đọc dữ liệu từ server như bảng xếp hạng.
+    /// Gửi ngay save đang chờ, dùng trước khi đọc dữ liệu từ server như bảng xếp hạng.
     /// Không gửi được hoặc quá timeoutSeconds thì thôi, không chặn người gọi.
     /// </summary>
     public static IEnumerator FlushPendingUpload(float timeoutSeconds = 8f)
@@ -348,6 +352,8 @@ public class SaveSync : MonoBehaviour
         SavesSuspended = true;
         instance.pending = false;
         instance.nextRetryTime = 0f;
+        instance.localWrite = instance.confirmedWrite = 0;
+        instance.uncertainId = null;
         try
         {
             // Retain a recoverable copy before replacing either local file.
@@ -396,88 +402,161 @@ public class SaveSync : MonoBehaviour
     private void OnApplicationFocus(bool focused) => GameSession.Recheck();
     private void OnApplicationPause(bool paused) => GameSession.Recheck();
 
+    private bool quitting, allowExit;
+    private void OnEnable() => Application.wantsToQuit += WantsToQuit;
+    private void OnDisable() => Application.wantsToQuit -= WantsToQuit;
+
+    private bool WantsToQuit()
+    {
+        if (quitting && !allowExit) return false;
+        if (allowExit || Application.isEditor || !SaveSlot.IsAccount || !GameSession.WorldLoaded ||
+            SessionGuard.Blocked || GameSession.Ending || !AuthSession.IsLoggedIn) return true;
+        quitting = true;
+        StartCoroutine(FinishAndQuit());
+        return false;
+    }
+
+    private IEnumerator FinishAndQuit()
+    {
+        int epoch = GameSession.Epoch;
+        bool confirmed = false;
+        yield return FlushForExit(ok => confirmed = ok);
+        if (epoch != GameSession.Epoch) { quitting = false; yield break; }
+        if (confirmed) { ExitNow(); yield break; }
+        GameDialogUI.ShowConfirm("Server has not confirmed your latest save. Quit anyway?",
+            ExitNow, () => quitting = false, "Save pending", "Quit anyway", "Keep playing");
+    }
+
+    internal IEnumerator FlushForExit(Action<bool> done)
+    {
+        int epoch = GameSession.Epoch;
+        bool captured = !SavesSuspended;
+        if (!WorldLaunch.IsVisit && WorldSaveSystem.Instance != null) captured &= WorldSaveSystem.Instance.SaveNow();
+        if (EconomySaveSystem.HasInstance) captured &= EconomySaveSystem.Instance.SaveNow();
+        long target = localWrite;
+        nextRetryTime = 0;
+        float until = Time.realtimeSinceStartup + 12;
+        yield return null;
+        while (captured && epoch == GameSession.Epoch && (!Confirmed(target) || WaitingForCloud) && Time.realtimeSinceStartup < until)
+            yield return null;
+        done(captured && epoch == GameSession.Epoch && Confirmed(target) && !WaitingForCloud);
+    }
+
+    private void ExitNow()
+    {
+        allowExit = true;
+        Application.Quit();
+    }
+
+    // The first change schedules an immediate write. Later changes never move the deadline.
+    // At most one request is in flight. A continuous stream is coalesced to one PUT per second.
     private void Update()
     {
         if (GameSession.Due) StartCoroutine(GameSession.Verify());
-        if (SavesSuspended || !GameSession.Ready) return;
-        if (!pending || uploading || resetting) return;
-        if (Time.unscaledTime - lastChangeTime < DebounceSeconds) return;
-        if (Time.unscaledTime < nextRetryTime) return;
-        if (!AuthSession.IsLoggedIn) return;
-
+        if (SavesSuspended || !GameSession.Ready || !pending || uploading || resetting) return;
+        if (Time.unscaledTime < nextRetryTime || !AuthSession.IsLoggedIn) return;
         StartCoroutine(Upload());
     }
 
+    internal static long LocalWrite => instance != null ? instance.localWrite : 0;
+    internal static bool Confirmed(long write) => instance != null && instance.confirmedWrite >= write;
+    public static bool WaitingForCloud => instance != null && (instance.pending || instance.uploading);
+
     private IEnumerator Upload()
     {
+        if (uploading || !pending || SavesSuspended || !GameSession.Ready) yield break;
         int epoch = GameSession.Epoch;
         uploading = true;
-        yield return GameSession.Verify(true);
-        if (epoch != GameSession.Epoch) yield break;
-        uploading = false;
-        if (!GameSession.Ready || SavesSuspended || !pending) { nextRetryTime = Time.unscaledTime + RetrySeconds; yield break; }
-        string id = SaveSlot.PlayerId;
-        string worldPath = FilePath("world_", id);
-        string economyPath = FilePath("economy_", id);
-        if (!File.Exists(worldPath) || !File.Exists(economyPath))
-        {
-            pending = false;
-            yield break;
-        }
+        try { yield return UploadOnce(epoch); }
+        finally { if (epoch == GameSession.Epoch) uploading = false; }
+    }
 
-        string world;
-        string economy;
+    private IEnumerator UploadOnce(int epoch)
+    {
+        string id = SaveSlot.PlayerId;
+        if (id != AuthSession.PlayerId) yield break;
+        string world, economy;
         try
         {
-            world = File.ReadAllText(worldPath);
-            economy = File.ReadAllText(economyPath);
+            world = File.ReadAllText(FilePath("world_", id)).Trim();
+            economy = File.ReadAllText(FilePath("economy_", id));
+            if (world.Length < 2 || world[0] != '{' || world[world.Length - 1] != '}')
+                throw new IOException("Incomplete world save");
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            // File đang bị khóa (đang ghi, phần mềm diệt virus...): thử lại sau, không dừng hẳn việc gửi
             nextRetryTime = Time.unscaledTime + RetrySeconds;
-            Debug.LogWarning($"[LumiWorld Save] Chưa đọc được file save ({ex.Message}). Sẽ thử lại sau {RetrySeconds} giây.");
+            Debug.LogWarning("[LumiWorld Save] Local save not ready. Retrying.");
             yield break;
         }
 
-        uploading = true;
-        pending = false;
+        // If the server committed but the response was lost, recover that exact revision
+        // before posting newer edits. Never infer success from the revision number alone.
+        if (uncertainId != null)
+        {
+            yield return ReloadFromServer(id);
+            if (epoch != GameSession.Epoch || uncertainId != null || !pending || !GameSession.Ready || SavesSuspended) yield break;
+            // Re-read the files on the next tick; state may have changed during the GET.
+            nextRetryTime = 0;
+            yield break;
+        }
         long baseRevision = Math.Max(LocalRevision(id), 0);
-
-        // Gửi nguyên văn hai file. Thay đổi trong lúc gửi sẽ làm pending = true và được gửi ở lượt sau
-        string body = "{\"baseRevision\":" + baseRevision + ",\"world\":" + world + ",\"economy\":" + economy + "}";
-
+        long sending = localWrite;
+        string writeId = Guid.NewGuid().ToString("N");
+        string stamped = world.Substring(0, world.Length - 1) + ",\"syncWriteId\":\"" + writeId + "\"}";
+        string info = "";
+        if (!WorldLaunch.IsVisit && WorldSaveSystem.Instance != null)
+        {
+            if (ScoreManager.Instance != null)
+                info += ",\"islandScore\":" + ScoreManager.Instance.CurrentScore.ToString(CultureInfo.InvariantCulture);
+            string region = WorldShareService.ResolveLocalHighestIslandId();
+            if (!string.IsNullOrEmpty(region) && System.Text.RegularExpressions.Regex.IsMatch(region, @"\A[a-zA-Z0-9_-]{1,64}\z"))
+                info += ",\"islandRegion\":\"" + region + "\"";
+        }
+        string body = "{\"baseRevision\":" + baseRevision.ToString(CultureInfo.InvariantCulture) + info +
+                      ",\"world\":" + stamped + ",\"economy\":" + economy + "}";
+        nextRetryTime = Time.unscaledTime + MinUploadInterval;
         string ack = null;
         ApiError error = null;
         yield return ApiClient.PutRaw(SavesPath, body, true, text => ack = text, err => error = err);
-
-        if (epoch != GameSession.Epoch) yield break;
-        uploading = false;
+        if (epoch != GameSession.Epoch || id != AuthSession.PlayerId || SessionGuard.Blocked) yield break;
 
         SaveHeader result = null;
         if (!string.IsNullOrEmpty(ack))
         {
             try { result = JsonUtility.FromJson<SaveHeader>(ack); }
-            catch (ArgumentException) { /* Keep pending until a valid revision is received. */ }
+            catch (ArgumentException) { }
         }
         if (result != null && result.revision == baseRevision + 1)
         {
-            SetLocalRevision(id, result.revision);
-            if (!pending) ClearPending(id);
-            Debug.Log($"[LumiWorld Save] Đã lưu lên server, revision {result.revision}.");
+            Confirm(id, result.revision, sending);
+            if (result.sharing == "invalid")
+                Debug.LogWarning("[LumiWorld Save] Private save confirmed. Shared snapshot exceeds limits or is invalid.");
             yield break;
         }
-
         if (error != null && error.Code == "SAVE_CONFLICT")
         {
-            Debug.LogWarning("[LumiWorld Save] Máy khác đã lưu sau. Dùng bản trên server và tải lại scene.");
             yield return ReloadFromServer(id);
             yield break;
         }
-
-        pending = true;
+        if (error == null || error.IsNetworkError || error.StatusCode >= 500)
+        {
+            uncertainId = writeId;
+            uncertainWrite = sending;
+        }
         nextRetryTime = Time.unscaledTime + RetrySeconds;
-        Debug.LogWarning($"[LumiWorld Save] Chưa gửi được save lên server ({error}). Sẽ thử lại sau {RetrySeconds} giây.");
+        Debug.LogWarning($"[LumiWorld Save] Unconfirmed write ({error}). Will retry.");
+    }
+
+    [Serializable] private class SaveStamp { public string syncWriteId; }
+    private void Confirm(string id, long revision, long write)
+    {
+        SetLocalRevision(id, revision);
+        uncertainId = null;
+        confirmedWrite = write;
+        pending = localWrite > write;
+        if (!pending) ClearPending(id);
+        Debug.Log($"[LumiWorld Save] Đã lưu lên server, revision {revision}.");
     }
 
     private IEnumerator ReloadFromServer(string id)
@@ -488,7 +567,28 @@ public class SaveSync : MonoBehaviour
         yield return ApiClient.GetText(SavesPath, true, text => body = text, err => error = err);
 
         if (epoch != GameSession.Epoch || id != AuthSession.PlayerId || SessionGuard.Blocked) yield break;
-        if (body == null || !PreservePending(id))
+        if (body == null)
+        {
+            if (error?.StatusCode == 404 && LocalRevision(id) == 0) uncertainId = null;
+            nextRetryTime = Time.unscaledTime + RetrySeconds;
+            yield break;
+        }
+        if (uncertainId != null)
+        {
+            var remote = JsonUtility.FromJson<SaveHeader>(body);
+            if (remote.revision == LocalRevision(id))
+            {
+                uncertainId = null;
+                yield break;
+            }
+            var stamp = JsonUtility.FromJson<SaveStamp>(JsonSlice.ObjectField(body, "world"));
+            if (remote.revision == LocalRevision(id) + 1 && stamp?.syncWriteId == uncertainId)
+            {
+                Confirm(id, remote.revision, uncertainWrite);
+                yield break;
+            }
+        }
+        if (!PreservePending(id))
         {
             // A conflict is never permission to recreate a missing save from this device.
             pending = false;
@@ -507,6 +607,7 @@ public class SaveSync : MonoBehaviour
         }
 
         ClearPending(id);
+        uncertainId = null;
         pending = false;
         // SavesSuspended vẫn bật tới khi scene tải lại xong (sceneLoaded), vì object của scene này còn giữ đảo cũ
         yield return DropStaleRuntimeState();

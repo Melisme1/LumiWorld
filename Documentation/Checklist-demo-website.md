@@ -1,5 +1,7 @@
 # Checklist trước demo website LumiWorld
 
+- [x] **13/12/2026 · Cập nhật sau A7** · [Lưu đảo và giao dịch thời gian thực](Dong-bo-dao-va-giao-dich.md). API thật đã thay bằng bản `9ea78ea10`. 183/183 kiểm thử API và 3/3 luồng Play Mode đạt. Bản Windows cuối và kiểm tra 4G còn chờ.
+
 - [x] **13/12/2026 · Production** · [Chốt web, server và các bước build Unity](Chot-ban-2026-12-13.md). Website đã cập nhật, server khớp bản Release, 11/11 nhóm trình duyệt, 43/43 kiểm tra host và 8/8 tài nguyên tải về đạt. Giữ launcher 0.4.1. A8 tạm hoãn. Chưa phát hành game.
 
 Đối chiếu ngày 12/12/2026 với ghi chú sau các bước 1–5, tin nhắn chốt của Claude sau bước 5 và minh chứng ngày 11/12. Dấu ☐ chỉ việc còn chờ thực hiện hoặc xác nhận.

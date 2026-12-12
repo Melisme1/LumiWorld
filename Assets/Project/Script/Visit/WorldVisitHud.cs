@@ -57,9 +57,16 @@ public class WorldVisitHud : MonoBehaviour
         else BuildOwnPanel();
     }
 
+    private int seenIsland;
+    private Button refreshVisit;
     private void LateUpdate()
     {
         FitToCanvas();
+        if (refreshVisit != null && seenIsland != PlayerLiveUpdates.Visited)
+        {
+            seenIsland = PlayerLiveUpdates.Visited;
+            refreshVisit.GetComponentInChildren<TMP_Text>().text = "Island updated · Refresh";
+        }
     }
 
     // =========================================================
@@ -127,7 +134,7 @@ public class WorldVisitHud : MonoBehaviour
 
     private void BuildVisitPanel()
     {
-        RectTransform panel = CreatePanel(new Vector2(ColumnWidth, 248f));
+        RectTransform panel = CreatePanel(new Vector2(ColumnWidth, 296f));
 
         TextMeshProUGUI title = EconomyHUD.CreateText("Title", panel, 20f, LumiWorldUITheme.Text, TextAlignmentOptions.Left);
         SetTopLeft(title.rectTransform, new Vector2(18f, -14f), new Vector2(ColumnWidth - 36f, 28f));
@@ -149,6 +156,18 @@ public class WorldVisitHud : MonoBehaviour
             () => listings = ListingsWindow.Open(listings, transform, VisitSession.OwnerId, VisitSession.OwnerName));
         AddButton(panel, "Trade cards", new Vector2(16f, -192f), new Vector2(ColumnWidth - 32f, 40f), LumiWorldUITheme.Primary, Color.white,
             () => tradeOffer = TradeOfferWindow.Open(tradeOffer, transform, VisitSession.OwnerId, VisitSession.OwnerName));
+        seenIsland = PlayerLiveUpdates.Visited;
+        refreshVisit = AddButton(panel, "Refresh island", new Vector2(16f, -240f),
+            new Vector2(ColumnWidth - 32f, 40f), LumiWorldUITheme.Inset, LumiWorldUITheme.Text, () =>
+            {
+                if (!VisitSession.Active || GameDialogUI.IsAnyOpen) return;
+                refreshVisit.interactable = false;
+                StartCoroutine(WorldShareService.Visit(VisitSession.OwnerId, message =>
+                {
+                    if (refreshVisit != null) refreshVisit.interactable = true;
+                    GameDialogUI.ShowNotice(message);
+                }));
+            });
     }
 
     private static void GoHome()

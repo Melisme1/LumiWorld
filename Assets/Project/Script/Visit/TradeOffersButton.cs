@@ -35,8 +35,14 @@ public sealed class TradeOffersButton : MonoBehaviour
 
     private void Start() => StartCoroutine(Poll());
 
+    private int seenOffers;
     private void LateUpdate()
     {
+        if (seenOffers != PlayerLiveUpdates.Offers && GameSession.Ready)
+        {
+            seenOffers = PlayerLiveUpdates.Offers;
+            RefreshCount();
+        }
         bool open = window != null && window.IsOpen;
         if (windowWasOpen && !open) RefreshCount();   // offers may have been answered
         windowWasOpen = open;

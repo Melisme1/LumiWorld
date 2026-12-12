@@ -62,8 +62,10 @@ public class TradeOffersWindow : MonoBehaviour
 
     private void OnDestroy() => EconomyHUD.UnregisterWindow(gameObject);
 
+    private int seenOffers;
     private void Update()
     {
+        if (!busy && IsOpen && GameSession.Ready && seenOffers != PlayerLiveUpdates.Offers) Refresh();
         float scale = LumiWorldUITheme.ComputeResponsiveModalScale(transform, Width, Height);
         panel.localScale = new Vector3(scale, scale, 1f);
 
@@ -77,6 +79,7 @@ public class TradeOffersWindow : MonoBehaviour
 
     public void Refresh()
     {
+        seenOffers = PlayerLiveUpdates.Offers;
         ShowEmpty("Loading offers...");
         TradeSync.Incoming(list => { incoming = list ?? new List<TradeDto>(); Rebuild(); },
             message => { if (tab == Tab.Incoming) { ShowEmpty("Could not load offers."); SetStatus(message, Tone.Error); } });

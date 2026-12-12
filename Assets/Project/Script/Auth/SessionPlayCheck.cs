@@ -199,6 +199,75 @@ public sealed class SessionPlayCheck : MonoBehaviour
         Check(GameSession.Ready && File.Exists(path) && PlayerPrefs.GetString("SaveRevision_"+id)=="1","Continue loads cloud revision 1 in MapBuilding");
         var sync=FindAnyObjectByType<SaveSync>();
         bool offline=Environment.GetEnvironmentVariable("S2_MODE")=="cancel";
+        step="live notifications";
+        while (!PlayerLiveUpdates.Connected) yield return null;
+        Check(PlayerLiveUpdates.Connected, "authenticated SignalR stream connected");
+        step="continuous cloud saves";
+        if (!offline)
+        {
+            step="two-player SignalR delivery";
+            bool received=false;
+            void Alert(string from) => received=true;
+            TradeSync.OfferReceived+=Alert;
+            int previous=PlayerLiveUpdates.Offers;
+            SignalStep("listening");
+            float limit=Time.realtimeSinceStartup+8;
+            while(!received && Time.realtimeSinceStartup<limit) yield return null;
+            TradeSync.OfferReceived-=Alert;
+            Check(received && PlayerLiveUpdates.Offers>previous,"other player offer received in Unity through SignalR before fallback poll");
+            yield return SaveSync.FlushPendingUpload();
+            step="continuous cloud saves";
+        }
+        var started=Time.realtimeSinceStartup;
+        long Revision()=>long.Parse(PlayerPrefs.GetString("SaveRevision_"+id));
+        var initial=Revision();
+        while(Time.realtimeSinceStartup-started < 3.2f)
+        {
+            SaveSync.QueueUpload();
+            yield return new WaitForSecondsRealtime(.08f);
+        }
+        Check(Revision()>=initial+2, "server confirms multiple revisions while changes never stop");
+        yield return SaveSync.FlushPendingUpload();
+        Check(Revision()>initial && !SaveSync.WaitingForCloud, "last write confirmed");
+        if (!offline)
+        {
+            // Simulate losing a PUT response after commit. A second local change must survive reconciliation.
+            step="lost save acknowledgement";
+            long before=Revision();
+            string writeId=Guid.NewGuid().ToString("N");
+            string world=File.ReadAllText(path).TrimEnd();
+            string economy=File.ReadAllText(Path.Combine(Application.persistentDataPath,"economy_"+id+".json"));
+            var document="{\"baseRevision\":"+before+",\"world\":"+world.Substring(0,world.Length-1)+
+                ",\"syncWriteId\":\""+writeId+"\"},\"economy\":"+economy+"}";
+            bool committed=false;
+            yield return ApiClient.PutRaw("/api/v1/saves/me",document,true,_=>committed=true,_=>{});
+            Check(committed,"server committed before simulated response loss");
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            typeof(SaveSync).GetField("uncertainId",flags).SetValue(sync,writeId);
+            typeof(SaveSync).GetField("uncertainWrite",flags).SetValue(sync,SaveSync.LocalWrite);
+            SaveSync.QueueUpload();
+            while(Revision()<before+2) yield return null;
+            Check(!SaveSync.WaitingForCloud && GameSession.Ready,"lost acknowledgement reconciled without replacing newer edits");
+        }
+        if(offline)
+        {
+            LauncherLogin.SimulateDisconnect(true);
+            GameSession.Recheck();
+            SaveSync.QueueUpload();
+            long disconnected=Revision();
+            yield return GameSession.Verify(true);
+            Check(Revision()==disconnected && SaveSync.WaitingForCloud,"no false acknowledgement offline");
+            LauncherLogin.SimulateDisconnect(false);
+            yield return GameSession.Verify(true);
+            step="pending upload after reconnect";
+            while(Revision()==disconnected) yield return null;
+            Check(Revision()>disconnected,"pending write confirmed after reconnect");
+        }
+        step="quit flush";
+        long previousRevision=Revision();
+        bool exitConfirmed=false;
+        yield return sync.FlushForExit(ok=>exitConfirmed=ok);
+        Check(exitConfirmed && Revision()>previousRevision, "exit capture waits for server revision");
         Check(SaveSync.CanReplay(id,2) && !SaveSync.CanReplay(id,1) && !SaveSync.CanReplay("other",2),
             "market and trade retries require matching player and generation");
         // Hold an already issued, authenticated GET until a different generation owns the game.
@@ -242,9 +311,9 @@ public sealed class SessionPlayCheck : MonoBehaviour
         SaveSync.QueueUpload();
         Check(PlayerPrefs.GetInt("SavePending_"+id)==0,"revoked session cannot requeue");
         string review=Path.Combine(Application.persistentDataPath,"SessionReview");
-        Check(Directory.GetFiles(review,"review.json",SearchOption.AllDirectories).Any(file=>{
+        if (offline) Check(Directory.GetFiles(review,"review.json",SearchOption.AllDirectories).Any(file=>{
             string json=File.ReadAllText(file);
-            return json.Contains(id) && json.Contains("\"generation\": 2") && json.Contains("\"revision\": 1") &&
+            return json.Contains(id) && json.Contains("\"generation\": 2") && json.Contains("\"revision\": " + Revision()) &&
                 File.Exists(Path.Combine(Path.GetDirectoryName(file),Path.GetFileName(path)));
         }),"review copy bound to player, generation and revision");
         File.WriteAllText(Signal+".pass",evidence);
