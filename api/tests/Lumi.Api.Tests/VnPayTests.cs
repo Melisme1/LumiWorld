@@ -168,6 +168,81 @@ public sealed class VnPayTests(LumiApiFactory factory)
     }
 
     [Fact]
+    public async Task Game_ticket_opens_provider_without_web_login_and_returns_no_private_data()
+    {
+        using var app = Configured();
+        var owner = As(app, await app.CreateClient().RegisterAsync());
+        var other = As(app, await app.CreateClient().RegisterAsync());
+        using var guest = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var order = await OrderAsync(owner);
+        var ticket = new Uri(order.PayUrl);
+        var redirect = await guest.GetAsync(ticket.PathAndQuery);
+        Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
+        Assert.Equal(new Uri(VnPayOptions.SandboxPaymentUrl).Host, redirect.Headers.Location!.Host);
+        Assert.True(redirect.Headers.CacheControl!.NoStore);
+        Assert.Equal("no-referrer", redirect.Headers.GetValues("Referrer-Policy").Single());
+        Assert.DoesNotContain("ticket=", redirect.Headers.Location.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await guest.GetAsync(ticket.PathAndQuery)).StatusCode);
+
+        var path = "/payments/vnpay/return?" + Callback(order.Code, order.Amount, "00", "00");
+        foreach (var browser in new[] { guest, other, guest })
+        {
+            var response = await browser.GetAsync(path);
+            var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+            Assert.True(response.Headers.CacheControl!.NoStore);
+            Assert.Contains("Thanh toán thành công", html);
+            Assert.DoesNotContain("đăng nhập", html);
+            Assert.DoesNotContain(order.Code, html);
+            Assert.DoesNotContain(order.Id, html);
+            Assert.DoesNotContain("55 Gem", html);
+        }
+        Assert.Equal(55, (await (await owner.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64());
+        Assert.Equal(0, (await (await other.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64());
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/api/v1/payments/orders/" + order.Id + "/checkout")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("24", "Cancelled", "Đã hủy thanh toán")]
+    [InlineData("51", "Failed", "Thanh toán không thành công")]
+    public async Task Return_respects_closed_order_and_rejects_wrong_amount(string response, string status, string title)
+    {
+        using var app = Configured();
+        var player = As(app, await app.CreateClient().RegisterAsync());
+        var order = await OrderAsync(player);
+        using var browser = app.CreateClient();
+        async Task<string> Visit(string query) => WebUtility.HtmlDecode(
+            await browser.GetStringAsync("/payments/vnpay/return?" + query));
+        Assert.Contains("không khớp", await Visit(Callback(order.Code, order.Amount + 1, response, "02")));
+        Assert.Equal("Pending", (await (await player.GetAsync("/api/v1/payments/orders/" + order.Id)).JsonAsync()).GetProperty("status").GetString());
+        Assert.Contains(title, await Visit(Callback(order.Code, order.Amount, response, "02")));
+        Assert.Contains(title, await Visit(Callback(order.Code, order.Amount, "00", "00")));
+        Assert.Equal(status, (await (await player.GetAsync("/api/v1/payments/orders/" + order.Id)).JsonAsync()).GetProperty("status").GetString());
+        Assert.Equal(0, (await (await player.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64());
+    }
+
+    [Fact]
+    public async Task Expired_link_and_late_confirmation_are_distinct()
+    {
+        using var app = Configured();
+        var player = As(app, await app.CreateClient().RegisterAsync());
+        var order = await OrderAsync(player);
+        using var guest = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        await using var db = Npgsql.NpgsqlDataSource.Create(LumiApiFactory.ConnectionString);
+        await using var cmd = db.CreateCommand("update payment_orders set expires_at = now() - interval '1 minute' where id = @id");
+        cmd.Parameters.AddWithValue("id", Guid.Parse(order.Id));
+        await cmd.ExecuteNonQueryAsync();
+        await PaymentExpiry.RunOnceAsync(db);
+        var link = await guest.GetStringAsync(new Uri(order.PayUrl).PathAndQuery);
+        Assert.Contains("đã hết hạn", WebUtility.HtmlDecode(link));
+        var path = "/payments/vnpay/return?";
+        var expired = await guest.GetStringAsync(path + Callback(order.Code, order.Amount, "24", "02"));
+        Assert.Contains("Đơn nạp đã hết hạn", WebUtility.HtmlDecode(expired));
+        var confirmed = await guest.GetStringAsync(path + Callback(order.Code, order.Amount, "00", "00"));
+        Assert.Contains("Thanh toán thành công", WebUtility.HtmlDecode(confirmed));
+        Assert.Equal(55, (await (await player.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64());
+    }
+
+    [Fact]
     public async Task Missing_keys_show_a_clear_message()
     {
         // Factory gốc không có khóa VNPay
