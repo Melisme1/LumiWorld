@@ -1,7 +1,7 @@
-﻿param(
+param(
     # Mã phiên bản asset gắn vào ?v= của CSS/JS trong HTML. Sửa CSS/JS thì tăng số này và
     # sửa cùng số trong các dòng import "./x.js?v=..." của assets/js (để trình duyệt không giữ bản cũ 7 ngày).
-    [string]$Version = "2",
+    [string]$Version = "11",
     [string]$Root = (Join-Path $PSScriptRoot "..\..\src\Lumi.Api\wwwroot"),
     # Địa chỉ website khi đã có tên miền (vd https://lumiworld.example): canonical, og:url, og:image thành link
     # đầy đủ và tạo thêm sitemap.xml. Để trống thì dùng đường dẫn tương đối (chạy được ở mọi máy/tunnel),

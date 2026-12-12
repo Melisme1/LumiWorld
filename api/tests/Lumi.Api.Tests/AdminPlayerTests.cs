@@ -133,4 +133,92 @@ public sealed class AdminPlayerTests(LumiApiFactory factory)
 
         Assert.Equal("NOT_FOUND", await (await PostAsync(admin, $"/api/v1/admin/players/{Guid.NewGuid()}/unsuspend")).CodeAsync());
     }
+
+    [Fact]
+    public async Task Expiry_uses_database_time_and_old_credentials_stay_revoked()
+    {
+        var admin=await AdminAsync();
+        var target=await factory.CreateClient().RegisterAsync();
+        string path="/api/v1/admin/players/"+target.PlayerId;
+        var lookup=await (await factory.As(admin).GetAsync("/api/v1/admin/players?search="+target.PlayerId)).JsonAsync();
+        var original=Assert.Single(lookup.GetProperty("items").EnumerateArray()).GetProperty("version").GetString();
+        Assert.Equal(20,lookup.GetProperty("pageSize").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest,(await PostAsync(admin,path+"/suspend",
+            new {reason="expired",until=DateTimeOffset.UtcNow.AddHours(-1)})).StatusCode);
+        var locked=await PostAsync(admin,path+"/suspend",new {reason="QA",until=DateTimeOffset.UtcNow.AddMinutes(1),version=original});
+        locked.EnsureSuccessStatusCode();
+        var credentials=new {username=target.Username,password="password123"};
+        var client=factory.CreateClient();
+        Assert.Equal("ACCOUNT_SUSPENDED",await (await client.PostAsJsonAsync("/api/v1/auth/login",credentials)).CodeAsync());
+        await using var expire=factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+            "update players set suspended_until=now()-interval '1 second' where id=@p");
+        expire.Parameters.AddWithValue("p",Guid.Parse(target.PlayerId));
+        await expire.ExecuteNonQueryAsync();
+        Assert.True((await client.PostAsJsonAsync("/api/v1/auth/login",credentials)).IsSuccessStatusCode);
+        Assert.False((await factory.As(target).GetAsync("/api/v1/trades/incoming")).IsSuccessStatusCode);
+        (await PostAsync(admin,path+"/suspend",new {reason="newer"})).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await PostAsync(admin,path+"/unsuspend",new {reason="stale",version=original})).StatusCode);
+        Assert.Equal("ACCOUNT_SUSPENDED",await (await client.PostAsJsonAsync("/api/v1/auth/login",credentials)).CodeAsync());
+    }
+
+    [Fact]
+    public async Task Case_transitions_reject_stale_and_cross_player_actions()
+    {
+        var admin=await AdminAsync();
+        var player=await factory.CreateClient().RegisterAsync();
+        var other=await factory.CreateClient().RegisterAsync();
+        string path="/api/v1/admin/players/"+player.PlayerId+"/cases";
+        Assert.Equal(HttpStatusCode.Forbidden,(await PostAsync(player,path,new {status="new",reason="none"})).StatusCode);
+        var created=await (await PostAsync(admin,path,new {status="new",reason="QA"})).JsonAsync();
+        path+="/"+created.GetProperty("caseId").GetString();
+        var skip=new {status="resolved",reason="skip",revision=1};
+        Assert.Equal(HttpStatusCode.Conflict,(await PostAsync(admin,path,skip)).StatusCode);
+        var review=new {status="review",reason="review",revision=1};
+        (await PostAsync(admin,path,review)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await PostAsync(admin,path,review)).StatusCode);
+        async Task<string> Action(string id)
+        {
+            (await PostAsync(admin,"/api/v1/admin/players/"+id+"/suspend",new {reason="QA"})).EnsureSuccessStatusCode();
+            var day=DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-dd");
+            var logs=await (await factory.As(admin).GetAsync(
+                $"/api/v1/admin/dashboard/history?from={day}&to={day}&target={id}&actor={admin.Username}&kind=ok&period=true")).JsonAsync();
+            var entry=logs.GetProperty("items")[0];
+            Assert.True(entry.GetProperty("after").GetProperty("Suspended").GetBoolean());
+            return entry.GetProperty("logId").GetString()!;
+        }
+        var wrong=await Action(other.PlayerId);
+        Assert.Equal(HttpStatusCode.Conflict,(await PostAsync(admin,path,new {revision=2,status="resolved",reason="QA",actionId=wrong})).StatusCode);
+        var correct=await Action(player.PlayerId);
+        (await PostAsync(admin,path,new {revision=2,status="resolved",reason="QA",actionId=correct})).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await PostAsync(admin,path,new {revision=3,status="dismissed",reason="QA"})).StatusCode);
+        Assert.Equal(2,await LogCountAsync("admin.case.update",player.PlayerId));
+    }
+
+    [Fact]
+    public async Task Failed_audit_write_rolls_back_suspension_and_token_change()
+    {
+        var admin = await AdminAsync();
+        var target = await factory.CreateClient().RegisterAsync();
+        var db = factory.Services.GetRequiredService<NpgsqlDataSource>();
+        // Only the generated test target is affected. Exercise the real commit path.
+        var id = Guid.Parse(target.PlayerId);
+        await using var install = db.CreateCommand($"""
+            alter table action_log add constraint qa_audit_failure
+            check (action <> 'admin.suspend' or details->>'playerId' <> '{id:D}') not valid
+            """);
+        await install.ExecuteNonQueryAsync();
+        try
+        {
+            var response = await PostAsync(admin, $"/api/v1/admin/players/{id}/suspend", new { reason = "audit QA" });
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.DoesNotContain("qa_audit_failure", await response.Content.ReadAsStringAsync());
+            Assert.Equal(0, await LogCountAsync("admin.suspend", target.PlayerId));
+            Assert.Equal(HttpStatusCode.OK, (await factory.As(target).GetAsync("/api/v1/trades/incoming")).StatusCode);
+        }
+        finally
+        {
+            await using var cleanup = db.CreateCommand("alter table action_log drop constraint qa_audit_failure");
+            await cleanup.ExecuteNonQueryAsync();
+        }
+    }
 }

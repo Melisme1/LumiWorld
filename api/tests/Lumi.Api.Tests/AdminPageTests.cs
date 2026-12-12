@@ -19,11 +19,11 @@ public sealed class AdminPageTests(LumiApiFactory factory)
         var page = await client.GetAsync("/admin/");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Equal("text/html", page.Content.Headers.ContentType?.MediaType);
-        Assert.Contains("LumiWorld Admin", await page.Content.ReadAsStringAsync());
+        Assert.Contains("Quản trị LumiWorld", await page.Content.ReadAsStringAsync());
         Assert.Contains("frame-ancestors 'none'", page.Headers.GetValues("Content-Security-Policy").Single());
         Assert.Equal("DENY", page.Headers.GetValues("X-Frame-Options").Single());
 
-        foreach (string asset in new[] { "/admin/admin.js", "/admin/admin.css" })
+        foreach (string asset in new[] { "/admin/admin.js", "/admin/admin.css", "/admin/moderation.js", "/admin/commerce.js" })
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(asset)).StatusCode);
     }
 
@@ -35,5 +35,21 @@ public sealed class AdminPageTests(LumiApiFactory factory)
 
         var player = await factory.CreateClient().RegisterAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await factory.As(player).GetAsync("/api/v1/admin/players")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Shared_entry_is_hidden_before_server_profile_and_no_private_data_is_embedded()
+    {
+        var client = factory.CreateClient();
+        foreach (var page in new[] { "/", "/tai-khoan/", "/dang-nhap/" })
+        {
+            var html = await client.GetStringAsync(page);
+            Assert.Contains("data-admin-entry hidden", html);
+            Assert.DoesNotContain("accessToken", html);
+            Assert.DoesNotContain("__Host-Lumi-", html);
+        }
+        var admin = await client.GetStringAsync("/admin/");
+        Assert.DoesNotContain("LUMI_ADMIN_LINK", admin);
+        Assert.DoesNotContain("trycloudflare.com", admin);
     }
 }

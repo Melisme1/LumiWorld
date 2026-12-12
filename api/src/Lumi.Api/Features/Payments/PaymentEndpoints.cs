@@ -120,6 +120,7 @@ public static class PaymentEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             var stored = await OpKeys.FindAsync(conn, tx, playerId, opKey, ct);
             if (stored != null)
@@ -149,7 +150,7 @@ public static class PaymentEndpoints
             string ticket = NewTicket();
             await using (var insert = new NpgsqlCommand(
                 "insert into payment_orders (id, order_code, player_id, package_id, gems, amount_vnd, provider, " +
-                "pay_ticket_hash, ticket_expires_at, expires_at) values (@id, @code, @p, @pkg, @g, @a, @prov, @t, " +
+                "payment_environment, pay_ticket_hash, ticket_expires_at, expires_at) values (@id, @code, @p, @pkg, @g, @a, @prov, @env, @t, " +
                 "now() + make_interval(mins => @tm), now() + make_interval(mins => @om))", conn, tx))
             {
                 insert.Parameters.AddWithValue("id", id);
@@ -159,6 +160,7 @@ public static class PaymentEndpoints
                 insert.Parameters.AddWithValue("g", package.TotalGems);
                 insert.Parameters.AddWithValue("a", package.PriceVnd);
                 insert.Parameters.AddWithValue("prov", provider);
+                insert.Parameters.AddWithValue("env", PaymentEnvironment(provider,configuration,http.HttpContext.RequestServices.GetRequiredService<IHostEnvironment>()));
                 insert.Parameters.AddWithValue("t", HashTicket(ticket));
                 insert.Parameters.AddWithValue("tm", TicketMinutes);
                 insert.Parameters.AddWithValue("om", settings.PaymentOrderMinutes);
@@ -183,6 +185,7 @@ public static class PaymentEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
             var stored = await OpKeys.FindAsync(conn, tx, playerId, opKey, ct);
             return stored != null
                 ? Results.Content(stored.ResponseJson ?? "{}", "application/json", statusCode: stored.StatusCode)
@@ -270,4 +273,20 @@ public static class PaymentEndpoints
     private static string NewTicket() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
 
     internal static string HashTicket(string ticket) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ticket)));
+    // Snapshot at order creation. Never infer real money from the API host or from Paid.
+    private static string PaymentEnvironment(string provider, IConfiguration config, IHostEnvironment host)
+    {
+        if (host.IsEnvironment("Testing")) return "sandbox";
+        if (provider != "vnpay") return "unknown";
+        var options = VnPayOptions.From(config);
+        if (!Uri.TryCreate(options.PaymentUrl, UriKind.Absolute, out var gateway)) return "unknown";
+        if (gateway.Host == "sandbox.vnpayment.vn") return "sandbox";
+        if (gateway.IsLoopback || gateway.Scheme != Uri.UriSchemeHttps) return "unknown";
+        return config["Payments:VnPay:Environment"] switch
+        {
+            "sandbox" => "sandbox",
+            "live" when host.IsProduction() && options.Configured => "live",
+            _ => "unknown"
+        };
+    }
 }

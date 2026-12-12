@@ -1,8 +1,8 @@
 // Trang chủ: thanh tài khoản, hướng dẫn tương tác, khối giới thiệu (ảnh poster; có kho video ngoài
 // site.media.baseUrl thì bấm "Phát video" mới tải video), nút tải game.
-import "./session.js?v=6";
-import { initTutorial } from "./tutorial.js?v=6";
-import { loadSiteInfo, safeDownloadUrl } from "./site-info.js?v=6";
+import "./session.js?v=11";
+import { initTutorial } from "./tutorial.js?v=11";
+import { loadSiteInfo, formatSize } from "./site-info.js?v=11";
 
 initTutorial(document.getElementById("tutorialTabs"), document.getElementById("tutorialGrid"));
 
@@ -65,14 +65,20 @@ for (const button of document.querySelectorAll(".reel-btn")) {
 }
 
 loadSiteInfo().then((info) => {
-  // Nút tải ở trang chủ trỏ thẳng file cài khi admin đã đặt link; chưa có thì vẫn sang /tai-game/
-  const url = info.available ? safeDownloadUrl(info.downloadUrl) : null;
-  if (url) document.getElementById("homeDownload").href = url;
-  if (info.version) document.getElementById("homeVersion").textContent = info.version;
-
   if (info.mediaBaseUrl && /^https:\/\/[^\s"'<>]+$/i.test(info.mediaBaseUrl)) {
     mediaBase = info.mediaBaseUrl.replace(/\/+$/, "");
     playButton.hidden = false;
     note.hidden = true;
   }
 }).catch(() => { /* giữ link /tai-game/ và ảnh poster */ });
+import { releaseInfo } from "./release.js?v=11";
+releaseInfo().then(info=>{
+  if(!info) return;
+  const link = document.getElementById("homeDownload");
+  link.href = info.url;
+  link.textContent = "↓ Tải launcher cho Windows";
+  document.getElementById("homeVersion").textContent = info.version;
+  document.getElementById("homeDesc").textContent = "Bộ cài launcher " + formatSize(info.installerBytes) +
+    ". Sau khi cài, launcher tải " + formatSize(info.downloadBytes) + " dữ liệu game.";
+  document.getElementById("homeSpace").textContent = formatSize(info.requiredBytes);
+}).catch(()=>{ /* giữ liên kết tới trang tải khi chữ ký sai */ });

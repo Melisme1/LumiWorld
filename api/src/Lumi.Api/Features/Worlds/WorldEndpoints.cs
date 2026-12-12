@@ -93,7 +93,8 @@ public static class WorldEndpoints
 
         Guid playerId = user.PlayerId();
         await using var conn = await db.OpenConnectionAsync(ct);
-
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
         await using (var upsert = new NpgsqlCommand(
             """
             insert into world_snapshots (player_id, version, data, score) values (@p, @v, @d, @s)
@@ -110,7 +111,8 @@ public static class WorldEndpoints
 
         var (x, y) = await EnsurePositionAsync(conn, playerId, ct);
 
-        await ActionLog.WriteAsync(conn, playerId, "world.publish", new { score }, ct: ct);
+        await ActionLog.WriteAsync(conn, playerId, "world.publish", new { score }, tx, ct);
+        await tx.CommitAsync(ct);
         return Results.Ok(new { published = true, score, x, y });
     }
 
@@ -153,9 +155,12 @@ public static class WorldEndpoints
     private static async Task<IResult> Unpublish(ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
         await using var cmd = new NpgsqlCommand("delete from world_snapshots where player_id = @p", conn);
         cmd.Parameters.AddWithValue("p", user.PlayerId());
         await cmd.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
         return Results.NoContent();
     }
 
@@ -178,7 +183,7 @@ public static class WorldEndpoints
             from world_snapshots w
             join players p on p.id = w.player_id
             join world_positions pos on pos.player_id = w.player_id
-            where not p.is_suspended
+            where not player_locked(p.is_suspended,p.suspended_until)
             order by {orderBy}
             limit @take offset @skip
             """, conn);
@@ -211,13 +216,15 @@ public static class WorldEndpoints
     private static async Task<IResult> GetOne(Guid playerId, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
         await using var cmd = new NpgsqlCommand(
             """
             select p.display_name, w.score, w.updated_at, w.data::text, pos.x, pos.y
             from world_snapshots w
             join players p on p.id = w.player_id
             join world_positions pos on pos.player_id = w.player_id
-            where w.player_id = @p and not p.is_suspended
+            where w.player_id = @p and not player_locked(p.is_suspended,p.suspended_until)
             """, conn);
         cmd.Parameters.AddWithValue("p", playerId);
 
@@ -236,7 +243,8 @@ public static class WorldEndpoints
         // Lượt thăm để số liệu admin đếm được; xem đảo của chính mình thì không tính
         Guid visitorId = user.PlayerId();
         if (visitorId != playerId)
-            await ActionLog.WriteAsync(conn, visitorId, "world.visit", new { ownerId = playerId }, ct: ct);
+            await ActionLog.WriteAsync(conn, visitorId, "world.visit", new { ownerId = playerId }, tx, ct);
+        await tx.CommitAsync(ct);
 
         return Results.Ok(new
         {
@@ -273,7 +281,7 @@ public static class WorldEndpoints
             from world_positions pos
             join world_snapshots w on w.player_id = pos.player_id
             join players p on p.id = pos.player_id
-            where not p.is_suspended
+            where not player_locked(p.is_suspended,p.suspended_until)
               and pos.x >= @x and pos.x < @x + @w
               and pos.y >= @y and pos.y < @y + @h
             order by pos.y, pos.x
@@ -309,7 +317,7 @@ public static class WorldEndpoints
                 from world_positions pos
                 join world_snapshots w on w.player_id = pos.player_id
                 join players p on p.id = pos.player_id
-                where not p.is_suspended and pos.x = @x and pos.y = @y
+                where not player_locked(p.is_suspended,p.suspended_until) and pos.x = @x and pos.y = @y
                 """, conn);
             cmd.Parameters.AddWithValue("x", int.Parse(coords.Groups[1].Value, CultureInfo.InvariantCulture));
             cmd.Parameters.AddWithValue("y", int.Parse(coords.Groups[2].Value, CultureInfo.InvariantCulture));
@@ -324,7 +332,7 @@ public static class WorldEndpoints
                 from world_positions pos
                 join world_snapshots w on w.player_id = pos.player_id
                 join players p on p.id = pos.player_id
-                where not p.is_suspended and lower(p.display_name) like '%' || @q || '%'
+                where not player_locked(p.is_suspended,p.suspended_until) and lower(p.display_name) like '%' || @q || '%'
                 order by (lower(p.display_name) like @q || '%') desc, w.score desc, p.display_name
                 limit @take
                 """, conn);

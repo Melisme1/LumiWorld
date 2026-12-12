@@ -7,9 +7,15 @@
 param(
     [string]$ServerDir = 'D:\Lumi\src\Lumi.Api',
     [int]$Port = 8080,
+    [switch]$Vercel,
     [switch]$NoSwagger
 )
 $ErrorActionPreference = 'Stop'
+if ($Vercel) {
+    if (!$PSBoundParameters.ContainsKey('Port')) { $Port = 18080 }
+    & (Join-Path $PSScriptRoot 'share-vercel.ps1') -ServerDir $ServerDir -Port $Port
+    return
+}
 . (Join-Path $PSScriptRoot '_env.ps1')
 
 $cloudflared = Join-Path $LumiDbDir 'tools\cloudflared.exe'

@@ -80,7 +80,7 @@ public static class LeaderboardEndpoints
             return new PublicBoard(info.Id, info.Name, info.ScoreLabel, total, items);
         }, ct);
 
-        http.Response.Headers.CacheControl = "public, max-age=" + cache.Seconds;
+        http.Response.Headers.CacheControl = "no-cache";
         return Results.Ok(result);
     }
 
@@ -184,6 +184,14 @@ public sealed class PublicLeaderboardCache(IConfiguration configuration)
         {
             _lock.Release();
         }
+    }
+
+    // Serialize with in-flight loads so a stale read cannot repopulate the cache after commit.
+    public async Task InvalidateAsync()
+    {
+        await _lock.WaitAsync();
+        try { _boards.Clear(); }
+        finally { _lock.Release(); }
     }
 
     private bool Fresh(string board, out LeaderboardEndpoints.PublicBoard value)

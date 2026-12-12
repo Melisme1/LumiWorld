@@ -41,15 +41,23 @@ if (jwt.Key.Length < 32)
     throw new InvalidOperationException("Jwt:Key phải dài ít nhất 32 ký tự (đặt qua biến môi trường Jwt__Key).");
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+var sessions = new SessionPolicy(builder.Configuration.GetValue<bool>("Sessions:Enabled"));
+builder.Services.AddSingleton(sessions);
+var portal = builder.Configuration.GetValue<bool>("AdminPortal:Enabled") ? new AdminPortal(builder.Configuration) : null;
+if (portal != null) builder.Services.AddSingleton(portal);
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton(new LauncherTickets(TimeProvider.System));
 builder.Services.AddSingleton<IPasswordHasher<PlayerAccount>, PasswordHasher<PlayerAccount>>();
 builder.Services.AddSingleton<GameConfigService>();
 builder.Services.AddSingleton<PublicLeaderboardCache>();
+if (portal?.AdminOnly!=true)
+{
 builder.Services.AddHostedService<ListingExpiryService>();
 builder.Services.AddHostedService<TradeExpiryService>();
 builder.Services.AddHostedService<PaymentExpiryService>();
-builder.Services.AddHttpClient<VnPayClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddHostedService<VnPayReconcileService>();
+}
+builder.Services.AddHttpClient<VnPayClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -60,7 +68,7 @@ builder.Services
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidIssuer = jwt.Issuer,
-            ValidAudience = jwt.Audience,
+            ValidAudience = sessions.Enabled ? jwt.Audience + ".sessions" : jwt.Audience,
             IssuerSigningKey = jwt.SigningKey(),
             NameClaimType = "name",
             RoleClaimType = "role",
@@ -70,6 +78,7 @@ builder.Services
         // 401 cũng trả problem+json có code, để client nhận ra hết phiên và mở lại màn đăng nhập
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context => sessions.Enabled ? BrowserSession.ReadCookie(context) : Task.CompletedTask,
             // Kiểm tra token với database ở mỗi request (một query):
             //  - tài khoản bị admin khóa (hoặc đã xóa): token còn hạn cũng hết tác dụng ngay → 403 ACCOUNT_SUSPENDED
             //  - token đã bị thu hồi: claim "tv" khác token_version (token game) / admin_token_version (token admin),
@@ -85,8 +94,25 @@ builder.Services
                 }
 
                 var db = context.HttpContext.RequestServices.GetRequiredService<NpgsqlDataSource>();
+                if (sessions.Enabled)
+                {
+                    if (!BrowserSession.Matches(context.Request, context.Principal!))
+                    {
+                        context.Fail("Session does not match this tab.");
+                        return;
+                    }
+                    var ct = context.HttpContext.RequestAborted;
+                    await using var conn = await db.OpenConnectionAsync(ct);
+                    if (await SessionAccess.FailureAsync(conn, context.Principal!, ct, recordActivity: true) is string failure)
+                    {
+                        context.HttpContext.Items[failure == ErrorCodes.AccountSuspended ? SuspendedItem : RevokedItem] = failure;
+                        context.Fail("Session unavailable.");
+                    }
+                    return;
+                }
+
                 await using var cmd = db.CreateCommand(
-                    "select is_suspended, token_version, admin_token_version from players where id = @p");
+                    "select player_locked(is_suspended,suspended_until), token_version, admin_token_version from players where id = @p");
                 cmd.Parameters.AddWithValue("p", playerId);
                 await using var reader = await cmd.ExecuteReaderAsync(context.HttpContext.RequestAborted);
                 if (!await reader.ReadAsync(context.HttpContext.RequestAborted) || reader.GetBoolean(0))
@@ -110,6 +136,7 @@ builder.Services
                 {
                     context.HttpContext.Items[RevokedItem] = true;
                     context.Fail("Token revoked.");
+                    return;
                 }
             },
             OnChallenge = async context =>
@@ -118,6 +145,8 @@ builder.Services
                 IResult problem =
                     context.HttpContext.Items.ContainsKey(SuspendedItem)
                         ? ApiProblem.Create(403, ErrorCodes.AccountSuspended, "This account can't be used right now.")
+                    : context.HttpContext.Items[RevokedItem] as string == SessionAccess.Replaced
+                        ? SessionAccess.Lost()
                     : context.HttpContext.Items.ContainsKey(RevokedItem)
                         ? ApiProblem.Create(401, ErrorCodes.TokenRevoked, "You were signed out. Log in again to continue.")
                         : ApiProblem.Create(401, ErrorCodes.Unauthorized, "Log in again to continue.");
@@ -129,13 +158,21 @@ builder.Services.AddAuthorization();
 
 // --- Giới hạn số lần thử đăng nhập theo IP (client hiện "Too many attempts") ---
 int authPerMinute = builder.Configuration.GetValue("RateLimit:AuthPerMinute", 10);
+int launcherPerMinute = builder.Configuration.GetValue("RateLimit:LauncherPerMinute", 20);
 // API công khai cho website (xếp hạng cho khách): rộng hơn đăng nhập nhưng vẫn chặn quét liên tục
 int publicPerMinute = builder.Configuration.GetValue("RateLimit:PublicPerMinute", 60);
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("otp", context => RateLimitPartition.GetFixedWindowLimiter(
+        "otp:" + context.Connection.RemoteIpAddress,
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    // Two calls per launch. Never spend password attempts on ticket exchange.
+    options.AddPolicy("launcher", context => RateLimitPartition.GetFixedWindowLimiter(
+        "launcher:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = launcherPerMinute, Window = TimeSpan.FromMinutes(1) }));
     options.AddPolicy("public", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = publicPerMinute, Window = TimeSpan.FromMinutes(1) }));
@@ -172,15 +209,36 @@ if (swaggerEnabled)
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
+// The public demo tunnel exposes only player APIs and the payment callbacks.
+var demoInstance = app.Configuration["Demo:Instance"];
+if (!string.IsNullOrEmpty(demoInstance))
+{
+    app.Use(async (context, next) =>
+    {
+        var path = context.Request.Path;
+        bool playerApi = path.StartsWithSegments("/api/v1") && !path.StartsWithSegments("/api/v1/admin");
+        if (!playerApi && path.Value is not ("/health" or "/topup/pay" or "/payments/vnpay/return" or "/payments/vnpay/ipn"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        context.Response.Headers.CacheControl = "private, no-store";
+        await next();
+    });
+}
+
+if (portal?.AdminOnly==true) app.Use(portal.Separate);
+app.Use(AdminAudit.Observe);
+if (portal is { AdminOnly:false }) app.Use(portal.Separate);
+if (portal?.AdminOnly!=true) app.UseForwardedHeaders();
 app.UseExceptionHandler();
 // Lỗi không có body: /api trả problem+json như trước, đường dẫn web không tồn tại trả wwwroot/404.html
-app.UseSiteStatusCodePages(app.Environment.WebRootFileProvider);
+if (portal?.AdminOnly!=true) app.UseSiteStatusCodePages(app.Environment.WebRootFileProvider);
 app.UseSerilogRequestLogging();
 
 // Swagger UI có middleware file tĩnh riêng (nhúng trong gói), đặt trước UseStaticFiles
 // nên không nhận header CSP chặt của trang /admin, /topup bên dưới
-if (swaggerEnabled)
+if (swaggerEnabled && portal?.Remote!=true)
     app.UseLumiSwagger();
 
 // --- Trang tĩnh trong wwwroot: website ở "/" (trang con là thư mục có index.html),
@@ -189,18 +247,31 @@ if (swaggerEnabled)
 // Header CSP chặt, chặn nhúng trang; HTML luôn tải bản mới, /assets/...?v= giữ 7 ngày (xem SitePages).
 // "/dang-nhap" → "/dang-nhap/" (cả /admin, /topup như trước)
 // Đọc trước game_config để CSP có nguồn kho video (site.media.baseUrl)
+if (portal?.AdminOnly!=true)
+{
 app.UseSiteConfigWarmup();
 app.UseDirectorySlashRedirect(app.Environment.WebRootFileProvider);
 app.UseDefaultFiles();
 app.UseStaticFiles(SitePages.StaticFileOptions());
+}
 
+if (sessions.Enabled) app.Use(BrowserSession.Protect);
 app.UseAuthentication();
 app.UseAuthorization();
 // Token admin (kind = admin) không dùng được cho API gameplay
 app.UseAdminTokenGate();
 app.UseRateLimiter();
+if (sessions.Enabled)
+{
+    app.Use(SessionAccess.Gate);
+    if (portal?.AdminOnly!=true) app.MapSessionEndpoints();
+}
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+if (portal?.AdminOnly!=true)
+{
+app.MapGet("/health", IResult () => string.IsNullOrEmpty(demoInstance)
+    ? Results.Ok(new { status = "ok" })
+    : Results.Ok(new { status = "ok", instance = demoInstance }));
 app.MapAuthEndpoints();
 app.MapConfigEndpoints();
 app.MapSaveEndpoints();
@@ -214,20 +285,31 @@ app.MapGemRewardEndpoints();
 app.MapGemSpendEndpoints();
 app.MapInboxEndpoints(app.Environment);
 app.MapMarketEndpoints();
-app.MapAdminAuthEndpoints();
-app.MapAdminEndpoints();
-app.MapAdminPlayerEndpoints();
-app.MapAdminDailyStatsEndpoints();
-app.MapAdminLeaderboardEndpoints();
 app.MapObstacleEndpoints();
 app.MapLeaderboardEndpoints();
 app.MapLeaderboardsEndpoints();
 app.MapSiteEndpoints();
 app.MapAdsEndpoints();
+}
+if (portal != null) AdminTransfer.Map(app,portal);
+if (portal?.PlayerOnly!=true)
+{
+    app.MapAdminAuthEndpoints();
+    app.MapAdminEndpoints();
+    app.MapAdminPlayerEndpoints();
+    app.MapAdminDailyStatsEndpoints();
+    app.MapAdminLeaderboardEndpoints();
+}
 
 // Bảng do D:\LumiDB\scripts\migrate.ps1 tạo; thiếu migration thì dừng trước khi nhận request
-await SchemaCheck.EnsureAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), app.Logger);
+await SchemaCheck.EnsureAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), app.Logger, sessionsEnabled: sessions.Enabled);
 
+if (portal != null)
+{
+    await using var check = app.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+        "select 1 from schema_migrations where version='025_admin_portal'");
+    if (await check.ExecuteScalarAsync() is null) throw new InvalidOperationException("Admin portal requires migration 025.");
+}
 app.Run();
 
 // Cho phép project test dựng server trong bộ nhớ (WebApplicationFactory<Program>)

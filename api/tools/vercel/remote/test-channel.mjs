@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import {randomBytes} from "node:crypto";
+import {once} from "node:events";
+import {spawn} from "node:child_process";
+import {setTimeout as wait} from "node:timers/promises";
+import {fileURLToPath} from "node:url";
+import {allowed,seal,open,checkProfile,exchange} from "./lib/channel.mjs";
+const c={target:"http://127.0.0.1:18133",id:randomBytes(16).toString("hex"),key:randomBytes(32).toString("hex"),until:Date.now()+60000};
+const prefix="/api/v1/admin/";
+assert(allowed("GET",prefix+"players/?page=2"));
+for(const [method,path] of [["GET","/api/v1/auth/me"],["GET",prefix+"login"],["POST",prefix+"web/login"],["POST",prefix+"config"],["DELETE",prefix+"players"]])assert(!allowed(method,path));
+assert.throws(()=>checkProfile({...c,until:Date.now()-1}));
+const sample=seal(c,"request",{challenge:"a".repeat(48)});
+assert.throws(()=>open({...c,key:randomBytes(32).toString("hex")},"request",sample));
+assert.throws(()=>open(c,"request",{...sample,time:Date.now()-31000}));
+assert.throws(()=>open(c,"reply",seal(c,"reply",{status:200},sample.nonce),"wrong"));
+console.log("PASS route and method scope, expiry, wrong key, stale packet, reply binding");
+const child=spawn(process.execPath,[fileURLToPath(new URL("./relay.mjs",import.meta.url)),"--qa"],{windowsHide:true,env:{...process.env,LUMI_LOCAL_BRIDGE:randomBytes(32).toString("base64"),LUMI_ADMIN_LINK:JSON.stringify(c)}});
+try{
+ await wait(600);
+ assert.equal(child.exitCode,null);
+ const post=msg=>fetch(c.target+"/relay",{method:"POST",body:JSON.stringify(msg)});
+ const r=await post(sample);
+ assert.equal(r.status,200);
+ const raw=await r.text();
+ assert(!raw.includes(c.id));
+ assert.equal(open(c,"reply",JSON.parse(raw),sample.nonce).id,c.id);
+ assert.equal((await post(sample)).status,404);
+ const bad=seal(c,"request",{challenge:"b".repeat(48)});
+ bad.data=(bad.data[0]==="a"?"b":"a")+bad.data.slice(1);
+ assert.equal((await post(bad)).status,404);
+ console.log("PASS encrypted challenge, reject duplicate and modified packet");
+}finally{child.kill();if(child.exitCode===null&&child.signalCode===null)await once(child,"exit")}
+await assert.rejects(exchange(c,{path:prefix+"entry",method:"GET"},true));
+console.log("PASS relay offline");

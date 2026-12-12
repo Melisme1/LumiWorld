@@ -93,7 +93,7 @@ public sealed class VnPayTests(LumiApiFactory factory)
         // Vé dùng một lần
         var reused = await client.GetAsync(path);
         Assert.Equal(HttpStatusCode.OK, reused.StatusCode);
-        Assert.Contains("expired or was already used", await reused.Content.ReadAsStringAsync());
+        Assert.Contains("đã hết hạn hoặc đã được sử dụng", System.Net.WebUtility.HtmlDecode(await reused.Content.ReadAsStringAsync()));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class VnPayTests(LumiApiFactory factory)
 
         // Trình duyệt quay về sau khi đã cộng: trang thành công
         var page = await (await client.GetAsync("/payments/vnpay/return?" + ok)).Content.ReadAsStringAsync();
-        Assert.Contains("Payment successful", page);
+        Assert.Contains("Thanh toán thành công", System.Net.WebUtility.HtmlDecode(page));
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class VnPayTests(LumiApiFactory factory)
 
         var viaReturn = await OrderAsync(client);
         var page = await (await client.GetAsync("/payments/vnpay/return?" + Callback(viaReturn.Code, viaReturn.Amount, "24", "02"))).Content.ReadAsStringAsync();
-        Assert.Contains("Payment cancelled", page);
+        Assert.Contains("Đã hủy thanh toán", System.Net.WebUtility.HtmlDecode(page));
 
         Assert.Equal(0, (await (await client.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64());
     }
@@ -148,7 +148,7 @@ public sealed class VnPayTests(LumiApiFactory factory)
         string signed = Callback(order.Code, order.Amount, "00", "00");
 
         var page = await (await client.GetAsync("/payments/vnpay/return?" + signed)).Content.ReadAsStringAsync();
-        Assert.Contains("Payment successful", page);
+        Assert.Contains("Thanh toán thành công", System.Net.WebUtility.HtmlDecode(page));
         // Tải lại trang (F5): không cộng thêm
         await client.GetAsync("/payments/vnpay/return?" + signed);
         Assert.Equal(55, (await (await client.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64());
@@ -156,14 +156,14 @@ public sealed class VnPayTests(LumiApiFactory factory)
         // Sửa số tiền trong URL làm hỏng chữ ký: không cộng
         var tampered = await OrderAsync(client);
         string bad = Callback(tampered.Code, tampered.Amount, "00", "00").Replace("vnp_Amount=" + tampered.Amount * 100, "vnp_Amount=" + tampered.Amount * 1000);
-        Assert.Contains("could not verify", await (await client.GetAsync("/payments/vnpay/return?" + bad)).Content.ReadAsStringAsync());
+        Assert.Contains("Không thể xác minh", System.Net.WebUtility.HtmlDecode(await (await client.GetAsync("/payments/vnpay/return?" + bad)).Content.ReadAsStringAsync()));
 
         // Tắt TrustSignedReturn (production có IPN): chỉ báo đang xác nhận, chưa cộng
         var strict = Configured().WithWebHostBuilder(b => b.UseSetting("Payments:VnPay:TrustSignedReturn", "false"));
         var strictClient = As(strict, await strict.CreateClient().RegisterAsync());
         var pending = await OrderAsync(strictClient);
         var confirming = await (await strictClient.GetAsync("/payments/vnpay/return?" + Callback(pending.Code, pending.Amount, "00", "00"))).Content.ReadAsStringAsync();
-        Assert.Contains("confirming", confirming);
+        Assert.Contains("Đang xác nhận thanh toán", System.Net.WebUtility.HtmlDecode(confirming));
         Assert.Equal(0, (await (await strictClient.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64());
     }
 
@@ -176,6 +176,6 @@ public sealed class VnPayTests(LumiApiFactory factory)
         client.DefaultRequestHeaders.Authorization = new("Bearer", player.AccessToken);
         var order = await OrderAsync(client);
         var page = await (await client.GetAsync(new Uri(order.PayUrl).PathAndQuery)).Content.ReadAsStringAsync();
-        Assert.Contains("VNPay keys are missing", page);
+        Assert.Contains("Máy chủ chưa cấu hình khóa VNPay", System.Net.WebUtility.HtmlDecode(page));
     }
 }

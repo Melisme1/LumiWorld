@@ -1,21 +1,21 @@
 // Thông tin bản tải (GET /api/v1/site/info) và cách hiển thị dùng chung cho trang chủ và /tai-game/.
-import { api } from "./api.js?v=6";
+import { api } from "./api.js?v=11";
 
 export function loadSiteInfo() {
   return api("/api/v1/site/info", { auth: false });
 }
 
-/** 734003200 → "700 MB"; 2147483648 → "2 GB". */
+/** Cùng đơn vị thập phân với launcher Windows.. */
 export function formatSize(bytes) {
   if (!bytes || bytes <= 0) return "—";
   const units = ["B", "KB", "MB", "GB"];
   let value = bytes;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
     unit++;
   }
-  const digits = value >= 100 || unit === 0 ? 0 : 1;
+  const digits = value >= 100 || unit === 0 ? 0 : unit >= 3 ? 2 : 1;
   return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits }).format(value) + " " + units[unit];
 }
 

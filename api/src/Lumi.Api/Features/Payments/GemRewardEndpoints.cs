@@ -29,6 +29,7 @@ public static class GemRewardEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             int gems;
             await using (var source = new NpgsqlCommand(

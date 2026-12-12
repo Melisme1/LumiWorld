@@ -18,15 +18,18 @@ public sealed class TopupPageTests(LumiApiFactory factory)
 
         var page = await client.GetAsync("/topup/");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-        Assert.Contains("LumiWorld Gems", await page.Content.ReadAsStringAsync());
+        var html = await page.Content.ReadAsStringAsync();
+        Assert.Contains("Nạp Gem · LumiWorld", html);
+        Assert.Contains("lang=\"vi\"", html);
+        Assert.Contains("VNPay Sandbox", html);
         Assert.Contains("frame-ancestors 'none'", page.Headers.GetValues("Content-Security-Policy").Single());
 
-        foreach (string asset in new[] { "/topup/topup.js", "/topup/topup.css" })
+        foreach (string asset in new[] { "/topup/topup.js", "/topup/topup.css", "/topup/labels.js", "/topup/return.js", "/topup/crystals.svg" })
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(asset)).StatusCode);
 
         // /topup/pay vẫn là endpoint (không bị file tĩnh che): thiếu vé thì báo rõ
         var pay = await client.GetAsync("/topup/pay");
-        Assert.Contains("Payment link is incomplete", await pay.Content.ReadAsStringAsync());
+        Assert.Contains("Liên kết thanh toán chưa đầy đủ", System.Net.WebUtility.HtmlDecode(await pay.Content.ReadAsStringAsync()));
     }
 
     [Fact]

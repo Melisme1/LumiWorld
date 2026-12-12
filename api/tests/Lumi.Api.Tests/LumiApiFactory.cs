@@ -14,11 +14,11 @@ public sealed class LumiApiFactory : WebApplicationFactory<Program>
 {
     public static readonly string OwnerConnectionString =
         Environment.GetEnvironmentVariable("LUMI_TEST_OWNER_DB")
-        ?? "Host=localhost;Port=5432;Database=lumi_test;Username=lumi_owner;Password=" + Environment.GetEnvironmentVariable("LUMI_OWNER_PASSWORD");
+        ?? "Host=localhost;Port=5432;Database=lumi_test;Username=lumi_owner;Password=1234";
 
     public static readonly string ConnectionString =
         Environment.GetEnvironmentVariable("LUMI_TEST_DB")
-        ?? "Host=localhost;Port=5432;Database=lumi_test;Username=lumi_app;Password=" + Environment.GetEnvironmentVariable("LUMI_APP_PASSWORD");
+        ?? "Host=localhost;Port=5432;Database=lumi_test;Username=lumi_app;Password=1234";
 
     public static readonly string MigrationsDir = Path.Combine(
         Environment.GetEnvironmentVariable("LUMI_DB_DIR") ?? @"D:\LumiDB", "migrations");

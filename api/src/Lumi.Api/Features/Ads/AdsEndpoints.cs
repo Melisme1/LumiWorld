@@ -118,9 +118,10 @@ public static class AdsEndpoints
         Guid playerId = user.PlayerId();
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
+        if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
         // Khóa dòng người chơi: hai lần xin vé cùng lúc không vượt được giới hạn ngày
-        await using (var lockCmd = new NpgsqlCommand("select 1 from players where id = @p and not is_suspended for update", conn, tx))
+        await using (var lockCmd = new NpgsqlCommand("select 1 from players where id = @p and not player_locked(is_suspended,suspended_until) for update", conn, tx))
         {
             lockCmd.Parameters.AddWithValue("p", playerId);
             if (await lockCmd.ExecuteScalarAsync(ct) == null)
@@ -159,6 +160,13 @@ public static class AdsEndpoints
             expiresAt = new DateTimeOffset((DateTime)(await insert.ExecuteScalarAsync(ct))!);
         }
 
+        if (user.Channel()!=null)
+        {
+            await using var bind = new NpgsqlCommand("update ad_tickets set session_id=@sid where id=@id",conn,tx);
+            bind.Parameters.AddWithValue("sid",user.Sid());
+            bind.Parameters.AddWithValue("id",id);
+            await bind.ExecuteNonQueryAsync(ct);
+        }
         await tx.CommitAsync(ct);
 
         return Results.Ok(new
@@ -219,13 +227,31 @@ public static class AdsEndpoints
         return null;
     }
 
+    private static async Task<bool> CheckSourceAsync(NpgsqlTransaction tx,string ticket,CancellationToken ct)
+    {
+        await using var find = new NpgsqlCommand("select player_id from ad_tickets where ticket_hash=@h",tx.Connection,tx);
+        find.Parameters.AddWithValue("h",Hash(ticket));
+        if (await find.ExecuteScalarAsync(ct) is not Guid player) return true; // normal 404
+        await SessionAccess.LockAsync(tx,player,ct);
+        await using var check = new NpgsqlCommand("""
+            select 1 from ad_tickets t join game_slots g on g.player_id=t.player_id and t.session_id=g.session_id
+            join auth_sessions s on s.id=g.session_id and s.generation=g.generation
+            join players p on p.id=s.player_id
+            where t.ticket_hash=@h and t.player_id=@p and not player_locked(p.is_suspended,p.suspended_until) and p.token_version=s.token_version
+            and s.revoked_at is null and s.expires_at>clock_timestamp()
+            """,tx.Connection,tx);
+        check.Parameters.AddWithValue("p",player);
+        check.Parameters.AddWithValue("h",Hash(ticket));
+        return await check.ExecuteScalarAsync(ct)!=null;
+    }
+
     private static string? ReadTicket(AdTicketBody? body)
     {
         string ticket = (body?.Ticket ?? "").Trim();
         return ticket.Length is > 0 and <= TicketMaxLength ? ticket : null;
     }
 
-    private static async Task<IResult> Start(AdTicketBody? body, NpgsqlDataSource db, GameConfigService config, CancellationToken ct)
+    private static async Task<IResult> Start(AdTicketBody? body, SessionPolicy sessions, NpgsqlDataSource db, GameConfigService config, IConfiguration settingsSource, CancellationToken ct)
     {
         string? ticket = ReadTicket(body);
         if (ticket == null)
@@ -233,8 +259,14 @@ public static class AdsEndpoints
 
         AdsSettings settings = await ReadSettingsAsync(config, ct);
         await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        if (sessions.Enabled && !await CheckSourceAsync(tx,ticket,ct)) return SessionAccess.Lost();
         TicketRow? row = await FindByTicketAsync(conn, ticket, ct);
-        if (await TicketProblemAsync(conn, row, ct) is { } problem) return problem;
+        if (await TicketProblemAsync(conn, row, ct) is { } problem)
+        {
+            await tx.CommitAsync(ct);
+            return problem;
+        }
         if (!settings.Enabled)
             return ApiProblem.Create(403, ErrorCodes.AdsDisabled, "Rewarded ads are turned off right now.");
 
@@ -249,17 +281,18 @@ public static class AdsEndpoints
             elapsed = (double)(await cmd.ExecuteScalarAsync(ct) ?? 0d);
         }
 
+        await tx.CommitAsync(ct);
         int remaining = row.Status == "Completed" ? 0 : (int)Math.Ceiling(Math.Max(0, settings.WatchSeconds - elapsed));
         return Results.Ok(new
         {
             status = row.Status == "Completed" ? "Completed" : "Started",
             watchSeconds = settings.WatchSeconds,
             remainingSeconds = remaining,
-            adUrl = settings.DirectLinkUrl
+            adUrl = settingsSource.GetValue<bool>("Demo:PreviewAds") ? "" : settings.DirectLinkUrl
         });
     }
 
-    private static async Task<IResult> Complete(AdTicketBody? body, NpgsqlDataSource db, GameConfigService config, CancellationToken ct)
+    private static async Task<IResult> Complete(AdTicketBody? body, SessionPolicy sessions, NpgsqlDataSource db, GameConfigService config, CancellationToken ct)
     {
         string? ticket = ReadTicket(body);
         if (ticket == null)
@@ -267,8 +300,14 @@ public static class AdsEndpoints
 
         AdsSettings settings = await ReadSettingsAsync(config, ct);
         await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        if (sessions.Enabled && !await CheckSourceAsync(tx,ticket,ct)) return SessionAccess.Lost();
         TicketRow? row = await FindByTicketAsync(conn, ticket, ct);
-        if (await TicketProblemAsync(conn, row, ct) is { } problem) return problem;
+        if (await TicketProblemAsync(conn, row, ct) is { } problem)
+        {
+            await tx.CommitAsync(ct);
+            return problem;
+        }
 
         if (row!.Status == "Completed")
             return Results.Ok(new { status = "Completed" });   // gọi lại: kết quả như lần đầu
@@ -283,7 +322,10 @@ public static class AdsEndpoints
             cmd.Parameters.AddWithValue("id", row.Id);
             cmd.Parameters.AddWithValue("w", (double)settings.WatchSeconds);
             if (await cmd.ExecuteNonQueryAsync(ct) == 1)
+            {
+                await tx.CommitAsync(ct);
                 return Results.Ok(new { status = "Completed" });
+            }
         }
 
         int remaining = (int)Math.Ceiling(Math.Max(1, settings.WatchSeconds - row.SecondsSinceStart.Value));
@@ -297,8 +339,8 @@ public static class AdsEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(
-            "update ad_tickets set status = case when status in ('Issued', 'Started', 'Completed') and expires_at <= now() then 'Expired' else status end " +
-            "where id = @id and player_id = @p returning status, expires_at", conn);
+            "select case when status in ('Issued', 'Started', 'Completed') and expires_at <= now() then 'Expired' else status end, " +
+            "expires_at from ad_tickets where id = @id and player_id = @p", conn);
         cmd.Parameters.AddWithValue("id", id);
         cmd.Parameters.AddWithValue("p", user.PlayerId());
         await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -318,7 +360,16 @@ public static class AdsEndpoints
         Guid playerId = user.PlayerId();
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
+        if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
+        if (user.Channel()!=null)
+        {
+            await using var source = new NpgsqlCommand("select 1 from ad_tickets where id=@id and session_id=@sid",conn,tx);
+            source.Parameters.AddWithValue("id",id);
+            source.Parameters.AddWithValue("sid",user.Sid());
+            if (await source.ExecuteScalarAsync(ct)==null)
+                return ApiProblem.Create(404,ErrorCodes.AdTicketNotFound,"This ad ticket does not exist.");
+        }
         // UPDATE có điều kiện: hai lần nhận thưởng cùng lúc thì chỉ một lần đổi được trạng thái
         string? purpose = null, contextId = null;
         bool claimed = false;

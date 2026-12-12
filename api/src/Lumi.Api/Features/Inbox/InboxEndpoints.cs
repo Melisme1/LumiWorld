@@ -74,12 +74,15 @@ public static class InboxEndpoints
             return Results.Ok(new { acked = 0 });
 
         await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
         await using var cmd = new NpgsqlCommand(
             "update inbox_items set acked_at = now() where player_id = @p and acked_at is null and id = any(@ids)", conn);
         cmd.Parameters.AddWithValue("p", user.PlayerId());
         cmd.Parameters.AddWithValue("ids", ids);
 
         int acked = await cmd.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
         return Results.Ok(new { acked });
     }
 
@@ -87,7 +90,10 @@ public static class InboxEndpoints
     {
         var id = Guid.NewGuid();
         await using var conn = await db.OpenConnectionAsync(ct);
-        await InsertAsync(conn, null, user.PlayerId(), id, "System", new { message = "Test item from the server" }, ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
+        await InsertAsync(conn, tx, user.PlayerId(), id, "System", new { message = "Test item from the server" }, ct);
+        await tx.CommitAsync(ct);
         return Results.Ok(new { id = id.ToString() });
     }
 

@@ -915,3 +915,51 @@ table.data th.num{text-align:right}
 .download-grid>*{min-width:0}
 .code-block{max-width:100%;overflow-x:auto}
 .hash-value{overflow-wrap:anywhere}
+
+/* Account session controls */
+.devices{margin-top:24px;padding:clamp(18px,3vw,32px)}
+.device-head,.device-foot,.device-row{display:flex;align-items:center;gap:16px}
+.device-head,.device-foot{justify-content:space-between;flex-wrap:wrap}
+.devices h2{margin:2px 0 8px;font-size:clamp(21px,3vw,27px)}
+#deviceCount,.device-badge{font:600 12px var(--font-body);white-space:nowrap;padding:4px 10px;border-radius:30px;display:inline-block;vertical-align:middle}
+#deviceCount{color:var(--muted);background:#ffffff0e}
+.device-badge{margin-left:10px;background:#1be4b51c;color:var(--emerald)}
+#deviceRows{padding:0;margin:20px 0 16px;list-style:none;border-bottom:1px solid var(--line)}
+.device-row{border-top:1px solid var(--line);padding:18px 0}
+.device-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;background:#1be4b510;border-radius:14px;color:var(--emerald)}
+.device-icon::before{content:"";width:21px;height:14px;border:2px solid currentColor;border-radius:3px;box-shadow:0 5px 0 -3px currentColor}
+.device-icon[data-type="game"]::before{border-radius:45% 45% 6px 6px;content:"+  •";font:bold 13px/13px monospace;text-align:center;width:26px;box-shadow:none}
+.device-icon[data-type="launcher"]::before{content:"↓";height:22px;text-align:center;border-radius:50%;font:700 17px/19px system-ui;box-shadow:none}
+.device-info{min-width:0;flex:1;overflow-wrap:anywhere}
+.device-info p{font-size:13px;margin-top:3px}
+.device-row button,.device-foot button{flex:none}
+#deviceAll,#deviceError{color:#ff9fa8}
+#deviceAll{border-color:#ff9fa859}
+#deviceDialog{width:min(440px,92vw);border:1px solid var(--line-bright);border-radius:var(--radius);background:var(--bg-mid);color:var(--ink);padding:26px;box-shadow:0 25px 80px #0009}
+#deviceDialog::backdrop{background:#021310c9;backdrop-filter:blur(5px)}
+#deviceDialog h2{margin:0 0 12px}
+#deviceTarget{color:var(--emerald);overflow-wrap:anywhere}
+#deviceImpact{color:var(--muted);font-size:15px}
+#devicePasswordField{font-size:14px}
+#devicePassword{display:block;width:100%;margin-top:7px;background:var(--bg-deep);border:1px solid var(--line-bright);border-radius:12px;padding:12px;color:var(--ink);font-size:16px}
+#deviceDialog .card-actions{justify-content:flex-end}
+#deviceDialog button:disabled{opacity:.55}
+@media(max-width:620px){
+  .device-row{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px}
+  .device-icon{width:36px;height:36px;align-self:start}
+  .device-row button{grid-column:2;justify-self:start}
+  .device-badge{display:table;margin:5px 0}
+  #deviceDialog{padding:18px}
+  #deviceDialog .card-actions{flex-wrap:wrap}
+}
+
+[data-admin-entry][hidden], .admin-mobile {display:none}
+.admin-notice {color:var(--ink);padding:14px 22px;background:#143d38;border-radius:14px}
+@media(max-width:1250px){
+  .topbar-inner:has(.admin-desktop:not([hidden])) {flex-wrap:wrap}
+  .topbar-inner:has(.admin-desktop:not([hidden])) .nav-toggle {display:inline-grid;place-items:center}
+  .topbar-inner:has(.admin-desktop:not([hidden])) .nav-links {display:none}
+  .topbar-inner:has(.admin-desktop:not([hidden])) .nav-links.open {display:flex;flex-direction:column;align-items:stretch;order:3;width:100%;padding:6px 0}
+  .admin-desktop {display:none}
+  .admin-mobile:not([hidden]) {display:inline-flex}
+}

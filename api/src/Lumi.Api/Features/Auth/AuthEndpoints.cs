@@ -25,16 +25,25 @@ public static partial class AuthEndpoints
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/auth");
+        if (app.ServiceProvider.GetRequiredService<SessionPolicy>().Enabled)
+        {
+            group.MapPost("/web/login", Login).WithMetadata(new BrowserSession()).RequireRateLimiting("auth");
+            group.MapPost("/web/register", Register).WithMetadata(new BrowserSession()).RequireRateLimiting("auth");
+            group.MapPost("/game/login", Login).WithMetadata(new LoginChannel("game")).RequireRateLimiting("auth");
+            group.MapPost("/launcher/login", Login).WithMetadata(new LoginChannel("launcher")).RequireRateLimiting("auth");
+        }
 
         group.MapPost("/register", Register).RequireRateLimiting("auth");
         group.MapPost("/login", Login).RequireRateLimiting("auth");
+        group.MapPost("/launcher/ticket", IssueTicket).RequireAuthorization().RequireRateLimiting("launcher");
+        group.MapPost("/launcher/exchange", ExchangeTicket).RequireRateLimiting("launcher");
         // /me dùng được với cả token admin: trang /admin đọc role ở đây sau khi đăng nhập
         group.MapGet("/me", Me).RequireAuthorization().AllowAdminToken();
         group.MapPost("/logout", Logout).RequireAuthorization();
     }
 
     private static async Task<IResult> Register(
-        RegisterRequest body,
+        RegisterRequest body, SessionPolicy policy, HttpContext http,
         NpgsqlDataSource db,
         TokenService tokens,
         IPasswordHasher<PlayerAccount> hasher,
@@ -89,12 +98,14 @@ public static partial class AuthEndpoints
         await ActionLog.WriteAsync(conn, playerId, "register", tx: tx, ct: ct);
         await tx.CommitAsync(ct);
 
+        if (policy.Enabled)
+            return await SessionEndpoints.Issue(conn,tokens,playerId,"web",0,null,body.DeviceLabel,ct, BrowserSession.IsLogin(http) ? http : null);
         // Tài khoản mới: token_version mặc định 0
         return Results.Ok(CreateResponse(tokens, playerId, username, username, "player", TokenKinds.Player, 0));
     }
 
     private static async Task<IResult> Login(
-        LoginRequest body,
+        LoginRequest body, SessionPolicy policy, HttpContext http,
         NpgsqlDataSource db,
         TokenService tokens,
         IPasswordHasher<PlayerAccount> hasher,
@@ -105,6 +116,10 @@ public static partial class AuthEndpoints
         if (account == null) return refused!;
 
         await ActionLog.WriteAsync(conn, account.Id, "login", ct: ct);
+
+        if (policy.Enabled)
+            return await SessionEndpoints.Issue(conn,tokens,account.Id,
+                http.GetEndpoint()!.Metadata.GetMetadata<LoginChannel>()?.Name ?? "web",account.TokenVersion,null,body.DeviceLabel,ct, BrowserSession.IsLogin(http) ? http : null);
 
         // Admin đăng nhập trong game cũng nhận token player: quyền admin chỉ có qua /api/v1/admin/login
         return Results.Ok(CreateResponse(tokens, account.Id, account.Username, account.DisplayName, account.Role,
@@ -118,6 +133,7 @@ public static partial class AuthEndpoints
     private static async Task<IResult> Logout(ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
+        if (user.Channel()!=null) return await SessionEndpoints.End(conn,user,null,null,"legacy",ct);
         await using (var cmd = new NpgsqlCommand("update players set token_version = token_version + 1 where id = @p", conn))
         {
             cmd.Parameters.AddWithValue("p", user.PlayerId());
@@ -144,7 +160,7 @@ public static partial class AuthEndpoints
         bool suspended;
 
         await using (var find = new NpgsqlCommand(
-            "select id, username, display_name, password_hash, role, is_suspended, token_version, admin_token_version " +
+            "select id, username, display_name, password_hash, role, player_locked(is_suspended,suspended_until), token_version, admin_token_version " +
             "from players where username_normalized = @n",
             conn))
         {
@@ -184,7 +200,7 @@ public static partial class AuthEndpoints
         return (account, null);
     }
 
-    private static async Task<IResult> Me(ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
+    internal static async Task<IResult> Me(HttpContext http, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(
@@ -204,16 +220,18 @@ public static partial class AuthEndpoints
             reader.GetString(2),
             reader.GetFieldValue<DateTimeOffset>(3).ToString("o", CultureInfo.InvariantCulture),
             birthYear,
-            birthYear == null ? null : CurrentYear() - birthYear < AdultAge));
+            birthYear == null ? null : CurrentYear() - birthYear < AdultAge,
+            user.Channel()=="web" && reader.GetString(2)=="admin" && http.Items.ContainsKey(typeof(BrowserSession))
+                ? http.RequestServices.GetService<Lumi.Api.Features.Admin.AdminPortal>()?.Callback : null));
     }
 
     private static IResult InvalidCredentials() =>
         ApiProblem.Create(401, ErrorCodes.InvalidCredentials, "Incorrect username or password.");
 
     internal static AuthResponse CreateResponse(
-        TokenService tokens, Guid playerId, string username, string displayName, string role, string kind, int version)
+        TokenService tokens, Guid playerId, string username, string displayName, string role, string kind, int version, SessionStamp? stamp=null)
     {
-        var (token, expiresAt) = tokens.Issue(playerId, username, role, kind, version);
+        var (token, expiresAt) = tokens.Issue(playerId, username, role, kind, version, stamp);
         return new AuthResponse(
             playerId.ToString(),
             username,

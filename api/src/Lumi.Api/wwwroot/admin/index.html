@@ -1,163 +1,184 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <title>LumiWorld Admin</title>
-  <link rel="stylesheet" href="admin.css?v=4">
-  <script src="admin.js?v=4" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Quản trị LumiWorld</title>
+<link rel="icon" href="/assets/img/favicon.svg">
+<link rel="stylesheet" href="admin.css?v=15">
+<link rel="stylesheet" href="settings.css?v=15">
+<script type="module" src="admin.js?v=15"></script>
 </head>
 <body>
-  <!-- Đăng nhập: chỉ tài khoản admin vào được, dữ liệu lấy qua /api/v1/admin/* -->
-  <main id="login" class="login" hidden>
-    <form id="login-form" class="card login-card" autocomplete="on">
-      <h1>LumiWorld Admin</h1>
-      <p class="muted">Sign in with an admin account.</p>
-      <label>Username <input id="login-user" name="username" autocomplete="username" required maxlength="32"></label>
-      <label>Password <input id="login-pass" name="password" type="password" autocomplete="current-password" required></label>
-      <button type="submit" class="primary" id="login-button">Sign in</button>
-      <p id="login-error" class="error" role="alert"></p>
+<svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
+<path id="i-grid" d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/>
+<path id="i-people" d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 7.5 M21 21v-2a4 4 0 0 0-3-3.8"/>
+<path id="i-cup" d="M7 3h10v6a5 5 0 0 1-10 0z M7 5H3v2a5 5 0 0 0 5 5 M17 5h4v2a5 5 0 0 1-5 5 M12 14v5 M8 21h8 M10 19h4"/>
+<path id="i-gem" d="M3 9l4-6h10l4 6-9 12z M3 9h18 M12 21 8 9l4-6 4 6-4 12"/>
+<path id="i-chart" d="M3 3v18h18 M8 16v-5 M13 16V6 M18 16v-3"/>
+<path id="i-settings" d="M4 6h6 M14 6h6 M4 12h10 M18 12h2 M4 18h2 M10 18h10 M10 4h4v4h-4z M14 10h4v4h-4z M6 16h4v4H6z"/>
+<path id="i-history" d="M3 11a9 9 0 1 1 2 7 M3 4v7h6 M12 7v5l4 2"/>
+<path id="i-exit" d="M10 4H4v16h6 M9 12h12l-4-4 M21 12l-4 4"/>
+<path id="i-back" d="M20 12H4l6 6 M4 12l6-6"/>
+<path id="i-sync" d="M3 10a9 9 0 0 1 15-5l3 3 M21 3v5h-5 M21 14a9 9 0 0 1-15 5l-3-3 M3 21v-5h5"/>
+<path id="i-menu" d="M3 6h18 M3 12h18 M3 18h18"/>
+<path id="i-calendar" d="M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4"/>
+<path id="i-add" d="M14 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M18 8v7 M14.5 11.5h7"/>
+<path id="i-pulse" d="M2 12h5l3-9 4 18 3-9h5"/>
+<path id="i-next" d="M9 5l7 7-7 7"/>
+<path id="i-arrow" d="M4 12h16l-6-6 M20 12l-6 6"/>
+<path id="i-close" d="M6 6l12 12 M18 6 6 18"/>
+<path id="i-lock" d="M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3"/>
+<path id="i-clock" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l3 2"/>
+<path id="i-warning" d="M12 3 2 21h20z M12 10v4 M12 17v.2"/>
+<path id="i-copy" d="M8 8h12v13H8z M4 16V3h12"/>
+<path id="i-check" d="M4 12l5 5L20 6"/>
+<path id="i-shield" d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6"/>
+<path id="i-table" d="M3 4h18v16H3z M3 10h18 M3 15h18 M10 10v10"/>
+</defs></svg>
+<main class="login" id="login">
+  <section class="login-card">
+    <div class="brand"><img src="/assets/img/favicon.svg" alt="">LumiWorld</div>
+    <span class="tile teal"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg></span>
+    <h1>Xác minh danh tính</h1>
+    <form id="login-form" hidden>
+      <label for="otp">Nhập mã từ ứng dụng xác thực hoặc dùng mã khôi phục để vào trang quản trị.</label>
+      <input id="otp" autocomplete="one-time-code" required minlength="6" maxlength="32" spellcheck="false" placeholder="Mã xác minh">
+      <button class="primary" id="login-button">Tiếp tục <svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></button>
     </form>
-  </main>
-
-  <div id="app" class="app" hidden>
+    <p id="login-error" class="error" role="alert"></p>
+    <a id="cancel"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-back"/></svg> Về website</a>
+  </section>
+</main>
+<div id="app" hidden>
+  <button id="shade" aria-label="Đóng điều hướng" tabindex="-1" hidden></button>
+  <aside id="sidebar" aria-label="Quản trị LumiWorld">
+    <div class="brand"><img src="/assets/img/favicon.svg" alt="">LumiWorld<button id="close-nav" aria-label="Đóng menu"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+    <nav aria-label="Các màn hình">
+      <a data-tab="overview" href="#overview"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-grid"/></svg>Tổng quan</a>
+      <h2>Người chơi</h2>
+      <a data-tab="players" href="#players"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-people"/></svg>Tài khoản</a>
+      <a data-tab="cases" href="#cases"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg>Hồ sơ vi phạm</a>
+      <a data-tab="leaderboard" href="#leaderboard"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-cup"/></svg>Bảng xếp hạng</a>
+      <h2>Kinh tế</h2>
+      <a data-tab="orders" href="#orders"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-gem"/></svg>Đơn nạp Gem</a>
+      <a data-tab="wallets" href="#wallets"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-table"/></svg>Đối soát ví Gem</a>
+      <a data-tab="market" href="#market"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-sync"/></svg>Chợ và giao dịch</a>
+      <a data-tab="reports" href="#reports"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-chart"/></svg>Báo cáo ngày</a>
+      <h2>Vận hành</h2>
+      <a data-tab="history" href="#history"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-history"/></svg>Nhật ký quản trị</a>
+      <a data-tab="config" href="#config"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-settings"/></svg>Cấu hình</a>
+    </nav>
+    <div class="landscape" aria-hidden="true">
+      <svg viewBox="0 0 232 156" preserveAspectRatio="xMidYMax slice">
+        <defs><path id="pine" d="M0 0l-9 19h4l-9 15h7l-11 17h36L7 34h7L5 19h4Z"/></defs>
+        <circle cx="160" cy="69" r="29" fill="#8bd5ac" opacity=".5"/>
+        <path fill="#1b5350" d="M0 55 38 75 80 45 134 84 187 60 232 38V156H0Z"/>
+        <path fill="#28655d" d="M0 89 56 60 136 106 192 75 232 98V156H0Z"/>
+        <path fill="#174b45" d="M0 72Q77 114 126 105T232 65V156H0Z"/>
+        <g fill="#0c3735"><use href="#pine" x="15" y="57"/><use href="#pine" x="42" y="75"/><use href="#pine" x="201" y="64"/><use href="#pine" x="226" y="43"/>
+        <path d="M0 99Q127 154 232 79V156H0Z"/></g>
+        <g fill="#092e2c"><use href="#pine" x="3" y="81"/><use href="#pine" x="60" y="95"/><use href="#pine" x="179" y="92"/><use href="#pine" x="216" y="75"/>
+        <path d="M0 115Q105 161 232 107V156H0Z"/></g>
+      </svg>
+    </div>
+    <footer><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg> Cổng quản trị</footer>
+  </aside>
+  <div class="workspace">
     <header class="topbar">
-      <span class="brand">LumiWorld Admin</span>
-      <nav class="tabs" aria-label="Sections">
-        <a href="#overview" data-tab="overview">Overview</a>
-        <a href="#players" data-tab="players">Players</a>
-        <a href="#leaderboard" data-tab="leaderboard">Leaderboard</a>
-        <a href="#config" data-tab="config">Settings</a>
-      </nav>
-      <span class="who"><span id="who-name"></span> <button id="logout" class="link">Sign out</button></span>
+      <button id="menu" aria-label="Mở menu" aria-controls="sidebar" aria-expanded="false"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
+      <h1 id="screen-title">Tổng quan</h1><span id="env" class="pill amber"></span>
+      <div class="connection"><span id="api-state" role="status">Đang kết nối</span><span id="updated">Chưa đồng bộ</span></div>
+      <a class="back" id="back" title="Về website" aria-label="Về website"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-back"/></svg><span>Về website</span></a>
+      <div class="identity"><b class="avatar" id="monogram"></b><div><strong id="who-name"></strong><small>Quản trị viên</small></div></div>
+      <button id="logout" class="icon-btn" aria-label="Thoát quản trị" title="Thoát quản trị"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-exit"/></svg><span>Thoát quản trị</span></button>
     </header>
-
-    <!-- Tổng quan -->
-    <section id="tab-overview" class="tab" hidden>
-      <div class="section-head">
-        <h2>Overview</h2>
-        <div class="segmented" role="group" aria-label="Range">
-          <button data-range="7" class="active">7 days</button>
-          <button data-range="30">30 days</button>
-          <button data-range="90">90 days</button>
+    <div id="banner" role="status" hidden></div>
+    <main id="content">
+      <div class="head">
+        <div><h2 id="section-title">Tổng quan hoạt động</h2><p id="subtitle"></p></div>
+        <div class="controls">
+          <label id="period"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-calendar"/></svg><select id="range" aria-label="Khoảng thời gian"><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="90">90 ngày qua</option><option value="custom">Tùy chỉnh</option></select></label>
+          <button id="refresh" class="primary"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-sync"/></svg> Làm mới</button>
         </div>
       </div>
-      <p id="overview-status" class="muted"></p>
-      <div class="tiles">
-        <div class="tile"><span class="tile-label">Players</span><span class="tile-value" id="t-players">–</span></div>
-        <div class="tile"><span class="tile-label">Active today</span><span class="tile-value" id="t-active">–</span></div>
-        <div class="tile"><span class="tile-label">New (7 days)</span><span class="tile-value" id="t-new">–</span></div>
-        <div class="tile"><span class="tile-label">Shared islands</span><span class="tile-value" id="t-shared">–</span></div>
-        <div class="tile"><span class="tile-label">Market sales (7 days)</span><span class="tile-value" id="t-sales">–</span><span class="tile-sub" id="t-sales-coins"></span></div>
-        <div class="tile"><span class="tile-label">Coins in saves</span><span class="tile-value" id="t-coins">–</span></div>
-      </div>
-      <div class="card">
-        <h3>Active players per day</h3>
-        <div id="chart" class="chart" role="img" aria-label="Active players per day"></div>
-      </div>
-      <div class="card">
-        <h3>Daily numbers</h3>
-        <div class="table-wrap">
-          <table class="data">
-            <thead><tr>
-              <th>Day</th><th>Active</th><th>New</th><th>Lots listed</th><th>Lots sold</th><th>Coins traded</th>
-              <th>Fees</th><th>Trades offered</th><th>Trades done</th><th>Shares</th><th>Visits</th><th>Obstacles</th><th>Ads rewarded</th>
-            </tr></thead>
-            <tbody id="daily-rows"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Người chơi -->
-    <section id="tab-players" class="tab" hidden>
-      <div class="section-head">
-        <h2>Players</h2>
-        <form id="player-search" class="inline-form">
-          <input id="player-query" type="search" placeholder="Username or name" maxlength="32" aria-label="Search players">
-          <label class="check"><input id="player-suspended" type="checkbox"> Suspended only</label>
-          <button type="submit">Search</button>
-        </form>
-      </div>
-      <p id="players-status" class="muted" role="status"></p>
-      <div class="card table-wrap">
-        <table class="data">
-          <thead><tr>
-            <th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Joined</th><th>Last login</th><th>Score</th><th></th>
-          </tr></thead>
-          <tbody id="player-rows"></tbody>
-        </table>
-      </div>
-      <div class="pager">
-        <button id="players-prev">Previous</button>
-        <span id="players-page" class="muted"></span>
-        <button id="players-next">Next</button>
-      </div>
-    </section>
-
-    <!-- Bảng xếp hạng: xem như người chơi thấy, ẩn / hiện người chơi -->
+      <form id="custom" hidden><label>Từ ngày<input type="date" id="from" required></label><label>Đến ngày<input type="date" id="to" required></label><button>Áp dụng</button><small>Tối đa 90 ngày</small></form>
+      <div id="view"></div>
     <section id="tab-leaderboard" class="tab" hidden>
       <div class="section-head">
-        <h2>Leaderboard</h2>
-        <div class="segmented" role="group" aria-label="Board">
-          <button data-board="harmony" class="active">Harmony</button>
-          <button data-board="achievements">Achievements</button>
+        <h2>Tiêu chí xếp hạng</h2>
+        <div class="segmented" role="group" aria-label="Tiêu chí">
+          <button data-board="harmony" class="active">Hài hòa</button>
+          <button data-board="achievements">Thành tựu</button>
         </div>
       </div>
-      <p class="muted">All-time ranking across every island, as players see it. Hidden players keep playing but are not listed. Suspended accounts are left out automatically.</p>
+      <p class="muted">Xếp hạng toàn thời gian trên mọi đảo. Tài khoản bị khóa tự động bị loại khỏi bảng. Việc ẩn xếp hạng không ảnh hưởng đến quyền chơi.</p>
       <p id="board-status" class="muted" role="status"></p>
       <div class="card table-wrap">
         <table class="data">
           <thead><tr>
-            <th>Rank</th><th>Username</th><th>Name</th><th>Score</th><th>Reached</th><th></th>
+            <th>Hạng</th><th>Tài khoản</th><th>Tên hiển thị</th><th>Điểm</th><th>Đạt lúc</th><th></th>
           </tr></thead>
           <tbody id="board-rows"></tbody>
         </table>
       </div>
       <div class="card table-wrap">
-        <h3>Hidden players</h3>
+        <h3>Người chơi bị ẩn</h3>
+        <form class="filters" id="hidden-filter"><input type="search" id="hidden-search" maxlength="64" placeholder="Tên, tài khoản hoặc ID bị ẩn" aria-label="Tìm người bị ẩn"><button>Tìm kiếm</button></form>
         <table class="data">
           <thead><tr>
-            <th>Username</th><th>Name</th><th>Score</th><th>Status</th><th></th>
+            <th>Tài khoản</th><th>Tên hiển thị</th><th>Điểm</th><th>Trạng thái</th><th></th>
           </tr></thead>
           <tbody id="hidden-rows"></tbody>
         </table>
-        <p id="hidden-empty" class="muted">No hidden players.</p>
+        <p id="hidden-empty" class="muted">Không có người chơi bị ẩn.</p>
       </div>
     </section>
 
     <!-- Tham số -->
     <section id="tab-config" class="tab" hidden>
-      <div class="section-head">
-        <h2>Settings</h2>
-        <input id="config-filter" type="search" placeholder="Filter keys" aria-label="Filter settings">
-      </div>
-      <p class="muted">Changes apply to the next action on the server right away. Numbers only, except obstacle.allowedKinds.</p>
-      <p id="config-status" class="muted" role="status"></p>
-
-      <!-- Thông tin bản tải cho trang /tai-game/ của website (game_config site.download.*) -->
-      <form id="download-form" class="card download-form" hidden>
-        <h3>Website: download (/tai-game/) and intro videos</h3>
-        <p class="muted">Shown on the public download page right after saving. Leave the link empty to show "Coming soon".</p>
-        <div class="form-grid">
-          <label>Version <input id="dl-version" data-key="site.download.version" maxlength="50" placeholder="1.0.0-beta"></label>
-          <label>Release date <input id="dl-released" data-key="site.download.releasedAt" type="date"></label>
-          <label class="wide">Download link (https) <input id="dl-url" data-key="site.download.url" type="url" maxlength="200" placeholder="https://github.com/.../LumiWorld_PC.zip"></label>
-          <label>Size (bytes) <input id="dl-size" data-key="site.download.sizeBytes" inputmode="numeric" pattern="[0-9]*" maxlength="15"></label>
-          <label class="wide">SHA-256 <input id="dl-sha" data-key="site.download.sha256" maxlength="64" spellcheck="false" placeholder="64 hex characters, from Get-FileHash"></label>
-          <label class="wide">Minimum specs <textarea id="dl-specs" data-key="site.download.minSpecs" rows="4" maxlength="4000" placeholder="One item per line"></textarea></label>
-          <label class="wide">Changelog <textarea id="dl-changelog" data-key="site.download.changelog" rows="6" maxlength="4000" placeholder="One change per line"></textarea></label>
-          <label class="wide">Intro video folder (https, homepage plays &lt;folder&gt;/LumiWorld_Intro.mp4…) <input id="dl-media" data-key="site.media.baseUrl" type="url" maxlength="500" placeholder="https://pub-xxxx.r2.dev/videos — leave empty to show pictures only"></label>
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="primary" id="dl-save" disabled>Save download info</button>
-          <span id="dl-message" class="msg" role="status"></span>
-        </div>
-      </form>
-
-      <div id="config-groups"></div>
+      <nav id="setting-tabs" aria-label="Cấu hình hệ thống">
+        <a href="#config" data-panel="rules">Tham số game</a>
+        <a href="#config?panel=releases" data-panel="releases">Bản phát hành</a>
+        <a href="#config?panel=notices" data-panel="notices">Thông báo</a>
+      </nav>
+      <div id="service-state" class="card" role="status"></div>
+      <p id="config-status" role="status"></p>
+      <div id="setting-content"></div>
+      <dialog id="setting-editor" aria-labelledby="edit-title"></dialog>
     </section>
+    </main>
   </div>
+</div>
+<dialog id="decision" aria-labelledby="decision-title"></dialog>
+<dialog id="commerce-detail" aria-labelledby="commerce-title"><header><h2 id="commerce-title"></h2><button id="commerce-close">Đóng</button></header><div id="commerce-content"></div></dialog>
+<dialog id="detail" aria-labelledby="detail-title"><header><h2 id="detail-title">Chi tiết người chơi</h2><button id="close-detail" aria-label="Đóng chi tiết"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-close"/></svg></button></header><div id="profile"></div></dialog>
+<dialog id="sessions" aria-labelledby="session-title">
+    <header><h2 id="session-title">Phiên đăng nhập</h2><button type="button" id="sessions-close">Đóng</button></header>
+    <p class="muted" id="sessions-note" role="status"></p>
+    <section id="session-list">
+      <ul id="session-rows"></ul>
+      <div class="session-buttons">
+        <button type="button" id="sessions-refresh">Làm mới</button>
+        <button type="button" id="sessions-all" class="danger" disabled>Đăng xuất tất cả</button>
+      </div>
+    </section>
+    <p id="session-receipt" role="status"></p>
+    <form id="revoke" hidden autocomplete="off">
+      <strong id="revoke-target"></strong>
+      <p class="muted" id="revoke-impact"></p>
+      <label>Lý do xử lý
+        <input id="revoke-reason" maxlength="200" required placeholder="Lý do hoặc mã yêu cầu hỗ trợ">
+      </label>
+      <label>Mật khẩu của quản trị viên
+        <input type="password" id="revoke-pass" maxlength="128" required autocomplete="off">
+      </label>
+      <div class="session-buttons">
+        <button type="button" id="revoke-cancel">Hủy</button>
+        <button type="submit" id="revoke-confirm" data-write class="danger">Xác nhận đăng xuất</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

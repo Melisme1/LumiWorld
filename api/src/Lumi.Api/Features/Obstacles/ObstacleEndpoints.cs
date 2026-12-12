@@ -48,6 +48,7 @@ public static class ObstacleEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             // Khóa cả hai người chơi theo thứ tự id để hai chiều gửi cùng lúc không tự khóa nhau
             var players = await LockPlayersAsync(conn, tx, senderId, playerId, ct);
@@ -117,7 +118,7 @@ public static class ObstacleEndpoints
         NpgsqlConnection conn, NpgsqlTransaction tx, Guid a, Guid b, CancellationToken ct)
     {
         await using var cmd = new NpgsqlCommand(
-            "select id, display_name, created_at from players where id = any(@ids) and not is_suspended order by id for update", conn, tx);
+            "select id, display_name, created_at from players where id = any(@ids) and not player_locked(is_suspended,suspended_until) order by id for update", conn, tx);
         cmd.Parameters.AddWithValue("ids", new[] { a, b });
 
         var rows = new Dictionary<Guid, PlayerRow>();

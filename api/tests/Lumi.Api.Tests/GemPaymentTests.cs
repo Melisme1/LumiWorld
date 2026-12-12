@@ -27,6 +27,18 @@ public sealed class GemPaymentTests(LumiApiFactory factory)
         (await (await client.GetAsync("/api/v1/gems/me")).JsonAsync()).GetProperty("balance").GetInt64();
 
     [Fact]
+    public async Task New_order_records_its_own_environment()
+    {
+        var player=await factory.CreateClient().RegisterAsync();
+        var response=await CreateOrderAsync(factory.As(player),"gems_55");
+        response.EnsureSuccessStatusCode();
+        var order=await response.JsonAsync();
+        await using var cmd=Db.CreateCommand("select payment_environment from payment_orders where id=@id");
+        cmd.Parameters.AddWithValue("id",order.GetProperty("id").GetGuid());
+        Assert.Equal("sandbox",await cmd.ExecuteScalarAsync());
+    }
+
+    [Fact]
     public async Task Packages_are_public_and_priced_in_vnd()
     {
         var packages = await (await factory.CreateClient().GetAsync("/api/v1/gems/packages")).JsonAsync();

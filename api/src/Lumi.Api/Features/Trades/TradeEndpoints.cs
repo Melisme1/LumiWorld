@@ -104,6 +104,7 @@ public static class TradeEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             var stored = await OpKeys.FindAsync(conn, tx, playerId, opKey, ct);
             if (stored != null)
@@ -202,6 +203,7 @@ public static class TradeEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             // Khóa đề nghị trước rồi mới đọc mã op: accept và cancel cùng lúc thì chỉ một bên thắng
             var trade = await LockAsync(conn, tx, id, ct);

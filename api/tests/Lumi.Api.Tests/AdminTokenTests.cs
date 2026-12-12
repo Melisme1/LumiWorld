@@ -224,4 +224,13 @@ public sealed class AdminTokenTests(LumiApiFactory factory)
             "Bearer", Sign(new Claim("kind", "player"), new Claim("tv", "0")));
         Assert.Equal(HttpStatusCode.OK, (await ok.GetAsync("/api/v1/gems/me")).StatusCode);
     }
+
+    [Fact]
+    public async Task Player_session_of_admin_account_cannot_read_admin_dashboard_or_wallets()
+    {
+        var account = await NewAdminAccountAsync();
+        var player = factory.As(await GameLoginAsync(factory.CreateClient(), account.Username));
+        foreach (var route in new[] { "dashboard/accounts?from=2003-02-01&to=2003-02-01", "commerce/wallets", "config/history", "notices" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync("/api/v1/admin/" + route)).StatusCode);
+    }
 }

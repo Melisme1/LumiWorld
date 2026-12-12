@@ -40,8 +40,7 @@ public sealed class AdminTests(LumiApiFactory factory)
     }
 
     private async Task<JsonElement> SetFeeAsync(ApiHelpers.Auth admin, string value) =>
-        await (await factory.As(admin).PutAsJsonAsync("/api/v1/admin/config",
-            new { key = "market.feePercent", value })).JsonAsync();
+        await (await factory.As(admin).SetConfigAsync("market.feePercent",value)).JsonAsync();
 
     [Fact]
     public async Task Players_cannot_read_or_change_config()
@@ -162,7 +161,7 @@ public sealed class AdminTests(LumiApiFactory factory)
         var b = await factory.CreateClient().RegisterAsync();
 
         Task<HttpResponseMessage> Set(string key, string value) =>
-            client.PutAsJsonAsync("/api/v1/admin/config", new { key, value });
+            client.SetConfigAsync(key,value);
         Task<HttpResponseMessage> Offer(int count) => PostWithKeyAsync(factory.As(a), "/api/v1/trades", new
         {
             toPlayerId = b.PlayerId,
@@ -188,7 +187,7 @@ public sealed class AdminTests(LumiApiFactory factory)
             Assert.Equal("CONFIG_VALUE_INVALID", await (await Set("trade.offerHours", "0")).CodeAsync());
             Assert.Equal("CONFIG_VALUE_INVALID", await (await Set("trade.offerHours", "721")).CodeAsync());
             Assert.Equal("CONFIG_VALUE_INVALID", await (await Set("market.maxCardsPerListing", "0")).CodeAsync());
-            Assert.Equal("CONFIG_KEY_UNKNOWN", await (await Set("trade.nope", "1")).CodeAsync());
+            Assert.Equal("CONFIG_KEY_UNKNOWN", await (await client.PutAsJsonAsync("/api/v1/admin/config",new {key="trade.nope",value="1",version="0",reason="QA"})).CodeAsync());
         }
         finally
         {

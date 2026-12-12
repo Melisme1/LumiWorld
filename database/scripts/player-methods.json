@@ -1,0 +1,26 @@
+[
+  [
+    "GET",
+    "health"
+  ],
+  [
+    "GET",
+    "site/info|config|auth/(?:me|sessions|game/status)|gems/(?:me|packages)|payments/providers|rivers/me|settlements/me|leaderboard|leaderboards(?:/[A-Za-z0-9_-]+(?:/public)?)?|worlds(?:/(?:map|search|:id))?|ads/tickets/:id|trades/(?:incoming|outgoing)|inbox|market/listings/mine|payments/orders/:id(?:/checkout)?"
+  ],
+  [
+    "GET PUT",
+    "saves/me"
+  ],
+  [
+    "PUT DELETE",
+    "worlds/me"
+  ],
+  [
+    "GET POST",
+    "payments/orders|market/listings"
+  ],
+  [
+    "POST",
+    "auth/(?:login|register|logout|logout-all|logout-current|sessions/:id/revoke|web/(?:login|register)|game/(?:login|start|confirm|heartbeat)|launcher/(?:login|ticket|exchange))|ads/tickets(?:/start|/complete|/:id/claim)?|gems/(?:spend|rewards/achievements/[a-zA-Z0-9._-]+)|inbox/ack|worlds/:id/obstacles|trades(?:/:id/(?:accept|decline|cancel))?|market/listings/:id/(?:buy|cancel)"
+  ]
+]

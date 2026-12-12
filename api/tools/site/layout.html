@@ -32,12 +32,14 @@
       <a href="/huong-dan/">Hướng dẫn</a>
       <a href="/tai-game/">Tải game</a>
       <a href="/xep-hang/">Xếp hạng</a>
+      <button type="button" class="btn btn-ghost btn-sm admin-mobile" data-admin-entry hidden>Vào trang quản trị</button>
     </nav>
     <div class="nav-actions">
       <div id="userChip" class="user-chip show" hidden>
         <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
         <span id="userGemPill" class="gem-pill">💎 --</span>
         <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
+        <button type="button" class="btn btn-ghost btn-sm admin-desktop" data-admin-entry hidden>Vào trang quản trị</button>
         <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
       </div>
       <div id="guestActions" class="guest-actions">
@@ -47,6 +49,7 @@
     </div>
   </div>
 </header>
+<p id="adminNotice" class="container admin-notice" role="status" hidden></p>
 
 <main id="main" class="wrap">
 {{MAIN}}

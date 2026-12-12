@@ -139,6 +139,7 @@ public static class MarketEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             var stored = await OpKeys.FindAsync(conn, tx, playerId, opKey, ct);
             if (stored != null)
@@ -235,6 +236,7 @@ public static class MarketEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             // Khóa lô trước rồi mới đọc mã op: request trùng phải chờ ở đây và thấy kết quả của request đầu
             var lot = await LockListingAsync(conn, tx, id, ct);
@@ -301,6 +303,7 @@ public static class MarketEndpoints
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             await using var tx = await conn.BeginTransactionAsync(ct);
+            if (await SessionAccess.GuardAsync(tx, user, ct) is { } sessionError) return sessionError;
 
             var lot = await LockListingAsync(conn, tx, id, ct);
             if (lot == null)

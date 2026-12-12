@@ -22,9 +22,42 @@ public sealed class AdminOnlyFilter : IEndpointFilter
             return denied;
         if (!http.User.IsAdminToken())
             return ApiProblem.Create(403, ErrorCodes.AdminTokenRequired, "Sign in on the admin page to use admin tools.");
-        return await next(context);
+        if (http.RequestServices.GetService<AdminPortal>() is {} portal)
+        {
+            if (!http.Items.ContainsKey(typeof(BrowserSession)) ||
+                !HttpMethods.IsGet(http.Request.Method) && http.Request.Headers["X-Lumi-CSRF"] != portal.Csrf(http.User.Sid()))
+                return ApiProblem.Create(403,"ADMIN_CONTEXT","Use the administrator tab.");
+            await using var linked = db.CreateCommand("select 1 from auth_sessions where id=@id and source_id is not null and verified_at is not null");
+            linked.Parameters.AddWithValue("id",http.User.Sid());
+            if (await linked.ExecuteScalarAsync(http.RequestAborted)==null) return SessionAccess.Revoked();
+        }
+        http.Response.Headers.CacheControl = "private, no-store";
+        http.Response.Headers["X-Request-Id"] = http.TraceIdentifier;
+        var response = await next(context);
+        if (http.User.Channel() == "admin" && response is IStatusCodeHttpResult { StatusCode: >= 400 } error)
+        {
+            // The handler has already rolled its transaction back. Keep rejection evidence separate.
+            http.Items[typeof(AdminAudit)]=true;
+            var input = context.Arguments.OfType<IAdminInput>().FirstOrDefault();
+            string? reason = input?.Reason?.Trim();
+            await using var conn = await db.OpenConnectionAsync(http.RequestAborted);
+            await ActionLog.WriteAsync(conn,http.User.PlayerId(),"admin.rejected",new {
+                requestId = http.TraceIdentifier, playerId = http.Request.RouteValues["id"],
+                environment=http.RequestServices.GetRequiredService<IHostEnvironment>().EnvironmentName,
+                operation = (http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText, key = input switch {
+                    ConfigUpdateRequest c when c.Key!=null && SettingRule.Allowed.ContainsKey(c.Key) => c.Key,
+                    ConfigRestoreRequest r when r.Key!=null && SettingRule.Allowed.ContainsKey(r.Key) => r.Key,
+                    _ => null
+                },
+                reason = reason?.Length <= 200 && !reason.Contains('\0') ? reason : null, result = error.StatusCode,
+                changed = false
+            },ct:http.RequestAborted);
+        }
+        return response;
     }
 }
+
+public interface IAdminInput { string? Reason { get; } }
 
 public static class AdminOnlyExtensions
 {

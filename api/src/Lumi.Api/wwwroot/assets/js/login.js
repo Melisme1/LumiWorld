@@ -1,7 +1,7 @@
 // Trang /dang-nhap/: tab Đăng nhập / Đăng ký. Kiểm tra đúng luật của server trước khi gửi,
 // chống bấm gửi hai lần, xong thì quay về trang trong ?next= (chỉ đường dẫn nội bộ).
-import { api, setToken } from "./api.js?v=6";
-import { ready, safeNext } from "./session.js?v=6";
+import { api, webLogin, getSession } from "./api.js?v=11";
+import { ready, safeNext } from "./session.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 
@@ -125,7 +125,7 @@ function validate() {
 
 async function onSubmit(event) {
   event.preventDefault();
-  if (busy) return;
+  if (busy || getSession()) return;
 
   const problem = validate();
   if (problem) {
@@ -142,16 +142,11 @@ async function onSubmit(event) {
   const username = userInput.value.trim();
   const password = passInput.value;
   try {
-    const auth = mode === "login"
-      ? await api("/api/v1/auth/login", { method: "POST", auth: false, body: { username, password } })
-      : await api("/api/v1/auth/register", {
-          method: "POST", auth: false,
-          body: {
-            username, password, confirmPassword: confirmInput.value,
-            birthYear: Number(birthSelect.value), acceptTerms: termsBox.checked
-          }
-        });
-    setToken(auth.accessToken);
+    const body = mode === "login" ? { username, password } : {
+      username, password, confirmPassword: confirmInput.value,
+      birthYear: Number(birthSelect.value), acceptTerms: termsBox.checked
+    };
+    await webLogin(mode, body);
     passInput.value = "";
     confirmInput.value = "";
     setStatus(mode === "login" ? "Đăng nhập thành công! Đang chuyển trang..." : "Tạo tài khoản thành công! Đang chuyển trang...", false);
@@ -162,9 +157,10 @@ async function onSubmit(event) {
     if (error.code === "PASSWORD_MISMATCH") markInvalid(confirmInput, true);
     if (error.code === "BIRTH_YEAR_INVALID") markInvalid(birthSelect, true);
     if (error.code === "TERMS_NOT_ACCEPTED") markInvalid(termsBox, true);
-    setStatus(error.message, true);
+    const pending = !!getSession();
+    setStatus(pending ? "Chưa kiểm tra được phiên vừa đăng nhập. Hãy tải lại trang khi có mạng." : error.message, true);
     busy = false;
-    submit.disabled = false;
+    submit.disabled = pending;
   }
 }
 
@@ -184,4 +180,16 @@ form.addEventListener("submit", onSubmit);
 setMode(mode, false);
 
 // Đã đăng nhập sẵn (token còn hiệu lực) thì không cần ở trang này
-ready.then((me) => { if (me) location.replace(next); });
+ready.then(async (me) => {
+  if (me) return location.replace(next);
+  if (getSession()) {
+    setStatus("Chưa kiểm tra được phiên hiện tại. Hãy tải lại trang khi kết nối ổn định.", true);
+    submit.disabled = true;
+    return;
+  }
+  try {
+    await api("/health", { auth: false });
+  } catch (error) {
+    if (!busy && !status.textContent) setStatus(error.message, true);
+  }
+});

@@ -1,6 +1,6 @@
 // Phiên đăng nhập dùng chung mọi trang (và với /topup): thanh tài khoản trên menu, menu di động,
 // đăng xuất. Mở trang thì kiểm tra token bằng /api/v1/auth/me. Chữ từ server đưa vào bằng textContent.
-import { api, getToken, clearToken, setSignedOutHandler } from "./api.js?v=6";
+import { api, getSession, contextReady, logoutSession, setSignedOutHandler } from "./api.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 const gemFormat = new Intl.NumberFormat("vi-VN");
@@ -27,15 +27,76 @@ export function loginUrl(next = currentPath(), tab) {
   return "/dang-nhap/" + (query ? "?" + query : "");
 }
 
+const adminButtons = document.querySelectorAll("[data-admin-entry]");
+const status = $("adminNotice");
+const flowKey = "lumi.admin.intent";
+const grant = new URLSearchParams(location.hash.slice(1));
+const returning = location.pathname === "/tai-khoan/" && grant.has("challenge");
+if (returning) history.replaceState(null,"",location.pathname);
+function adminNotice(message) {
+  if (!status) return;
+  status.hidden = !message;
+  status.textContent = message;
+}
+function showAdmin(profile) {
+  for (const button of adminButtons) button.hidden = profile?.role !== "admin";
+}
+function callback(profile) {
+  if (profile?.role !== "admin" || !profile.adminPortal) return null;
+  const url = new URL(profile.adminPortal);
+  const hosts = new Map([
+    ["http://localhost:18120","http://127.0.0.1:18121"],
+    ["http://localhost:18130","http://127.0.0.1:18131"],
+    ["https://lumiworld-tanh.vercel.app","https://lumiworld-admin-tanh.vercel.app"]
+  ]);
+  return hosts.has(location.origin) && url.href === hosts.get(location.origin)+"/admin/" ? url.href : null;
+}
+function nonce() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+    .replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+}
+async function enterAdmin() {
+  for (const button of adminButtons) button.disabled = true;
+  try {
+    const profile = await api("/api/v1/auth/me");
+    showAdmin(profile);
+    const target = callback(profile);
+    if (!target) return adminNotice(profile.role === "admin"
+      ? "Cổng quản trị đang bảo trì. Vui lòng thử lại sau." : "Tài khoản này không có quyền quản trị.");
+    const state = nonce();
+    sessionStorage.setItem(flowKey, JSON.stringify({state, id:getSession().sessionId, target}));
+    location.assign(target + "#start=" + state);
+  } catch { showAdmin(null); adminNotice("Chưa kiểm tra được quyền. Hãy tải lại trang để thử lại."); }
+  finally { for (const button of adminButtons) button.disabled = false; }
+}
+for (const button of adminButtons) button.addEventListener("click",enterAdmin);
+async function finishTransfer(profile) {
+  const raw = sessionStorage.getItem(flowKey);
+  sessionStorage.removeItem(flowKey);
+  try {
+    const intent = JSON.parse(raw);
+    const target = callback(profile);
+    if (!target || !intent || intent.target !== target || intent.state !== grant.get("state") ||
+        intent.id !== getSession()?.sessionId) throw new Error();
+    const {code} = await api("/api/v1/auth/admin-transfer", {method:"POST",
+      body:{challenge:grant.get("challenge"),state:intent.state,callback:target}});
+    location.replace(target+"#"+new URLSearchParams({code,state:intent.state}));
+  } catch { adminNotice("Yêu cầu không hợp lệ hoặc đã hết hạn. Hãy bấm Vào trang quản trị để thử lại."); }
+}
+document.addEventListener("lumi:profile", event => showAdmin(event.detail));
+document.addEventListener("lumi:forbidden", () => showAdmin(null));
+
 let user = null;
 
 function renderAccountBar() {
+  showAdmin(user);
   const chip = $("userChip");
   const guest = $("guestActions");
   if (!chip || !guest) return;
   chip.hidden = !user;
   guest.hidden = !!user;
-  if (user) $("userNameLabel").textContent = user.displayName || user.username;
+  $("userNameLabel").textContent = user ? user.displayName || user.username : "";
+  if (!user && $("userGemPill")) $("userGemPill").textContent = "";
 }
 
 async function refreshGems() {
@@ -53,19 +114,16 @@ async function refreshGems() {
 /** manual = người dùng tự bấm đăng xuất; false = phiên hết hạn / bị thu hồi (api.js báo 401). */
 function handleSignedOut(manual) {
   user = null;
+  sessionStorage.removeItem(flowKey);
   renderAccountBar();
   document.dispatchEvent(new CustomEvent("lumi:signed-out", { detail: { manual: manual === true } }));
 }
 
-/** Đăng xuất phía server (thu hồi mọi token game của tài khoản) rồi xoá phiên trên trình duyệt. */
 export async function signOut() {
-  try {
-    if (getToken()) await api("/api/v1/auth/logout", { method: "POST" });
-  } catch {
-    // Mạng lỗi hoặc token đã hết hạn: vẫn xoá phiên phía trình duyệt
+  try { await logoutSession(); }
+  catch (error) {
+    if (getSession()) window.alert("Chưa xác nhận được đăng xuất trên máy chủ. " + error.message);
   }
-  clearToken();
-  handleSignedOut(true);
 }
 
 function wireHeader() {
@@ -114,20 +172,22 @@ function wireHeader() {
 }
 
 async function start() {
-  setSignedOutHandler(() => handleSignedOut(false));
+  setSignedOutHandler(handleSignedOut);
+  await contextReady;
   wireHeader();
-  if (!getToken()) {
+  if (!getSession()) {
     renderAccountBar();
     return null;
   }
   try {
     user = await api("/api/v1/auth/me");
   } catch (error) {
-    // 401: api.js đã xoá token. Lỗi mạng: giữ token, chỉ chưa hiện được tài khoản
-    if (error.status === 401 || error.code === "ACCOUNT_SUSPENDED") clearToken();
     user = null;
   }
   renderAccountBar();
+  if (returning) await finishTransfer(user);
+  else if (user && new URLSearchParams(location.search).has("admin"))
+    adminNotice(user.role === "admin" ? "Chọn Vào trang quản trị để tiếp tục." : "Tài khoản này không có quyền quản trị. Bạn vẫn có thể dùng website.");
   if (user) refreshGems();
   return user;
 }

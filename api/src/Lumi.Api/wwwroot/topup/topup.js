@@ -1,55 +1,38 @@
 // Trang nạp Gem /topup: HTML/JS tĩnh do LumiServer phục vụ. Đăng nhập bằng tài khoản game,
 // chọn gói (giá do server quyết định), chọn kênh, tạo đơn rồi chuyển sang trang thanh toán của kênh.
-// Token giữ trong sessionStorage (đóng tab là mất). Chữ từ server đưa vào bằng textContent.
-"use strict";
-
-const TOKEN_KEY = "lumiTopupToken";
+import { api, assertSession, contextReady, getSession, logoutSession, setSignedOutHandler, webLogin } from "/assets/js/api.js?v=9";
+import { packageName, orderStatus, num } from "./labels.js?v=1";
 const $ = (id) => document.getElementById(id);
-const vnd = new Intl.NumberFormat("vi-VN");
-const num = new Intl.NumberFormat("en-US");
 
 let packages = [];
 let providers = [];
 let chosen = null;
 let busy = false;
 
-class ApiError extends Error {
-  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+let displayed = null;
+function playerLabel(me) {
+  return me.displayName && me.displayName !== me.username ? me.displayName + " (@" + me.username + ")" : me.username;
 }
-
-async function api(path, { method = "GET", body, key } = {}) {
-  const headers = { Accept: "application/json" };
-  const token = sessionStorage.getItem(TOKEN_KEY);
-  if (token) headers.Authorization = "Bearer " + token;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (key) headers["Idempotency-Key"] = key;
-
-  let response;
-  try {
-    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch {
-    throw new ApiError(0, "NETWORK", "No connection to the server.");
-  }
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    const code = data && data.code ? data.code : "HTTP_" + response.status;
-    const message = (data && (data.detail || data.title)) || "The server refused the request.";
-    if (token && (response.status === 401 || code === "ACCOUNT_SUSPENDED")) signOut(message);
-    throw new ApiError(response.status, code, message);
-  }
-  return data;
-}
-
-// ---------------------------------------------------------------- Đăng nhập
-
-function signedIn() { return !!sessionStorage.getItem(TOKEN_KEY); }
+function signedIn() { return !!displayed && displayed === getSession(); }
 
 function signOut(message) {
-  sessionStorage.removeItem(TOKEN_KEY);
+  displayed = null;
+  busy = false;
+  chosen = null;
+  $("who").textContent = "";
+  $("login-user").value = "";
+  $("chosen").textContent = "";
+  if (packages.length) renderPackages();
+  $("login-pass").value = "";
+  $("balance").textContent = "—";
+  $("orders").replaceChildren();
+  $("providers").replaceChildren();
+  $("checkout-status").textContent = "";
   $("minor-note").hidden = true;
   $("account").hidden = true;
   $("history-section").hidden = true;
   $("login").hidden = false;
+  $("login-button").disabled = false;
   $("login-error").textContent = message || "";
   renderCheckout();
 }
@@ -59,33 +42,44 @@ async function signIn(event) {
   $("login-button").disabled = true;
   $("login-error").textContent = "";
   try {
-    const auth = await api("/api/v1/auth/login", {
-      method: "POST",
-      body: { username: $("login-user").value.trim(), password: $("login-pass").value }
-    });
-    sessionStorage.setItem(TOKEN_KEY, auth.accessToken);
+    const auth = await webLogin("login", { username: $("login-user").value.trim(), password: $("login-pass").value });
     $("login-pass").value = "";
-    $("who").textContent = auth.displayName;
+    $("who").textContent = playerLabel(auth);
     await showAccount();
   } catch (error) {
-    $("login-error").textContent = error.message;
+    if (!displayed) $("login-error").textContent = error.message + (getSession() ? " Hãy tải lại trang để thử lại." : "");
   } finally {
-    $("login-button").disabled = false;
+    $("login-button").disabled = !!getSession() && !displayed;
   }
 }
 
 async function showAccount() {
+  displayed = getSession();
+  assertSession(displayed);
   // Dưới 18 tuổi (isMinor từ /auth/me): hiện lời nhắc cần phụ huynh đồng ý trước khi nạp, không chặn
   api("/api/v1/auth/me").then((me) => { $("minor-note").hidden = me.isMinor !== true; }).catch(() => {});
   $("login").hidden = true;
   $("account").hidden = false;
   $("history-section").hidden = false;
   renderCheckout();
-  await refreshAccount();
+  const owner = displayed;
+  try { await refreshAccount(); }
+  catch {
+    if (owner === displayed) {
+      const row = document.createElement("tr");
+      const td = cell("Could not load balance and orders. Hãy tải lại trang để thử lại.", "muted");
+      td.colSpan = 6;
+      row.append(td);
+      $("orders").replaceChildren(row);
+    }
+  }
 }
 
 async function refreshAccount() {
+  const owner = displayed;
+  assertSession(owner);
   const [gems, orders] = await Promise.all([api("/api/v1/gems/me"), api("/api/v1/payments/orders")]);
+  assertSession(owner);
   $("balance").textContent = num.format(gems.balance);
   renderOrders(orders.items);
 }
@@ -99,26 +93,42 @@ function renderPackages() {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "package";
-    card.setAttribute("role", "listitem");
     card.setAttribute("aria-pressed", String(chosen === pack));
 
     const icon = document.createElement("span");
-    icon.className = "gem big";
+    icon.className = "crystals";
+    icon.setAttribute("aria-hidden", "true");
+    const details = document.createElement("span");
+    details.className = "details";
     const name = document.createElement("span");
     name.className = "name";
-    name.textContent = pack.name;
-    const amount = document.createElement("span");
+    name.textContent = packageName(pack);
+    const amount = document.createElement("strong");
     amount.className = "amount";
-    amount.textContent = num.format(pack.totalGems) + " Gems";
+    amount.textContent = num.format(pack.totalGems) + " Gem";
     const bonus = document.createElement("span");
     bonus.className = "bonus";
-    bonus.textContent = pack.bonusGems > 0 ? `${num.format(pack.gems)} + ${num.format(pack.bonusGems)} bonus` : "";
+    bonus.textContent = num.format(pack.gems) + " cơ bản";
+    if (pack.bonusGems > 0) {
+      const extra = document.createElement("b");
+      extra.textContent = " + " + num.format(pack.bonusGems) + " thưởng";
+      bonus.append(extra);
+    }
+    details.append(name, amount, bonus);
     const price = document.createElement("span");
     price.className = "price";
-    price.textContent = vnd.format(pack.priceVnd) + " ₫";
+    price.textContent = num.format(pack.priceVnd) + " ₫";
+    const selected = document.createElement("span");
+    selected.className = "selected";
+    selected.textContent = "✓ Đã chọn";
 
-    card.append(icon, name, amount, bonus, price);
-    card.addEventListener("click", () => { chosen = pack; renderPackages(); renderCheckout(); });
+    card.append(icon, details, price, selected);
+    card.addEventListener("click", () => {
+      chosen = pack;
+      // Giữ nguyên phần tử đang có focus khi chọn bằng bàn phím.
+      for (const item of host.children) item.setAttribute("aria-pressed", String(item === card));
+      renderCheckout();
+    });
     host.append(card);
   }
 }
@@ -127,44 +137,60 @@ function renderCheckout() {
   const section = $("checkout");
   section.hidden = !chosen;
   if (!chosen) return;
-  $("chosen").textContent = `${num.format(chosen.totalGems)} Gems (${vnd.format(chosen.priceVnd)} ₫)`;
+  $("chosen").textContent = `${packageName(chosen)} · ${num.format(chosen.totalGems)} Gem · ${num.format(chosen.priceVnd)} ₫`;
+  $("payment-note").hidden = !signedIn() || busy;
+  $("checkout-status").className = busy ? "processing" : "";
 
   const host = $("providers");
   host.replaceChildren();
   if (!signedIn()) {
-    $("checkout-status").textContent = "Sign in above to buy this package.";
+    $("checkout-status").textContent = "Hãy đăng nhập ở trên để nạp gói này.";
     return;
   }
   for (const provider of providers) {
     const button = document.createElement("button");
-    button.className = "primary";
-    button.textContent = provider.available ? "Pay with " + provider.name : provider.name + " (coming soon)";
+    button.className = provider.available ? "btn btn-primary" : "btn unavailable";
+    button.textContent = provider.available ? "Thanh toán qua " + provider.name : provider.name + " (chưa khả dụng)";
     button.disabled = !provider.available || busy;
     button.addEventListener("click", () => pay(provider.id));
     host.append(button);
   }
-  $("checkout-status").textContent = "";
+  $("checkout-status").textContent = busy ? "Đang tạo đơn…" : "";
 }
 
 async function pay(providerId) {
-  if (busy || !chosen) return;
+  if (busy || !chosen || !signedIn()) return;
+  const owner = displayed;
   busy = true;
   renderCheckout();
-  $("checkout-status").textContent = "Creating your order…";
   try {
+    assertSession(owner);
     const order = await api("/api/v1/payments/orders", {
       method: "POST",
       body: { packageId: chosen.id, provider: providerId },
       key: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()
     });
+    assertSession(owner);
     const checkout = await api(`/api/v1/payments/orders/${order.id}/checkout`);
-    $("checkout-status").textContent = `Order ${order.orderCode} created. Opening the payment page…`;
+    assertSession(owner);
+    $("checkout-status").textContent = `Đã tạo đơn ${order.orderCode}. Đang mở trang thanh toán…`;
     window.location.assign(checkout.redirectUrl);
   } catch (error) {
-    $("checkout-status").textContent = error.message;
+    if (owner !== displayed) return;
     busy = false;
     renderCheckout();
-    $("checkout-status").textContent = error.message;
+    $("checkout-status").className = "error";
+    const messages = {
+      IDEMPOTENCY_KEY_MISSING: "Yêu cầu thiếu mã chống trùng. Hãy tải lại trang rồi thử lại.",
+      OPERATION_IN_PROGRESS: "Đơn nạp này đang được xử lý. Vui lòng chờ.",
+      PAYMENT_PROVIDER_UNKNOWN: "Phương thức thanh toán không hợp lệ.",
+      PAYMENT_PROVIDER_UNAVAILABLE: "Phương thức thanh toán này tạm thời không khả dụng.",
+      GEM_PACKAGE_NOT_FOUND: "Gói Gem này không còn khả dụng. Hãy tải lại trang.",
+      PAYMENT_PENDING_LIMIT: "Bạn đã đạt giới hạn đơn chờ thanh toán. Hãy hoàn tất đơn cũ hoặc chờ đơn hết hạn.",
+      PAYMENT_ORDER_NOT_FOUND: "Không tìm thấy đơn nạp.",
+      PAYMENT_ORDER_CLOSED: "Đơn này không còn chờ thanh toán. Hãy kiểm tra lịch sử nạp."
+    };
+    $("checkout-status").textContent = messages[error.code] ?? error.message;
   }
 }
 
@@ -182,22 +208,29 @@ function renderOrders(orders) {
   rows.replaceChildren();
   if (!orders.length) {
     const tr = document.createElement("tr");
-    const td = cell("No orders yet.", "muted");
+    const td = cell("Bạn chưa có đơn nạp Gem nào.", "muted");
     td.colSpan = 6;
     tr.append(td);
     rows.append(tr);
     return;
   }
+  const headings = rows.closest("table").querySelectorAll("th");
   for (const order of orders) {
     const tr = document.createElement("tr");
+    const status = cell("");
+    const chip = document.createElement("span");
+    chip.className = "status-chip status-" + order.status;
+    chip.textContent = orderStatus(order.status);
+    status.append(chip);
     tr.append(
       cell(order.orderCode),
       cell(num.format(order.gems)),
-      cell(vnd.format(order.amountVnd) + " ₫"),
+      cell(num.format(order.amountVnd) + " ₫"),
       cell(order.provider === "vnpay" ? "VNPay" : "SePay"),
-      cell(order.status, "status-" + order.status),
-      cell(new Date(order.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }))
+      status,
+      cell(new Date(order.createdAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }))
     );
+    headings.forEach((heading, i) => { tr.cells[i].dataset.label = heading.textContent; });
     rows.append(tr);
   }
 }
@@ -206,7 +239,14 @@ function renderOrders(orders) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   $("login-form").addEventListener("submit", signIn);
-  $("logout").addEventListener("click", () => signOut(""));
+  setSignedOutHandler(manual => signOut(manual ? "" : "Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại."));
+  $("logout").addEventListener("click", async () => {
+    $("logout").disabled = true;
+    try { await logoutSession(); }
+    catch { if (displayed) window.alert("Chưa xác nhận được việc đăng xuất. Hãy thử lại."); }
+    finally { $("logout").disabled = false; }
+  });
+  await contextReady;
   // Quay lại tab (sau khi thanh toán ở tab khác): cập nhật số Gem và trạng thái đơn
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && signedIn()) refreshAccount().catch(() => {});
@@ -214,25 +254,32 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     const [packageList, providerList] = await Promise.all([
-      api("/api/v1/gems/packages"),
-      api("/api/v1/payments/providers")
+      api("/api/v1/gems/packages", { auth: false }),
+      api("/api/v1/payments/providers", { auth: false })
     ]);
     packages = packageList.items;
     providers = providerList.items;
+    $("package-status").textContent = packages.length ? "" : "Hiện chưa có gói Gem nào.";
     renderPackages();
   } catch (error) {
-    $("packages").textContent = error.message;
+    $("package-status").className = "error";
+    $("package-status").textContent = "Không tải được các gói Gem. " + error.message;
   }
 
-  if (!signedIn()) {
+  if (!getSession()) {
     signOut("");
     return;
   }
   try {
     const me = await api("/api/v1/auth/me");
-    $("who").textContent = me.displayName;
+    $("who").textContent = playerLabel(me);
     await showAccount();
   } catch (error) {
-    signOut(error.status === 401 ? "Your session expired. Sign in again." : error.message);
+    if (error.status === 401) signOut("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.");
+    else {
+      $("login").hidden = false;
+      $("login-button").disabled = !!getSession();
+      $("login-error").textContent = error.message + " Reload to retry.";
+    }
   }
 });

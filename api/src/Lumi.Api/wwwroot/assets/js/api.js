@@ -1,24 +1,7 @@
-// Gọi API LumiServer theo đường dẫn tương đối (website chạy cùng nguồn với API: không cần CORS,
-// đổi link tunnel vẫn chạy). Lỗi server là problem+json có trường "code": đổi sang câu tiếng Việt.
-"use strict";
-
-// Dùng chung khoá với trang /topup (wwwroot/topup/topup.js): đăng nhập ở web là sang /topup không phải đăng nhập lại.
-// sessionStorage: đóng tab là mất phiên, không lưu token lâu dài trên máy.
-export const TOKEN_KEY = "lumiTopupToken";
-
-export function getToken() {
-  try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
-}
-
-export function setToken(token) {
-  sessionStorage.setItem(TOKEN_KEY, token);
-}
-
-export function clearToken() {
-  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* bộ nhớ bị chặn: không có gì để xoá */ }
-}
-
 const MESSAGES = {
+  REAUTH_REQUIRED: "Mật khẩu chưa đúng. Vui lòng thử lại.",
+  WEB_CONTEXT: "Phiên đã thay đổi. Vui lòng đăng nhập lại ở tab này.",
+  STORAGE: "Hãy cho phép cookie và bộ nhớ phiên rồi đăng nhập bằng HTTPS.",
   USERNAME_TAKEN: "Tên tài khoản này đã có người dùng. Hãy chọn tên khác.",
   USERNAME_INVALID: "Tên tài khoản dài 3–20 ký tự, chỉ gồm chữ không dấu, số và dấu gạch dưới (_).",
   PASSWORD_TOO_SHORT: "Mật khẩu phải dài từ 8 đến 128 ký tự.",
@@ -46,6 +29,7 @@ const MESSAGES = {
 
 export function messageFor(code, status) {
   if (MESSAGES[code]) return MESSAGES[code];
+  if ([502, 503, 504, 530].includes(status)) return "Máy chủ LumiWorld đang ngoại tuyến. Vui lòng thử lại sau.";
   if (status >= 500) return MESSAGES.SERVER_ERROR;
   return "Có lỗi xảy ra" + (code ? " (mã " + code + ")" : "") + ". Vui lòng thử lại.";
 }
@@ -59,44 +43,184 @@ export class ApiError extends Error {
   }
 }
 
-// Trang đăng ký hàm này để biết khi nào phiên hết (401): session.js xoá token và cập nhật thanh tài khoản
-let onSignedOut = null;
-export function setSignedOutHandler(handler) { onSignedOut = handler; }
 
-/**
- * Gọi API. path là đường dẫn tương đối ("/api/v1/..."). Trả JSON (hoặc null nếu 204).
- * Lỗi ném ApiError có status, code (theo server) và message tiếng Việt.
- */
-export async function api(path, { method = "GET", body, auth = true } = {}) {
+// Store only routing metadata. The credential is an HttpOnly host cookie.
+const admin = new URL(import.meta.url).searchParams.get("scope") === "admin";
+const KEY = admin ? "lumi.admin.context" : "lumi.web.context";
+let current = null;
+let releaseLock;
+let signedOut;
+let channel;
+try { channel = new BroadcastChannel("lumi.sessions.v1"); } catch { /* polling still works */ }
+
+function read() {
+  try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; }
+}
+function storageError() { return new ApiError(0, "STORAGE", MESSAGES.STORAGE); }
+function changed() { return new ApiError(409, "WEB_CONTEXT", MESSAGES.WEB_CONTEXT); }
+export function getSession() { return current; }
+export function setSignedOutHandler(fn) { signedOut = fn; }
+export function assertSession(session) {
+  const stored = read();
+  if (!session || session !== current || stored?.sessionId !== session.sessionId ||
+      stored?.playerId !== session.playerId || stored?.tab !== session.tab) throw changed();
+}
+
+// An opener/duplicate can inherit sessionStorage. Only one live document may use a selector.
+async function claim(data) {
+  if (!data?.sessionId || !data.playerId || !data.tab || !navigator.locks) throw storageError();
+  return new Promise((resolve, reject) => {
+    navigator.locks.request("lumi.web." + data.tab, { ifAvailable: true }, lock => {
+      if (!lock) {
+        sessionStorage.removeItem(KEY);
+        resolve(false);
+        return;
+      }
+      current = Object.freeze({ tab: data.tab, sessionId: data.sessionId, playerId: data.playerId, ...(admin ? {csrf:data.csrf} : {}) });
+      resolve(true);
+      return new Promise(release => { releaseLock = release; });
+    }).catch(() => reject(storageError()));
+  });
+}
+
+function release() {
+  current = null;
+  releaseLock?.();
+  releaseLock = null;
+}
+
+function forget(session, manual = false) {
+  if (!session || session !== current) return;
+  if (read()?.tab === session.tab) sessionStorage.removeItem(KEY);
+  release();
+  signedOut?.(manual);
+}
+
+export function notifyRevoked(id) {
+  channel?.postMessage({ revoked: id });
+}
+
+if (channel) channel.onmessage = e => {
+  if (current && e.data?.revoked === current.sessionId) verify();
+};
+async function verify() {
+  if (!current) return;
+  try {
+    const profile=await api(admin ? "/api/v1/admin/me" : "/api/v1/auth/me");
+    if (!admin) document.dispatchEvent(new CustomEvent("lumi:profile",{detail:profile}));
+    else document.dispatchEvent(new Event("lumi:admin-online"));
+  } catch {
+    if(admin) document.dispatchEvent(new Event("lumi:admin-offline"));
+    document.dispatchEvent(new Event("lumi:forbidden"));
+  }
+}
+
+const stored = read();
+export const contextReady = stored ? claim(stored).catch(() => false) : Promise.resolve(false);
+window.addEventListener("pagehide", () => {
+  // Scrub sensitive DOM and invalidate outstanding requests before the page can enter bfcache.
+  document.documentElement.hidden = true;
+  release();
+  channel?.close();
+});
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+window.addEventListener("focus", verify);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verify(); });
+setInterval(() => { if (!document.hidden) verify(); }, 15000);
+
+export function clearAdminTab() {
+  if (!admin) throw changed();
+  sessionStorage.removeItem(KEY);
+  release();
+}
+export async function acceptAdmin(grant) {
+  if (!admin || !grant.csrf) throw changed();
+  clearAdminTab();
+  if (!await claim(grant)) throw changed();
+  sessionStorage.setItem(KEY,JSON.stringify(current));
+}
+export async function webLogin(mode, body) {
+  if (admin) throw changed();
+  await contextReady;
+  if (current || read()) throw changed();
+  if (!navigator.locks) throw storageError();
+  try { sessionStorage.setItem(KEY, "null"); sessionStorage.removeItem(KEY); } catch { throw storageError(); }
+  const agent = navigator.userAgent;
+  const browser = /Edg/.test(agent) ? "Edge" : /Firefox/.test(agent) ? "Firefox" :
+    /Chrome/.test(agent) ? "Chrome" : /Safari/.test(agent) ? "Safari" : "Web";
+  const platform = /Android/.test(agent) ? "Android" : /iPhone|iPad/.test(agent) ? "iOS" :
+    /Windows/.test(agent) ? "Windows" : /Macintosh/.test(agent) ? "macOS" : "Web";
+  const auth = await api("/api/v1/auth/web/" + mode, {
+    method: "POST", auth: false, body: { ...body, deviceLabel: browser + " - " + platform }
+  });
+  if (!await claim(auth)) throw changed();
+  try { sessionStorage.setItem(KEY, JSON.stringify(current)); }
+  catch { release(); throw storageError(); }
+  const me = await api("/api/v1/auth/me");
+  if (!me || me.playerId !== auth.playerId) throw changed();
+  return me;
+}
+
+export async function logoutSession() {
+  const session = current;
+  if (!session) return;
+  await api(admin ? "/api/v1/admin/logout" : "/api/v1/auth/logout-current", { method: "POST" });
+  notifyRevoked(session.sessionId);
+  forget(session, true);
+}
+
+export function endAll(session, ids) {
+  assertSession(session);
+  for (const id of ids) notifyRevoked(id);
+  forget(session, true);
+}
+
+export async function api(path, { method = "GET", body, auth = true, key } = {}) {
   const headers = { Accept: "application/json" };
-  const token = auth ? getToken() : null;
-  if (token) headers.Authorization = "Bearer " + token;
+  const session = auth ? current : null;
+  if (auth) {
+    assertSession(session);
+    if (admin && session.csrf) headers["X-Lumi-CSRF"] = session.csrf;
+    headers["X-Lumi-Tab"] = session.tab;
+    headers["X-Lumi-Player"] = session.playerId;
+    headers["X-Lumi-Session"] = session.sessionId;
+  }
+  if (auth || path.startsWith("/api/v1/auth/web/") || admin) headers["X-Lumi-Web"] = "1";
   if (body !== undefined) headers["Content-Type"] = "application/json";
-
-  let response;
+  if (key) headers["Idempotency-Key"] = key;
+  let response, data;
   try {
     response = await fetch(path, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: "same-origin",
-      cache: "no-store"
+      method, headers, credentials: "same-origin", mode: "same-origin",
+      cache: "no-store", redirect: "error",
+      body: body === undefined ? undefined : JSON.stringify(body)
     });
+    data = response.status === 204 ? null : await response.json().catch(() => null);
   } catch {
+    if (auth) assertSession(session);
     throw new ApiError(0, "NETWORK", MESSAGES.NETWORK);
   }
-
-  if (response.status === 204) return null;
-  const data = await response.json().catch(() => null);
-  if (response.ok) return data;
-
-  let code = data && typeof data.code === "string" ? data.code : "HTTP_" + response.status;
-  // Lỗi kiểm tra dữ liệu dạng ValidationProblem (trường "errors") không có mã riêng
-  if (data && data.errors && (code === "BAD_REQUEST" || code === "HTTP_400")) code = "VALIDATION";
-
-  if (token && (response.status === 401 || code === "ACCOUNT_SUSPENDED")) {
-    clearToken();
-    if (onSignedOut) onSignedOut(code);
+  if (auth) assertSession(session);
+  if (response.ok) {
+    if (response.status !== 204 && data === null) throw new ApiError(502, "SERVER_ERROR", MESSAGES.SERVER_ERROR);
+    if (auth && (path === "/api/v1/auth/me" || path === "/api/v1/admin/me") && data?.playerId !== session.playerId) {
+      forget(session);
+      throw changed();
+    }
+    return data;
   }
-  throw new ApiError(response.status, code, messageFor(code, response.status));
+  let code = data?.code || "HTTP_" + response.status;
+  if (data?.errors && (code === "BAD_REQUEST" || code === "HTTP_400")) code = "VALIDATION";
+  if (session && (response.status === 401 || code === "ACCOUNT_SUSPENDED")) forget(session);
+  if (response.status === 403) document.dispatchEvent(new Event("lumi:forbidden"));
+  if (admin && code==="STEP_UP" && !path.endsWith("/role") && !path.startsWith("/api/v1/admin/config") && path !== "/api/v1/admin/verify") {
+    const proof=window.prompt("Nhập mã xác minh mới để tiếp tục thao tác nhạy cảm.");
+    if (proof) {
+      await api("/api/v1/admin/verify",{method:"POST",body:{proof:proof.trim()}});
+      assertSession(session);
+      return api(path,{method,body,auth,key});
+    }
+  }
+  const message = admin && data?.detail ? data.detail : messageFor(code, response.status);
+  throw new ApiError(response.status, code, message);
 }

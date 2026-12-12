@@ -7,6 +7,7 @@
   <div class="page-head">
     <div class="section-eyebrow">LumiWorld Account</div>
     <h1 class="section-title">Tài khoản của tôi</h1>
+    <button type="button" class="btn btn-primary btn-sm" data-admin-entry hidden>Vào trang quản trị</button>
   </div>
 
   <p id="accountLoading" class="loading" role="status">Đang tải thông tin tài khoản...</p>
@@ -33,6 +34,38 @@
         </div>
       </section>
     </div>
+
+    <section class="section glass-card devices" aria-labelledby="devicesTitle">
+      <div class="device-head">
+        <div>
+          <div class="section-eyebrow">Bảo mật tài khoản</div>
+          <h2 id="devicesTitle">Phiên đăng nhập <span id="deviceCount"></span></h2>
+        </div>
+        <button id="deviceRefresh" type="button" class="btn btn-ghost btn-sm">Làm mới</button>
+      </div>
+      <p>Mỗi lần đăng nhập tạo một phiên riêng. Nếu không nhận ra một phiên, bạn có thể đăng xuất từ xa.</p>
+      <ul id="deviceRows" aria-label="Danh sách phiên"></ul>
+      <div class="device-foot">
+        <p id="deviceStatus" role="status">Đang kiểm tra các phiên…</p>
+        <button id="deviceAll" type="button" class="btn btn-ghost btn-sm">Đăng xuất tất cả</button>
+      </div>
+    </section>
+
+    <dialog id="deviceDialog" aria-labelledby="deviceTitle" aria-describedby="deviceImpact">
+      <form id="deviceForm">
+        <h2 id="deviceTitle"></h2>
+        <strong id="deviceTarget"></strong>
+        <p id="deviceImpact"></p>
+        <label class="field" id="devicePasswordField">Xác nhận mật khẩu
+          <input id="devicePassword" type="password" autocomplete="current-password" maxlength="128">
+        </label>
+        <p id="deviceError" role="alert"></p>
+        <div class="card-actions">
+          <button id="deviceCancel" type="button" class="btn btn-ghost" autofocus>Hủy</button>
+          <button id="deviceConfirm" type="submit" class="btn btn-primary">Đăng xuất</button>
+        </div>
+      </form>
+    </dialog>
 
     <section class="section" aria-labelledby="ordersTitle">
       <div class="section-head">

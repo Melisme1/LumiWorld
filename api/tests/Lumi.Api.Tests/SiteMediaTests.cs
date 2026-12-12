@@ -57,7 +57,7 @@ public sealed class SiteMediaTests(LumiApiFactory factory)
         await SetDirectAsync("");
         var admin = await AdminAsync();
 
-        var set = await admin.PutAsJsonAsync("/api/v1/admin/config", new { key = Key, value = "https://cdn.example.com/lumi/videos/" });
+        var set = await admin.SetConfigAsync(Key,"https://cdn.example.com/lumi/videos/");
         Assert.Equal(HttpStatusCode.OK, set.StatusCode);
 
         var info = await (await factory.CreateClient().GetAsync("/api/v1/site/info")).JsonAsync();
@@ -72,7 +72,7 @@ public sealed class SiteMediaTests(LumiApiFactory factory)
         }
 
         // Xoá link: trang quay về ảnh poster, CSP không còn nguồn ngoài
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/v1/admin/config", new { key = Key, value = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.SetConfigAsync(Key,"")).StatusCode);
         string after = (await NoRedirectClient().GetAsync("/")).Headers.GetValues("Content-Security-Policy").Single();
         Assert.DoesNotContain("cdn.example.com", after);
     }

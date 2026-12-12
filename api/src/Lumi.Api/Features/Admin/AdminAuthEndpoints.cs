@@ -10,18 +10,23 @@ namespace Lumi.Api.Features.Admin;
 /// Phiên đăng nhập riêng của trang /admin, tách khỏi phiên game.
 /// POST /api/v1/admin/login  { username, password } : ẩn danh, giới hạn như /auth/login. Trả token kind = admin
 ///                           sống Jwt:AdminLifetimeHours (mặc định 8 giờ), chỉ dùng được cho /api/v1/admin/* và /auth/me.
-/// POST /api/v1/admin/logout : tăng admin_token_version nên mọi token admin của tài khoản chết ngay; token game không đổi.
+/// POST /api/v1/admin/logout : S1 chỉ thoát phiên hiện tại. Bản cũ tăng admin_token_version nên mọi token admin của tài khoản chết ngay; token game không đổi.
 /// </summary>
 public static class AdminAuthEndpoints
 {
     public static void MapAdminAuthEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/v1/admin/login", Login).RequireRateLimiting("auth");
         app.MapPost("/api/v1/admin/logout", Logout).RequireAdmin();
+        if (app.ServiceProvider.GetService<AdminPortal>() != null ||
+            !app.ServiceProvider.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing") &&
+            !app.ServiceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment()) return;
+        if (app.ServiceProvider.GetRequiredService<SessionPolicy>().Enabled)
+            app.MapPost("/api/v1/admin/web/login", Login).WithMetadata(new BrowserSession()).RequireRateLimiting("auth");
+        app.MapPost("/api/v1/admin/login", Login).RequireRateLimiting("auth");
     }
 
     private static async Task<IResult> Login(
-        LoginRequest body,
+        LoginRequest body, SessionPolicy policy, HttpContext http,
         NpgsqlDataSource db,
         TokenService tokens,
         IPasswordHasher<PlayerAccount> hasher,
@@ -37,6 +42,9 @@ public static class AdminAuthEndpoints
 
         await ActionLog.WriteAsync(conn, account.Id, "admin.login", ct: ct);
 
+        if (policy.Enabled)
+            return await SessionEndpoints.Issue(conn,tokens,account.Id,"admin",account.AdminTokenVersion,null,body.DeviceLabel,ct,BrowserSession.IsLogin(http) ? http : null);
+
         return Results.Ok(AuthEndpoints.CreateResponse(tokens, account.Id, account.Username, account.DisplayName,
             account.Role, TokenKinds.Admin, account.AdminTokenVersion));
     }
@@ -44,6 +52,7 @@ public static class AdminAuthEndpoints
     private static async Task<IResult> Logout(ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
+        if (user.Channel()!=null) return await SessionEndpoints.End(conn,user,user.Sid(),null,"logout",ct);
         await using (var cmd = new NpgsqlCommand(
             "update players set admin_token_version = admin_token_version + 1 where id = @p", conn))
         {

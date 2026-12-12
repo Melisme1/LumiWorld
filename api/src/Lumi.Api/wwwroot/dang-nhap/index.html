@@ -23,9 +23,9 @@
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css?v=6">
-<script type="module" src="/assets/js/bg.js?v=6"></script>
-<script type="module" src="/assets/js/login.js?v=6"></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=11">
+<script type="module" src="/assets/js/bg.js?v=11"></script>
+<script type="module" src="/assets/js/login.js?v=11"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
@@ -45,12 +45,14 @@
       <a href="/huong-dan/">Hướng dẫn</a>
       <a href="/tai-game/">Tải game</a>
       <a href="/xep-hang/">Xếp hạng</a>
+      <button type="button" class="btn btn-ghost btn-sm admin-mobile" data-admin-entry hidden>Vào trang quản trị</button>
     </nav>
     <div class="nav-actions">
       <div id="userChip" class="user-chip show" hidden>
         <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
         <span id="userGemPill" class="gem-pill">💎 --</span>
         <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
+        <button type="button" class="btn btn-ghost btn-sm admin-desktop" data-admin-entry hidden>Vào trang quản trị</button>
         <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
       </div>
       <div id="guestActions" class="guest-actions">
@@ -60,6 +62,7 @@
     </div>
   </div>
 </header>
+<p id="adminNotice" class="container admin-notice" role="status" hidden></p>
 
 <main id="main" class="wrap">
   <div class="auth-page">

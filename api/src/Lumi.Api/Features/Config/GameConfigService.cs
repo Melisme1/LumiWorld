@@ -39,23 +39,33 @@ public sealed class GameConfigService(NpgsqlDataSource db)
 {
     private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(30);
     private readonly SemaphoreSlim _lock = new(1, 1);
-    private GameConfig? _cached;
+    private volatile GameConfig? _cached;
+    private readonly object _publish = new();
+    private int _generation;
     private IReadOnlyDictionary<string, string> _values = new Dictionary<string, string>();
     private DateTimeOffset _loadedAt;
 
     /// <summary>Bỏ cache để lần đọc kế tiếp lấy giá trị mới (dùng sau khi admin đổi tham số).</summary>
-    public void Invalidate() => _cached = null;
+    public void Invalidate()
+    {
+        lock (_publish)
+        {
+            _generation++;
+            _cached = null;
+        }
+    }
 
     public async Task<GameConfig> GetAsync(CancellationToken ct = default)
     {
-        if (_cached != null && DateTimeOffset.UtcNow - _loadedAt < CacheFor)
-            return _cached;
+        if (_cached is { } snapshot && DateTimeOffset.UtcNow - _loadedAt < CacheFor)
+            return snapshot;
 
         await _lock.WaitAsync(ct);
         try
         {
-            if (_cached != null && DateTimeOffset.UtcNow - _loadedAt < CacheFor)
-                return _cached;
+            if (_cached is { } current && DateTimeOffset.UtcNow - _loadedAt < CacheFor)
+                return current;
+            var generation = Volatile.Read(ref _generation);
 
             var values = new Dictionary<string, string>();
             await using (var conn = await db.OpenConnectionAsync(ct))
@@ -68,7 +78,7 @@ public sealed class GameConfigService(NpgsqlDataSource db)
 
             var defaults = new GameConfig();
             _values = values;
-            _cached = new GameConfig
+            var loaded = new GameConfig
             {
                 MarketFeePercent = Int(values, "market.feePercent", defaults.MarketFeePercent),
                 MarketMaxActiveListings = Int(values, "market.maxActiveListings", defaults.MarketMaxActiveListings),
@@ -94,7 +104,12 @@ public sealed class GameConfigService(NpgsqlDataSource db)
                 WorldMaxTiles = Int(values, "world.maxTiles", defaults.WorldMaxTiles)
             };
             _loadedAt = DateTimeOffset.UtcNow;
-            return _cached;
+            // A read started before an admin commit must not repopulate the cache afterwards.
+            lock (_publish)
+            {
+                if (generation == _generation) _cached = loaded;
+            }
+            return loaded;
         }
         finally
         {

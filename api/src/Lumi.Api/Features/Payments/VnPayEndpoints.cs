@@ -35,7 +35,7 @@ public static class VnPayEndpoints
         Guid? order, string? ticket, HttpRequest http, NpgsqlDataSource db, IConfiguration configuration, CancellationToken ct)
     {
         if (order is not Guid id || string.IsNullOrEmpty(ticket))
-            return Page("Payment link is incomplete", "Go back to the game and choose a package again.", false);
+            return Page("Liên kết thanh toán chưa đầy đủ", "Hãy quay lại game và chọn lại gói Gem.", false);
 
         OrderRow? row;
         await using (var conn = await db.OpenConnectionAsync(ct))
@@ -51,8 +51,8 @@ public static class VnPayEndpoints
         }
 
         if (row == null)
-            return Page("This payment link has expired or was already used",
-                "Go back to the game and choose a package again. You have not been charged.", false);
+            return Page("Liên kết thanh toán đã hết hạn hoặc đã được sử dụng",
+                "Bạn chưa bị trừ tiền. Hãy quay lại game và chọn lại gói Gem.", false);
 
         return RedirectFor(row, http, configuration);
     }
@@ -75,8 +75,11 @@ public static class VnPayEndpoints
 
     private static IResult RedirectFor(OrderRow row, HttpRequest http, IConfiguration configuration)
     {
-        string? url = ProviderUrl(row, http, configuration, out string? problem);
-        return url == null ? Page("Payment is not available right now", problem!, false) : Results.Redirect(url);
+        string? url = ProviderUrl(row, http, configuration, out _);
+        return url == null
+            ? Page("Tạm thời chưa thể thanh toán",
+                row.Provider == "sepay" ? "SePay chưa khả dụng. Hãy chọn VNPay." : "Máy chủ chưa cấu hình khóa VNPay.", false)
+            : Results.Redirect(url);
     }
 
     private static string? ProviderUrl(OrderRow row, HttpRequest http, IConfiguration configuration, out string? problem)
@@ -157,15 +160,25 @@ public static class VnPayEndpoints
     // ---------------------------------------------------------------- Return URL
 
     private static async Task<IResult> Return(
+        HttpRequest http, NpgsqlDataSource db, IConfiguration configuration, VnPayClient vnPay, SessionPolicy sessions, CancellationToken ct)
+    {
+        http.HttpContext.Response.Headers.CacheControl = "private, no-store";
+        http.HttpContext.Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (!VnPaySigner.Verify(VnPayOptions.From(configuration), http.Query))
+            return Page("Không thể xác minh giao dịch", "Chữ ký từ VNPay không hợp lệ. Chưa có Gem nào được cộng.", false);
+        var result = await ProcessReturn(http, db, configuration, vnPay, ct);
+        // A signed provider redirect proves the callback, not the identity of the current tab.
+        // Fetch visible details separately from the authenticated player's own order history.
+        if (!sessions.Enabled) return result;
+        return Page("Trạng thái thanh toán", "Hãy đăng nhập bằng tài khoản đã tạo đơn để kiểm tra trạng thái.", true, true);
+    }
+
+    private static async Task<IResult> ProcessReturn(
         HttpRequest http, NpgsqlDataSource db, IConfiguration configuration, VnPayClient vnPay, CancellationToken ct)
     {
-        var options = VnPayOptions.From(configuration);
-        if (!VnPaySigner.Verify(options, http.Query))
-            return Page("We could not verify this payment", "The payment response was not signed by VNPay. No Gems were added.", false);
-
         string code = http.Query["vnp_TxnRef"].ToString();
         OrderRow? row = await FindAsync(db, "order_code = @k", code, ct);
-        if (row == null) return Page("Order not found", $"Order {code} does not exist.", false);
+        if (row == null) return Page("Không tìm thấy đơn nạp", $"Đơn {code} không tồn tại.", false);
 
         string responseCode = http.Query["vnp_ResponseCode"].ToString();
         if (row.Status == "Paid") return Paid(row);
@@ -174,8 +187,8 @@ public static class VnPayEndpoints
         {
             if (row.Status == "Pending")
                 await GemCredit.CloseOrderAsync(db, code, responseCode == "24" ? "Cancelled" : "Failed", Callback(http.Query, "return"), ct);
-            return Page(responseCode == "24" ? "Payment cancelled" : "Payment was not completed",
-                $"Order {code}: no money was taken and no Gems were added (VNPay code {responseCode}).", false);
+            return Page(responseCode == "24" ? "Đã hủy thanh toán" : "Thanh toán chưa hoàn tất",
+                $"Đơn {code} chưa trừ tiền và chưa cộng Gem (mã VNPay {responseCode}).", false);
         }
 
         // Thành công theo trình duyệt: hỏi lại VNPay (QueryDR) trước khi cộng Gem
@@ -191,12 +204,12 @@ public static class VnPayEndpoints
             result = await GemCredit.CreditOrderAsync(db, code, amountTimes100 / 100, "vnpay:" + http.Query["vnp_TransactionNo"],
                 Callback(http.Query, "return-signed"), ct);
             if (result == CreditResult.AmountMismatch)
-                return Page("Payment amount does not match", $"Order {code}: please contact support. No Gems were added.", false);
+                return Page("Số tiền thanh toán không khớp", $"Đơn {code} chưa được cộng Gem. Hãy liên hệ bộ phận hỗ trợ.", false);
         }
 
         if (result is CreditResult.Credited or CreditResult.AlreadyPaid) return Paid(row);
-        return Page("Payment received, confirming",
-            $"Order {code} is being confirmed with VNPay. Your {row.Gems} Gems will arrive in a minute; you can return to the game.", true);
+        return Page("Đang xác nhận thanh toán",
+            $"VNPay đang xác nhận đơn {code}. Bạn có thể quay lại game trong khi chờ nhận {row.Gems} Gem.", true);
     }
 
     /// <summary>QueryDR rồi cộng Gem nếu VNPay xác nhận thành công. Null khi không hỏi được VNPay.</summary>
@@ -251,20 +264,22 @@ public static class VnPayEndpoints
     private static IResult Rsp(string code, string message) => Results.Json(new { RspCode = code, Message = message }, VnPayJson);
 
     private static IResult Paid(OrderRow row) =>
-        Page("Payment successful", $"+{row.Gems} Gems were added to your account (order {row.Code}). You can close this tab and return to the game.", true);
+        Page("Thanh toán thành công", $"Đã cộng {row.Gems} Gem vào tài khoản của bạn (đơn {row.Code}). Bạn có thể đóng thẻ này và quay lại game.", true);
 
     /// <summary>Trang kết quả ngắn gọn (tiếng Anh), không cần đăng nhập, không chứa dữ liệu riêng ngoài mã đơn.</summary>
-    internal static IResult Page(string title, string message, bool ok)
+    internal static IResult Page(string title, string message, bool ok, bool checkOwner = false)
     {
         string t = WebUtility.HtmlEncode(title), m = WebUtility.HtmlEncode(message);
-        string color = ok ? "#24804a" : "#b4372b";
+        string headingClass = ok ? "" : "warning";
+        string script = checkOwner ? "<script type=\"module\" src=\"/topup/return.js?v=10\"></script>" : "";
         string html = $$"""
-            <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta name="robots" content="noindex"><title>{{t}} - LumiWorld</title></head>
-            <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f9;font:16px/1.5 system-ui,sans-serif;color:#17202c">
-            <main style="max-width:420px;margin:16px;padding:28px;background:#fff;border:1px solid #dde3ea;border-radius:12px;text-align:center">
-            <h1 style="font-size:22px;margin:0 0 12px;color:{{color}}">{{t}}</h1><p style="margin:0 0 20px">{{m}}</p>
-            <a href="/topup" style="color:#2563c9">Go to the top-up page</a></main></body></html>
+            <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="robots" content="noindex"><title>{{t}} · LumiWorld</title>
+            <link rel="stylesheet" href="/assets/css/site.css?v=11">
+            <link rel="stylesheet" href="/topup/topup.css?v=4">{{script}}</head>
+            <body class="result"><main class="panel">
+            <h1 class="{{headingClass}}">{{t}}</h1><p>{{m}}</p>
+            <a href="/topup" class="btn btn-primary">Về trang nạp Gem</a></main></body></html>
             """;
         return Results.Content(html, "text/html; charset=utf-8");
     }

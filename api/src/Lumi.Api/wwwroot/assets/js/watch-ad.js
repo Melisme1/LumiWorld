@@ -2,8 +2,8 @@
 // Đọc vé rồi xoá khỏi thanh địa chỉ; giữ trong sessionStorage để tải lại trang vẫn xem tiếp được.
 // Bấm "Mở quảng cáo" → server ghi lúc bắt đầu, mở quảng cáo ở tab mới, đếm ngược → báo server xem xong.
 // Server tự kiểm tra đủ thời gian; phần thưởng nhận trong game, trang này không cộng gì.
-import "./session.js?v=6";
-import { api } from "./api.js?v=6";
+import "./session.js?v=11";
+import { api } from "./api.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 const TICKET_KEY = "lumiAdTicket";
@@ -56,7 +56,7 @@ function showDone() {
   $("adProgress").hidden = false;
   $("adCountdown").textContent = "Hoàn tất ✓";
   setBar(1);
-  setStatus("Đã xem đủ thời gian! Quay lại cửa sổ LumiWorld: game sẽ tự nhận tăng tốc ấp trứng.", "ok");
+  setStatus("Đã xem đủ thời gian! Quay lại LumiWorld và bấm Claim Reward để tăng tốc ấp trứng.", "ok");
 }
 
 function setBar(fraction) {

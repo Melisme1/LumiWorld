@@ -8,3 +8,14 @@
 /*.sln
 /*.slnx
 /.vs/
+
+# Local server output, Vercel metadata and machine credentials
+/api/**/bin/
+/api/**/obj/
+/api/**/logs/
+/api/**/appsettings.Development.json
+/api/**/appsettings.Production.json
+.vercel/
+.env
+.env.*
+!.env.example

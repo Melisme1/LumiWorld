@@ -141,4 +141,30 @@ public sealed class AdminDailyStatsTests(LumiApiFactory factory)
         // /admin/stats cũ vẫn chạy
         Assert.Equal(HttpStatusCode.OK, (await factory.As(admin).GetAsync("/api/v1/admin/stats?days=7")).StatusCode);
     }
+
+    [Fact]
+    public async Task Vietnam_midnight_splits_two_adjacent_registrations()
+    {
+        var admin = await AdminAsync();
+        var a = await factory.CreateClient().RegisterAsync();
+        var b = await factory.CreateClient().RegisterAsync();
+        await using var cmd = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
+            update players set created_at = case when id=@a then timestamptz '2003-02-01 16:59:59.999Z'
+                else timestamptz '2003-02-01 17:00:00Z' end where id in (@a,@b)
+            """);
+        cmd.Parameters.AddWithValue("a", Guid.Parse(a.PlayerId));
+        cmd.Parameters.AddWithValue("b", Guid.Parse(b.PlayerId));
+        Assert.Equal(2, await cmd.ExecuteNonQueryAsync());
+        var client = factory.As(admin);
+        var daily = await (await client.GetAsync("/api/v1/admin/stats/daily?from=2003-02-01&to=2003-02-02")).JsonAsync();
+        var days = daily.GetProperty("days").EnumerateArray().ToList();
+        Assert.Equal(2, days.Count);
+        foreach (var day in days)
+        {
+            var date = day.GetProperty("day").GetString();
+            Assert.Equal(1, At(day, "players", "new"));
+            var dashboard = await (await client.GetAsync($"/api/v1/admin/dashboard/accounts?from={date}&to={date}")).JsonAsync();
+            Assert.Equal(1, dashboard.GetProperty("new").GetInt32());
+        }
+    }
 }

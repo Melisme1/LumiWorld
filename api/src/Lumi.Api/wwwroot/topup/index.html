@@ -1,57 +1,68 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LumiWorld Gems</title>
+  <title>Nạp Gem · LumiWorld</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="topup.css?v=2">
-  <script src="topup.js?v=2" defer></script>
+  <link rel="stylesheet" href="/assets/css/site.css?v=11">
+  <link rel="stylesheet" href="/topup/topup.css?v=4">
+  <script type="module" src="/topup/topup.js?v=10"></script>
 </head>
 <body>
+  <div class="aurora" aria-hidden="true"></div>
   <header class="topbar">
-    <span class="brand"><span class="gem" aria-hidden="true"></span> LumiWorld Gems</span>
-    <span class="account" id="account" hidden>
-      <span id="who"></span>
-      <span class="balance"><span class="gem small" aria-hidden="true"></span> <b id="balance">0</b> Gems</span>
-      <button id="logout" class="link">Sign out</button>
-    </span>
+    <div class="topbar-inner">
+      <span class="brand"><span class="brand-hex" aria-hidden="true">⬡</span>LumiWorld</span>
+    </div>
   </header>
-
   <main class="page">
-    <p class="sandbox">Test mode: payments use the VNPay sandbox. No real money is charged.</p>
-    <!-- Người chơi dưới 18 tuổi (theo năm sinh khi đăng ký): nhắc cần phụ huynh đồng ý, không chặn -->
-    <p id="minor-note" class="minor" role="note" hidden>You are under 18. Please ask a parent or guardian for permission before buying Gems. See our <a href="/dieu-khoan/#do-tuoi">age and playtime rules</a>.</p>
+    <div class="intro">
+      <h1>Nạp <span>Gem</span></h1>
+      <div class="account" id="account" hidden>
+        <span id="who"></span>
+        <span class="balance">Số dư <b><span id="balance">—</span> Gem</b></span>
+        <button id="logout" class="btn btn-ghost">Đăng xuất</button>
+      </div>
+    </div>
+    <p class="sandbox">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>
+      <span><strong>VNPay Sandbox</strong> · Đây là môi trường thử nghiệm. Bạn sẽ không bị trừ tiền thật.</span>
+    </p>
+    <p id="minor-note" class="minor" role="note" hidden>Bạn chưa đủ 18 tuổi. Hãy xin phép cha mẹ hoặc người giám hộ trước khi nạp Gem. <a href="/dieu-khoan/#do-tuoi">Xem quy định về độ tuổi và thời gian chơi</a>.</p>
 
-    <!-- Đăng nhập bằng tài khoản game (chỉ cần để mua; bảng giá xem được trước) -->
-    <section id="login" class="card login" hidden>
-      <h2>Sign in with your LumiWorld account</h2>
+    <section id="login" class="panel" hidden>
+      <h2>Đăng nhập bằng tài khoản LumiWorld</h2>
       <form id="login-form" autocomplete="on">
-        <label>Username <input id="login-user" autocomplete="username" required maxlength="32"></label>
-        <label>Password <input id="login-pass" type="password" autocomplete="current-password" required></label>
-        <button type="submit" class="primary" id="login-button">Sign in</button>
+        <label>Tên tài khoản<input id="login-user" autocomplete="username" required maxlength="32"></label>
+        <label>Mật khẩu<input id="login-pass" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn btn-primary" id="login-button">Đăng nhập</button>
       </form>
       <p id="login-error" class="error" role="alert"></p>
     </section>
 
     <section>
-      <h2>Choose a package</h2>
-      <div id="packages" class="packages" role="list"></div>
+      <h2 id="packages-title">Chọn gói Gem</h2>
+      <div id="packages" class="packages" role="group" aria-labelledby="packages-title"></div>
+      <p id="package-status" role="status">Đang tải các gói Gem…</p>
     </section>
 
-    <section id="checkout" class="card checkout" hidden>
-      <h2>Pay for <span id="chosen"></span></h2>
-      <p class="muted">Choose a payment method. You will be taken to the payment page and come back here when it is done.</p>
-      <div id="providers" class="providers"></div>
-      <p id="checkout-status" class="muted" role="status"></p>
+    <section id="checkout" class="panel" hidden>
+      <h2>Thanh toán</h2>
+      <div class="summary">
+        <strong id="chosen" aria-live="polite"></strong>
+        <div id="providers"></div>
+      </div>
+      <p id="payment-note">Chọn phương thức để mở trang thanh toán. Bạn sẽ quay lại LumiWorld sau khi hoàn tất.</p>
+      <p id="checkout-status" role="status"></p>
     </section>
 
     <section id="history-section" hidden>
-      <h2>Your recent orders</h2>
-      <div class="card table-wrap">
-        <table class="data">
-          <thead><tr><th>Order</th><th>Gems</th><th>Price</th><th>Method</th><th>Status</th><th>Created</th></tr></thead>
+      <h2 id="history-title">Lịch sử nạp Gem</h2>
+      <div class="panel table-wrap" tabindex="0" role="region" aria-labelledby="history-title">
+        <table aria-labelledby="history-title">
+          <thead><tr><th scope="col">Mã đơn</th><th scope="col">Gem</th><th scope="col">Số tiền</th><th scope="col">Phương thức</th><th scope="col">Trạng thái</th><th scope="col">Thời gian (GMT+7)</th></tr></thead>
           <tbody id="orders"></tbody>
         </table>
       </div>

@@ -1,0 +1,131 @@
+using System.Globalization;
+using Lumi.Api.Features.Ads;
+using Lumi.Api.Features.Site;
+
+namespace Lumi.Api.Features.Admin;
+
+internal sealed record SettingRule(string Group, string Type, int? Min=null, int? Max=null)
+{
+    // Exact game_config keys seeded in the migrations. New catalog items require review.
+    internal static readonly Dictionary<string,SettingRule> Allowed = Build();
+    private static Dictionary<string,SettingRule> Build()
+    {
+        var rules = new Dictionary<string,SettingRule>(StringComparer.Ordinal)
+        {
+            ["market.feePercent"] = new("economy","int",0,50),
+            ["market.maxActiveListings"] = new("economy","int",0,1000),
+            ["market.listingHours"] = new("economy","int",1,720),
+            ["market.minPriceFactor"] = new("economy","factor",0,100),
+            ["market.maxPriceFactor"] = new("economy","factor",0,100),
+            ["market.maxCardsPerListing"] = new("economy","int",1,1000),
+            ["market.maxActiveCardListings"] = new("economy","int",0,1000),
+            ["trade.offerHours"] = new("economy","int",1,720),
+            ["trade.maxPendingOutgoing"] = new("economy","int",0,1000),
+            ["trade.maxCardsPerSide"] = new("economy","int",1,1000),
+            ["payment.orderMinutes"] = new("economy","int",1,1440),
+            ["payment.maxPendingOrders"] = new("economy","int",0,100),
+            ["obstacle.allowedKinds"] = new("game","kinds"),
+            ["obstacle.feeCoins"] = new("game","int",0,1000000),
+            ["obstacle.dailyLimit"] = new("game","int",0,1000),
+            ["obstacle.maxPendingPerWorld"] = new("game","int",0,1000),
+            ["obstacle.newPlayerProtectionHours"] = new("game","int",0,8760),
+            ["sync.inboxSeconds"] = new("game","int",1,86400),
+            ["save.uploadSeconds"] = new("game","int",1,86400),
+            ["world.maxTiles"] = new("game","int",1,100000),
+            [AdsEndpoints.DailyLimitKey] = new("ads","int",1,50),
+            [AdsEndpoints.TicketMinutesKey] = new("ads","int",1,120),
+            [AdsEndpoints.WatchSecondsKey] = new("ads","int",5,300),
+            [AdsEndpoints.EnabledKey] = new("ads","bool"),
+            [AdsEndpoints.DirectLinkKey] = new("ads","url"),
+            [SiteEndpoints.MediaBaseUrlKey] = new("media","url")
+        };
+        string[] catalog = [
+            "card.cow_1",
+            "card.creature_blossomfrog",
+            "card.creature_capybara",
+            "card.creature_caterpillar",
+            "card.creature_deer",
+            "card.creature_dragonfly",
+            "card.creature_flowerdog",
+            "card.creature_flyingsquirrel",
+            "card.creature_fox",
+            "card.creature_grassfox",
+            "card.creature_grasshopper",
+            "card.creature_highlandcow",
+            "card.creature_otter",
+            "card.creature_parrot",
+            "card.creature_peacock",
+            "flower",
+            "herb",
+            "resource.bloomfield.dandelion_flowers",
+            "resource.bloomfield.dried_dandelion",
+            "resource.bloomfield.herbal_flower_powder",
+            "resource.bloomfield.lavender_sprigs",
+            "resource.bloomfield.nectar",
+            "resource.bloomfield.nectar_essence",
+            "resource.bloomfield.wheat",
+            "resource.bloomfield.wild_daisies",
+            "resource.craft.pressed_flower_paper",
+            "resource.craft.scented_paper",
+            "resource.food.dried_wild_berries_mix",
+            "resource.food.wild_berry_nut_cake",
+            "resource.forest.wild_herbal_syrup",
+            "resource.leafwood.acorns",
+            "resource.leafwood.bark_paper",
+            "resource.leafwood.dried_raspberries",
+            "resource.leafwood.fallen_bark",
+            "resource.leafwood.honey_glazed_acorns",
+            "resource.leafwood.oak_wood",
+            "resource.leafwood.raspberries",
+            "resource.leafwood.roasted_acorns",
+            "resource.leafwood.sticks",
+            "resource.leafwood.tender_leaves",
+            "resource.leafwood.tender_leaves_crispy",
+            "resource.plain.wheat",
+            "resource.plain.wheat_flour",
+            "resource.windheath.dried_mountain_blueberries",
+            "resource.windheath.flax_stalks",
+            "resource.windheath.foxtail_plumes",
+            "resource.windheath.juniper_berries",
+            "resource.windheath.lichen",
+            "resource.windheath.mountain_blueberries",
+            "resource.windheath.rosemary",
+            "wood"
+        ];
+        foreach (string item in catalog) rules.Add("market.baseValue."+item,new("economy","int",0,1000000));
+        return rules;
+    }
+
+    internal bool Valid(string key, string value)
+    {
+        if (value.Contains('\0') || value.Length > 500) return false;
+        if (Group=="ads" && !AdsEndpoints.IsValid(key,value,out _)) return false;
+        if (Group=="media") return SiteEndpoints.IsMediaFolder(value);
+        return Type switch {
+            "int" => int.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out int n) && n>=Min && n<=Max,
+            "factor" => decimal.TryParse(value,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var d)
+                && d>0 && d<=Max && value.Length<=16,
+            "kinds" => value is "ForestFire" or "Cyclone" or "ForestFire,Cyclone" or "Cyclone,ForestFire",
+            "url" => value=="" || Uri.TryCreate(value,UriKind.Absolute,out var u)
+                && u.Scheme=="https" && u.Host.Length>0 && u.UserInfo.Length==0 && !value.Any(char.IsWhiteSpace),
+            "bool" => value is "true" or "false",
+            _ => false
+        };
+    }
+
+    internal static string[] Related(string key) => key switch {
+        "market.minPriceFactor" or "market.maxPriceFactor" => ["market.minPriceFactor","market.maxPriceFactor"],
+        "ads.watchSeconds" or "ads.ticketMinutes" => ["ads.watchSeconds","ads.ticketMinutes"],
+        _ => [key]
+    };
+
+    internal static bool Compatible(string key, Dictionary<string,string> values)
+    {
+        bool Number(string name,out decimal n) => decimal.TryParse(values.GetValueOrDefault(name),
+            NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out n);
+        var pair = Related(key);
+        if (pair.Length==1) return true;
+        if (!Number(pair[0],out var left) || !Number(pair[1],out var right)) return false;
+        return pair[0]=="ads.watchSeconds" ? left<right*60 : left<=right;
+    }
+}

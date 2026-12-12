@@ -263,12 +263,12 @@ public sealed class AdTicketTests(LumiApiFactory factory)
         await ExecAsync("update players set role = 'admin' where id = @p", ("p", Guid.Parse(admin.PlayerId)));
         var client = factory.As(await factory.AdminLoginAsync(admin));
 
-        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/v1/admin/config", new { key = "ads.directLinkUrl", value = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.SetConfigAsync("ads.directLinkUrl","")).StatusCode);
         var player = factory.As(await factory.CreateClient().RegisterAsync());
         var ticket = await IssueAsync(player);
         Assert.Equal("", (await (await StartAsync(ticket.Secret)).JsonAsync()).GetProperty("adUrl").GetString());
 
-        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/v1/admin/config", new { key = "ads.enabled", value = "false" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.SetConfigAsync("ads.enabled","false")).StatusCode);
         Assert.Equal("ADS_DISABLED", await (await IssueRawAsync(player)).CodeAsync());
 
         var stats = await (await client.GetAsync("/api/v1/admin/stats/daily")).JsonAsync();

@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace Lumi.Api.Tests;
 
-/// <summary>Thông tin bản tải cho trang /tai-game/ (migration 020, GET /api/v1/site/info, admin sửa qua /admin/config).</summary>
+/// <summary>Thông tin bản tải cho trang /tai-game/ (migration 020, GET /api/v1/site/info, không được sửa qua /admin/config).</summary>
 [Collection("api")]
 public sealed class SiteInfoTests(LumiApiFactory factory)
 {
@@ -48,7 +48,7 @@ public sealed class SiteInfoTests(LumiApiFactory factory)
     }
 
     [Fact]
-    public async Task Admin_sets_every_field_and_the_site_sees_it_at_once()
+    public async Task Even_valid_download_metadata_is_read_only_and_legacy_data_remains_readable()
     {
         await ClearAsync();
         var admin = factory.As(await AdminAsync());
@@ -64,7 +64,15 @@ public sealed class SiteInfoTests(LumiApiFactory factory)
             ["site.download.changelog"] = "- Bản beta đầu tiên"
         };
         foreach (var (key, value) in values)
-            Assert.Equal(HttpStatusCode.OK, (await SetAsync(admin, key, value)).StatusCode);
+        {
+            Assert.Equal("CONFIG_VALUE_INVALID",await (await SetAsync(admin,key,value)).CodeAsync());
+            await using var seed=factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+                "update game_config set value=@value where key=@key");
+            seed.Parameters.AddWithValue("value",value);
+            seed.Parameters.AddWithValue("key",key);
+            await seed.ExecuteNonQueryAsync();
+        }
+        factory.Services.GetRequiredService<GameConfigService>().Invalidate();
 
         var info = await (await factory.CreateClient().GetAsync("/api/v1/site/info")).JsonAsync();
         Assert.True(info.GetProperty("available").GetBoolean());
@@ -76,11 +84,7 @@ public sealed class SiteInfoTests(LumiApiFactory factory)
         Assert.Equal("Windows 10 64-bit\n8 GB RAM", info.GetProperty("minSpecs").GetString());
         Assert.Equal("- Bản beta đầu tiên", info.GetProperty("changelog").GetString());
 
-        // Xóa link (rỗng) thì trang quay về "Sắp ra mắt"
-        Assert.Equal(HttpStatusCode.OK, (await SetAsync(admin, "site.download.url", "")).StatusCode);
-        info = await (await factory.CreateClient().GetAsync("/api/v1/site/info")).JsonAsync();
-        Assert.False(info.GetProperty("available").GetBoolean());
-
+        Assert.Equal(HttpStatusCode.BadRequest, (await SetAsync(admin, "site.download.url", "")).StatusCode);
         await ClearAsync();
     }
 
