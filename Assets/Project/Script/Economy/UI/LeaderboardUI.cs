@@ -100,6 +100,11 @@ public class LeaderboardUI : MonoBehaviour
 
     private IEnumerator LoadRoutine(string id, int version)
     {
+        // Harmony trên bảng đọc từ save đã lên server: gửi ngay save vừa ghi (Open → SaveNow) rồi mới tải bảng,
+        // không thì bảng hiện số của lần gửi trước (save chỉ tự gửi sau 10 giây yên tĩnh).
+        yield return SaveSync.FlushPendingUpload();
+        if (version != loadVersion || !IsOpen) yield break;
+
         LeaderboardResponse result = null;
         ApiError failure = null;
         yield return ApiClient.Get<LeaderboardResponse>($"/api/v1/leaderboards/{id}?limit={TopCount}", true,

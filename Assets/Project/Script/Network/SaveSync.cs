@@ -134,6 +134,22 @@ public class SaveSync : MonoBehaviour
     }
 
     /// <summary>
+    /// Gửi ngay bản save đang chờ (không đợi 10 giây yên tĩnh) và chờ tới khi gửi xong, tối đa timeoutSeconds.
+    /// Dùng khi màn hình cần server thấy số mới nhất ngay, ví dụ bảng xếp hạng đọc Harmony từ save trên server.
+    /// Không đăng nhập, đang tạm dừng lưu hoặc không có gì chờ gửi thì trả về ngay.
+    /// </summary>
+    public static IEnumerator FlushPendingUpload(float timeoutSeconds = 8f)
+    {
+        if (instance == null || !SaveSlot.IsAccount || SavesSuspended) yield break;
+
+        float until = Time.unscaledTime + timeoutSeconds;
+        while (instance != null && instance.uploading && Time.unscaledTime < until) yield return null;
+        if (instance == null || instance.uploading || instance.resetting || !instance.pending) yield break;
+
+        yield return instance.Upload();
+    }
+
+    /// <summary>
     /// Gọi trước khi chuyển sang MapBuilding. Gọi done khi xong, kể cả khi server không trả lời
     /// (khi đó chơi bằng bản trên máy).
     /// </summary>
