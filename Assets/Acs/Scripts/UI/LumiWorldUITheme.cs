@@ -121,16 +121,30 @@ namespace LumiWorld.Acs
 
         public static Sprite IslandGlyph(string islandIdOrName)
         {
-            bool rainy = IsRainyMarshName(islandIdOrName);
-            string key = rainy ? "I-02" : "I-01";
+            string key = IsEmberDuneName(islandIdOrName)
+                ? "I-03"
+                : (IsRainyMarshName(islandIdOrName) ? "I-02" : "I-01");
             return Glyph(key) ?? Art(key);
         }
 
         public static string GetCardOriginIslandName(CardData card)
         {
             if (card == null) return "Starter plain";
-            string probe = $"{card.cardID} {card.cardName} {card.name}";
+            if (string.Equals(card.islandId, "desert", StringComparison.OrdinalIgnoreCase)) return "Ember Dune";
+            if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
+            string probe = $"{card.islandId} {card.cardID} {card.cardName} {card.name}";
+            if (IsEmberDuneName(probe)) return "Ember Dune";
             return IsRainyMarshName(probe) ? "Rainy marsh" : "Starter plain";
+        }
+
+        public static bool IsEmberDuneName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            string lower = value.ToLowerInvariant();
+            return lower.Contains("desert") || lower.Contains("ember dune") || lower.Contains("emberdune")
+                || lower.Contains("arid") || lower.Contains("sundunes") || lower.Contains("savannah")
+                || lower.Contains("oasis") || lower.Contains("ember") || lower.Contains("windsweep")
+                || lower.Contains("i-03");
         }
 
         public static bool IsRainyMarshName(string value)
@@ -1223,6 +1237,10 @@ namespace LumiWorld.Acs
             if (lower.Contains("lilywater")) return Art("B-05");
             if (lower.Contains("streamstone")) return Art("B-06");
             if (lower.Contains("rainleaf")) return Art("B-07");
+            if (lower.Contains("sundunes")) return Art("B-08");
+            if (lower.Contains("savannah")) return Art("B-09");
+            if (lower.Contains("oasis")) return Art("B-10");
+            if (lower.Contains("ember")) return Art("B-11");
             return Art("B-01");
         }
 

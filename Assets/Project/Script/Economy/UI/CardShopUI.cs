@@ -1703,6 +1703,10 @@ public class CardShopUI : MonoBehaviour
             case BiomeAffinity.Lilywater: return new Color(0.82f, 0.90f, 0.96f, 1f);
             case BiomeAffinity.Streamstone: return new Color(0.87f, 0.88f, 0.92f, 1f);
             case BiomeAffinity.Rainleaf: return new Color(0.81f, 0.92f, 0.87f, 1f);
+            case BiomeAffinity.Sundunes: return new Color(0.96f, 0.89f, 0.78f, 1f);
+            case BiomeAffinity.Savannah: return new Color(0.95f, 0.87f, 0.76f, 1f);
+            case BiomeAffinity.Oasis: return new Color(0.79f, 0.93f, 0.92f, 1f);
+            case BiomeAffinity.Ember: return new Color(0.95f, 0.83f, 0.80f, 1f);
             default: return LumiWorldUITheme.Window;
         }
     }

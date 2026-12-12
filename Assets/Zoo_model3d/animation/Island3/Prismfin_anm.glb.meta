@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 4b9df867cb3068349a672f0a76934e59
+guid: 14ccacbfd30569144b264039364d51e0
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -12,7 +12,7 @@ ScriptedImporter:
     generateSecondaryUVSet: 0
   importSettings:
     nodeNameMethod: 1
-    animationMethod: 2
+    animationMethod: 1
     generateMipMaps: 1
     texturesReadable: 0
     defaultMinFilterMode: 9729
