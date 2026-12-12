@@ -185,7 +185,7 @@ Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho
 - [x] **SES-14** · Client hoặc JWT cũ, rollback và nhiều tiến trình API. Đường cũ không được ghi bỏ qua kiểm tra phiên. Có đường phục hồi an toàn.
   - DB QA riêng từ 023 → 024. JWT trước chuyển đổi nhận 401 UNAUTHORIZED, đăng nhập kiểu cũ không ghi được (403) trên hai API. Quay lui API player về bản S1 có kiểm tra phiên giữ nguyên chủ, thế hệ, revision và nội dung. Chủ hợp lệ ghi revision 3, trở lại bản hiện tại vẫn đọc được.
 
-- [x] **Đủ điều kiện kỹ thuật để bắt đầu A0** · Đã kiểm tra với Unity Play Mode, client độc lập, hai tab Edge và hai admin QA. [Phạm vi mô phỏng](Phien-S5.md). Chưa triển khai A0.
+- [x] **Đủ điều kiện kỹ thuật để bắt đầu A0** · Đã kiểm tra với Unity Play Mode, client độc lập, hai tab Edge và hai admin QA. [Phạm vi mô phỏng](Phien-S5.md).
 - [ ] **Trước phát hành** · Thử lại trên hai máy Windows thật sau khi có bản game phù hợp. Tách khỏi điều kiện chuyển sang A0, chưa build game hay đưa lên R2.
 
 ## Quản trị · Tiến độ theo giai đoạn
@@ -193,14 +193,16 @@ Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho
 [Kế hoạch chi tiết, ma trận quyền, bố cục dashboard, tên miền và 12 ca nghiệm thu](Plan-Admin-LumiWorld.md). Chỉ đánh dấu hoàn thành một mốc khi có bằng chứng. Các mốc dưới đây thuộc kế hoạch admin, tách khỏi mốc A–E của website và launcher.
 
 - [x] Đã rà soát hiện trạng và lập kế hoạch chỉ dùng hai role `player` và `admin`. Chưa thay đổi quyền, dữ liệu hay cấu hình online.
-- [ ] **A0** · Sau khi S5 đạt, dùng lại môi trường thử và chốt hiện trạng Admin.
-- [ ] **A1** · Đăng nhập chung tại `/dang-nhap/`. Chỉ admin thấy **Vào trang quản trị** sau khi xác minh. Không tự chuyển trang hay hỏi lại mật khẩu khi phiên còn hiệu lực. Kiểm tra MFA, phân quyền server, thu hồi phiên và admin cuối cùng.
-- [ ] **A2** · Duyệt thanh tài khoản theo role, tổng quan, chi tiết người chơi, **Về website** và **Thoát quản trị** trên máy tính và điện thoại.
-- [ ] **A2.1** · Đồng bộ giao diện `/topup/` với website. Việt hóa, chỉnh thẻ gói, trạng thái thanh toán, lịch sử và bố cục di động. Giữ nguyên nút, điều hướng, đăng nhập và nghiệp vụ nạp Gem.
-- [ ] **A3** · Người chơi, quản lý phiên từ S4, khóa/mở khóa, vi phạm, xếp hạng, thay đổi quyền và nhật ký. Mốc demo nội bộ.
-- [ ] **A4** · Tra đơn, đối soát Gem, chợ và giao dịch chỉ đọc. Điều chỉnh Gem cần duyệt riêng.
-- [ ] **A5** · Kiểm soát cấu hình, khôi phục phiên bản cấu hình, metadata game chỉ đọc và thông báo nháp.
-- [ ] **A6** · Tách hai project admin/API trên Vercel, giữ link cũ. Thử chuyển phiên từ website sang admin, Start/Stop, tunnel và quyền truy cập trên cả hai host.
+- [x] **A0** · Khôi phục riêng DB thử S5. Hai admin QA, 32 tài khoản, 11 save, đủ 5 trạng thái đơn. [Đối chiếu](Admin-A01/A0.txt) · [Ảnh và phạm vi](Plan-Admin-LumiWorld.md).
+- [x] **A1 trên QA** · Đăng nhập chung, nút riêng cho admin, chuyển cùng tab, OTP, quyền và thu hồi phiên. Không tự khóa do không thao tác. [65 lượt kiểm tra, ảnh và hướng dẫn](Admin-A01/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa mở quản trị trên Vercel.
+- [x] **A2 trên QA** · Dashboard tiếng Việt, lọc số liệu, xem chi tiết tài khoản và kiểm tra phiên. Đạt 55 lượt kiểm tra trên Edge, gồm 1440, 1280, 768 và 390 px. [Ảnh, hiệu năng và phạm vi thử](Admin-A2/README.md) · [Mở demo](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd).
+- [x] **A2.1 trên QA** · Việt hóa trang nạp Gem và trang kết quả, đồng bộ với website. Giữ nguyên điều hướng, đăng nhập và nghiệp vụ. Đạt 14/14 kiểm thử thanh toán, 15 trường hợp bố cục ở 390, 768 và 1440 px. [Đối chiếu trước và sau](Admin-A21/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-TopupQA.cmd).
+- [x] **A3 trên QA** · Tài khoản, phiên, khóa theo thời hạn, hồ sơ vi phạm, xếp hạng, hai vai trò và nhật ký. Đạt 168 kiểm thử .NET, 74 lượt kiểm tra A3 trên Edge và 55 lượt hồi quy dashboard. [Kết quả và ảnh](Admin-A3/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật.
+- [x] **A4 trên QA** · Tra đơn, đối soát ví Gem, bằng chứng VNPay, lô hàng và đổi thẻ chỉ đọc. Đạt 173/173 kiểm thử .NET, 45 lượt kiểm tra A4 và 57 lượt hồi quy trên Edge. [Kết quả và 21 ảnh](Admin-A4/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật. Điều chỉnh Gem vẫn tắt, cần duyệt riêng.
+- [x] **A5 trên QA** · 6/6 mục. Cấu hình theo nhóm, lịch sử và khôi phục, bản phát hành chỉ đọc, thông báo nháp và trạng thái API. Đạt 178/178 kiểm thử .NET, 36 lượt kiểm tra A5 và 57 lượt hồi quy trên Edge. [Kết quả và 9 ảnh](Admin-A5/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật hoặc gửi thông báo.
+- [x] **A6 · Tách ba project.** [Biên bản giai đoạn DEMO](Admin-A6/README.md) · [API](Admin-A6/API.md). Trạng thái hiện tại theo A6.5.
+- [x] **A6.5 · Admin từ xa đã lên Production.** DB 028, đăng nhập chung, kênh mã hóa tự nối lại, 178 kiểm thử backend, 13 kiểm tra trình duyệt QA, 43 kiểm tra host thật. [Kết quả và cách vào quản trị](Admin-A65/README.md). Điều chỉnh Gem vẫn tắt.
+- [ ] **A6.5 · Nghiệm thu bằng tài khoản cá nhân.** Đăng nhập [website](https://lumiworld-tanh.vercel.app/tai-khoan/), chọn **Vào trang quản trị**, kiểm tra nhãn Máy chủ thật rồi đăng xuất khỏi admin.
 - [ ] **A7** · Nghiệm thu ADM-01 đến ADM-12, lưu minh chứng, tập quay lui và kiểm thử hồi quy.
 - [ ] **A8** · Khi có tên miền, gắn `admin.`, `api.`, `www.` và kiểm tra bảo vệ origin. `download.` chờ duyệt R2.
 
