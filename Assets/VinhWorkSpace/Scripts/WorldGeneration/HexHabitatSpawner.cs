@@ -331,9 +331,9 @@ public class HexHabitatSpawner : MonoBehaviour
                     float randomScale = rng.Range(rule.scaleRange.x, rule.scaleRange.y);
                     Vector2 candidatePos2D = Vector2.zero;
 
-                    if (rule.placeAtCenter)
+                    if (rule.placeAtCenter && !tileHasRiver)
                     {
-                        if (tileHasRiver || isSettlementDecor) continue; // Bỏ qua cây đại thụ ở tâm khi ô có suối hoặc Building!
+                        if (isSettlementDecor) continue; // Bỏ qua cây đại thụ ở tâm khi ô có Building!
 
                         bool centerOccupied = false;
                         foreach (var placed in placedProps)
@@ -357,8 +357,8 @@ public class HexHabitatSpawner : MonoBehaviour
                         // Tự động trừ hao bán kính chân đế/tán cây (footprint) để cây to không bị thò rễ ra ngoài mép
                         float footprint = GetPrefabHorizontalFootprint(selectedPrefab, rule, randomScale);
                         float allowedRadius = Mathf.Max(0.12f, maxHexRadius - footprint);
-                        // Cây đại thụ (Anchor Tree) được ưu tiên đứng gần trung tâm (lệch tối đa 18cm) để bố cục cân bằng tỏa đều các hướng
-                        if (rule.groupName.IndexOf("Anchor", System.StringComparison.OrdinalIgnoreCase) >= 0 || (placedProps.Count == 0 && targetCount == 1))
+                        // Cây đại thụ (Anchor Tree) được ưu tiên đứng gần trung tâm (khi không có sông) để bố cục cân bằng tỏa đều các hướng
+                        if (!tileHasRiver && (rule.groupName.IndexOf("Anchor", System.StringComparison.OrdinalIgnoreCase) >= 0 || (placedProps.Count == 0 && targetCount == 1)))
                         {
                             allowedRadius = Mathf.Min(allowedRadius, 0.18f);
                         }
@@ -373,7 +373,7 @@ public class HexHabitatSpawner : MonoBehaviour
                             float minDist = float.MaxValue;
                             bool isFarEnough = true;
 
-                            bool isHeavy = rule != null && (rule.minDistance > 0.40f || !rule.clusterAsPatch);
+                            bool isHeavy = rule != null && rule.minDistance > 0.40f;
                             if (tileHasRiver && IsTooCloseToRiver(sample, riverSeg, false, isHeavy))
                             {
                                 isFarEnough = false;
@@ -461,13 +461,13 @@ public class HexHabitatSpawner : MonoBehaviour
         if (seg == null) return false;
 
         // Bán kính vùng cấm xung quanh suối:
-        // Đoạn mương đá có nửa bề rộng ~0.14m. Cỏ và hoa có thể mọc ven mép mương (0.18m).
-        // Cụm hoa cần 0.26m để tâm cụm không quá sát đá. Cây lớn cần 0.38m để không che lòng suối.
-        float reqDist = isClusterCenter ? 0.28f : (isHeavy ? 0.54f : 0.18f);
+        // Đoạn mương đá có nửa bề rộng ~0.10-0.14m. Cỏ/hoa có thể mọc ven mép mương (0.18m).
+        // Cụm hoa cần 0.24m; cây lớn/đá cần 0.32m để không che lòng suối nhưng vẫn chừa đất 2 bên bờ.
+        float reqDist = isClusterCenter ? 0.24f : (isHeavy ? 0.32f : 0.18f);
 
         if (seg.pieceType == RiverPieceType.SpringHead || seg.pieceType == RiverPieceType.PondBasin)
         {
-            if (localPos2D.magnitude < (isHeavy ? 0.60f : 0.34f)) return true;
+            if (localPos2D.magnitude < (isHeavy ? 0.42f : 0.30f)) return true;
         }
 
         if (seg.CachedPaths != null && seg.CachedPaths.Count > 0)

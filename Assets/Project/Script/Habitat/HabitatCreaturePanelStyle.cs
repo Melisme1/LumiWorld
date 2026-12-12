@@ -105,13 +105,16 @@ public static class HabitatCreaturePanelStyle
     {
         string raw = !string.IsNullOrEmpty(speciesId) ? speciesId.Trim() : "Unknown";
         string clean = NormalizeSpeciesName(raw);
+        string hybridKey = HybridPassiveCatalog.NormalizeKey(raw);
+        bool isHybrid = IsHybridRosterSpecies(hybridKey);
+        if (isHybrid) clean = hybridKey;
 
         string canonical = clean;
         string dispName = clean;
         string pName = "saubuom_anm";
 
         bool hasMappedName = speciesMap.TryGetValue(clean, out var mapped)
-                          || speciesMap.TryGetValue(HybridPassiveCatalog.NormalizeKey(raw), out mapped);
+                          || speciesMap.TryGetValue(hybridKey, out mapped);
         if (hasMappedName)
         {
             canonical = mapped.canonicalName;
@@ -157,6 +160,12 @@ public static class HabitatCreaturePanelStyle
         }
 
         return (dispName, canonical, prefab, cardSprite);
+    }
+
+    private static bool IsHybridRosterSpecies(string key)
+    {
+        return key is "florawisp" or "breezehorn" or "silenepuff" or "prismagale" or "pinepang" or "sylvaegis"
+            or "rilljay" or "karstshell" or "koipetal" or "seraphin" or "quetzalcroak" or "tropiflora";
     }
 
     public static Sprite GetCreatureAvatar(string speciesId, CreatureQualityRank rank)
