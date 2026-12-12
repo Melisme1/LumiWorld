@@ -850,8 +850,18 @@ namespace LumiWorld.Acs.Editor
             Check("BiomeEmblem(Savannah)", LumiWorldUITheme.BiomeEmblem("Savannah"), "B-09");
             Check("BiomeEmblem(Oasis)", LumiWorldUITheme.BiomeEmblem("Oasis"), "B-10");
             Check("BiomeEmblem(Ember)", LumiWorldUITheme.BiomeEmblem("Ember"), "B-11");
-            Check("IslandGlyph(desert)", LumiWorldUITheme.IslandGlyph("desert"), "I-03");
-            Check("IslandGlyph(Ember Dune)", LumiWorldUITheme.IslandGlyph("Ember Dune"), "I-03");
+            Check("Art/I-03", Resources.Load<Sprite>("UI/Production/Art/I-03"), "I-03");
+            Check("Glyphs/I-03", Resources.Load<Sprite>("UI/Production/Glyphs/I-03"), "I-03");
+            Sprite glyphDesert = LumiWorldUITheme.IslandGlyph("desert");
+            Sprite glyphEmberDune = LumiWorldUITheme.IslandGlyph("Ember Dune");
+            Sprite glyphStarter = LumiWorldUITheme.IslandGlyph("starter");
+            Sprite glyphWet = LumiWorldUITheme.IslandGlyph("wet");
+            Check("IslandGlyph(desert)", glyphDesert);
+            Check("IslandGlyph(Ember Dune)", glyphEmberDune);
+            if (glyphDesert == glyphStarter || glyphDesert == glyphWet)
+                failures.Add("IslandGlyph(desert) fell back to Starter/Wet glyph instead of I-03!");
+            if (glyphEmberDune != glyphDesert)
+                failures.Add("IslandGlyph(Ember Dune) did not match IslandGlyph(desert)!");
 
             foreach (string biome in new[] { "Sundunes", "Savannah", "Oasis", "Ember" })
             {
