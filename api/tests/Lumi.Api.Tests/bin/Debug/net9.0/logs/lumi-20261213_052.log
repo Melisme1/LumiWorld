@@ -1,0 +1,10 @@
+2026-12-13 04:10:00.503 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-13 04:10:00.630 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 50.5026 ms
+2026-12-13 04:10:00.640 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 7.7391 ms
+2026-12-13 04:10:00.641 +07:00 [INF] HTTP GET /payments/vnpay/ipn responded 200 in 1.5250 ms
+2026-12-13 04:10:00.643 +07:00 [INF] HTTP GET /payments/vnpay/ipn responded 200 in 0.7227 ms
+2026-12-13 04:10:00.644 +07:00 [INF] HTTP GET /payments/vnpay/ipn responded 200 in 1.2076 ms
+2026-12-13 04:10:00.647 +07:00 [INF] HTTP GET /payments/vnpay/ipn responded 200 in 3.0457 ms
+2026-12-13 04:10:00.648 +07:00 [INF] HTTP GET /payments/vnpay/ipn responded 200 in 0.8796 ms
+2026-12-13 04:10:00.652 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 3.4331 ms
+2026-12-13 04:10:00.653 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.7648 ms

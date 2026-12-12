@@ -1,0 +1,90 @@
+2026-12-13 05:34:15.324 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-13 05:34:15.452 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 42.2190 ms
+2026-12-13 05:34:15.462 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 8.8880 ms
+2026-12-13 05:34:15.463 +07:00 [INF] Start processing HTTP request POST http://127.0.0.1:9/
+2026-12-13 05:34:15.463 +07:00 [INF] Sending HTTP request POST http://127.0.0.1:9/
+2026-12-13 05:34:17.515 +07:00 [WRN] QueryDR LUMI45XS9T4PX7 lỗi kết nối hoặc dữ liệu.
+System.Net.Http.HttpRequestException: No connection could be made because the target machine actively refused it. (127.0.0.1:9)
+ ---> System.Net.Sockets.SocketException (10061): No connection could be made because the target machine actively refused it.
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.ThrowException(SocketError error, CancellationToken cancellationToken)
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.System.Threading.Tasks.Sources.IValueTaskSource.GetResult(Int16 token)
+   at System.Net.Sockets.Socket.<ConnectAsync>g__WaitForConnectWithCancellation|285_0(AwaitableSocketAsyncEventArgs saea, ValueTask connectTask, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.CreateHttp11ConnectionAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.InjectNewHttp11ConnectionAsync(QueueItem queueItem)
+   at System.Threading.Tasks.TaskCompletionSourceWithCancellation`1.WaitWithCancellationAsync(CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.SendWithVersionDetectionAndRetryAsync(HttpRequestMessage request, Boolean async, Boolean doRequestAuth, CancellationToken cancellationToken)
+   at System.Net.Http.DiagnosticsHandler.SendAsyncCore(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.RedirectHandler.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingScopeHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+   at Lumi.Api.Features.Payments.VnPayClient.QueryAsync(String orderCode, DateTimeOffset orderCreatedAt, CancellationToken ct) in C:\Users\nguye\.codex\worktrees\admin-a01\LumiWorld\api\src\Lumi.Api\Features\Payments\VnPay.cs:line 121
+2026-12-13 05:34:17.517 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 2055.4025 ms
+2026-12-13 05:34:17.522 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 4.6588 ms
+2026-12-13 05:34:17.524 +07:00 [INF] HTTP GET /dang-nhap responded 302 in 0.0747 ms
+2026-12-13 05:34:17.525 +07:00 [INF] HTTP GET /tai-khoan responded 302 in 0.0556 ms
+2026-12-13 05:34:17.526 +07:00 [INF] HTTP GET /dang-nhap responded 302 in 0.0675 ms
+2026-12-13 05:34:17.527 +07:00 [INF] HTTP GET /huong-dan responded 302 in 0.0545 ms
+2026-12-13 05:34:17.528 +07:00 [INF] HTTP GET /admin/index.html responded 200 in 0.4863 ms
+2026-12-13 05:34:17.529 +07:00 [INF] HTTP GET /topup/index.html responded 200 in 0.2908 ms
+2026-12-13 05:34:17.531 +07:00 [INF] HTTP GET /assets/css/site.css responded 200 in 0.5052 ms
+2026-12-13 05:34:17.539 +07:00 [INF] HTTP GET /assets/js/api.js responded 200 in 6.3814 ms
+2026-12-13 05:34:17.540 +07:00 [INF] HTTP GET /assets/img/khong-co.png responded 404 in 0.1043 ms
+2026-12-13 05:34:17.542 +07:00 [INF] HTTP GET /khong-co-trang-nay responded 404 in 0.0853 ms
+2026-12-13 05:34:17.543 +07:00 [INF] HTTP GET /khong-co/ responded 404 in 0.0649 ms
+2026-12-13 05:34:17.545 +07:00 [INF] HTTP GET /tai-khoan/index.html responded 200 in 0.4342 ms
+2026-12-13 05:34:17.554 +07:00 [INF] HTTP GET /chinh-sach/index.html responded 200 in 8.3890 ms
+2026-12-13 05:34:17.555 +07:00 [INF] HTTP GET /huong-dan/index.html responded 200 in 0.3622 ms
+2026-12-13 05:34:17.556 +07:00 [INF] HTTP GET /dang-nhap/index.html responded 200 in 0.4355 ms
+2026-12-13 05:34:17.566 +07:00 [INF] HTTP GET /xep-hang/index.html responded 200 in 9.0482 ms
+2026-12-13 05:34:17.567 +07:00 [INF] HTTP GET /api/v1/khong-co responded 404 in 0.0707 ms
+2026-12-13 05:34:17.569 +07:00 [INF] HTTP GET /index.html responded 200 in 0.3576 ms
+2026-12-13 05:34:17.609 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.2415 ms
+2026-12-13 05:34:17.647 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 37.0952 ms
+2026-12-13 05:34:17.649 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.6737 ms
+2026-12-13 05:34:17.652 +07:00 [INF] HTTP GET /api/v1/worlds responded 200 in 3.0332 ms
+2026-12-13 05:34:17.653 +07:00 [INF] HTTP GET /api/v1/worlds/c55c4d3c-691f-4412-84a5-fc437df7d5e9 responded 200 in 0.9883 ms
+2026-12-13 05:34:17.654 +07:00 [INF] HTTP DELETE /api/v1/worlds/me responded 204 in 0.6905 ms
+2026-12-13 05:34:17.655 +07:00 [INF] HTTP GET /api/v1/worlds/c55c4d3c-691f-4412-84a5-fc437df7d5e9 responded 404 in 0.7415 ms
+2026-12-13 05:34:17.656 +07:00 [INF] HTTP GET /api/v1/config responded 200 in 0.1962 ms
+2026-12-13 05:34:17.695 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 37.4302 ms
+2026-12-13 05:34:17.701 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 413 in 3.5940 ms
+2026-12-13 05:34:17.702 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 400 in 0.5879 ms
+2026-12-13 05:34:17.703 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 400 in 0.3706 ms
+2026-12-13 05:34:17.743 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.6540 ms
+2026-12-13 05:34:17.746 +07:00 [INF] HTTP POST /api/v1/inbox/dev-item responded 200 in 2.5726 ms
+2026-12-13 05:34:17.747 +07:00 [INF] HTTP GET /api/v1/inbox responded 200 in 0.5593 ms
+2026-12-13 05:34:17.751 +07:00 [INF] HTTP POST /api/v1/inbox/ack responded 200 in 3.5638 ms
+2026-12-13 05:34:17.752 +07:00 [INF] HTTP POST /api/v1/inbox/ack responded 200 in 0.6526 ms
+2026-12-13 05:34:17.753 +07:00 [INF] HTTP GET /api/v1/inbox responded 200 in 0.5441 ms
+2026-12-13 05:34:17.793 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.4387 ms
+2026-12-13 05:34:17.796 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.5543 ms
+2026-12-13 05:34:17.834 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 37.6804 ms
+2026-12-13 05:34:17.835 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.3125 ms
+2026-12-13 05:34:17.872 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 36.4795 ms
+2026-12-13 05:34:17.875 +07:00 [INF] HTTP GET /api/v1/worlds/search responded 200 in 2.7999 ms
+2026-12-13 05:34:17.876 +07:00 [INF] HTTP GET /api/v1/worlds/search responded 200 in 0.9410 ms
+2026-12-13 05:34:17.877 +07:00 [INF] HTTP GET /api/v1/worlds/search responded 200 in 0.6568 ms
+2026-12-13 05:34:17.878 +07:00 [INF] HTTP GET /api/v1/worlds/search responded 200 in 0.7382 ms
+2026-12-13 05:34:17.878 +07:00 [INF] HTTP GET /api/v1/worlds/search responded 400 in 0.2961 ms
+2026-12-13 05:34:17.917 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 37.6038 ms
+2026-12-13 05:34:17.940 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.6246 ms
+2026-12-13 05:34:17.941 +07:00 [INF] HTTP DELETE /api/v1/worlds/me responded 204 in 0.7652 ms
+2026-12-13 05:34:17.943 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.2365 ms
+2026-12-13 05:34:17.943 +07:00 [INF] HTTP GET /api/v1/worlds/ba47e3e1-e946-4b07-8062-e26784628908 responded 200 in 0.6566 ms
+2026-12-13 05:34:17.982 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.1244 ms
+2026-12-13 05:34:17.985 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.5578 ms
+2026-12-13 05:34:18.024 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 39.3377 ms
+2026-12-13 05:34:18.026 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.6432 ms
+2026-12-13 05:34:18.067 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.8429 ms
+2026-12-13 05:34:18.069 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.6000 ms
+2026-12-13 05:34:18.108 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.3610 ms
+2026-12-13 05:34:18.110 +07:00 [INF] HTTP PUT /api/v1/worlds/me responded 200 in 1.7023 ms
+2026-12-13 05:34:18.110 +07:00 [INF] HTTP DELETE /api/v1/worlds/me responded 204 in 0.6270 ms
+2026-12-13 05:34:18.148 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 37.0092 ms
+2026-12-13 05:34:18.150 +07:00 [INF] HTTP GET /api/v1/worlds/map responded 200 in 2.5753 ms
+2026-12-13 05:34:18.151 +07:00 [INF] HTTP GET /api/v1/worlds/map responded 200 in 0.8213 ms
