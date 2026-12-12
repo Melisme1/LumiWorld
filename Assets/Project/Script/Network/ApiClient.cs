@@ -11,8 +11,9 @@ using UnityEngine.Networking;
 public static class ApiClient
 {
     private const string BaseUrlKey = "lumi.api.baseUrl";
-    private const string DefaultBaseUrl = "http://localhost:8080";
-    private const int TimeoutSeconds = 15;
+    private const string AddressVersionKey = "lumi.api.addressVersion";
+    private const string DefaultBaseUrl = "https://lumiworld-tanh.vercel.app";
+    internal const int TimeoutSeconds = 15;
 
     /// <summary>
     /// Header chống làm lại thao tác khi gửi lại vì mất mạng. Server đọc đúng tên này.
@@ -26,19 +27,37 @@ public static class ApiClient
     public static event Action SessionExpired;
 
     /// <summary>
-    /// Server address, remembered between launches. Change it on the login screen
-    /// when testing against a Cloudflare tunnel URL.
+    /// Migrate addresses saved by the old login form once. Later manual choices,
+    /// including localhost and temporary tunnels, belong to the player.
     /// </summary>
     public static string BaseUrl
     {
-        get => PlayerPrefs.GetString(BaseUrlKey, DefaultBaseUrl);
+        get
+        {
+            if (LauncherLogin.UseServer) return LauncherLogin.TestServer ?? DefaultBaseUrl;
+            if (!PlayerPrefs.HasKey(BaseUrlKey)) return DefaultBaseUrl;
+            string saved = PlayerPrefs.GetString(BaseUrlKey).Trim().TrimEnd('/');
+            if (PlayerPrefs.GetInt(AddressVersionKey, 0) == 0)
+            {
+                if (string.IsNullOrEmpty(saved) ||
+                    string.Equals(saved, "http://localhost:8080", StringComparison.OrdinalIgnoreCase) ||
+                    System.Text.RegularExpressions.Regex.IsMatch(saved,
+                        @"^https://[a-z0-9-]+\.trycloudflare\.com$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                    saved = DefaultBaseUrl;
+
+                BaseUrl = saved;
+            }
+            return saved;
+        }
         set
         {
             string cleaned = string.IsNullOrWhiteSpace(value)
                 ? DefaultBaseUrl
                 : value.Trim().TrimEnd('/');
 
+            if (LauncherLogin.UseServer) return;
             PlayerPrefs.SetString(BaseUrlKey, cleaned);
+            PlayerPrefs.SetInt(AddressVersionKey, 1);
             PlayerPrefs.Save();
         }
     }
@@ -140,6 +159,7 @@ public static class ApiClient
 
         using (var request = new UnityWebRequest(BaseUrl + path, method))
         {
+            if (path == "/api/v1/auth/launcher/exchange") request.redirectLimit = 0;
             request.uploadHandler = new UploadHandlerRaw(payload);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");

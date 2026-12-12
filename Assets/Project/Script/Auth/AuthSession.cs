@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using UnityEngine;
 
@@ -21,10 +21,14 @@ public static class AuthSession
     // with a token that dies in flight.
     private static readonly TimeSpan ExpirySkew = TimeSpan.FromSeconds(60);
 
-    public static string AccessToken => PlayerPrefs.GetString(TokenKey, "");
-    public static string PlayerId => PlayerPrefs.GetString(PlayerIdKey, "");
-    public static string Username => PlayerPrefs.GetString(UsernameKey, "");
-    public static string DisplayName => PlayerPrefs.GetString(DisplayNameKey, "");
+    // A launcher session never overwrites the player's standalone login.
+    private static AuthResponse launched;
+    internal static void BeginLaunch() => launched = new AuthResponse();
+    internal static void ResetLaunch() => launched = null;
+    public static string AccessToken => launched != null ? launched.accessToken ?? "" : PlayerPrefs.GetString(TokenKey, "");
+    public static string PlayerId => launched != null ? launched.playerId ?? "" : PlayerPrefs.GetString(PlayerIdKey, "");
+    public static string Username => launched != null ? launched.username ?? "" : PlayerPrefs.GetString(UsernameKey, "");
+    public static string DisplayName => launched != null ? launched.displayName ?? "" : PlayerPrefs.GetString(DisplayNameKey, "");
 
     public static bool IsLoggedIn
     {
@@ -36,7 +40,7 @@ public static class AuthSession
             // InvariantCulture matters: on a Vietnamese Windows locale the default
             // culture can misread an ISO timestamp.
             bool parsed = DateTimeOffset.TryParse(
-                PlayerPrefs.GetString(ExpiresAtKey, ""),
+                launched != null ? launched.expiresAt : PlayerPrefs.GetString(ExpiresAtKey, ""),
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal,
                 out DateTimeOffset expiresAt);
@@ -65,6 +69,7 @@ public static class AuthSession
         // Đăng nhập lại đúng tài khoản cũ thì giữ nguyên trạng thái đang chạy
         if (PlayerId != (response.playerId ?? "")) AccountChanging?.Invoke();
 
+        if (launched != null) { launched = response; return; }
         PlayerPrefs.SetString(TokenKey, response.accessToken);
         PlayerPrefs.SetString(PlayerIdKey, response.playerId ?? "");
         PlayerPrefs.SetString(UsernameKey, response.username ?? "");
@@ -81,6 +86,12 @@ public static class AuthSession
     {
         if (!string.IsNullOrEmpty(PlayerId)) AccountChanging?.Invoke();
 
+        if (launched != null)
+        {
+            launched = new AuthResponse { username = Username };
+            LauncherLogin.ReleaseServer();
+            return;
+        }
         PlayerPrefs.DeleteKey(TokenKey);
         PlayerPrefs.DeleteKey(PlayerIdKey);
         PlayerPrefs.DeleteKey(DisplayNameKey);

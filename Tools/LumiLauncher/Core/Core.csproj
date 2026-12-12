@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><PackageReference Include="ZstdSharp.Port" Version="0.9.1"/></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Tests"/></ItemGroup>
+</Project>

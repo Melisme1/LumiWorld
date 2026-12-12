@@ -10,6 +10,42 @@ namespace LumiWorld.Tests.EditMode
 {
     public class EditModeWorkflowTests
     {
+        [TestCase(null, "https://lumiworld-tanh.vercel.app")]
+        [TestCase("http://localhost:8080/", "https://lumiworld-tanh.vercel.app")]
+        [TestCase("https://old-link.trycloudflare.com/", "https://lumiworld-tanh.vercel.app")]
+        [TestCase("https://demo.example.org:8443/", "https://demo.example.org:8443")]
+        [TestCase("https://old.trycloudflare.com.example.org", "https://old.trycloudflare.com.example.org")]
+        public void ApiAddress_MigratesLegacySettingsOnce_AndKeepsManualChoices(string legacy, string expected)
+        {
+            const string addressKey = "lumi.api.baseUrl";
+            const string versionKey = "lumi.api.addressVersion";
+            bool hadAddress = PlayerPrefs.HasKey(addressKey);
+            bool hadVersion = PlayerPrefs.HasKey(versionKey);
+            string original = PlayerPrefs.GetString(addressKey);
+            int version = PlayerPrefs.GetInt(versionKey);
+            try
+            {
+                PlayerPrefs.DeleteKey(versionKey);
+                if (legacy == null) PlayerPrefs.DeleteKey(addressKey);
+                else PlayerPrefs.SetString(addressKey, legacy);
+                Assert.AreEqual(expected, ApiClient.BaseUrl);
+                Assert.AreEqual(expected, ApiClient.BaseUrl);
+
+                ApiClient.BaseUrl = "https://manual.trycloudflare.com/";
+                Assert.AreEqual("https://manual.trycloudflare.com", ApiClient.BaseUrl);
+                ApiClient.BaseUrl = "http://localhost:8080";
+                Assert.AreEqual("http://localhost:8080", ApiClient.BaseUrl);
+            }
+            finally
+            {
+                if (hadAddress) PlayerPrefs.SetString(addressKey, original);
+                else PlayerPrefs.DeleteKey(addressKey);
+                if (hadVersion) PlayerPrefs.SetInt(versionKey, version);
+                else PlayerPrefs.DeleteKey(versionKey);
+                PlayerPrefs.Save();
+            }
+        }
+
         [Test]
         public void TC_01_01_TilePrefabs_HaveMeshForRuntimeCollider()
         {

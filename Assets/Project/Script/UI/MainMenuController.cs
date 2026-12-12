@@ -53,8 +53,18 @@ public class MainMenuController : MonoBehaviour
         ApiClient.SessionExpired -= HandleSessionExpired;
     }
 
-    private void Start()
+    private System.Collections.IEnumerator Start()
     {
+        if (LauncherLogin.Pending)
+        {
+            yield return LauncherLogin.Exchange();
+            if (!AuthSession.IsLoggedIn)
+            {
+                AuthScreen.OpenRegisterNext = false;
+                SceneManager.LoadScene(LoginSceneName);
+                yield break;
+            }
+        }
         InitializeMenu();
     }
 
@@ -184,6 +194,7 @@ public class MainMenuController : MonoBehaviour
     /// </summary>
     public void OnPlay()
     {
+        if (LauncherLogin.Pending) return;
         if (!AuthSession.IsLoggedIn)
         {
             Debug.Log("Chưa đăng nhập, mở màn đăng nhập.");
@@ -206,6 +217,7 @@ public class MainMenuController : MonoBehaviour
 
     public void OnNewGame()
     {
+        if (LauncherLogin.Pending) return;
         if (!AuthSession.IsLoggedIn)
         {
             // Not logged in: open the Register tab (Log In is one tap away). Back on the menu,
@@ -291,7 +303,7 @@ public class MainMenuController : MonoBehaviour
         bool online = false;
         using (var request = UnityEngine.Networking.UnityWebRequest.Get(server + "/health"))
         {
-            request.timeout = 3;
+            request.timeout = ApiClient.TimeoutSeconds;
             yield return request.SendWebRequest();
             online = request.result == UnityEngine.Networking.UnityWebRequest.Result.Success;
         }
