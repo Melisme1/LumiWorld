@@ -69,7 +69,7 @@ public class InboxSync : MonoBehaviour
 
     private void StartSync()
     {
-        if (syncing || !AuthSession.IsLoggedIn) return;
+        if (syncing || !GameSession.Ready) return;
         // Đang xem đảo người khác: chưa áp hộp thư, đợi về đảo của mình (scene load sẽ gọi lại)
         if (WorldLaunch.IsVisit) return;
 
@@ -78,6 +78,7 @@ public class InboxSync : MonoBehaviour
 
     private IEnumerator SyncOnce()
     {
+        int epoch = GameSession.Epoch;
         syncing = true;
 
         if (!configLoaded)
@@ -95,10 +96,12 @@ public class InboxSync : MonoBehaviour
         InboxResponse inbox = null;
         ApiError fetchError = null;
 
+        if (epoch != GameSession.Epoch || !GameSession.Ready) { syncing = false; yield break; }
         yield return ApiClient.Get<InboxResponse>("/api/v1/inbox", true,
             response => inbox = response,
             error => fetchError = error);
 
+        if (epoch != GameSession.Epoch) { syncing = false; yield break; }
         if (fetchError != null)
         {
             // Mất mạng thì thôi, lần đồng bộ sau sẽ thử lại

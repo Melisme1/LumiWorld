@@ -2,6 +2,10 @@
 
 **Cập nhật 12/12/2026** · Mốc A đã triển khai tại [lumiworld-tanh.vercel.app](https://lumiworld-tanh.vercel.app). Trang web nằm trên Vercel. Các chức năng cần API sử dụng máy của Tuấn Anh qua Cloudflare Quick Tunnel. Chủ dự án đã đăng ký Vercel, Cloudflare và R2. Đã đóng gói nội bộ bản Development có sẵn và thử launcher trên máy dự án. Chưa build Unity mới hoặc đưa file lên R2. Chủ dự án tạm hoãn IPN.
 
+**Ưu tiên tiếp theo** · [Quản lý phiên đăng nhập S0–S5](Plan-Quan-ly-phien-LumiWorld.md) sau mốc E và trước Admin. Hoàn tất 14 ca SES trước khi chuyển sang A0. Không tự kích hoạt giới hạn trên bản demo cũ khi client chưa hỗ trợ chuyển máy.
+
+**Sau khi đạt S5** · [Quản trị LumiWorld, dashboard, phân quyền và checklist A0–A8](Plan-Admin-LumiWorld.md). Hai role `player` và `admin` dùng chung `/dang-nhap/`. Admin chủ động bấm **Vào trang quản trị** sau khi đăng nhập. Các địa chỉ admin/API mới ở dưới đang trong kế hoạch, chưa triển khai.
+
 ## 1. Vận hành bản demo
 
 1. Mở `D:\LumiDeploy\Start-LumiWorld.cmd` bằng tài khoản Windows đã đăng nhập Vercel CLI. Máy cần có mạng và PostgreSQL đang chạy. Giữ cửa sổ mở và chờ dòng **READY**. Nếu đã chạy thì không cần mở lần nữa.
@@ -118,10 +122,31 @@ chunks/<prefix>/<hash>.zst        Mảnh nén, dùng lại giữa các phiên b�
 | C — Đạt nội bộ | Launcher 0.1.1, gói thử 0.1.0, trang tải | Cài từ trang local và mở được màn hình đăng nhập. Còn R2, máy Windows sạch và đăng nhập trong game đã cài. |
 | D — Đạt nội bộ | Launcher 0.2.0, tải tiếp, sửa game, bản vá và quay lui | Giả lập ngắt ở 50,10%, tải tiếp bằng tiến trình mới, thử hỏng và thiếu tệp, cập nhật 0.1.0 → 0.1.1 rồi quay lại 0.1.0. [Checklist và log](Checklist-demo-website.md). |
 | E — Đạt nội bộ | Đăng nhập chung trong Play Mode và tự cập nhật launcher Windows | Velopack 0.3.0 → 0.3.1. Còn kiểm chứng trên bản game Windows mới và Vercel. [Checklist và log](Checklist-demo-website.md). |
+| S0–S5 — Ưu tiên trước Admin | Phiên web, launcher, game và quản trị độc lập. Một quyền ghi game mỗi tài khoản. | Máy B xác nhận mới thay A. Thử ghi muộn, hai tab, hai admin và thu hồi đúng phạm vi theo [14 ca SES](Plan-Quan-ly-phien-LumiWorld.md). |
+| A0–A8 — Sau S5 | Đăng nhập web chung, quản trị, dashboard, hạ tầng và tên miền | [Kế hoạch Admin](Plan-Admin-LumiWorld.md) và các ca ADM-01 đến ADM-12. |
 
 Nếu cần demo sớm, dùng mốc A–B với bản game cài sẵn. Mốc C là điều kiện để giới thiệu luồng cài từ web. Ghi kích thước gói và thời gian tải thực tế sau khi chạy trên máy thứ hai.
 
-## 7. Khi tên miền được duyệt
+## 7. Đăng nhập chung và tách cổng quản trị, API trên Vercel
+
+- [ ] Chỉ bắt đầu nhóm Admin sau S5. Kiểm tra các máy chủ cùng dùng DB đều áp dụng quy tắc phiên. Thử cả qua URL web cũ và API mới khi có. Giữ đường quản lý phiên cá nhân tách khỏi quyền buộc đăng xuất của admin. Không mở tuyến quản trị trên host player.
+
+- [ ] Dùng trang đăng nhập hiện tại cho cả hai role. Giữ trang người dùng đang xem sau đăng nhập. Chỉ hiện **Vào trang quản trị** khi `/api/v1/auth/me` xác nhận admin. Không tự chuyển user sang dashboard.
+- [ ] Chuyển trong cùng tab theo mốc A1. Đăng ký địa chỉ web, admin và callback chính xác theo từng môi trường. Xác minh bước hai khi cần, không yêu cầu nhập lại mật khẩu LumiWorld nếu phiên web hợp lệ. Dùng phiên admin riêng. Không cấp quyền cho JWT game hay đưa JWT vào URL. Kiểm tra cả **Về website**, **Thoát quản trị** và đổi tài khoản.
+- [ ] **Trang nạp** chỉ đồng bộ giao diện `/topup/` theo mốc A2.1. Giữ nguyên nút, cách truy cập và tất cả tuyến thanh toán, kể cả `/topup/pay`, Return và IPN.
+
+| Chức năng | Project/host trong lúc chờ tên miền | Đích sau khi có DNS |
+|---|---|---|
+| Website người chơi | Giữ `lumiworld-tanh.vercel.app` và đường API đang dùng trong Unity, launcher, website và VNPay | `<domain>` và `www.<domain>` |
+| API cho người chơi | Đề xuất `lumiworld-api-tanh.vercel.app` chuyển tiếp theo danh sách cho phép tới API trên PC qua tunnel player | `api.<domain>` |
+| Quản trị | Đề xuất `lumiworld-admin-tanh.vercel.app` trong project bảo vệ riêng. Trước khi đủ điều kiện, dùng dữ liệu mẫu trên Vercel và quản trị thật tại máy. | `admin.<domain>` |
+| Bản phát hành | Giữ trang tải hiện tại, chưa đưa game lên R2 | `download.<domain>` khi duyệt phát hành |
+
+- [ ] Tạo hai project riêng sau khi kiểm tra tên còn trống. Không cấu hình `admin.lumiworld-tanh.vercel.app` hoặc `api.lumiworld-tanh.vercel.app` theo giả định có quyền DNS ở đó.
+- [ ] Mở rộng Start/Stop để cập nhật đích tunnel của website và API mới theo từng project, kiểm tra mã phiên, bảo vệ diff, phục hồi riêng khi lỗi. Duy trì quy tắc từ chối admin ở cả website lẫn API player.
+- [ ] Bảo vệ toàn bộ project quản trị và kênh riêng tới dịch vụ quản trị. Không công khai cổng 8080 hoặc dùng chung tunnel player. Kiểm thử quyền, MFA, 503 và quay lui theo [mốc A6–A7 trong kế hoạch admin](Plan-Admin-LumiWorld.md).
+
+## 8. Khi tên miền được duyệt
 
 Trỏ DNS sang Cloudflare, tạo Named Tunnel cho Lumi.Api, gắn tên miền web vào project Vercel và tên miền tải vào R2. Đổi đích rewrite sang tunnel cố định, giữ cùng nguồn cho browser, cập nhật địa chỉ công khai trong Unity, launcher, VNPay, SEO và CSP. Kiểm thử song song link cũ và link mới trước khi ngừng cơ chế cập nhật Quick Tunnel.
 

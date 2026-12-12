@@ -10,6 +10,8 @@ public class PendingTradeOp
 {
     // Khóa Idempotency-Key
     public string opKey;
+    public string playerId;
+    public long generation;
 
     // "Offer", "Accept", "Decline" hoặc "Cancel" (xem TradeSync)
     public string kind;

@@ -9,6 +9,8 @@ public class PendingMarketOp
 {
     // Khóa Idempotency-Key: gửi lại cùng khóa thì server không làm lại
     public string opKey;
+    public string playerId;
+    public long generation;
 
     // "CreateListing", "BuyListing" hoặc "CancelListing" (xem MarketSync)
     public string kind;

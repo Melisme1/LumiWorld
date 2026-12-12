@@ -12,9 +12,19 @@ public partial class MainWindow
         AccountButton.Content=account.Username==null?"Đăng nhập":"Đăng xuất · "+account.Username;
         AccountButton.ToolTip=account.Username==null?"Dùng tài khoản LumiWorld":"Kết thúc phiên trên launcher";
     }
-    void AccountClick(object sender,RoutedEventArgs e)
+    async void AccountClick(object sender,RoutedEventArgs e)
     {
-        if(account.Username!=null)account.Forget();
+        if(account.Username!=null)
+        {
+            AccountButton.IsEnabled=false;
+            using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            try
+            {
+                if(!await account.Logout(timeout.Token))
+                    MessageBox.Show(this,"Đã thoát trên máy. Chưa xác nhận được đăng xuất trên máy chủ.","LumiWorld");
+            }
+            finally { AccountButton.IsEnabled=true; }
+        }
         else new AccountWindow(account){Owner=this}.ShowDialog();
         RefreshAccount();
     }
@@ -23,6 +33,13 @@ public partial class MainWindow
     {
         Show(Mode.Running,"Đang kiểm tra","Đang kiểm tra launcher…","Phiên bản "+BuildVersion);
         var policy=await updater!.Read(ct);
+        if(policy.WaitingForGame && BuildVersion>=Version.Parse(policy.Version))
+        {
+            Notes.Text="Bạn đã cài xong launcher. Khi LumiWorld phát hành, hãy mở lại launcher để nhận bản cập nhật và cài game.";
+            VersionLabel.Text="Launcher "+BuildVersion;
+            Show(Mode.Retry,"Kiểm tra lại","Game chưa phát hành","Bạn chưa cần tải thêm dữ liệu.");
+            return true;
+        }
         if(BuildVersion>=Version.Parse(policy.Version))return false;
         bool required=BuildVersion<Version.Parse(policy.Minimum);
         Show(Mode.Running,"Đang cập nhật","Đang tải launcher "+policy.Version,

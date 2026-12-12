@@ -725,9 +725,12 @@ public class GameSettingsUI : MonoBehaviour
                 if (VisitSession.Active)
                     VisitSession.End();
 
-                AuthSession.LogOut();
-                Close();
-                LoadLoginOrMenu();
+                StartCoroutine(SaveSync.Logout(confirmed =>
+                {
+                    if (!confirmed) SessionGuard.Notice("Signed out locally. Server sign-out could not be confirmed.");
+                    Close();
+                    LoadLoginOrMenu();
+                }));
             },
             title: "Log out",
             confirmText: "Log out",

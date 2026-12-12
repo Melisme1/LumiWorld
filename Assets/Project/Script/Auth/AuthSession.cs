@@ -11,6 +11,10 @@ using UnityEngine;
 /// </summary>
 public static class AuthSession
 {
+    private const string GenerationKey = "lumi.auth.generation";
+    public static long Generation => launched != null ? launched.generation :
+        long.TryParse(PlayerPrefs.GetString(GenerationKey, ""), out long value) ? value : 0;
+
     private const string TokenKey = "lumi.auth.token";
     private const string PlayerIdKey = "lumi.auth.playerId";
     private const string UsernameKey = "lumi.auth.username";
@@ -66,10 +70,14 @@ public static class AuthSession
             return;
         }
 
-        // Đăng nhập lại đúng tài khoản cũ thì giữ nguyên trạng thái đang chạy
-        if (PlayerId != (response.playerId ?? "")) AccountChanging?.Invoke();
+        if (AccessToken != response.accessToken)
+        {
+            GameSession.Reset();
+            AccountChanging?.Invoke();
+        }
 
         if (launched != null) { launched = response; return; }
+        PlayerPrefs.SetString(GenerationKey, response.generation.ToString(CultureInfo.InvariantCulture));
         PlayerPrefs.SetString(TokenKey, response.accessToken);
         PlayerPrefs.SetString(PlayerIdKey, response.playerId ?? "");
         PlayerPrefs.SetString(UsernameKey, response.username ?? "");
@@ -84,6 +92,7 @@ public static class AuthSession
     /// </summary>
     public static void LogOut()
     {
+        GameSession.Reset();
         if (!string.IsNullOrEmpty(PlayerId)) AccountChanging?.Invoke();
 
         if (launched != null)
@@ -92,6 +101,7 @@ public static class AuthSession
             LauncherLogin.ReleaseServer();
             return;
         }
+        PlayerPrefs.DeleteKey(GenerationKey);
         PlayerPrefs.DeleteKey(TokenKey);
         PlayerPrefs.DeleteKey(PlayerIdKey);
         PlayerPrefs.DeleteKey(DisplayNameKey);

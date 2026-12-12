@@ -21,6 +21,7 @@ public class RegisterRequest
 [Serializable]
 public class LoginRequest
 {
+    public string deviceLabel;
     public string username;
     public string password;
 }
@@ -28,6 +29,8 @@ public class LoginRequest
 [Serializable]
 public class AuthResponse
 {
+    public string state;
+    public long generation;
     public string playerId;
     public string username;
     public string displayName;

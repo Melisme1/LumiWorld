@@ -53,7 +53,7 @@
   <Grid Grid.Row="2" Margin="36,7,36,20">
    <Grid.RowDefinitions><RowDefinition Height="43"/><RowDefinition Height="17"/><RowDefinition Height="55"/><RowDefinition/></Grid.RowDefinitions>
    <DockPanel LastChildFill="True">
-    <Button x:Name="Choose" DockPanel.Dock="Right" Content="Đổi thư mục" Click="ChooseFolder" Padding="12,6" Margin="8,4,0,4"/>
+    <Button x:Name="Choose" IsEnabled="False" DockPanel.Dock="Right" Content="Đổi thư mục" Click="ChooseFolder" Padding="12,6" Margin="8,4,0,4"/>
     <Button x:Name="Restore" DockPanel.Dock="Right" Content="Quay lại" Click="Act" Padding="12,6" Margin="8,4,0,4" Visibility="Collapsed"/>
     <Button x:Name="Repair" DockPanel.Dock="Right" Content="Sửa game" Click="Act" Padding="12,6" Margin="8,4,0,4" Visibility="Collapsed"/>
     <Button x:Name="UpdateGame" DockPanel.Dock="Right" Content="Cập nhật" Click="Act" Foreground="#7DF3CD" Padding="12,6" Margin="8,4,0,4" Visibility="Collapsed"/>
@@ -71,7 +71,6 @@
    </DockPanel>
    <DockPanel Grid.Row="3" VerticalAlignment="Bottom">
     <TextBlock DockPanel.Dock="Right" x:Name="VersionLabel" Foreground="#9BB8B5" FontSize="13"/>
-    <Button DockPanel.Dock="Right" x:Name="CopyServer" FontSize="12" Background="Transparent" Foreground="#83EBD0" Margin="0,0,18,0" Padding="4,2" Content="Sao chép link server" ToolTip="https://lumiworld-tanh.vercel.app" Click="CopyAddress"/>
     <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#FFBF70" Margin="0,0,8,0"/>
     <TextBlock x:Name="Health" Text="Đang kiểm tra máy chủ…" Foreground="#C1DAD6" FontSize="13"/>
    </DockPanel>

@@ -4,6 +4,20 @@
 
 **Mốc đã đạt.** Ở lượt kiểm cục bộ, website chạy cùng Lumi.Api. Lượt kiểm ngày 11/12 đạt 166/166 test server, 29/29 ca trình duyệt và Unity biên dịch 0 lỗi. Report 5 v1.3, sheet WEB-01, ghi 31/32 đạt, 1 Pending (VNPay sandbox). Font tự host và bản hướng dẫn offline đã hoàn tất. Form lưu thông tin bản tải đã thử bằng dữ liệu mẫu rồi trả về trạng thái “Sắp ra mắt”.
 
+## Công khai launcher ngày 13/12/2026
+
+Ưu tiên hiện tại là phát hành riêng launcher Windows. Tạm dừng phần Admin. Các ghi nhận ngày 12/12 phía dưới là kết quả tại thời điểm thử. Xem [hướng dẫn cài đặt và tạo bucket R2](Phat-hanh-Launcher-va-R2.md) và [kế hoạch quản lý phiên](Plan-Quan-ly-phien-LumiWorld.md).
+
+- [x] Sao lưu PostgreSQL thật trước migration vào `D:\LumiDB\backups\lumi_pre024_20261213_003308.dump`. Đọc mục lục và giải nén toàn bộ bằng pg_restore ra thiết bị rỗng. Chưa thử khôi phục sang một database khác.
+- [x] Chỉ chạy `024_sessions` trong một transaction. Đủ 24 migration, ba bảng mới và cột tùy chọn `ad_tickets.session_id`. Không xóa dữ liệu. API thật trả về ok trước và sau khi phát hành.
+- [x] Đã bỏ nút sao chép địa chỉ server và trình xử lý clipboard. Giữ trạng thái máy chủ và phiên bản. Kênh nội bộ StageE có gói 0.3.2, đạt [9 kiểm tra cập nhật](/D:/LumiDeploy/Public-20261213/test-preview.log). Cần mở lại [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để bản cài 0.3.1 nhận cập nhật.
+- [x] Đóng gói launcher 0.4.0, kênh ECDSA chính thức ở Vercel. [28 kiểm tra đạt](/D:/LumiDeploy/Public-20261213/tests.txt). [Kiểm tra WPF](/D:/LumiDeploy/Public-20261213/window.log) dùng phản hồi ký từ gói thật trong môi trường thử. Hiển thị Game chưa phát hành, bấm Kiểm tra lại được, không mở đăng nhập hay cài game.
+- [x] Đã triển khai [trang tải thật](https://lumiworld-tanh.vercel.app/tai-game/) bằng Vercel. [Edge tải trực tiếp từ trang chủ](/D:/LumiDeploy/Public-20261213/edge-public.log) qua trang tải, nhận 74.046.629 byte đúng SHA-256 và kiểm tra chiều rộng 390 px. Kênh cập nhật công khai khớp chữ ký đã đóng gói. Không dựng game hay tải game lên R2.
+- [x] Đã đồng bộ 89 file tĩnh vào `D:\LumiDeploy\portal\public`. Deployment hiện tại `dpl_4VbhucydUXCC3khLhXunSoa5GV5q`. Bản trước `dpl_4uDt6YSVjNsVCnb9EVdcpT9MVsaE` chưa có bộ cài. Giữ thư mục `channels` và `launcher` khi triển khai các bản web tiếp.
+- [ ] Cài thử trên Windows thứ hai qua 4G. Bộ cài hiện chưa ký Authenticode. Cần kiểm tra cảnh báo Windows và cân nhắc chứng thư trước đợt phát hành rộng.
+- [ ] Chờ bucket R2 và URL HTTPS công khai, rồi thử tải và kiểm tra lại. Chưa có bản Windows Release tương thích phiên và chưa thử chuyển 0.4.0 sang kho R2 thật.
+- [ ] Chờ client mới trước khi chuyển đồng bộ API, web và game sang chế độ bắt buộc phiên. Giữ API hiện tại, chưa khởi động lại hay bật chính sách mới. Bản Development cũ không hỗ trợ lưu với chính sách đó.
+
 ## Mốc A · Link cố định ngày 12/12/2026
 
 - [x] [Website LumiWorld](https://lumiworld-tanh.vercel.app) chạy trên project riêng `lumiworld-tanh`. Mở `D:\LumiDeploy\Start-LumiWorld.cmd`, đợi **READY**. Khi xong, mở `D:\LumiDeploy\Stop-LumiWorld.cmd` và đợi **Stopped**. [Hướng dẫn vận hành](Plan-Vercel-Launcher-LumiWorld.md).
@@ -38,9 +52,9 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 - [x] **Trang tải.** [Vercel](https://lumiworld-tanh.vercel.app/tai-game/) hiển thị Sắp ra mắt. [Trang thử trên máy demo](http://127.0.0.1:18421/tai-game/) có file cài, dung lượng tải và sau cài riêng, SHA-256 và hướng dẫn cài. Edge kiểm tra trang chủ và trang tải tại chiều rộng 390 px, tải được file đúng hash, chặn metadata sai chữ ký. [Thử nội bộ](/D:/LumiDeploy/StageC/webcheck.txt) · [Thử Vercel](/D:/LumiDeploy/StageC/livecheck.txt).
 - [x] **Bộ cài đã thử.** WPF Windows x64 self-contained, Velopack, launcher 0.1.1 và gói game thử 0.1.0. Cài lần đầu và cài bản launcher mới trên cùng máy qua Setup. Shortcut **LumiWorld Preview** trên Desktop và Start Menu. [Ảnh launcher](/D:/LumiDeploy/StageC/launcher.png).
 - [x] **Cài game.** Đã tạm dừng khi ghép, tiếp tục bằng mảnh có sẵn, kiểm hash và vào trạng thái Chơi. Đã kiểm thêm khi tắt kho tải, mở lại launcher dùng metadata đã ký còn lưu trên máy. [18 kiểm tra tự động](/D:/LumiDeploy/StageC/tests.log) đạt, gồm tải lại mảnh, sai chữ ký, sai mã file, giữ bản cũ và chặn file bị sửa.
-- [x] **Mở game.** Đã xác nhận đúng đường dẫn bản cài, [MainMenu](/D:/LumiDeploy/StageC/game.png) và màn hình Log In. Bản cũ dùng cấu hình trước mốc B. Nhấn **Sao chép link server** ở launcher, **Chơi → Log In → Server settings**, dán `https://lumiworld-tanh.vercel.app` trước khi đăng nhập.
+- [x] **Mở game.** Đã xác nhận đúng đường dẫn bản cài, [MainMenu](/D:/LumiDeploy/StageC/game.png) và màn hình Log In. Bản cũ dùng cấu hình trước mốc B. Với bản thử nội bộ, chọn **Chơi → Log In → Server settings**, nhập `https://lumiworld-tanh.vercel.app` trước khi đăng nhập.
 - [x] **Công cụ phát hành.** Đã biên dịch và kiểm tra cục bộ 815 đối tượng cùng chữ ký kênh. Giao diện admin được sửa để đọc metadata, vẫn cho sửa thư mục video. Chưa thử admin bằng phiên quản trị. [Hướng dẫn và mã nguồn](../Tools/LumiLauncher/README.md).
-- [ ] **Phát hành công khai** chờ duyệt bản Release, thông tin bucket R2, host HTTPS và phương án ký nhà phát hành Windows. Chưa upload R2. Chưa kiểm thử việc ghi và tải lại qua R2.
+- [ ] **Phát hành game** chờ bản Release tương thích, bucket R2 và host HTTPS. Launcher riêng đã phát hành ngày 13/12.
 - [ ] **Nghiệm thu trên máy Windows sạch** và đăng nhập từ game đã cài. Chủ dự án tự thử thêm qua 4G. Bản Local Preview chỉ chạy với kho trên máy demo.
 
 | Dung lượng đã đo | Byte | Xấp xỉ |
@@ -79,6 +93,87 @@ Muốn mở lại trang tải thử, dùng [Start-Preview.cmd](/D:/LumiDeploy/St
 
 Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho tải thử 18423 và launcher 0.3.1. Bản game có sẵn 0.1.0 vẫn dùng màn đăng nhập trong game. Đã tắt API và PostgreSQL thử riêng sau khi kiểm tra. Server demo hiện hành không bị khởi động lại. [Hướng dẫn thử lại](../Tools/LumiLauncher/README.md).
 
+## Ưu tiên trước Admin · Quản lý phiên đăng nhập
+
+[Quy tắc chuyển máy, phạm vi đăng xuất và kế hoạch chi tiết](Plan-Quan-ly-phien-LumiWorld.md). Dùng dữ liệu giả. Mỗi ca cần môi trường, phiên bản, kết quả thực tế và bằng chứng đã lọc thông tin nhạy cảm.
+
+- [x] Chốt phương án D và đưa vào kế hoạch. S0–S1 đã thử riêng, chưa bật trên demo.
+- [x] **S0** · Dựng DB và API thử riêng, hai player, hai admin, hai client game và hai tab. Rà đường ghi dữ liệu và khả năng tương thích bản cũ. [Kết quả 12/12](Phien-S0-S1.md) có hai tab Edge, client game mô phỏng và hai API thử. Còn xác minh tên DB thật trước triển khai.
+- [x] **S1** · Quản lý phiên phía server, một quyền ghi game mỗi tài khoản, chuyển máy có xác nhận, kiểm tra trong transaction và thu hồi đúng phạm vi.
+  - [x] Migration 024 trên DB thử, JWT gắn phiên, giới hạn API, thu hồi theo chủ tài khoản, đổi vé một lần giữa hai API. Hai xác nhận đồng thời cho một người thắng, khôi phục phản hồi qua status.
+  - [x] Chặn ghi cũ ngay trong transaction, hai lần lưu đầu cùng revision chỉ một lần thành công, thử lại lệnh tiêu Gem chỉ trừ một lần. Kiểm tra heartbeat, hết hạn, logout, khóa/mở, hạ role. Đạt 29/29 điểm kiểm tra S1 và 166/166 bài hồi quy. [Kết quả và giới hạn thử](Phien-S0-S1.md).
+- [x] **S2** · Unity và launcher dùng chung quy tắc chuyển máy, giữ save chưa gửi, xử lý mất mạng và thông báo cho máy cũ. [Kết quả Play Mode, môi trường và giới hạn](Phien-S2.md).
+  - [x] 12/12 · Build launcher và Tests thành công. Vé dùng một lần, sai, quá 62 giây và thu hồi đều được kiểm tra trên cụm QA. Unity Play Mode đăng nhập trực tiếp qua form, MainMenu và /auth/me đúng tài khoản giả.
+  - [x] Play Mode · Vé qua pipe thật đến Unity, Hủy giữ máy A. Xác nhận từ form đăng nhập chỉ hỏi một lần. B vào MapBuilding với revision 1, logout launcher không ngắt game. Mô phỏng B offline rồi C nhận quyền, B trở về Login với một thông báo và bản SessionReview đúng chủ, thế hệ 2, revision 1.
+  - [x] Play Mode · Xác nhận trực tiếp từ vé launcher, nhận 401 khi đang online, chặn callback trả muộn, xếp lại save, mua bán, đổi thẻ và tiêu Gem từ phiên cũ. Bộ lọc gửi lại chợ/đổi thẻ từ chối sai chủ hoặc thế hệ. Hộp thoại TMP vừa vùng chữ, focus mặc định nút Hủy.
+  - [x] Đóng/mở lại hai tiến trình Editor · Tạo đảo, giữ bản chờ ở thế hệ 1, client khác chuyển quyền rồi ghi revision 2. Mở lại chặn token cũ. Đăng nhập lại tải đúng revision 2, giữ nguyên nội dung cũ trong bản đối chiếu, không gửi lên DB. Logout-current được xác nhận.
+  - [x] Play Mode · C nhận quyền khi B còn mở hộp thoại. B xác nhận yêu cầu cũ, bị từ chối và quay về Login, C tiếp tục heartbeat thành công.
+- [x] **S3** · Cô lập hai tab, đúng chủ đơn nạp, xem và đăng xuất thiết bị từ xa trong trang tài khoản. Giữ đường dẫn và nghiệp vụ nạp. [15/15 nhóm kiểm tra QA và các việc trước phát hành](Phien-S3.md).
+  - [x] Đăng ký tài khoản C, chặn B thu hồi phiên của C (404), báo lỗi và giữ phiên khi chưa gửi được yêu cầu đăng xuất. Trên hồ sơ Edge thứ hai dùng API QA khác, phiên C bị thu hồi được phát hiện sau 15 giây.
+  - [x] Tab mở từ tab cũ, Back, Refresh, đổi A → B trên trang nạp, phản hồi 200 và 401 tới muộn. Thử tạo đơn qua nút nạp với cổng giả lập, không chuyển tiền.
+  - [x] Xem danh sách ở 390 px, đăng xuất tab hiện tại, thu hồi launcher và đăng xuất tất cả phiên A. Tab B vẫn dùng được.
+  - [x] Thu hồi đúng tab phụ và phiên game đang chơi. Hủy hoặc nhập sai mật khẩu vẫn giữ game hoạt động. Khi xác nhận đúng, game nhận 401, launcher và tab B tiếp tục đăng nhập.
+  - [x] Mô phỏng chuyển máy game, IPN ký bằng khóa QA gửi hai lần và quay lại từ trang nạp. Chỉ chủ đơn thấy kết quả, chỉ cộng 55 Gem một lần.
+  - [x] Hai tài khoản QA đăng nhập đồng thời trên hai tab cùng Edge, thấy đúng số dư 55 và 0 Gem cùng lịch sử riêng. Kiểm tra cookie HttpOnly, Secure, giới hạn host và mã tham chiếu theo tab.
+  - [x] Biên dịch API Release và chạy lại 166/166 kiểm thử tương thích khi tắt Sessions trên DB QA riêng.
+- [x] **S4** · Hai admin dùng đồng thời trên công cụ nội bộ hiện tại, xem và thu hồi phiên player có lý do, kiểm tra xung đột và nhật ký. [14/14 nhóm kiểm tra QA và hướng dẫn](Phien-S4.md).
+  - [x] Hai lệnh hạ quyền lẫn nhau cùng vào giao dịch. Chỉ một lệnh thành công, phiên mất quyền nhận 401 và còn đúng một admin hoạt động. Kiểm tra 38 bản ghi thao tác và từ chối, không thấy mật khẩu hay JWT admin thử.
+  - [x] Đã thử xung đột cùng player khi khóa, đổi role, ẩn xếp hạng, thu hồi và cùng khóa cấu hình. Lệnh cũ nhận 409, giao diện tải lại. Hai player khác nhau nhận 200/200.
+  - [x] Đã thử hủy, sai mật khẩu, thiếu lý do, chọn một phiên và toàn bộ phiên player. Hai tab cùng thu hồi game nhận 200/409, danh sách tải lại. Thiết bị mới buộc xác nhận lại. Admin A đăng xuất, game A và admin B vẫn hoạt động.
+  - [x] Hai admin độc lập trên hai tab cùng Edge, tải lại và mở bản sao. Từ chối phiên player, token web của admin, truy cập chéo admin và đường quản trị trên host player QA.
+  - [x] API Release biên dịch thành công. Kiểm thử tương thích khi tắt Sessions đạt 166/166 trên database QA độc lập.
+- [x] **S5** · 13/12/2026 · Đạt 14/14 ca tích hợp QA, gồm thử quay lui API player và trở lại bản hiện tại. [Biên bản, ảnh và phạm vi mô phỏng](Phien-S5.md) · [Log đã lọc](Phien-S5/Ket-qua.txt).
+
+### Ca nghiệm thu phiên
+
+- [x] **SES-01** · Hai tài khoản chơi đồng thời, cùng IP. Không đẩy nhau, không lẫn save hoặc ví.
+  - Hai tài khoản QA cùng IP, hai save và ví tách biệt. Sau khi A tiêu 7 Gem, A còn 993 Gem ở revision 2, D vẫn 37 Gem và revision 1.
+- [x] **SES-02** · A đang chơi, B đăng nhập rồi hủy hoặc để xác nhận hết hạn. A tiếp tục, B chưa được ghi.
+  - Play Mode · Hủy trong Unity đưa về Login, heartbeat A vẫn thành công. Xác nhận hết hạn bị từ chối 409 trên API, phiên chờ ghi bị chặn 403.
+- [x] **SES-03** · B xác nhận, A còn online. Chỉ B ghi được. A báo đúng lý do rồi về đăng nhập.
+  - Play Mode · Xác nhận thế hệ 2, máy cũ nhận GAME_SESSION_REPLACED. Khi C chuyển lúc Unity online, Unity quay về Login, báo đúng một lần và không gửi lại save. C giữ revision 1.
+- [x] **SES-04** · A offline có save chờ, B chuyển máy, A kết nối lại. Không ghi đè, còn bản local để đối chiếu.
+  - Unity offline giữ save chờ. Sau khi mở Editor lại và xác nhận thế hệ 3, client đọc revision 2 của máy B. Đã tìm thấy nội dung offline trong SessionReview và kiểm tra server không chứa dấu offline.
+- [x] **SES-05** · B và C đồng thời xác nhận thay A, mất phản hồi hoặc gửi lặp. Một phiên thắng, xác nhận cũ không thay thế người thắng, không cộng/trừ lặp.
+  - Hai API tranh xác nhận nhận 200/409. Bỏ qua phản hồi thành công, lấy lại phiên qua status. Gửi lại mã cũ bị từ chối, không đổi revision.
+- [x] **SES-06** · A đang lưu, mua bán hoặc tiêu Gem đúng lúc B chuyển. Hoặc hoàn tất trước chuyển, hoặc bị từ chối. B thấy đúng revision, số dư và sổ cái.
+  - Giao dịch lưu và tiêu Gem hoàn tất trước chuyển hoặc bị chặn 401 sau chuyển. Chủ mới đọc revision 2. Gửi lại cùng khóa chỉ có một dòng sổ cái. Chợ giao đúng 10 gỗ và trả 47 xu một lần. Lệnh mua sau khi mất phiên bị từ chối, lô vẫn còn bán.
+- [x] **SES-07** · Đăng nhập trực tiếp, qua launcher, vé dùng lại, mất pipe, mở launcher khi A chơi. Cùng quy tắc chuyển máy, vé không dùng lại được, mở launcher không đá game.
+  - Play Mode · Đăng nhập trực tiếp và qua pipe thật từ launcher đều hỏi xác nhận. Vé tranh đổi chỉ dùng được một lần, vé 62 giây bị từ chối. Mất pipe trả về Login, máy A vẫn heartbeat thành công.
+- [x] **SES-08** · Hai tab cùng trình duyệt, hai tài khoản, nhân bản, đổi tab và đăng xuất một tab. Không lẫn hồ sơ, quyền, số dư, lịch sử hoặc phiên còn lại.
+  - QA S5 · Edge chung hồ sơ, hai tab giữ đúng ví, lịch sử và quyền. Bản sao qua window.open phải đăng nhập lại. Back, Refresh, đổi tài khoản và phản hồi trễ đều đạt.
+- [x] **SES-09** · Nạp sandbox khi game đang chạy, đổi tài khoản trong tab khác, callback lặp. Gem về đúng chủ đơn một lần, không mất phiên game.
+  - QA S5 · Sandbox cục bộ, khóa ký giả. Trong lúc game A hoạt động, tab B đổi B → A → B. IPN gửi hai lần trả 00/02, chủ đơn nhận 55 Gem đúng một lần, B vẫn 0, heartbeat A còn hiệu lực. Chưa gọi VNPay bên ngoài.
+- [x] **SES-10** · Xem thiết bị, thu hồi từ xa, đăng xuất tất cả, khóa rồi mở khóa. Chỉ đúng phạm vi bị thu hồi, không hồi sinh phiên hoặc vé.
+  - Giao diện Edge và API · Thu hồi web, game, launcher, logout-all, khóa rồi mở khóa. Phiên khác đúng phạm vi vẫn hoạt động. Phiên cũ và vé launcher bị thu hồi không hoạt động lại.
+- [x] **SES-11** · Admin vừa chơi vừa quản trị, hai admin vào cùng lúc. Tách quyền và phiên, admin A thoát không ảnh hưởng B hay game.
+  - QA S5 · Hai admin trên hai tab Edge độc lập. Đăng xuất A vẫn giữ phiên B và heartbeat game của A.
+- [x] **SES-12** · Hai admin sửa cùng dữ liệu, thu hồi lặp và hạ quyền lẫn nhau. Không ghi đè, không mất admin cuối, lịch sử truy được từng thao tác.
+  - QA S5 · Cùng sửa nhận 200/409, hai đối tượng riêng nhận 200/200. Hai giao dịch hạ quyền nhau nhận 200/401, còn đúng một admin. Đối chiếu 38 bản ghi.
+- [x] **SES-13** · API restart, lỗi 503, pause, ngủ máy, đăng nhập lại. Không tạo hai quyền chơi, không nhầm mất mạng với bị thu hồi, không mất bản local.
+  - Mô phỏng pause và đánh thức qua callback Unity, nhận HTTP 503 thật từ dịch vụ QA, khởi động lại API 18084. Giữ phiên thế hệ 1 và file chờ, đăng nhập lại thành công. Chưa cho máy Windows ngủ thật.
+- [x] **SES-14** · Client hoặc JWT cũ, rollback và nhiều tiến trình API. Đường cũ không được ghi bỏ qua kiểm tra phiên. Có đường phục hồi an toàn.
+  - DB QA riêng từ 023 → 024. JWT trước chuyển đổi nhận 401 UNAUTHORIZED, đăng nhập kiểu cũ không ghi được (403) trên hai API. Quay lui API player về bản S1 có kiểm tra phiên giữ nguyên chủ, thế hệ, revision và nội dung. Chủ hợp lệ ghi revision 3, trở lại bản hiện tại vẫn đọc được.
+
+- [x] **Đủ điều kiện kỹ thuật để bắt đầu A0** · Đã kiểm tra với Unity Play Mode, client độc lập, hai tab Edge và hai admin QA. [Phạm vi mô phỏng](Phien-S5.md). Chưa triển khai A0.
+- [ ] **Trước phát hành** · Thử lại trên hai máy Windows thật sau khi có bản game phù hợp. Tách khỏi điều kiện chuyển sang A0, chưa build game hay đưa lên R2.
+
+## Quản trị · Tiến độ theo giai đoạn
+
+[Kế hoạch chi tiết, ma trận quyền, bố cục dashboard, tên miền và 12 ca nghiệm thu](Plan-Admin-LumiWorld.md). Chỉ đánh dấu hoàn thành một mốc khi có bằng chứng. Các mốc dưới đây thuộc kế hoạch admin, tách khỏi mốc A–E của website và launcher.
+
+- [x] Đã rà soát hiện trạng và lập kế hoạch chỉ dùng hai role `player` và `admin`. Chưa thay đổi quyền, dữ liệu hay cấu hình online.
+- [ ] **A0** · Sau khi S5 đạt, dùng lại môi trường thử và chốt hiện trạng Admin.
+- [ ] **A1** · Đăng nhập chung tại `/dang-nhap/`. Chỉ admin thấy **Vào trang quản trị** sau khi xác minh. Không tự chuyển trang hay hỏi lại mật khẩu khi phiên còn hiệu lực. Kiểm tra MFA, phân quyền server, thu hồi phiên và admin cuối cùng.
+- [ ] **A2** · Duyệt thanh tài khoản theo role, tổng quan, chi tiết người chơi, **Về website** và **Thoát quản trị** trên máy tính và điện thoại.
+- [ ] **A2.1** · Đồng bộ giao diện `/topup/` với website. Việt hóa, chỉnh thẻ gói, trạng thái thanh toán, lịch sử và bố cục di động. Giữ nguyên nút, điều hướng, đăng nhập và nghiệp vụ nạp Gem.
+- [ ] **A3** · Người chơi, quản lý phiên từ S4, khóa/mở khóa, vi phạm, xếp hạng, thay đổi quyền và nhật ký. Mốc demo nội bộ.
+- [ ] **A4** · Tra đơn, đối soát Gem, chợ và giao dịch chỉ đọc. Điều chỉnh Gem cần duyệt riêng.
+- [ ] **A5** · Kiểm soát cấu hình, khôi phục phiên bản cấu hình, metadata game chỉ đọc và thông báo nháp.
+- [ ] **A6** · Tách hai project admin/API trên Vercel, giữ link cũ. Thử chuyển phiên từ website sang admin, Start/Stop, tunnel và quyền truy cập trên cả hai host.
+- [ ] **A7** · Nghiệm thu ADM-01 đến ADM-12, lưu minh chứng, tập quay lui và kiểm thử hồi quy.
+- [ ] **A8** · Khi có tên miền, gắn `admin.`, `api.`, `www.` và kiểm tra bảo vệ origin. `download.` chờ duyệt R2.
+
 ## Kết quả chạy cục bộ trước khi nối Vercel
 
 - [x] **Đăng ký trong Play Mode.** Scene Login, tab Register, mở Server, kiểm tọa độ hàng Server tại 640×480. Bỏ trống năm sinh hoặc chưa tích điều khoản đều có lỗi đúng. Năm 2011 hiện lời nhắc. Tạo demoqa_d9699bb thành công và chuyển MainMenu.
@@ -93,7 +188,7 @@ Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho
 | Xong | Việc | Bạn cung cấp hoặc quyết định | Tôi làm tiếp |
 |---|---|---|---|
 | ☑ | Liên hệ hỗ trợ | nguyenbatuananh05@gmail.com, để trống fanpage | Đã dựng trang v6 và kiểm tra mailto trên /ho-tro/. Ẩn dòng fanpage. |
-| ☐ | Phân phối launcher | Đã đăng ký R2. Chờ bản Windows được duyệt và thông tin bucket trước khi phát hành. | Đã cài thử nội bộ. Nút tải công khai chờ bản Release và kho R2. |
+| ☑ | Phân phối launcher | Vercel đang phục vụ bộ cài 0.4.0. | Đã tải qua Edge và khớp SHA-256. R2 và game thực hiện sau. |
 | ☐ | Sáu video giới thiệu | Kho HTTPS và quyền tải lên, hoặc URL thư mục đã chứa đủ sáu MP4 | Đã đối chiếu đủ 6 tên video trong bản Windows. Khi có kho, cấu hình `site.media.baseUrl`, thử phát từng video từ trang chủ. Để trống thì trang dùng poster, trạng thái này đã kiểm. |
 | ☑ | W-TOPUP-02 | Đã mở trang chọn phương thức VNPay (Test) từ /topup/ và từ vé của game. | Đạt ngày 12/12. Report 5 v1.3 vẫn ghi kết quả cũ. |
 | Hoãn | IPN VNPay sandbox | Cần đối chiếu cấu hình IPN trên tài khoản merchant với https://lumiworld-tanh.vercel.app/payments/vnpay/ipn | Thử thông báo trực tiếp từ nhà cung cấp. Đợt này DB xác nhận qua Return. |

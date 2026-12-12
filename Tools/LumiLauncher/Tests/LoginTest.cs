@@ -6,7 +6,7 @@ static class LoginTest
     public static async Task Run(string[] args)
     {
         using var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false});
-        var account=new LauncherAccount(http,"http://127.0.0.1:18083");
+        var account=new LauncherAccount(http,"http://127.0.0.1:18084");
         using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(5));
         var ct=timeout.Token;
         var info=new ProcessStartInfo(args[1]){UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};

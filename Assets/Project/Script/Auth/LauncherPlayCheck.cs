@@ -13,7 +13,7 @@ using TMPro;
 
 public sealed class LauncherPlayCheck : MonoBehaviour
 {
-    const string Local = "http://127.0.0.1:18083";
+    const string Local = "http://127.0.0.1:18084";
     static bool Enabled => Application.isBatchMode && Environment.GetEnvironmentVariable("LUMI_EDITOR_LOGIN_QA")=="1"
         && Environment.GetCommandLineArgs().Contains("LauncherPlayCheck.Begin");
     public static void Begin()
@@ -45,7 +45,7 @@ public sealed class LauncherPlayCheck : MonoBehaviour
             var deadline=Time.realtimeSinceStartup+18f;
             while(SceneManager.GetActiveScene().name!="Login" && Time.realtimeSinceStartup<deadline)yield return null;
             yield return null;
-            End(!AuthSession.IsLoggedIn && FindFirstObjectByType<AuthScreen>()!=null,"unavailable pipe -> manual Login, no account selected");
+            End(!AuthSession.IsLoggedIn && FindAnyObjectByType<AuthScreen>()!=null,"unavailable pipe -> manual Login, no account selected");
             yield break;
         }
         bool direct=SceneManager.GetActiveScene().name=="Login";
@@ -62,7 +62,7 @@ public sealed class LauncherPlayCheck : MonoBehaviour
                 new RegisterRequest {username=expected,password=password,confirmPassword=password,birthYear=2000,acceptTerms=true},
                 false,_=>ok=true,_=>{});
             if(!ok){End(false,"QA registration");yield break;}
-            var screen=FindFirstObjectByType<AuthScreen>();
+            var screen=FindAnyObjectByType<AuthScreen>();
             Field<TMP_InputField>(screen,"usernameField").text=expected;
             Field<TMP_InputField>(screen,"passwordField").text=password;
             Field<Button>(screen,"submitButton").onClick.Invoke();
@@ -75,7 +75,7 @@ public sealed class LauncherPlayCheck : MonoBehaviour
         bool same=false;
         yield return ApiClient.Get<Profile>("/api/v1/auth/me",true,
             m=>same=m.playerId==AuthSession.PlayerId && m.username==expected,_=>{});
-        var menu=FindFirstObjectByType<MainMenuController>();
+        var menu=FindAnyObjectByType<MainMenuController>();
         var label=Field<TMP_Text>(menu,"accountText");
         yield return new WaitForSecondsRealtime(1);
         End(same && label!=null && label.text.Contains(expected),

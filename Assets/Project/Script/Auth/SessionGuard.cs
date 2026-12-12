@@ -1,58 +1,45 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Server từ chối token (401) ở bất kỳ màn chơi nào (MapBuilding, WorldMap, VisitWorld...): xóa phiên đã lưu,
-/// kết thúc chuyến thăm nếu đang thăm, rồi đưa người chơi về màn đăng nhập kèm lời nhắn,
-/// thay vì đứng ở một màn không tải được gì. Màn Login và MainMenu tự xử lý 401 nên bỏ qua ở đó.
-/// Save trên máy không mất: SaveSync đánh dấu bản chưa gửi và gửi lại sau khi đăng nhập.
-/// </summary>
 public static class SessionGuard
 {
     public const string ExpiredMessage = "Your session expired. Please log in again.";
-
-    private const string LoginScene = "Login";
-    private const string MenuScene = "MainMenu";
-
+    public const string ReplacedMessage = "Your game session ended because this account switched to another device.";
+    public static bool Blocked { get; private set; }
     private static string pendingMessage;
-    private static bool redirecting;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Install()
     {
-        // Khi tắt Domain Reload, biến static không tự xóa: đặt lại lúc vào Play Mode
         pendingMessage = null;
-        redirecting = false;
-        ApiClient.SessionExpired -= HandleSessionExpired;
-        ApiClient.SessionExpired += HandleSessionExpired;
-        SceneManager.sceneLoaded -= HandleSceneLoaded;
-        SceneManager.sceneLoaded += HandleSceneLoaded;
+        Blocked = false;
+        ApiClient.SessionExpired -= Reject;
+        ApiClient.SessionExpired += Reject;
     }
 
-    /// <summary>Lời nhắn để màn đăng nhập hiện một lần, rồi xóa.</summary>
+    internal static void Accept() => Blocked = false;
+    internal static void Notice(string message) => pendingMessage = message;
+
     public static string TakeMessage()
     {
-        string message = pendingMessage;
+        var message = pendingMessage;
         pendingMessage = null;
         return message;
     }
 
-    private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode) => redirecting = false;
-
-    private static void HandleSessionExpired()
+    internal static void Reject(ApiError error)
     {
-        string current = SceneManager.GetActiveScene().name;
-        if (redirecting || current == LoginScene || current == MenuScene) return;
-
-        // Nhiều request cùng trả 401 thì chỉ chuyển scene một lần
-        redirecting = true;
-        Debug.LogWarning("[LumiWorld Auth] Server từ chối token (401). Xóa phiên và mở lại màn đăng nhập.");
-
-        if (VisitSession.Active) VisitSession.End();
+        if (Blocked) return;
+        // Block before AccountChanging, OnDestroy and scene callbacks. No final save after revocation.
+        Blocked = true;
+        pendingMessage = error?.Code == "GAME_SESSION_REPLACED" ? ReplacedMessage :
+            error?.Code == "SAVE_REVIEW" ? "Your local progress is safe. Sign in again to check the cloud save." :
+            error?.Code == "ACCOUNT_SUSPENDED" ? "This account has been suspended." : ExpiredMessage;
+        GameDialogUI.CloseWithoutAction();
+        LoadingScreen.Hide();
+        AuthScreen.OpenRegisterNext = false;
+        MainMenuController.CancelPendingNewGame();
         AuthSession.LogOut();
-        pendingMessage = ExpiredMessage;
-
-        string target = Application.CanStreamedLevelBeLoaded(LoginScene) ? LoginScene : MenuScene;
-        SceneManager.LoadScene(target);
+        SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded("Login") ? "Login" : "MainMenu");
     }
 }

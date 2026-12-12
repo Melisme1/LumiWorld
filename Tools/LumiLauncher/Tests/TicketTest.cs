@@ -17,13 +17,13 @@ internal static class TicketTest
     internal static async Task Run()
     {
         using var api=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false})
-            {BaseAddress=new Uri("http://127.0.0.1:18083/api/v1/auth/")};
+            {BaseAddress=new Uri("http://127.0.0.1:18084/api/v1/auth/")};
         var username="Qa"+Guid.NewGuid().ToString("N")[..14];
         var password=Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
         using var registration=await api.PostAsJsonAsync("register",
             new {username,password,confirmPassword=password,acceptTerms=true,birthYear=2000});
         registration.EnsureSuccessStatusCode();
-        var account=new LauncherAccount(api,"http://127.0.0.1:18083");
+        var account=new LauncherAccount(api,"http://127.0.0.1:18084");
         await account.Login(username,password,default);
         using var login=await api.PostAsJsonAsync("login",new {username,password});
         var session=await login.Content.ReadFromJsonAsync<Session>();
