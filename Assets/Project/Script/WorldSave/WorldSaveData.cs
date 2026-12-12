@@ -99,6 +99,7 @@ public class DisasterSaveData
 {
     public bool saved;
     public int instanceCounter;
+    public List<double> windUseAges = new List<double>();
     public double nextSpawnInSeconds = -1;   // -1: chưa có lịch
     public List<string> appliedInboxObstacleIds = new List<string>();
     public List<DisasterTileRecord> tiles = new List<DisasterTileRecord>();

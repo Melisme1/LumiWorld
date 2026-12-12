@@ -466,6 +466,14 @@ public class HexSinglePlacementController : MonoBehaviour
             }
         }
 
+        if (cardData != null && cardData.IsWindSweep())
+        {
+            bool swept = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var windManager) &&
+                windManager.TrySweep(currentHoverHex, targetTileObj, placementFee);
+            CancelPreview();
+            return swept;
+        }
+
         if (isTriangle)
         {
             return ConfirmTriangleRainPlacement(cardData, placementFee);

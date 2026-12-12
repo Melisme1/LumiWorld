@@ -15,8 +15,6 @@ namespace LumiWorld.Acs.Editor
     public sealed class CardArtBuilderWindow : EditorWindow
     {
         private static readonly string[] RarityLabels = { "Common", "Epic (Silver)", "Legend (Gold)" };
-        private static readonly string[] StarterAffinities = { "Leafwood", "Bloomfield", "Windheath" };
-        private static readonly string[] WetAffinities = { "Reedmarsh", "Lilywater", "Streamstone", "Rainleaf" };
 
         private const float LeftColumnWidth = 440f;
 
@@ -437,19 +435,19 @@ namespace LumiWorld.Acs.Editor
             GUI.enabled = true;
             EditorGUILayout.EndHorizontal();
 
-            if (badgeThumbnails.Count < 7)
+            int crestCount = CardArtCompositorUtility.AllAffinities.Length;
+            if (badgeThumbnails.Count < crestCount)
             {
                 EditorGUILayout.HelpBox($"Thiếu ảnh crest trong {CardArtCompositorUtility.BadgesAssetFolder}. Bấm tải lại nếu vừa pull repo.", MessageType.Warning);
-                if (GUILayout.Button("Tải lại 7 Affinity Crests")) LoadBadgeThumbnails();
+                if (GUILayout.Button($"Tải lại {crestCount} Affinity Crests")) LoadBadgeThumbnails();
             }
 
-            EditorGUILayout.LabelField("Starter Island (3)", EditorStyles.miniBoldLabel);
-            DrawAffinityButtonRow(StarterAffinities);
-
-            GUILayout.Space(4f);
-
-            EditorGUILayout.LabelField("Wet Island (4)", EditorStyles.miniBoldLabel);
-            DrawAffinityButtonRow(WetAffinities);
+            foreach (var group in CardArtCompositorUtility.AffinityGroups)
+            {
+                GUILayout.Space(4f);
+                EditorGUILayout.LabelField($"{group.Island} ({group.Names.Length})", EditorStyles.miniBoldLabel);
+                DrawAffinityButtonRow(group.Names);
+            }
 
             if (selectedAffinities.Count > 0)
             {

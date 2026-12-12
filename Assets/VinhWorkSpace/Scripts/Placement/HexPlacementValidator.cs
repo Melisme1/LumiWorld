@@ -51,6 +51,15 @@ public class HexPlacementValidator : MonoBehaviour
 
         bool useHabitatRules = LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager);
         if (!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(cardData, coords, tileObj, out lastValidationError)) return false;
+        if (cardData != null && cardData.IsWindSweep())
+        {
+            if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var windManager))
+            {
+                lastValidationError = "Wind Sweep is unavailable.";
+                return false;
+            }
+            return windManager.CanSweep(coords, tileObj, out lastValidationError);
+        }
         if (cardData != null && cardData.IsRestoreCard())
         {
             HexTileInfo info = tileObj.GetComponent<HexTileInfo>();

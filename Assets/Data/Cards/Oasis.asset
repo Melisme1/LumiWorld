@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardID: oasis_001
   cardName: Oasis
-  cardImage: {fileID: 21300000, guid: 73e342c57fb44b488b03e288be7c9855, type: 3}
+  cardImage: {fileID: 21300000, guid: 78367bf347654e4b9b1cf95c903c98e6, type: 3}
   cardType: 1
   islandId: desert
   baseScore: 1

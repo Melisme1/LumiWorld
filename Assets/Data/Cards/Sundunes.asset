@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardID: sundunes_001
   cardName: Sundunes
-  cardImage: {fileID: 21300000, guid: 2f64e1b042674f58823c2f21eb441029, type: 3}
+  cardImage: {fileID: 21300000, guid: fec92986f05f40a7a93e77bc9ac8f72d, type: 3}
   cardType: 1
   islandId: desert
   baseScore: 1

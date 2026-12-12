@@ -199,19 +199,26 @@ namespace LumiWorld.Acs.Islands
                 record.initialLandCreated = true;
                 save.MarkDirty();
             }
-            if (record.initialHandGranted) return;
+            // Earlier Ember Dune saves received Pouring Rain. Grant only the missing tool once.
+            if (record.initialHandGranted && (record.windKitGranted || !island.grantAllStartingNature)) return;
             if (island.grantAllStartingNature)
             {
-                var rewards = island.startingNature.Where(c => c != null).Select(c => (card: c, count: 3)).ToList();
-                if (island.startingTools != null)
+                bool supplement = record.initialHandGranted;
+                var wind = island.startingTools?.FirstOrDefault(c => c != null && c.IsWindSweep());
+                if (supplement && wind == null) return;
+                var rewards = island.startingNature.Where(c => !supplement && c != null).Select(c => (card: c, count: 3)).ToList();
+                if (supplement) rewards.Add((wind, island.startingRain));
+                else if (island.startingTools != null)
                     rewards.AddRange(island.startingTools.Where(c => c != null).Select(c => (card: c, count: c.IsTerraformTool() ? 1 : island.startingRain)));
                 var before = rewards.ToDictionary(r => r.card.cardID, r => hand.GetHeldCount(r.card.cardID));
                 foreach (var reward in rewards) hand.AddCardsWithoutSaving(reward.card, reward.count);
                 record.initialHandGranted = rewards.All(r => hand.GetHeldCount(r.card.cardID) == before[r.card.cardID] + r.count);
+                record.windKitGranted = wind != null && record.initialHandGranted;
                 save.MarkDirty();
                 if (!record.initialHandGranted || !save.SaveNow())
                 {
-                    record.initialHandGranted = false;
+                    record.initialHandGranted = supplement;
+                    record.windKitGranted = false;
                     foreach (var reward in rewards)
                         hand.TakeCardsWithoutSaving(reward.card.cardID, hand.GetHeldCount(reward.card.cardID) - before[reward.card.cardID]);
                     save.MarkDirty();
