@@ -18,15 +18,8 @@ if(!(Test-Path "$GameDir/LumiWorld.exe") -or !(Test-Path "$GameDir/LumiWorld_Dat
 $channel='preview'
 $package='LumiWorld.Preview.Launcher'
 $title='LumiWorld Preview'
-if($PublicOrigin){
-    if($PublicOrigin -notmatch '^https://[A-Za-z0-9.-]+/?$'){throw 'Specify an HTTPS origin.'}
-    if((Get-Content "$GameDir/LumiWorld_Data/boot.config") -match '^(player-connection-mode=Listen|wait-for-managed-debugger=1)'){
-        throw 'Development player detected. Keep this build in preview.'
-    }
-    $channel='release'
-    $package='LumiWorld.Launcher'
-    $title='LumiWorld Launcher'
-}else{$PublicOrigin='http://127.0.0.1:18421/'}
+if($PublicOrigin){throw 'Production game releases use Publish-Game.cmd. Use Build-LauncherOnly.ps1 for a Vercel installer.'}
+$PublicOrigin='http://127.0.0.1:18421/'
 if(Test-Path "$Output/feed/channels/stable.json"){throw 'Use a new output directory.'}
 Push-Location $PSScriptRoot
 try {

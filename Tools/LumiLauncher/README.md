@@ -1,8 +1,10 @@
 # LumiWorld Launcher cho Windows x64
 
-## Bộ cài công khai trước ngày phát hành game
+## Phân phối công khai
 
-Xem [hướng dẫn phát hành và R2](../../Documentation/Phat-hanh-Launcher-va-R2.md). `Build-LauncherOnly.ps1` tạo bộ cài và kênh chờ ký số. `Prepare-LauncherOnlySite.ps1` nhận bản sao sạch của portal tĩnh trước khi phát hành. Chỉ đưa thư mục public và cấu hình Vercel đã kiểm tra lên web. Không đưa thư mục làm việc, khóa hay bộ thử nội bộ lên web. Bản 0.4.0 dùng kênh Vercel để nhận gói chuyển sang R2 khi game sẵn sàng.
+- [Publish-Game.cmd](../../Publish-Game.cmd) đóng gói thư mục Unity Release có sẵn. Chạy `Publish-Game.cmd --dry-run` để dùng khóa thử và kiểm tra tại máy. Đọc [hướng dẫn R2](../../Documentation/Phat-hanh-Launcher-va-R2.md) trước khi phát hành thật.
+- `distribution.json` chỉ chứa URL công khai, tên bucket, phiên bản launcher tối thiểu và khóa công khai. Tất cả khóa ghi R2 nằm ngoài dự án.
+- Launcher 0.4.1 kiểm tra cập nhật ở Vercel, tiếp đó đọc trực tiếp dữ liệu game từ R2. Không cần dựng lại launcher hay deploy lại website cho mỗi phiên bản game.
 
 ## Dùng bản thử trên máy demo
 
@@ -30,7 +32,7 @@ Trên máy demo, mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd)
 - Launcher đăng nhập qua `POST /api/v1/auth/login`, chỉ giữ JWT trong bộ nhớ. Đăng xuất ở launcher chỉ quên phiên cục bộ. API đăng xuất toàn tài khoản vẫn thu hồi các JWT game và vé chưa đổi.
 - Với bản game hỗ trợ, tiến trình con chỉ nhận tên pipe ngẫu nhiên từ biến môi trường. Launcher xác minh tài khoản Windows và PID của tiến trình kết nối rồi gọi `POST /api/v1/auth/launcher/ticket` bằng JWT người chơi. Game nhận vé qua pipe và đổi qua `POST /api/v1/auth/launcher/exchange` để nhận JWT riêng. Không truyền JWT hoặc mật khẩu qua dòng lệnh. Phiên game từ launcher không ghi đè đăng nhập độc lập đã lưu.
 - Mã API ở `D:\Lumi\src\Lumi.Api\Features\Auth` và `Program.cs`, ngoài kho Unity. API hiện chạy một tiến trình, lưu hash vé trong bộ nhớ tối đa 60 giây. Khởi động lại làm mất vé đang chờ. Nếu chạy nhiều bản sao API cần kho chung hỗ trợ lấy và xóa vé trong một thao tác.
-- Sau khi server demo chạy mã mới, chỉ dùng cờ `-SupportsLauncherLogin` của Build-Launcher.ps1 với bản game đã chứa LauncherLogin. Khi không có cờ, launcher giữ đăng nhập trong game. Cần kiểm tra lại bản Windows đó trên Vercel trước phát hành.
+- Trong Publish-Game.cmd, chỉ trả lời `y` cho đăng nhập chung khi đã kiểm tra game có LauncherLogin cùng server mới. Bản thử cục bộ dùng cờ `-SupportsLauncherLogin` tương ứng. Cần kiểm tra lại bản Windows đó trên Vercel trước phát hành.
 
 ### Kiểm tra phiên bản
 
@@ -58,13 +60,12 @@ $dest = "D:\LumiDeploy\NewPreview"
 
 `Release` dùng khóa CNG theo tài khoản Windows. Khóa riêng của bản thử và kênh phát hành tách riêng, không ghi ra thư mục web. Chỉ đưa thư mục feed đã kiểm tra lên kho tải. Việc ký manifest độc lập với ký Authenticode cho ứng dụng Windows. Bộ cài nội bộ chưa ký Authenticode.
 
-## Khi chủ dự án duyệt phát hành
+## Phát hành phiên bản launcher độc lập
 
-1. Chọn bản Unity Release Windows x64 đã duyệt. Kiểm tra nội dung thư mục game, loại file nội bộ và chuẩn bị ghi chú phát hành. Chọn máy Windows và tài khoản giữ khóa CNG lâu dài, chuẩn bị phương án quản lý khóa trước khi phân phối. Nếu đổi khóa, launcher cũ không thể xác minh kênh mới.
-2. Dựng bằng `Build-Launcher.ps1` với `-PublicOrigin https://<host-tải>/`. Dùng thư mục mới và mã phiên bản mới. Dùng URL gốc của bucket công khai, không dùng địa chỉ S3 cần xác thực. Cân nhắc ký Authenticode trước bước seal. Kiểm tra bộ cài và metadata sau khi ký.
-3. `./publish.ps1 -Output <thư-mục>` chỉ kiểm tra tại máy. Bản thử bị chặn khi dùng tùy chọn Upload. Việc phát hành thật chưa được chạy hoặc kiểm chứng trên R2.
-4. Chỉ sau khi được duyệt, nạp biến môi trường riêng cho tiến trình phát hành gồm `LUMI_R2_ACCOUNT`, `LUMI_R2_BUCKET`, `LUMI_R2_KEY_ID` và `LUMI_R2_KEY_SECRET`. Quyền đọc và ghi giới hạn ở bucket đã chọn. Giữ các biến này ngoài launcher, Git và Vercel. `./publish.ps1 -Output <thư-mục> -Upload` kiểm tra file, đưa mảnh còn thiếu lên, kiểm tra lại qua HTTPS và đổi stable.json cuối cùng. Việc kiểm tra có thể tải lại toàn bộ game. Thử trước trên bucket kiểm thử có hạn mức phù hợp.
-5. Sau khi xác minh kho, script tạo snapshot đã ký ở `D:\Lumi\src\Lumi.Api\wwwroot\assets\js\release-config.js`. Dựng lại website theo [hướng dẫn vận hành](../../Documentation/Plan-Vercel-Launcher-LumiWorld.md) rồi triển khai Vercel. Giao diện admin và web đọc cùng snapshot. Bản web chỉ thay đổi khi deploy lại. Mã nguồn web và admin nằm ở D:\Lumi, ngoài kho Unity.
-6. Nghiệm thu lại bằng máy Windows sạch, thử installer, đường dẫn có dấu, quyền ghi, mất mạng, mở game và đăng nhập. Trước khi upload thật cần duyệt chi phí, quyền bucket và trạng thái chứng thư.
+1. Chọn một số phiên bản mới. Giữ khóa CNG của tài khoản Windows dùng ký bản 0.4.0. Kiểm tra `distribution.json`. Chỉ tăng minimumLauncher cho game cần phiên bản mới hơn.
+2. Trong PowerShell 7.4 trở lên, chạy `./Build-LauncherOnly.ps1 -LauncherVersion <x.y.z> -Output <thư-mục-mới>`. Không chạy Unity.
+3. Dùng `Prepare-LauncherOnlySite.ps1 -Portal <portal-sạch> -Release <thư-mục-mới> -Version <x.y.z> -Date <yyyy-MM-dd> -PreviousPortal <portal-đang-chạy>`. Portal sạch cần có public, vercel.json và liên kết project, không có kênh cũ hoặc bí mật. Giữ bản gốc của từng EXE đã gửi để kiểm tra SHA-256.
+4. Vercel chạy `node vercel-launcher.mjs` để lấy đúng gói cập nhật đã ký từ bộ cài, đối chiếu SHA-256 và bảo toàn link bộ cài cũ. Khi chạy kiểm tra cục bộ, dùng bản sao riêng để file sinh ra không tăng kích thước nguồn. Kiểm tra file EXE, nupkg và chữ ký trước khi chuyển production. Không đưa thư mục release, .env, hồ sơ QA hoặc bộ nhớ đệm lên web.
+5. `Build-Launcher.ps1` chỉ dùng cho bản thử cục bộ. `publish.ps1` chỉ kiểm tra kho cũ, không hỗ trợ upload.
 
 Tham khảo [Velopack cho .NET](https://docs.velopack.io/getting-started/csharp) và [kết nối Cloudflare R2 từ .NET](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-net/).

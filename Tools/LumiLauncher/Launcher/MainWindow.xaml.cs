@@ -102,6 +102,7 @@ public partial class MainWindow : Window
     {
         string line=ex is HttpRequestException or OperationCanceledException
             ? "Kiểm tra kết nối mạng và thử lại." : ex.Message;
+        if(state==null && latest==null)updateChecked=false;
         Show(Mode.Retry,"Thử lại","Không thể hoàn tất",line);
     }
     void FinishAction()
@@ -149,6 +150,12 @@ public partial class MainWindow : Window
             {
                 var (info,catalog)=await installer.Discover(ct);
                 latest=new(info,catalog);
+            }
+            catch(GameNotReleasedException) when(state==null)
+            {
+                updateChecked=false;
+                ShowWaiting();
+                return;
             }
             catch(Exception ex) when(state!=null && !ct.IsCancellationRequested &&
                 ex is HttpRequestException or TaskCanceledException){}

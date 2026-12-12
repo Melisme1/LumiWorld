@@ -1,5 +1,7 @@
 # LumiWorld — Kế hoạch Vercel, server tại nhà và launcher Windows
 
+**Quyết định 13/12/2026** · Vercel giữ website, bộ cài và cập nhật launcher. Bucket R2 `lumiworldbuild` chỉ nhận dữ liệu, manifest và kênh game. Dùng [Publish-Game.cmd](../Publish-Game.cmd) theo [hướng dẫn hiện hành](Phat-hanh-Launcher-va-R2.md). Quyết định này thay thế phần phân phối gộp và upload thủ công trong kế hoạch cũ bên dưới. Chưa phát hành game.
+
 **Cập nhật 12/12/2026** · Mốc A đã triển khai tại [lumiworld-tanh.vercel.app](https://lumiworld-tanh.vercel.app). Trang web nằm trên Vercel. Các chức năng cần API sử dụng máy của Tuấn Anh qua Cloudflare Quick Tunnel. Chủ dự án đã đăng ký Vercel, Cloudflare và R2. Đã đóng gói nội bộ bản Development có sẵn và thử launcher trên máy dự án. Chưa build Unity mới hoặc đưa file lên R2. Chủ dự án tạm hoãn IPN.
 
 **Ưu tiên tiếp theo** · [Quản lý phiên đăng nhập S0–S5](Plan-Quan-ly-phien-LumiWorld.md) sau mốc E và trước Admin. Hoàn tất 14 ca SES trước khi chuyển sang A0. Không tự kích hoạt giới hạn trên bản demo cũ khi client chưa hỗ trợ chuyển máy.

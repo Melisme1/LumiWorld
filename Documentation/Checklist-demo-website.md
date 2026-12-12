@@ -4,6 +4,18 @@
 
 **Mốc đã đạt.** Ở lượt kiểm cục bộ, website chạy cùng Lumi.Api. Lượt kiểm ngày 11/12 đạt 166/166 test server, 29/29 ca trình duyệt và Unity biên dịch 0 lỗi. Report 5 v1.3, sheet WEB-01, ghi 31/32 đạt, 1 Pending (VNPay sandbox). Font tự host và bản hướng dẫn offline đã hoàn tất. Form lưu thông tin bản tải đã thử bằng dữ liệu mẫu rồi trả về trạng thái “Sắp ra mắt”.
 
+## Tách launcher và game ngày 13/12/2026
+
+- [x] Đã cấu hình bucket `lumiworldbuild` và URL `https://pub-848133d6c0cd4a088efb5b8b6cf0c7eb.r2.dev/`. Chỉ đọc HEAD của `channels/stable.json`, nhận 404. Chưa kiểm tra quyền ghi.
+- [x] [Publish-Game.cmd](../Publish-Game.cmd) chọn thư mục, phiên bản, ghi chú và khả năng nhận vé đăng nhập. Xác nhận bằng `PHAT HANH x.y.z`. [Chạy thử](D:/LumiDeploy/Launcher-0.4.1/dry.log) với 4 file giả, 5 mảnh. Từ chối bản Development, thư mục thiếu file và phiên bản sai định dạng.
+- [x] [40 kiểm tra](D:/LumiDeploy/Launcher-0.4.1/tests.log) với kho giả lập, gồm cập nhật tăng dần, ngắt quãng, phát hành đồng thời và chặn phiên bản trùng. R2 chỉ nhận chunks, manifests và channels/stable.json. File launcher và gói cập nhật ở Vercel.
+- [x] Đóng gói riêng launcher 0.4.1. [Kiểm tra Edge cục bộ](D:/LumiDeploy/Launcher-0.4.1/browser.log) hiển thị đúng thông tin game ký thử, giữ link bộ cài trên web và kiểm tra màn hình 390 px.
+- [x] [Biên dịch launcher](D:/LumiDeploy/Launcher-0.4.1/compile.log) 0 lỗi, 0 cảnh báo. [Giao diện WPF](D:/LumiDeploy/Launcher-0.4.1/window.log) phân biệt chưa phát hành với lỗi 503. [Thư viện 0.4.0](D:/LumiDeploy/Launcher-0.4.1/update-local.log) kiểm tra và chuẩn bị gói 0.4.1 cục bộ. [9 kiểm tra kênh nội bộ](D:/LumiDeploy/Launcher-0.4.1/preview.log) đạt.
+- [x] [Trang tải Vercel](https://lumiworld-tanh.vercel.app/tai-game/) đã chạy launcher 0.4.1, deployment `dpl_EF7ZtuYaU5U4pPjhQSjwfLs22ysX`. [Edge tải thực tế](D:/LumiDeploy/Launcher-0.4.1/edge-public.log) 74.047.296 byte, khớp SHA-256, kiểm tra chiều rộng 390 px. Đường dẫn 0.4.0 vẫn trả 200. API trả ok. Đồng bộ 9 file portal và giữ bản sao portal cũ ngoài thư mục triển khai.
+- [x] [Core.dll 0.4.0 kiểm tra chữ ký và tải gói 0.4.1 trên Vercel](D:/LumiDeploy/Launcher-0.4.1/update-live.log), 66.533.184 byte khớp bản đóng gói. Kênh game trả 404 kèm no-store khi chưa phát hành.
+- [ ] Thử thao tác thay thế và khởi động lại ứng dụng từ bản Windows cài thật 0.4.0. Đợt này dừng ở bước xác minh gói cập nhật.
+- [ ] Sau khi duyệt game Release tương thích phiên, thử phát hành thật bằng [hướng dẫn R2](Phat-hanh-Launcher-va-R2.md). Đợt này chưa build game, chưa ghi bất cứ đối tượng nào lên R2.
+
 ## Công khai launcher ngày 13/12/2026
 
 Ưu tiên hiện tại là phát hành riêng launcher Windows. Tạm dừng phần Admin. Các ghi nhận ngày 12/12 phía dưới là kết quả tại thời điểm thử. Xem [hướng dẫn cài đặt và tạo bucket R2](Phat-hanh-Launcher-va-R2.md) và [kế hoạch quản lý phiên](Plan-Quan-ly-phien-LumiWorld.md).
@@ -15,7 +27,7 @@
 - [x] Đã triển khai [trang tải thật](https://lumiworld-tanh.vercel.app/tai-game/) bằng Vercel. [Edge tải trực tiếp từ trang chủ](/D:/LumiDeploy/Public-20261213/edge-public.log) qua trang tải, nhận 74.046.629 byte đúng SHA-256 và kiểm tra chiều rộng 390 px. Kênh cập nhật công khai khớp chữ ký đã đóng gói. Không dựng game hay tải game lên R2.
 - [x] Đã đồng bộ 89 file tĩnh vào `D:\LumiDeploy\portal\public`. Deployment hiện tại `dpl_4VbhucydUXCC3khLhXunSoa5GV5q`. Bản trước `dpl_4uDt6YSVjNsVCnb9EVdcpT9MVsaE` chưa có bộ cài. Giữ thư mục `channels` và `launcher` khi triển khai các bản web tiếp.
 - [ ] Cài thử trên Windows thứ hai qua 4G. Bộ cài hiện chưa ký Authenticode. Cần kiểm tra cảnh báo Windows và cân nhắc chứng thư trước đợt phát hành rộng.
-- [ ] Chờ bucket R2 và URL HTTPS công khai, rồi thử tải và kiểm tra lại. Chưa có bản Windows Release tương thích phiên và chưa thử chuyển 0.4.0 sang kho R2 thật.
+- [x] Đã nhận tên bucket và URL ở mục tách launcher và game bên trên. Chờ game Release để kiểm tra thực tế.
 - [ ] Chờ client mới trước khi chuyển đồng bộ API, web và game sang chế độ bắt buộc phiên. Giữ API hiện tại, chưa khởi động lại hay bật chính sách mới. Bản Development cũ không hỗ trợ lưu với chính sách đó.
 
 ## Mốc A · Link cố định ngày 12/12/2026
@@ -54,7 +66,7 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 - [x] **Cài game.** Đã tạm dừng khi ghép, tiếp tục bằng mảnh có sẵn, kiểm hash và vào trạng thái Chơi. Đã kiểm thêm khi tắt kho tải, mở lại launcher dùng metadata đã ký còn lưu trên máy. [18 kiểm tra tự động](/D:/LumiDeploy/StageC/tests.log) đạt, gồm tải lại mảnh, sai chữ ký, sai mã file, giữ bản cũ và chặn file bị sửa.
 - [x] **Mở game.** Đã xác nhận đúng đường dẫn bản cài, [MainMenu](/D:/LumiDeploy/StageC/game.png) và màn hình Log In. Bản cũ dùng cấu hình trước mốc B. Với bản thử nội bộ, chọn **Chơi → Log In → Server settings**, nhập `https://lumiworld-tanh.vercel.app` trước khi đăng nhập.
 - [x] **Công cụ phát hành.** Đã biên dịch và kiểm tra cục bộ 815 đối tượng cùng chữ ký kênh. Giao diện admin được sửa để đọc metadata, vẫn cho sửa thư mục video. Chưa thử admin bằng phiên quản trị. [Hướng dẫn và mã nguồn](../Tools/LumiLauncher/README.md).
-- [ ] **Phát hành game** chờ bản Release tương thích, bucket R2 và host HTTPS. Launcher riêng đã phát hành ngày 13/12.
+- [ ] **Phát hành game** chờ bản Release tương thích và kiểm tra R2 thực tế. Launcher riêng đã phát hành ngày 13/12.
 - [ ] **Nghiệm thu trên máy Windows sạch** và đăng nhập từ game đã cài. Chủ dự án tự thử thêm qua 4G. Bản Local Preview chỉ chạy với kho trên máy demo.
 
 | Dung lượng đã đo | Byte | Xấp xỉ |
@@ -188,7 +200,7 @@ Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho
 | Xong | Việc | Bạn cung cấp hoặc quyết định | Tôi làm tiếp |
 |---|---|---|---|
 | ☑ | Liên hệ hỗ trợ | nguyenbatuananh05@gmail.com, để trống fanpage | Đã dựng trang v6 và kiểm tra mailto trên /ho-tro/. Ẩn dòng fanpage. |
-| ☑ | Phân phối launcher | Vercel đang phục vụ bộ cài 0.4.0. | Đã tải qua Edge và khớp SHA-256. R2 và game thực hiện sau. |
+| ☑ | Phân phối launcher | Vercel phục vụ bộ cài và cập nhật 0.4.1. | Edge tải khớp SHA-256. R2 chỉ dùng cho dữ liệu game khi được duyệt. |
 | ☐ | Sáu video giới thiệu | Kho HTTPS và quyền tải lên, hoặc URL thư mục đã chứa đủ sáu MP4 | Đã đối chiếu đủ 6 tên video trong bản Windows. Khi có kho, cấu hình `site.media.baseUrl`, thử phát từng video từ trang chủ. Để trống thì trang dùng poster, trạng thái này đã kiểm. |
 | ☑ | W-TOPUP-02 | Đã mở trang chọn phương thức VNPay (Test) từ /topup/ và từ vé của game. | Đạt ngày 12/12. Report 5 v1.3 vẫn ghi kết quả cũ. |
 | Hoãn | IPN VNPay sandbox | Cần đối chiếu cấu hình IPN trên tài khoản merchant với https://lumiworld-tanh.vercel.app/payments/vnpay/ipn | Thử thông báo trực tiếp từ nhà cung cấp. Đợt này DB xác nhận qua Return. |

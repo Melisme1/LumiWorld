@@ -4,15 +4,18 @@ using ZstdSharp;
 
 namespace Lumi.Distribution;
 
+public sealed class GameNotReleasedException() : HttpRequestException("Game chưa phát hành.");
 public record Transfer(string Phase, long Done, long Total);
 public sealed partial class Installer(HttpClient http, BuildConfig config, string? local=null, Version? launcherVersion=null)
 {
     private async Task<byte[]> Fetch(string key, int limit, CancellationToken ct)
     {
-        var url = new Uri(new Uri(config.Origin),key);
+        var url = new Uri(new Uri(config.GameOrigin ?? config.Origin),key);
         if (url.Scheme != "https" && !(config.Preview && url.IsLoopback))
             throw new InvalidDataException("Địa chỉ tải không hợp lệ.");
         using var response = await http.GetAsync(url,HttpCompletionOption.ResponseHeadersRead,ct);
+        if(config.GameOrigin!=null && key=="channels/stable.json" &&
+            response.StatusCode==System.Net.HttpStatusCode.NotFound)throw new GameNotReleasedException();
         response.EnsureSuccessStatusCode();
         await response.Content.LoadIntoBufferAsync(limit,ct);
         return await response.Content.ReadAsByteArrayAsync(ct);

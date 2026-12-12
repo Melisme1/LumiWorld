@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><UseWindowsForms>true</UseWindowsForms></PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Tests"/>
+    <None Include="../distribution.json" Link="distribution.json" CopyToOutputDirectory="PreserveNewest"/>
     <ProjectReference Include="../Core/Core.csproj"/>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
     <PackageReference Include="AWSSDK.S3" Version="4.1.4.3"/>

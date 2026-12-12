@@ -61,13 +61,14 @@ byte[] SignPolicy(LauncherPolicy policy)
 var updates=new LauncherUpdates(http,publicConfig,Path.Combine(root,"launcher-check"));
 handler.Data[LauncherPolicy.Channel]=SignPolicy(waitPolicy);
 Expect((await updates.Read(ct)).WaitingForGame,"signed launcher-only release");
-var bridge=waitPolicy with {WaitingForGame=false,Version="0.4.1",Minimum="0.4.1",UpdateOrigin="https://public.example.invalid/"};
-foreach(var invalidOrigin in new[]{"http://public.example.invalid/","https://localhost/","https://example.invalid/path","https://user@example.invalid/"})
+var bridge=waitPolicy with {WaitingForGame=false,Version="0.4.1",Minimum="0.4.1"};
+foreach(var invalidOrigin in new[]{"https://public.example.invalid/","http://public.example.invalid/","https://localhost/","https://example.invalid/path","https://user@example.invalid/"})
     await Reject(()=>{LauncherPolicy.Verify(SignPolicy(bridge with {UpdateOrigin=invalidOrigin}),publicConfig);return Task.CompletedTask;},"reject "+invalidOrigin);
 handler.Data[LauncherPolicy.Channel]=SignPolicy(bridge);
 handler.Data[bridge.Key]=plain;
 await updates.Stage(await updates.Read(ct),_=>{},ct);
-Expect(handler.LastUrl==new Uri(new Uri(bridge.UpdateOrigin!),bridge.Key),"verified package from signed update origin");
+Expect(handler.LastUrl==new Uri(new Uri(config.Origin),bridge.Key),"launcher update stays on Vercel");
+await PublishTest.Run(root,key,publicConfig,Expect);
 handler.Data[LauncherPolicy.Channel]=SignPolicy(waitPolicy);
 await Reject(()=>updates.Read(ct),"cannot roll updated launcher back to waiting");
 foreach(var invalid in new[]{"../x","C:/x","/x","A\\..\\x","NUL.txt","x:y","x."})

@@ -5,15 +5,22 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
-using ZstdSharp;
 
+
+if(args.Length>0 && args[0]=="game")
+{
+    try { await GameCommand.Run(args.Skip(1).ToArray()); }
+    catch(Exception e) { Console.Error.WriteLine("Dừng phát hành. "+e.Message); Environment.ExitCode=1; }
+    return;
+}
 if (args.Length < 2) throw new ArgumentException("See README.md for usage.");
 var root = Path.GetFullPath(args[1]);
 Directory.CreateDirectory(root);
 Check.NoLinks(root);
 if(args[0] is "check" or "publish")
 {
-    await Publisher.Run(root, Path.GetFullPath(args[2]),args[0]=="publish");
+    if(args[0]=="publish")throw new InvalidOperationException("Use Publish-Game.cmd instead.");
+    Publisher.CheckLocal(root,Check.Read<BuildConfig>(File.ReadAllBytes(args[2])));
     return;
 }
 string Target(string key) => Path.Combine(root, key);
@@ -70,13 +77,15 @@ if (args[0]=="update")
     Check.Version(args[5]);
     var pkg=File.ReadAllBytes(args[4]);
     var mode=args.Length>6 ? args[6] : "normal";
-    if(mode is not ("normal" or "waiting" or "bridge") || (mode!="normal" && cfg.Preview))
+    if(mode is not ("normal" or "waiting") || (mode!="normal" && cfg.Preview))
         throw new ArgumentException("Invalid release mode.");
     var policy=new LauncherPolicy(cfg.LauncherId,version,args[5],cfg.Preview,pkg.Length,Check.Sha(pkg),
-        Convert.ToHexString(SHA1.HashData(pkg)),mode=="waiting",mode=="bridge" ? cfg.Origin : null);
+        Convert.ToHexString(SHA1.HashData(pkg)),mode=="waiting");
     if(Path.GetFileName(args[4])!=policy.Name)throw new InvalidDataException("Wrong package.");
     using var key=CngKey.Open(cfg.Preview?"LumiWorld.LocalPreview.v1":"LumiWorld.Distribution.v1");
     using var signer=new ECDsaCng(key);
+    if(Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo())!=cfg.PublicKey)
+        throw new InvalidDataException("This machine does not have the pinned launcher signing key.");
     var body=Check.Encode(policy);
     var signed=Check.Encode(new Envelope(Convert.ToBase64String(body),
         Convert.ToBase64String(signer.SignData(body,HashAlgorithmName.SHA256))));
@@ -88,43 +97,10 @@ if (args[0]=="update")
 }
 if (args[0]=="pack")
 {
-    var source = Path.GetFullPath(args[3]);
-    if (root.StartsWith(source+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase) || root==source)
-        throw new IOException("Feed must be outside the game folder.");
-    var files = new List<GameFile>();
-    var pieces = new Dictionary<string,Piece>();
-    using var compressor = new Compressor(4);
-    byte[] buf = new byte[Check.Chunk];
-    foreach(var path in Directory.EnumerateFiles(source, "*", new EnumerationOptions {
-        RecurseSubdirectories=true, IgnoreInaccessible=false, AttributesToSkip=FileAttributes.ReparsePoint
-    }).Order(StringComparer.Ordinal))
-    {
-        string rel=Path.GetRelativePath(source,path).Replace('\\','/');
-        if (rel.Contains("DoNotShip", StringComparison.OrdinalIgnoreCase) ||
-            new[]{".pdb",".mdb",".log",".dmp"}.Contains(Path.GetExtension(path),StringComparer.OrdinalIgnoreCase)) continue;
-        Check.Relative(rel);
-        using var stream=File.OpenRead(path);
-        using var whole=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        List<string> ids=[];
-        int count;
-        while ((count = stream.ReadAtLeast(buf,buf.Length,false))>0)
-        {
-            var block = buf.AsSpan(0,count);
-            whole.AppendData(block);
-            string id=Convert.ToHexStringLower(SHA256.HashData(block));
-            ids.Add(id);
-            if (pieces.ContainsKey(id)) continue;
-            byte[] packed=compressor.Wrap(block).ToArray();
-            var piece=new Piece(id,Check.Sha(packed),count,packed.Length);
-            Save(piece.Key,packed);
-            pieces.Add(id,piece);
-        }
-        files.Add(new(rel,stream.Length,Convert.ToHexStringLower(whole.GetHashAndReset()),ids.ToArray()));
-    }
-    var catalog=new Catalog(version,files.ToArray(),pieces);
-    catalog.Validate();
-    Save(manifest,Check.Encode(catalog));
-    Console.WriteLine($"Files={files.Count} unique chunks={pieces.Count} download={catalog.DownloadBytes} installed={catalog.InstallBytes} reserve={catalog.RequiredBytes}");
+    var catalog=GamePack.Create(Path.GetFullPath(args[3]),root,version,false);
+    var files=catalog.Files;
+    var pieces=catalog.Pieces;
+    Console.WriteLine($"Files={files.Length} unique chunks={pieces.Count} download={catalog.DownloadBytes} installed={catalog.InstallBytes} reserve={catalog.RequiredBytes}");
     return;
 }
 if(args[0]!="seal") throw new ArgumentException("Unknown operation.");

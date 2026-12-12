@@ -1,77 +1,56 @@
-# LumiWorld Launcher trên Windows và Cloudflare R2
+# Phát hành LumiWorld bằng Publish-Game.cmd
 
-Ngày 13/12/2026 · Đợt đầu chỉ có bộ cài launcher 0.4.0. Chưa mở game. Chưa cần tạo khóa R2 để tải bộ cài từ Vercel.
+Cập nhật ngày 13/12/2026. Chưa phát hành game. Chưa có thao tác ghi thử lên Cloudflare R2.
 
-## 1. Thử bộ cài
+## Đường dẫn và trách nhiệm
 
-1. Mở [trang tải](https://lumiworld-tanh.vercel.app/tai-game/) trong cửa sổ riêng tư. Chọn **Tải launcher cho Windows**. Bản tải về có tên `LumiWorldSetup.exe`, dung lượng 74.046.629 byte.
-2. Trong thư mục vừa tải, mở PowerShell và chạy `Get-FileHash .\LumiWorldSetup.exe -Algorithm SHA256`. Mã đúng của bản 0.4.0 là `2EE5D802DACF74CE4064781AA986504D459EDA4A274687CB694E22B0B83556CD`. Nếu khác, dừng lại. Bộ cài chưa có chữ ký Authenticode. Windows có thể cảnh báo nhà phát hành chưa xác định. Không tắt bảo vệ Windows.
-3. Khi cài xong, launcher báo **Game chưa phát hành**. Bấm **Kiểm tra lại** để đọc lại kênh cập nhật. Nút đăng nhập và chọn thư mục chưa bật. Chưa thể cài game. Trạng thái máy chủ game và trạng thái phát hành là hai thông tin riêng.
-4. Bản **LumiWorld Login Preview** 0.3.1 trong ảnh là bản nội bộ. Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho thử và nhận cập nhật 0.3.2. Bản này vẫn dùng game thử đã có. Không gửi bộ cài trong StageC, D hoặc E cho người chơi.
+| Nơi lưu | Nội dung |
+|---|---|
+| [Vercel](https://lumiworld-tanh.vercel.app/tai-game/) | Website, bộ cài Windows, `channels/launcher.json` và gói tự cập nhật `updates/*.nupkg` |
+| [R2 lumiworldbuild](https://pub-848133d6c0cd4a088efb5b8b6cf0c7eb.r2.dev/) | Mảnh game đã nén `chunks/*.zst`, danh sách file `manifests/x.y.z.json` và thông tin phiên bản game `channels/stable.json` |
+| Máy đóng gói | Thư mục Unity Release, khóa ký Windows và đầu ra trong `%LOCALAPPDATA%\LumiWorldPublisher` |
 
-## 2. Tạo bucket riêng trong Cloudflare
+Launcher 0.4.1 kiểm tra bản cập nhật trên Vercel rồi đọc game trực tiếp từ R2. Website đọc thông tin game có chữ ký qua [đường dẫn cùng tên trên Vercel](https://lumiworld-tanh.vercel.app/channels/stable.json). Vercel chuyển tiếp đúng một file JSON tới R2. Liên kết bộ cài luôn ở Vercel. Xem [tài liệu về rewrite](https://vercel.com/docs/routing/rewrites).
 
-1. Vào [Cloudflare Dashboard](https://dash.cloudflare.com/), chọn tài khoản đã kích hoạt R2. Mở **Storage & databases → R2 Object Storage → Overview**. Nếu menu được thu gọn, tìm “R2” trên thanh tìm kiếm.
-2. Chọn **Create bucket**, nhập `lumiworld-releases` hoặc tên khác chưa dùng trong tài khoản. Giữ **Automatic** cho vị trí và **Standard** cho lớp lưu trữ, rồi chọn **Create bucket**. [Hướng dẫn tạo bucket của Cloudflare](https://developers.cloudflare.com/r2/buckets/create-buckets/).
-3. Bucket này chỉ để chứa file người chơi được phép tải. Không đưa database, bản sao lưu, file .env, khóa, mã nguồn, nhật ký hay bản Development vào đó.
-4. Mở bucket → **Settings → Public Development URL → Enable**. Xác nhận theo hộp thoại, nhập `allow` nếu được yêu cầu. Chép địa chỉ dạng `https://pub-….r2.dev`. Đây là URL đọc để thử, có giới hạn lưu lượng. Khi phát hành chính thức, dùng **Custom Domains → Connect Domain** với tên miền đã quản lý trên Cloudflare, ví dụ `download.tenmiencuaban.vn`. Chọn host lâu dài trước khi đóng gói game. [Quyền truy cập công khai và giới hạn r2.dev](https://developers.cloudflare.com/r2/buckets/public-buckets/).
-5. Chỉ cần gửi lại **tên bucket và URL HTTPS công khai**. Không gửi Access Key, Secret, token, mật khẩu hay ảnh màn hình có khóa. Địa chỉ kết thúc bằng `r2.cloudflarestorage.com` là endpoint API ghi, không dùng làm link cho người chơi.
+Khi chưa có game, đường dẫn stable.json trả 404. Launcher báo **Game chưa phát hành** và cho bấm **Kiểm tra lại**. Nếu kho lỗi hoặc đứt mạng, kiểm tra kết nối trước khi thử lại. Người đã cài 0.4.0 có thể mở lại hoặc bấm **Kiểm tra lại** để nhận 0.4.1 khi kênh mới hoạt động.
 
-## 3. Tự tải một file lên R2 bằng giao diện
+## 1. Chạy thử, không đưa file lên mạng
 
-Bước này tùy chọn. Có thể thử chỉ với bộ cài hiện tại. Chưa cần tải game hoặc chuyển web sang R2.
+Cần Windows có .NET SDK tương thích với [global.json](../Tools/LumiLauncher/global.json). Dùng máy đóng gói hiện tại. Chưa cần khóa R2.
 
-1. Trong bucket chọn **Objects**. Tạo thư mục `launcher`, vào đó tạo tiếp `0.4.0`. Mở thư mục vừa tạo.
-2. Chọn **Upload**, chọn [LumiWorldSetup.exe](/D:/LumiDeploy/Public-20261213/release/public/launcher/0.4.0/LumiWorldSetup.exe), xác nhận và đợi hoàn thành. Kiểm tra đường dẫn đối tượng chính xác là `launcher/0.4.0/LumiWorldSetup.exe`. [Hướng dẫn upload của Cloudflare](https://developers.cloudflare.com/r2/objects/upload-objects/).
-3. Mở cửa sổ ẩn danh và nhập URL công khai cộng thêm `/launcher/0.4.0/LumiWorldSetup.exe`. Kiểm tra kích thước và SHA-256 theo mục 1. Lỗi 404 thường do sai đường dẫn hoặc chữ hoa, chữ thường. Nếu phải đăng nhập Cloudflare, kiểm tra lại mục 2.4.
-4. Upload file này chỉ tạo thêm một bản tải. Launcher 0.4.0 vẫn nhận cập nhật qua Vercel. Giữ nguyên đường dẫn `/channels/launcher.json` trên Vercel khi chuyển sang R2.
-
-## 4. Khi đã có bản game Release được duyệt
-
-Chỉ thực hiện mục này khi có client Windows mới đã kiểm thử phiên đăng nhập và đồng bộ save. Không dùng thư mục game cũ ở StageE.
-
-- Trên tài khoản Windows đã tạo bản 0.4.0, giữ nguyên khóa CNG `LumiWorld.Distribution.v1`. Đổi khóa sẽ làm launcher cũ từ chối cập nhật. Đối chiếu publicKey với `D:\LumiDeploy\Public-20261213\release\config\feed.json` trước khi phát hành. Chữ ký của kênh cập nhật khác chữ ký Authenticode của file EXE.
-- Mở **R2 → Overview → Manage API Tokens**. Tạo token cho R2 với quyền **Object Read & Write**, chọn **Apply to specific buckets only** và đúng bucket phát hành. Lưu **Access Key ID** và **Secret Access Key** vào trình quản lý mật khẩu khi Cloudflare hiển thị chúng. Lấy **Account ID** ở trang tổng quan. [Tài liệu khóa R2](https://developers.cloudflare.com/r2/api/tokens/).
-- Chạy PowerShell 7.4 trở lên. Ví dụ dưới đây giả định game 0.2.0 và launcher 0.4.1. Đổi đường dẫn, phiên bản, nội dung file ghi chú và URL đúng với bản được duyệt. Thư mục đầu ra phải mới. Chỉ dùng `-SupportsLauncherLogin` khi game đã hỗ trợ vé đăng nhập.
+1. Chọn một thư mục riêng, chỉ chứa bản Windows x64 Release có sẵn của Unity. Cần có `LumiWorld.exe`, `UnityPlayer.dll` và `LumiWorld_Data/boot.config`. Rà lại thư mục, tránh để file riêng, nhật ký, bộ cài hoặc dữ liệu máy chủ trong đó. Không chọn thư mục dự án Unity.
+2. Mở PowerShell trong thư mục gốc LumiWorld. Chạy lệnh bên dưới để chọn thư mục. Có thể dùng chuột mở file CMD bình thường rồi nhấn Enter ở bước xác nhận. Chế độ thử dùng khóa tạm, không có quyền phát hành và không cần kết nối R2. Lần khởi động đầu có thể cần khôi phục thư viện .NET.
 
 ```powershell
-Set-Location 'C:\Users\nguye\Documents\GitHub\LumiWorld\Tools\LumiLauncher'
-$out = 'D:\LumiDeploy\Release-0.2.0'
-$origin = Read-Host 'URL HTTPS công khai của bucket'
-.\Build-Launcher.ps1 -GameDir 'D:\Builds\LumiWorld-Release' -Version 0.2.0 -LauncherVersion 0.4.1 -Notes 'D:\Builds\notes.txt' -Output $out -PublicOrigin $origin -SupportsLauncherLogin
-.\publish.ps1 -Output $out
+.\Publish-Game.cmd --dry-run
 ```
 
-Lệnh trên chỉ đóng gói bản game có sẵn và kiểm tra tại máy. Sau khi duyệt kết quả, chạy phần sau trong cùng cửa sổ. Khóa chỉ được nhập tại máy và xóa khỏi biến môi trường của tiến trình sau khi xong.
+3. Nhập phiên bản ba số, ví dụ `0.2.0`, và ghi chú cập nhật. Chỉ trả lời `y` cho đăng nhập chung sau khi kiểm thử nhận vé từ launcher với chính bản game đó. Mặc định dùng đăng nhập trong game.
+4. Khi thấy `DRY RUN OK`, kiểm tra số file, dung lượng và đường dẫn đầu ra. Không upload thư mục thử. Mỗi lượt chạy có thư mục riêng và không xóa đầu ra cũ.
+5. Nếu cần chạy lại không dùng hộp thoại, dùng `.\Publish-Game.cmd --dry-run "D:\Builds\LumiWorld-Release" 0.2.0 "Ghi chú thử"`. Chế độ này mặc định không bật nhận vé.
 
-```powershell
-$previous = Get-Content 'D:\LumiDeploy\Public-20261213\release\config\feed.json' -Raw | ConvertFrom-Json
-$current = Get-Content "$out/config/feed.json" -Raw | ConvertFrom-Json
-if ($current.preview -or $current.publicKey -ne $previous.publicKey) { throw 'Kênh hoặc khóa sai' }
-try {
-    $env:LUMI_R2_ACCOUNT = Read-Host 'Account ID'
-    $env:LUMI_R2_BUCKET = Read-Host 'Bucket'
-    $env:LUMI_R2_KEY_ID = Read-Host 'Access Key ID' -MaskInput
-    $env:LUMI_R2_KEY_SECRET = Read-Host 'Secret Access Key' -MaskInput
-    .\publish.ps1 -Output $out -Upload
-} finally {
-    $env:LUMI_R2_ACCOUNT = $null
-    $env:LUMI_R2_BUCKET = $null
-    $env:LUMI_R2_KEY_ID = $null
-    $env:LUMI_R2_KEY_SECRET = $null
-}
-```
+## 2. Chuẩn bị quyền R2 một lần
 
-Chương trình kiểm tra chữ ký và mã băm, đưa các mảnh game, manifest, bộ cài và gói cập nhật lên R2. Kênh phát hành được ghi cuối. Chỉ tiếp tục khi kiểm tra qua URL công khai đạt. Nếu bị lỗi, giữ nguyên website hiện tại và kiểm tra thông báo. Không tự chép đè các file trong channels.
+Bucket đã được đặt tên `lumiworldbuild`. Không cần tạo lại hoặc tự kéo thả file. Kiểm tra bucket trong [Cloudflare Dashboard](https://dash.cloudflare.com/) → **R2 Object Storage → Overview → lumiworldbuild → Settings**. Địa chỉ đọc công khai phải khớp [distribution.json](../Tools/LumiLauncher/distribution.json). URL gốc có thể trả 404 dù bucket tồn tại.
 
-## 5. Chuyển launcher 0.4.0 sang kho phát hành khi game sẵn sàng
+1. Ở **R2 → Overview**, lấy **Account ID** của tài khoản quản lý bucket.
+2. Chọn **Manage API Tokens** trong R2, tạo token R2. Cấp **Object Read & Write**, chọn **Apply to specific buckets only** và chỉ chọn `lumiworldbuild`. [Hướng dẫn tạo khóa S3 cho R2](https://developers.cloudflare.com/r2/api/tokens/).
+3. Cất **Access Key ID** và **Secret Access Key** trong trình quản lý mật khẩu. Chỉ nhập trực tiếp ở cửa sổ phát hành khi được hỏi. Không gửi khóa qua chat, không lưu vào mã nguồn, file CMD, Vercel hay thư mục build. Công cụ cũng nhận `LUMI_R2_ACCOUNT`, `LUMI_R2_KEY_ID` và `LUMI_R2_KEY_SECRET` nếu môi trường tiến trình đã cung cấp sẵn. Bucket lấy cố định từ file cấu hình.
+4. Địa chỉ `r2.dev` có giới hạn lưu lượng và dành cho thử nghiệm. Trước khi phát hành diện rộng, cân nhắc tên miền tải riêng và phát hành launcher mới trỏ đúng tên miền. [Lưu ý của Cloudflare về URL công khai](https://developers.cloudflare.com/r2/buckets/public-buckets/).
 
-Người phụ trách triển khai thực hiện sau khi xác nhận bản mới tải được từ R2. Chạy với cùng phiên bản launcher và gói đã tải lên. Ví dụ với 0.4.1 như trên.
+## 3. Khi game đã được duyệt
 
-```powershell
-& "$out/publisher/Release.exe" update "$out/bridge" 0.4.1 "$out/config/feed.json" "$out/setup/LumiWorld.Launcher-0.4.1-full.nupkg" 0.4.1 bridge
-```
+- Dùng bản Unity Release đã xác minh đăng nhập, lưu và chuyển máy với API phù hợp. Công cụ kiểm tra cấu trúc và một số dấu hiệu Development, không thể thay thế kiểm thử Unity. Bản thử cũ chưa tương thích chính sách phiên mới. Giữ khóa ký `LumiWorld.Distribution.v1` của đúng tài khoản Windows. Không thay khóa đang dùng.
+- Mở [Publish-Game.cmd](../Publish-Game.cmd). Chọn thư mục, phiên bản lớn hơn bản công khai, nội dung cập nhật và khả năng đăng nhập chung. Giữ nguyên thư mục, không ZIP/RAR, không tải nguyên thư mục lên R2. Chờ nén xong.
+- Kiểm tra nguồn, số phiên bản, ghi chú, dung lượng và bucket. Gõ chính xác `PHAT HANH 0.2.0` nếu phiên bản bạn chọn là `0.2.0`. Nhấn Enter hoặc gõ khác để chỉ kiểm tra cục bộ.
+- Công cụ đối chiếu khóa ký, kiểm tra kênh Vercel và yêu cầu thông tin R2 còn thiếu. Nếu kênh còn ở bản chờ 0.4.0, công cụ dừng trước khi ghi R2. Các mảnh tối đa 4 MiB được nén Zstandard và nhận diện bằng SHA-256. Công cụ bỏ qua file đã tồn tại, đọc qua đường dẫn công khai để kiểm tra, sau đó đổi stable.json cuối cùng. Kiểm tra có thể tải lại lượng dữ liệu tương đương toàn bộ game ngay cả khi chỉ gửi vài mảnh mới.
+- Chỉ coi là hoàn tất khi thấy **Đã phát hành và xác minh game**. Mở website, launcher và máy thử thứ hai. Kiểm tra tải lần đầu, cập nhật, sửa file, quay lui và đăng nhập. Không cần deploy lại web cho từng bản game.
+- Nếu lỗi trước khi ghi stable.json, file đã tải có thể còn trên R2. Không tự xóa. Sửa kết nối và thử lại với đúng nội dung. Nếu phiên bản đã có, kiểm tra bản công khai trước khi chọn số mới. Nếu lỗi xác minh sau khi ghi stable.json, kiểm tra kênh và mã băm trước khi thử lại. Không ghi đè thủ công. Khi có phiên bản trước, bản sao thông tin kênh cũ nằm cạnh thư mục feed của lần chạy.
 
-- Lấy riêng `$out/bridge/channels/launcher.json` cho đường dẫn `/channels/launcher.json` trên Vercel. File ký này cho 0.4.0 biết URL tải gói cập nhật từ R2. Không tải thư mục bridge lên thay kho R2.
-- Dựng lại portal đầy đủ từ nguồn web với `release-config.js` mà lệnh upload đã cập nhật. Thay nội dung chờ bằng giao diện phát hành đầy đủ. Giữ URL bộ cài cũ và kênh chuyển tiếp để người đã cài 0.4.0 vẫn nhận được bản mới. Kiểm tra CSP nếu đổi host. Chạy thử từ 0.4.0 đến 0.4.1 và từ máy cài mới trước khi chuyển tên miền production.
-- Trước khi bật chính sách phiên thật, đồng bộ API, web, launcher và game tương thích. Kiểm tra qua HTTPS và hai máy, vô hiệu hóa tiến trình cũ nhận ghi rồi mới bật quản lý phiên đồng nhất. Kiểm tra đăng nhập lại, chuyển máy và lưu. Không quay lại API bỏ kiểm tra phiên sau khi đã chuyển.
+## 4. Phát hành launcher riêng
+
+Xem [quy trình đóng gói launcher](../Tools/LumiLauncher/README.md). Bộ cài và nupkg trên Vercel dùng cùng gói Velopack. Để tiết kiệm dung lượng nguồn, bước build Vercel lấy gói cập nhật từ cuối bộ cài và đối chiếu chữ ký, mã băm. Nếu định dạng bộ cài thay đổi, bước này sẽ dừng khi mã băm sai. Xem [giới hạn Vercel](https://vercel.com/docs/limits).
+
+[Bộ cài mới nhất 0.4.1](https://lumiworld-tanh.vercel.app/launcher/0.4.1/LumiWorldSetup.exe) có 74.047.296 byte, SHA-256 `04288D05AD6DE37DBCDE2A91B23DFB71BC333461F27A82FD94763706EF948E7C`. [Kết quả kiểm tra](Checklist-demo-website.md) bao gồm việc tải gói cập nhật bằng thư viện 0.4.0.
+
+Trên trang tải, đối chiếu SHA-256 trước khi mở bộ cài bằng `Get-FileHash .\LumiWorldSetup.exe -Algorithm SHA256`. Kênh cập nhật có chữ ký ECDSA. Bộ cài chưa có chứng thư Authenticode, Windows có thể cảnh báo nhà phát hành. Không tắt bảo vệ Windows.

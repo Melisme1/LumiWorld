@@ -29,15 +29,20 @@ public partial class MainWindow
         RefreshAccount();
     }
 
+    void ShowWaiting()
+    {
+        Notes.Text="Bạn đã cài xong launcher. Khi LumiWorld phát hành, hãy mở lại launcher hoặc bấm Kiểm tra lại để cài game.";
+        VersionLabel.Text="Launcher "+BuildVersion;
+        Show(Mode.Retry,"Kiểm tra lại","Game chưa phát hành","Bạn chưa cần tải thêm dữ liệu.");
+    }
+
     async Task<bool> UpdateLauncher(CancellationToken ct)
     {
         Show(Mode.Running,"Đang kiểm tra","Đang kiểm tra launcher…","Phiên bản "+BuildVersion);
         var policy=await updater!.Read(ct);
         if(policy.WaitingForGame && BuildVersion>=Version.Parse(policy.Version))
         {
-            Notes.Text="Bạn đã cài xong launcher. Khi LumiWorld phát hành, hãy mở lại launcher để nhận bản cập nhật và cài game.";
-            VersionLabel.Text="Launcher "+BuildVersion;
-            Show(Mode.Retry,"Kiểm tra lại","Game chưa phát hành","Bạn chưa cần tải thêm dữ liệu.");
+            ShowWaiting();
             return true;
         }
         if(BuildVersion>=Version.Parse(policy.Version))return false;
