@@ -100,6 +100,9 @@ namespace LumiWorld.Acs
                 }
             }
 
+            // Recovery entries with nothing left to collect only slow every later pass down.
+            states.RemoveAll(s => s.isRecovery && !active.ContainsKey(s.habitatId) && IsEmptyRecovery(s));
+
             foreach (var habitat in active.Values)
             {
                 var state = Find(habitat.habitatId);
@@ -177,6 +180,13 @@ namespace LumiWorld.Acs
                         contributingIndividualIds = new List<string>(rate.contributingIndividualIds) });
                 }
             return result;
+        }
+
+        private static bool IsEmptyRecovery(HabitatProductionState state)
+        {
+            foreach (var buffer in state.buffers)
+                if (buffer.amount > 0 || buffer.fractionalCarry > 0) return false;
+            return true;
         }
 
         private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

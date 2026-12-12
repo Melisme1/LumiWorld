@@ -24,6 +24,7 @@ namespace LumiWorld.Acs
         [SerializeField, HideInInspector] private List<string> diagnostics = new List<string>();
 
         private bool dirty = true;
+        private const float FallbackScanSeconds = 2f;
         private float nextRefresh;
         private string fingerprint;
         private readonly HabitatDiorama dioramas = new HabitatDiorama();
@@ -86,7 +87,8 @@ namespace LumiWorld.Acs
         {
             if (!dirty && Time.unscaledTime < nextRefresh) return;
             RefreshFromWorld(false);
-            nextRefresh = Time.unscaledTime + Mathf.Max(0.1f, refreshInterval);
+            // Event hooks (NotifyWorldChanged) cover normal edits; the full map scan is only a fallback.
+            nextRefresh = Time.unscaledTime + Mathf.Max(FallbackScanSeconds, refreshInterval);
             dirty = false;
         }
 
