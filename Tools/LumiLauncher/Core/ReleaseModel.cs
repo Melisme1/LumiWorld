@@ -4,7 +4,8 @@ using System.Text.RegularExpressions;
 
 namespace Lumi.Distribution;
 
-public record BuildConfig(string Origin, string PublicKey, bool Preview, string? LauncherId=null);
+public record BuildConfig(string Origin, string PublicKey, bool Preview, string? LauncherId=null,
+    string? GameOrigin=null,string? Bucket=null,string? MinimumLauncher=null);
 public record Piece(string Hash, string PackedHash, int Length, int PackedLength)
 {
     public string Key => $"chunks/{Hash[..2]}/{Hash}.zst";
@@ -46,7 +47,10 @@ public record Catalog(string Version, GameFile[] Files, Dictionary<string, Piece
     }
 }
 public record ReleaseInfo(string Version, string ManifestHash, long DownloadBytes, long InstallBytes,
-    long RequiredBytes, string Installer, long InstallerBytes, string InstallerHash,
+    long RequiredBytes,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Installer,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] long InstallerBytes,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? InstallerHash,
     string Date, string Notes, bool Preview, string? MinimumLauncher=null, bool LauncherLogin=false);
 public record Envelope(string Payload, string Signature);
 
@@ -101,7 +105,15 @@ public static class Check
         var release = Read<ReleaseInfo>(OpenEnvelope(data,config));
         Version(release.Version);
         Hash(release.ManifestHash);
-        Hash(release.InstallerHash);
+        if(config.GameOrigin!=null)
+        {
+            if(release.Preview || config.Preview || release.Installer!=null || release.InstallerBytes!=0 ||
+                release.InstallerHash!=null || release.MinimumLauncher==null)
+                throw new InvalidDataException("Chỉ chấp nhận thông tin game trên kênh này.");
+            Version(release.MinimumLauncher);
+            return release;
+        }
+        Hash(release.InstallerHash ?? "");
         if (release.Preview != config.Preview || release.Installer != $"launcher/{release.Version}/LumiWorldSetup.exe")
             throw new InvalidDataException("Sai kênh phát hành.");
         return release;
