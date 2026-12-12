@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -35,16 +36,15 @@ namespace LumiWorld.Acs.Editor
         public const string BadgesAssetFolder = "Assets/Acs/UI Cards/AffinityBadges";
         public const string FramesAssetFolder = "Assets/Project/Resources/CardFrames";
 
-        public static readonly string[] AllAffinities =
+        public static readonly (string Island, string[] Names)[] AffinityGroups =
         {
-            "Leafwood",
-            "Bloomfield",
-            "Windheath",
-            "Reedmarsh",
-            "Lilywater",
-            "Streamstone",
-            "Rainleaf"
+            ("Starter Island", new[] { "Leafwood", "Bloomfield", "Windheath" }),
+            ("Wet Island", new[] { "Reedmarsh", "Lilywater", "Streamstone", "Rainleaf" }),
+            ("Ember Dune", new[] { "Sundunes", "Savannah", "Oasis", "Ember" })
         };
+
+        public static readonly string[] AllAffinities =
+            AffinityGroups.SelectMany(group => group.Names).ToArray();
 
         public static string AssetPathToFullPath(string assetPath)
         {

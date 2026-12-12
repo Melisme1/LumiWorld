@@ -199,15 +199,19 @@ namespace LumiWorld.Acs.Islands
                 record.initialLandCreated = true;
                 save.MarkDirty();
             }
-            if (record.initialHandGranted) return;
+            // Earlier Ember Dune saves received Pouring Rain. Grant only the missing tool once.
+            if (record.initialHandGranted && (record.windKitGranted || !island.grantAllStartingNature)) return;
             if (island.grantAllStartingNature)
             {
-                var rewards = island.startingNature.Where(c => c != null).Select(c => (card: c, count: 3)).ToList();
-                if (island.startingTools != null)
-                    rewards.AddRange(island.startingTools.Where(c => c != null).Select(c => (card: c, count: island.startingRain)));
+                bool supplement = record.initialHandGranted;
+                var wind = island.startingTools?.FirstOrDefault(c => c != null && c.IsWindSweep());
+                if (supplement && wind == null) return;
+                var rewards = island.startingNature.Where(c => !supplement && c != null).Select(c => (card: c, count: 3)).ToList();
+                if (supplement) rewards.Add((wind, island.startingRain));
+                else if (island.startingTools != null)
+                    rewards.AddRange(island.startingTools.Where(c => c != null).Select(c => (card: c, count: c.IsTerraformTool() ? 1 : island.startingRain)));
                 // Đếm theo khóa thẻ trên tay (CardDeskController.GetCardKey) và để AddCardsWithoutSaving tự xác nhận:
                 // thẻ reusable (Raise / Lower) đã có sẵn từ đảo khác thì số lượng không tăng nhưng vẫn là phát thành công.
-                // Trước đây so "số sau = số trước + count" nên coi là thất bại, rút lại cả Rain rồi phát lại mỗi 0,5 giây.
                 var before = new Dictionary<string, int>();
                 foreach (var reward in rewards)
                 {
@@ -217,10 +221,12 @@ namespace LumiWorld.Acs.Islands
                 bool allGranted = true;
                 foreach (var reward in rewards) allGranted &= hand.AddCardsWithoutSaving(reward.card, reward.count);
                 record.initialHandGranted = allGranted;
+                record.windKitGranted = wind != null && record.initialHandGranted;
                 save.MarkDirty();
                 if (!record.initialHandGranted || !save.SaveNow())
                 {
-                    record.initialHandGranted = false;
+                    record.initialHandGranted = supplement;
+                    record.windKitGranted = false;
                     foreach (var pair in before)
                     {
                         int added = hand.GetHeldCount(pair.Key) - pair.Value;

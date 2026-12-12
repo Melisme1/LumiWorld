@@ -38,12 +38,103 @@ namespace LumiWorld.Tests.Editor
             foreach (var tile in prefabs)
                 Assert.That(tiles.Find(tiles.KeyOf(tile)), Is.EqualTo(tile), tile.name);
             Assert.That(island.startingNature, Has.Length.EqualTo(4));
+            var wind = island.startingTools.Single(c => c.IsWindSweep());
+            Assert.That(wind.cardImage, Is.Not.Null);
+            Assert.That(wind.cardImage.rect.size, Is.EqualTo(new Vector2(1024, 1536)));
+            Assert.That(wind.IsRainCard(), Is.False);
+            Assert.That(wind.islandId, Is.EqualTo(Region));
+            Assert.That(island.startingTools.Any(c => c.isTriangleRain), Is.False);
+            var balance = Resources.Load<DisasterBalance>("DisasterBalance");
+            Assert.That(balance.CanBeCuredByRain(DisasterKind.Sandstorm), Is.False);
+            Assert.That(balance.ResolveHarvestMultiplier(DisasterKind.Sandstorm), Is.EqualTo(.5f));
+            Assert.That(balance.GetRule(DisasterKind.Sandstorm).spawnByTime, Is.False);
             foreach (var card in island.startingNature)
             {
                 Assert.That(card.cardImage, Is.Not.Null, card.cardID);
                 Assert.That(production.TryGetHabitat(card.cardID, out var habitat), Is.True, card.cardID);
                 Assert.That(habitat.layoutProfile.layers.Length, Is.GreaterThan(0));
                 Assert.That(HabitatDataRules.GetIsland(habitat.affinity), Is.EqualTo(HabitatIsland.Arid));
+            }
+        }
+
+        private sealed class OpenIslands : IIslandAccessStore
+        {
+            public IslandAccessStage Read(string id) => IslandAccessStage.Unlocked;
+            public bool TryDiscover(string id) => false;
+            public IslandUnlockResult TryPurchase(string id, int coins) => IslandUnlockResult.AlreadyUnlocked;
+        }
+
+        private sealed class WindClock : IDisasterClock
+        {
+            public double NowSeconds { get; set; }
+        }
+
+        [Test]
+        public void WindSweepClearsOnlyOnceAndStormExpiresWithoutRain()
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var previous = IslandRuntimeManager.Instance;
+            var root = new GameObject("Wind test");
+            var islands = root.AddComponent<IslandRuntimeManager>();
+            var world = root.AddComponent<HexWorldGenerator>();
+            var mgr = root.AddComponent<DisasterRuntimeManager>();
+            var clock = new WindClock();
+            var catalog = AssetDatabase.LoadAssetAtPath<IslandCatalog>("Assets/Acs/Data/Islands/IslandCatalog.asset");
+            var center = catalog.Find(Region).center;
+            var wind = catalog.Find(Region).startingTools.Single(c => c.IsWindSweep());
+            try
+            {
+                typeof(IslandRuntimeManager).GetField("catalog", flags).SetValue(islands, catalog);
+                typeof(IslandRuntimeManager).GetField("access", flags).SetValue(islands, new IslandAccessService(new OpenIslands()));
+                typeof(IslandRuntimeManager).GetMethod("Awake", flags).Invoke(islands, null);
+                typeof(DisasterRuntimeManager).GetField("worldGenerator", flags).SetValue(mgr, world);
+                typeof(DisasterRuntimeManager).GetField("balance", flags).SetValue(mgr, Resources.Load<DisasterBalance>("DisasterBalance"));
+                typeof(DisasterRuntimeManager).GetField("clock", flags).SetValue(mgr, clock);
+                typeof(DisasterRuntimeManager).GetField("runtimeReady", flags).SetValue(mgr, true);
+                for (int i = -1; i < 6; i++)
+                {
+                    var hex = i < 0 ? center : center.GetNeighbor(i);
+                    var tile = new GameObject("Wind test hex");
+                    tile.transform.SetParent(root.transform);
+                    tile.AddComponent<HexTileInfo>().coordinates = hex;
+                    var state = TileDisasterState.Ensure(tile);
+                    typeof(TileDisasterState).GetMethod("OnEnable", flags).Invoke(state, null);
+                    world.MapTiles.Add(hex, tile);
+                }
+                var first = center.GetNeighbor(0);
+                var initial = world.MapTiles[first];
+                initial.GetComponent<TileDisasterState>().aridity = 1f;
+                Assert.That(IslandPlacementRules.CanCardBelongToIsland(wind, "wet"), Is.False);
+                Assert.That(mgr.TrySweep(first, initial, 0), Is.True);
+                Assert.That(mgr.TrySweep(first, initial, 0), Is.False);
+                Assert.That(initial.GetComponent<HexTileInfo>().hasLushEnvironment, Is.True);
+                clock.NowSeconds = 11;
+                for (int i = 1; i <= 3; i++)
+                {
+                    var hex = center.GetNeighbor(i);
+                    Assert.That(mgr.TrySweep(hex, world.MapTiles[hex], 0), Is.True);
+                }
+                Assert.That(mgr.ActiveDisasters, Is.Empty, "Expired and rejected sweeps do not count");
+                Assert.That(mgr.TrySweep(center, world.MapTiles[center], 0), Is.True);
+                Assert.That(mgr.ActiveDisasters.Single().kind, Is.EqualTo(DisasterKind.Sandstorm));
+                Assert.That(world.MapTiles.Values.All(t => mgr.GetHarvestMultiplier(t) == .5f), Is.True);
+                Assert.That(mgr.ApplyRain(initial, DisasterRainStrength.Heavy), Is.False);
+                Assert.That(mgr.TrySweep(center.GetNeighbor(4), world.MapTiles[center.GetNeighbor(4)], 0), Is.False);
+                var snapshot = new DisasterSaveData();
+                mgr.CaptureForSave(snapshot);
+                Assert.That(snapshot.active.Single().kind, Is.EqualTo("Sandstorm"));
+                Assert.That(snapshot.tiles.Count(t => t.marks.Any(mark => mark.kind == "Sandstorm")), Is.EqualTo(7));
+                clock.NowSeconds += 31;
+                typeof(DisasterRuntimeManager).GetMethod("TickLifecycle", flags).Invoke(mgr, new object[] { clock.NowSeconds });
+                Assert.That(mgr.ActiveDisasters, Is.Empty);
+                Assert.That(world.MapTiles.Values.All(t => mgr.GetHarvestMultiplier(t) == 1f), Is.True);
+            }
+            finally
+            {
+                foreach (var state in root.GetComponentsInChildren<TileDisasterState>())
+                    typeof(TileDisasterState).GetMethod("OnDisable", flags).Invoke(state, null);
+                Object.DestroyImmediate(root);
+                typeof(IslandRuntimeManager).GetProperty("Instance").SetValue(null, previous);
             }
         }
 
@@ -122,9 +213,34 @@ namespace LumiWorld.Tests.Editor
                 kv.Key.DistanceTo(expansionCenter) == 2);
             Assert.That(IslandPlacementRules.CanTerraformTile(raise, obstacle.Key, obstacle.Value, 1, out _), Is.False);
             var disasters = DisasterRuntimeManager.Instance;
-            for (int attempt = 0; attempt < 4 && obstacle.Value.GetComponent<TileDisasterState>().hasObstacle; attempt++)
-                Assert.That(disasters.ApplyRain(obstacle.Value, DisasterRainStrength.Heavy), Is.True);
+            var wind = island.startingTools.Single(c => c.IsWindSweep());
+            Assert.That(CardDeskController.Instance.GetHeldCount(wind.cardID), Is.GreaterThan(0));
+            Assert.That(disasters.ApplyRain(obstacle.Value, DisasterRainStrength.Heavy), Is.False);
+            int funds = wallet.Balance;
+            Assert.That(Place(controller, wind, obstacle.Key), Is.True);
             Assert.That(obstacle.Value.GetComponent<TileDisasterState>().hasObstacle, Is.False);
+            Assert.That(Place(controller, wind, obstacle.Key), Is.False, "Cannot sweep the cleared hex twice");
+            Assert.That(wallet.Balance, Is.EqualTo(funds - wind.placementFee));
+            var targets = world.MapTiles.Where(kv => kv.Key.DistanceTo(expansionCenter) == 1 &&
+                disasters.CanSweep(kv.Key, kv.Value, out _)).Take(3).ToList();
+            Assert.That(targets.Count, Is.EqualTo(3));
+            foreach (var target in targets)
+                Assert.That(Place(controller, wind, target.Key), Is.True);
+            var storm = disasters.ActiveDisasters.Single(a => a.kind == DisasterKind.Sandstorm);
+            Assert.That(storm.origin, Is.EqualTo(targets.Last().Key));
+            var sandTiles = world.MapTiles.Where(kv => kv.Value.GetComponent<TileDisasterState>()?.Has(DisasterKind.Sandstorm) == true).ToList();
+            Assert.That(sandTiles.Count, Is.InRange(1, 7));
+            Assert.That(sandTiles.All(kv => islands.IslandAt(kv.Key) == Region && kv.Key.DistanceTo(storm.origin) <= 1), Is.True);
+            Assert.That(disasters.GetHarvestMultiplier(targets.Last().Value), Is.EqualTo(.5f));
+            Assert.That(disasters.ApplyRain(targets.Last().Value, DisasterRainStrength.Heavy), Is.False);
+            var snapshot = new DisasterSaveData();
+            disasters.CaptureForSave(snapshot);
+            Assert.That(snapshot.active.Any(a => a.kind == "Sandstorm"), Is.True);
+            storm.remainingSeconds = 0;
+            yield return null;
+            yield return null;
+            Assert.That(sandTiles.Any(kv => kv.Value.GetComponent<TileDisasterState>().Has(DisasterKind.Sandstorm)), Is.False);
+            Assert.That(disasters.GetHarvestMultiplier(targets.Last().Value), Is.EqualTo(1f));
 
             var origins = new[] { new HexCoordinates(-2, 0), new HexCoordinates(0, -2),
                 new HexCoordinates(0, 1), new HexCoordinates(2, -2) };

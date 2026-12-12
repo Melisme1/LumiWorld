@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardID: ember_001
   cardName: Ember
-  cardImage: {fileID: 21300000, guid: 156ef1eb2905467bbcea963023068062, type: 3}
+  cardImage: {fileID: 21300000, guid: 4fd4b9027d5d4d85bbac7f1d9ff3360b, type: 3}
   cardType: 1
   islandId: desert
   baseScore: 1

@@ -123,6 +123,12 @@ namespace LumiWorld.Acs.Islands
                 reason = card.IsSharedRainCard() ? "Rain cannot be used on this island." : "Use this card on its own unlocked island.";
                 return false;
             }
+            var state = tile.GetComponent<TileDisasterState>();
+            if (state != null && state.Has(DisasterKind.Sandstorm))
+            { reason = "Wait for the sandstorm to pass."; return false; }
+            if (!card.IsWindSweep() && region == "desert" &&
+                (DisasterRuntimeManager.IsReclamation(state) || (state != null && state.IsArid && !state.HasAnyDisaster && !state.isBurned)))
+            { reason = "Use Wind Sweep to reclaim this tile."; return false; }
             var info = tile.GetComponent<HexTileInfo>();
             if (card.IsTerraformTool() && card.elevationChange != 0)
             {

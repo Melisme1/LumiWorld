@@ -112,6 +112,10 @@ namespace LumiWorld.Acs
         [Tooltip("Bão có được sinh tự động khi vượt ngưỡng mưa không.")]
         public bool spawnCycloneOnRainOverdose = true;
 
+        [Header("Ember Dune / Wind Sweep")]
+        [Min(2)] public int sandstormWindThreshold = 4;
+        [Min(1f)] public float sandstormWindWindowSeconds = 10f;
+
         [Header("Mặc định cho loại thiên tai thiếu Rule")]
         [Min(1f)] public float defaultDurationSeconds = 60f;
         [Min(1)] public int defaultMaxTiles = 1;
@@ -150,7 +154,7 @@ namespace LumiWorld.Acs
         public bool CanBeCuredByRain(DisasterKind kind)
         {
             var rule = GetRule(kind);
-            return rule == null || rule.rainCanCure;
+            return kind != DisasterKind.Sandstorm && (rule == null || rule.rainCanCure);
         }
 
         public float ResolveHarvestMultiplier(DisasterKind kind)
@@ -283,6 +287,16 @@ namespace LumiWorld.Acs
                     rule.durationSeconds = 45f;
                     rule.rainToCure = 1;
                     rule.harvestSpeedMultiplier = 0f;
+                    break;
+
+                case DisasterKind.Sandstorm:
+                    rule.weight = 0f;
+                    rule.spawnByTime = false;
+                    rule.rainCanCure = false;
+                    rule.durationSeconds = 30f;
+                    rule.spreadRadius = 1;
+                    rule.maxTiles = 7;
+                    rule.harvestSpeedMultiplier = .5f;
                     break;
 
                 case DisasterKind.Cyclone:
