@@ -70,7 +70,7 @@ Nếu tiến trình tunnel thoát, script mở tunnel mới rồi cập nhật �
 
 ## 4. Kết nối Unity và VNPay
 
-- [x] Cập nhật URL mặc định trong `ApiClient.cs`. Xử lý máy đã lưu tunnel cũ trong PlayerPrefs, giữ địa chỉ tùy chỉnh người dùng chủ động chọn. Đã mô phỏng PlayerPrefs mới và cũ trong Editor. 5/5 ca Edit Mode đạt.
+- [x] Từ 13/12/2026, `ApiClient.cs` dùng cố định `https://lumiworld-tanh.vercel.app` và bỏ qua mọi URL trong PlayerPrefs. Đã bỏ Server settings trên cả hai tab. 5/5 ca Edit Mode đạt. Play Mode đã kiểm tra giao diện và kết nối API qua Vercel.
 - [x] Mở Tutorial online/offline và Watch Ad từ game. Chỉnh thông báo web thành “Quay lại LumiWorld và bấm Claim Reward”. Xác nhận chỉ tăng tốc một lần cho buồng đã xin vé.
 - [x] W-TOPUP-02 đạt trên Vercel. Cả Unity và web đều mở được VNPay Test. Hủy đơn web, thanh toán đơn game và tải lại Return. Chỉ một lần cộng 20 Gem, số dư trên DB và Play Mode trùng nhau.
 - [x] Mở cửa sổ nạp trong Play Mode. Đơn sandbox thứ hai tự cập nhật GemWallet và UI từ 20 lên 40. Tải lại Return giữ nguyên số dư.

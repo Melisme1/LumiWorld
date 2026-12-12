@@ -150,7 +150,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AuthScreen
   gameSceneName: MainMenu
   skipIfLoggedIn: 0
-  showServerField: 1
 --- !u!4 &15582821
 Transform:
   m_ObjectHideFlags: 0

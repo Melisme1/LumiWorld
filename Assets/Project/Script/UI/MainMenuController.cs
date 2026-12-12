@@ -13,10 +13,10 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button continueButton;
 
     [Header("Tutorial")]
-    [Tooltip("Chỉ điền khi muốn ép một link cố định (https://...). Để trống: mở <server game đang kết nối>/huong-dan/ (link đã dán ở màn Login / Server settings); server không trả lời thì mở bản offline trong StreamingAssets/Tutorial.")]
+    [Tooltip("Để trống để mở /huong-dan/ trên website LumiWorld. Khi không kết nối được, dùng hướng dẫn offline trong StreamingAssets/Tutorial.")]
     [SerializeField] private string onlineTutorialUrl = "";
 
-    // Server game (vd https://xxx.trycloudflare.com) phục vụ trang web tổng ở địa chỉ gốc; trang Hướng dẫn ở /huong-dan/.
+    // Trang hướng dẫn nằm trên website LumiWorld.
     private const string TutorialSection = "/huong-dan/";   // trang Hướng dẫn đầy đủ trên web của server
 
     // Scene đăng nhập, phải có trong Build Settings (xem Tools > LumiWorld > Set Up Login Scene)

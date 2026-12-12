@@ -4,6 +4,13 @@
 
 **Mốc đã đạt.** Ở lượt kiểm cục bộ, website chạy cùng Lumi.Api. Lượt kiểm ngày 11/12 đạt 166/166 test server, 29/29 ca trình duyệt và Unity biên dịch 0 lỗi. Report 5 v1.3, sheet WEB-01, ghi 31/32 đạt, 1 Pending (VNPay sandbox). Font tự host và bản hướng dẫn offline đã hoàn tất. Form lưu thông tin bản tải đã thử bằng dữ liệu mẫu rồi trả về trạng thái “Sắp ra mắt”.
 
+## Unity dùng địa chỉ cố định từ ngày 13/12/2026
+
+- [x] Unity tự kết nối `https://lumiworld-tanh.vercel.app` khi mở trực tiếp hoặc qua launcher. Địa chỉ đã lưu trên máy được giữ nguyên và không còn được dùng. Chỉ bộ kiểm thử tự động trong Editor có thể dùng API cục bộ.
+- [x] Biên dịch trên bản sao kiểm thử Unity 6000.5.1f1. [5/5 ca Edit Mode đạt](/D:/LumiDeploy/FixedAddressQA/edit-results.xml).
+- [x] Play Mode đã kiểm tra [Log In](/D:/LumiDeploy/FixedAddressQA/login.png) và [Register](/D:/LumiDeploy/FixedAddressQA/register.png). Đã bỏ Server settings. Sau khi mô phỏng hết thời gian chờ, HTTP 404 và 503, biểu mẫu vẫn cho phép thử lại và không hiện ô Server.
+- [x] [Đăng nhập thử qua Vercel](/D:/LumiDeploy/FixedAddressQA/play.txt) bằng thông tin giả nhận HTTP 401 `INVALID_CREDENTIALS`. Đã xác nhận đường dẫn API hoạt động. Chưa build game mới hoặc tải lên R2.
+
 ## Chuyển phiên lên hệ thống thật ngày 13/12/2026
 
 - [x] Nguyên nhân lỗi Unity là API chưa bật chính sách phiên nên `POST /api/v1/auth/game/login` trả 404. Đã kiểm tra cả 8080 và 18080 trước khi chuyển.
@@ -11,7 +18,7 @@
 - [x] Bật `Sessions:Enabled` trong [appsettings.Production.json](D:/Lumi/src/Lumi.Api/appsettings.Production.json). Dừng hai tiến trình cũ. [Script Vercel](D:/LumiDB/scripts/share-vercel.ps1) dùng cùng API cho 18080 và localhost:8080 khi cổng 8080 trống. Mất kết nối tunnel tạm thời sẽ thử lại và giữ API tại máy.
 - [x] Đã chuyển [website chính](https://lumiworld-tanh.vercel.app/dang-nhap/) sang web v9, deployment `dpl_Cvnw2boBhpU1n9wGkUr6CzPQqxdr`. Kiểm tra trang tải 0.4.1 và chữ ký launcher không đổi. [Kết quả kiểm tra đường dẫn](D:/LumiDeploy/Session-Live-20261213/production-routes.log) cho thấy hai cổng nội bộ và Vercel cùng một instance. Tài khoản trống trên API game trả 401 INVALID_CREDENTIALS, [Edge trên production](D:/LumiDeploy/Session-Live-20261213/web-live.log) báo sai thông tin cho tài khoản không tồn tại.
 - [x] Kiểm tra đăng nhập thành công trên database QA riêng cùng mã nguồn C# với production. Đã xác nhận game/login, game/start, heartbeat, đăng nhập web cùng người chơi, cookie HttpOnly, /auth/me và [đăng xuất trên Edge](D:/LumiDeploy/Session-Live-20261213/qa-web.log). Đã tắt môi trường thử.
-- [ ] Chủ tài khoản đăng nhập lại trong Unity bằng `https://lumiworld-tanh.vercel.app` hoặc `http://localhost:8080` trên chính máy chạy server. Link tunnel trước khi chuyển đã hết hiệu lực. Phiên cũ phải đăng nhập lại. Không dùng client Development 0.1.0 để ghi save. Chưa thử tài khoản thật, chưa xác nhận ghi save trên hai máy Windows thật.
+- [ ] Chủ tài khoản mở Play Mode trong Unity, chọn **Log In** và đăng nhập lại bằng tài khoản hiện có. Không cần nhập địa chỉ máy chủ. Chưa xác nhận đăng nhập bằng tài khoản thật hoặc ghi save trên hai máy Windows thật. Không dùng bản Development 0.1.0 để ghi save.
 
 Lần khởi động tiếp theo dùng [Start-LumiWorld.cmd](D:/LumiDeploy/Start-LumiWorld.cmd), chờ READY. Chỉ cần một tiến trình quản lý. Không chạy thêm share-server.ps1 riêng trên cổng 8080. Dừng bằng [Stop-LumiWorld.cmd](D:/LumiDeploy/Stop-LumiWorld.cmd).
 
@@ -50,7 +57,7 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 
 ## Mốc B · Unity Play Mode qua Vercel ngày 12/12/2026
 
-- [x] **Kết nối Unity.** Mặc định `https://lumiworld-tanh.vercel.app`. Play Mode đã thử cấu hình trống, localhost:8080 cũ, Quick Tunnel cũ, host tùy chỉnh và chọn lại tunnel bằng tay. Bản cũ tự ghi cả localhost khi đăng nhập, nên lần đầu sẽ chuyển localhost:8080 và URL Quick Tunnel gốc sang Vercel. Nếu muốn dùng lại, nhập ở ô Server. Lần sau giữ lựa chọn đó.
+- [x] **Kết nối Unity.** Từ 13/12, game luôn dùng `https://lumiworld-tanh.vercel.app`, kể cả trên máy đã lưu localhost, Quick Tunnel hoặc địa chỉ tùy chỉnh.
 - [x] **Đăng ký và đăng nhập qua Vercel.** Scene Login 640×480 hiện đúng Server, kiểm năm sinh và chấp thuận điều khoản. Tạo `verqa_a1f91a05` (năm 2000), đăng xuất cục bộ, đăng nhập lại bằng UI, vào MainMenu đúng ID. `GET /api/v1/auth/me` có token trả đúng người chơi.
 - [x] **Lưu và tải lại thế giới.** Tài khoản QA mới chưa có save. `SaveSync.StartNewGame(firstWorldOnly: true)` tạo thế giới qua PUT, GET trả bản lưu. Đặt revision cục bộ của riêng QA về -1 để thử `PullBeforePlay`, tải lại thành công revision 1, khớp PostgreSQL. Chưa kiểm một đảo đã có công trình trên máy thứ hai.
 - [x] **Tutorial online và offline.** Điều chỉnh thời gian chờ `/health` từ 3 lên 15 giây theo ApiClient. Lần đầu bộ thử bỏ sót thao tác mở file trực tiếp của Windows. Lần hai ghi nhận đường dẫn ngay ở lệnh mở file. Khi trỏ tới cổng trống, game chọn `StreamingAssets/Tutorial/index.html`. Edge mở được 3 ảnh mỗi trang, video offline readyState 4. [Kết quả Edge](/D:/docs/website-evidence/2026-12-12/vercel-play/tutorial.log).
@@ -63,7 +70,7 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 - [x] **Đường dẫn IPN công khai.** GET không kèm chữ ký đến `https://lumiworld-tanh.vercel.app/payments/vnpay/ipn` trả HTTP 200, JSON `RspCode=97`. Đây là phản hồi từ chối yêu cầu thiếu chữ ký.
 - [x] **Thử IPN độc lập.** [5/5 ca VnPayTests](/D:/docs/website-evidence/2026-12-12/vercel-play/live-gems/vnpay.trx) đạt trên PostgreSQL riêng, dùng khóa giả. IPN hợp lệ trả 00, lặp lại trả 02, chỉ cộng một lần. Đã thử sai chữ ký, sai số tiền, đơn không tồn tại và hủy. Cụm PostgreSQL thử đã dừng.
 - **Tạm hoãn theo quyết định của Tuấn Anh · IPN từ VNPay.** Giữ trình duyệt chờ 25 giây trước khi cho qua Return, đơn vẫn Pending và chưa có request IPN của VNPay trong log. Sau Return, DB ghi `return-signed`. Cần VNPay xác nhận cấu hình rồi kiểm tra một đơn mới. [Hướng dẫn và mẫu email](#ipn-sandbox).
-- [ ] **Tuấn Anh tự thử trên thiết bị thứ hai qua 4G.** Mở link Vercel, kiểm tra /health, đăng nhập và chọn Continue để kiểm tra đảo đã lưu. Kiểm tra giao diện và Tutorial. Nếu dùng bản Windows cũ, nhập `https://lumiworld-tanh.vercel.app` ở ô Server trước khi đăng nhập.
+- [ ] **Tuấn Anh tự thử trên thiết bị thứ hai qua 4G.** Mở [trang kiểm tra API](https://lumiworld-tanh.vercel.app/health). Khi có bản Windows hỗ trợ phiên mới, đăng nhập và chọn Continue để kiểm tra đảo đã lưu, giao diện và Tutorial.
 
 **Phạm vi thử.** Unity Editor 6000.5.1f1, Play Mode 640×480. Bộ thử tạm bấm nút trong scene, đưa URL từ lệnh mở trình duyệt cho Edge chạy ẩn. Tạo bảng nạp và hai buồng ấp thử trong bộ nhớ. Đã gỡ mã điều khiển Play Mode. Giữ tài khoản QA, save (revision 2 sau lượt nạp cuối), vé thưởng, 3 đơn (2 Paid, 1 Cancelled) và 2 bút toán, tổng số dư 40 Gem thử. Chờ chủ dự án duyệt trước khi xóa. Không build game hay tải lên R2 ở mốc này.
 
@@ -75,7 +82,7 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 - [x] **Trang tải.** [Vercel](https://lumiworld-tanh.vercel.app/tai-game/) hiển thị Sắp ra mắt. [Trang thử trên máy demo](http://127.0.0.1:18421/tai-game/) có file cài, dung lượng tải và sau cài riêng, SHA-256 và hướng dẫn cài. Edge kiểm tra trang chủ và trang tải tại chiều rộng 390 px, tải được file đúng hash, chặn metadata sai chữ ký. [Thử nội bộ](/D:/LumiDeploy/StageC/webcheck.txt) · [Thử Vercel](/D:/LumiDeploy/StageC/livecheck.txt).
 - [x] **Bộ cài đã thử.** WPF Windows x64 self-contained, Velopack, launcher 0.1.1 và gói game thử 0.1.0. Cài lần đầu và cài bản launcher mới trên cùng máy qua Setup. Shortcut **LumiWorld Preview** trên Desktop và Start Menu. [Ảnh launcher](/D:/LumiDeploy/StageC/launcher.png).
 - [x] **Cài game.** Đã tạm dừng khi ghép, tiếp tục bằng mảnh có sẵn, kiểm hash và vào trạng thái Chơi. Đã kiểm thêm khi tắt kho tải, mở lại launcher dùng metadata đã ký còn lưu trên máy. [18 kiểm tra tự động](/D:/LumiDeploy/StageC/tests.log) đạt, gồm tải lại mảnh, sai chữ ký, sai mã file, giữ bản cũ và chặn file bị sửa.
-- [x] **Mở game.** Đã xác nhận đúng đường dẫn bản cài, [MainMenu](/D:/LumiDeploy/StageC/game.png) và màn hình Log In. Bản cũ dùng cấu hình trước mốc B. Với bản thử nội bộ, chọn **Chơi → Log In → Server settings**, nhập `https://lumiworld-tanh.vercel.app` trước khi đăng nhập.
+- [x] **Mở game.** Đã xác nhận đúng đường dẫn bản cài, [MainMenu](/D:/LumiDeploy/StageC/game.png) và màn hình Log In của bản thử nội bộ 0.1.0. Bản này có Server settings và chưa hỗ trợ phiên mới.
 - [x] **Công cụ phát hành.** Đã biên dịch và kiểm tra cục bộ 815 đối tượng cùng chữ ký kênh. Giao diện admin được sửa để đọc metadata, vẫn cho sửa thư mục video. Chưa thử admin bằng phiên quản trị. [Hướng dẫn và mã nguồn](../Tools/LumiLauncher/README.md).
 - [ ] **Phát hành game** chờ bản Release tương thích và kiểm tra R2 thực tế. Launcher riêng đã phát hành ngày 13/12.
 - [ ] **Nghiệm thu trên máy Windows sạch** và đăng nhập từ game đã cài. Chủ dự án tự thử thêm qua 4G. Bản Local Preview chỉ chạy với kho trên máy demo.
