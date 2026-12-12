@@ -16,7 +16,7 @@ using UnityEngine;
 /// </summary>
 public static class RiverPropHarmonizer
 {
-    private const float HEX_INNER_RADIUS = 0.8660254f; // HexMetrics.InnerRadius (Pointed-top)
+    private const float HEX_INNER_RADIUS = HexMetrics.InnerRadius;
 
     /// <summary>
     /// Điều chỉnh và tái phân bố hệ thống props trên ô hex sao cho hòa quyện tự nhiên với dòng suối/hồ nước mới đặt
@@ -226,20 +226,28 @@ public static class RiverPropHarmonizer
                 continue;
             }
 
+            Vector2 delta2D = new Vector2(targetWorldPos.x - tileCenter.x, targetWorldPos.z - tileCenter.z);
+            float maxR = HEX_INNER_RADIUS * 0.92f;
+            bool canFitOnBank = delta2D.magnitude <= maxR;
+
             // 2. VẬT CẢN NẶNG & ĐÁ NÚI / CÂY LỚN (Rocks, Boulders, Big Trees):
-            // Không đẩy vật cản lớn ra sát mép bờ 0.4m vì tán/khối đá sẽ vẫn che khuất mặt hồ & suối! Phải dọn sạch khỏi vùng nước.
+            // Nếu nằm sâu trong lòng nước hoặc vượt ra ngoài hex thì dọn bỏ; nếu chỉ chạm mép bờ thì đẩy dạt ra bờ.
             if (isHeavy)
             {
-                propsToRemove.Add(prop);
+                if (!isDeepWater && canFitOnBank)
+                {
+                    propsToReposition.Add(prop);
+                    targetWorldPositions.Add(targetPivotPos);
+                }
+                else
+                {
+                    propsToRemove.Add(prop);
+                }
                 continue;
             }
 
             // 3. CÂY CỎ & HOA NHỎ (Flora, Bushes):
             // ƯU TIÊN ĐẨY DẠT RA VEN BỜ (Riverbank Repulsion) THAY VÌ XÓA BỎ!
-            Vector2 delta2D = new Vector2(targetWorldPos.x - tileCenter.x, targetWorldPos.z - tileCenter.z);
-            float maxR = HEX_INNER_RADIUS * 0.90f;
-            bool canFitOnBank = delta2D.magnitude <= maxR;
-
             if (canFitOnBank)
             {
                 propsToReposition.Add(prop);
@@ -444,8 +452,8 @@ public static class RiverPropHarmonizer
         }
 
         float halfWater = 0.10f;
-        // Bán kính dọn dẹp cản trở: Cây lớn & đá tảng 0.50m, Cỏ và hoa 0.18m
-        float bankOuter = isHeavy ? 0.50f : 0.18f;
+        // Bán kính dọn dẹp cản trở: Cây lớn & đá tảng 0.30m, Cỏ và hoa 0.18m
+        float bankOuter = isHeavy ? 0.30f : 0.18f;
 
         if (minDistance < bankOuter)
         {
@@ -456,8 +464,9 @@ public static class RiverPropHarmonizer
             toProp.y = 0f;
             float sign = Vector3.Dot(toProp, bestNormal) >= 0f ? 1f : -1f;
 
-            // Đẩy dạt bụi hoa ra ngoài mép bờ đá (0.22m) để hoa nằm xung quanh bờ chứ không đè lên suối
-            Vector3 pushTarget = bestWaypointWorld + bestNormal * (sign * 0.22f);
+            // Đẩy dạt ra ngoài mép bờ đá (0.22m cho hoa cỏ, 0.32m cho cây/đá)
+            float pushDist = isHeavy ? 0.32f : 0.22f;
+            Vector3 pushTarget = bestWaypointWorld + bestNormal * (sign * pushDist);
             pushTarget.y = propWorldPos.y;
             suggestedShorelineWorld = pushTarget;
         }
@@ -488,8 +497,8 @@ public static class RiverPropHarmonizer
         if (pieceType == RiverPieceType.SpringHead)
         {
             float dist = localPos.magnitude;
-            float clearR = isHeavy ? 0.52f : 0.40f;
-            float corridorX = isHeavy ? 0.45f : 0.32f;
+            float clearR = isHeavy ? 0.38f : 0.30f;
+            float corridorX = isHeavy ? 0.34f : 0.26f;
             bool inGrottoBody = dist < clearR;
             bool inFrontExitCorridor = (localPos.y > 0.00f && localPos.y < 0.75f && Mathf.Abs(localPos.x) < corridorX);
 
@@ -517,7 +526,7 @@ public static class RiverPropHarmonizer
         if (pieceType == RiverPieceType.PondBasin)
         {
             float dist = localPos.magnitude;
-            float pondRadius = isHeavy ? 0.45f : 0.34f;
+            float pondRadius = isHeavy ? 0.34f : 0.28f;
 
             if (dist < pondRadius)
             {
@@ -533,7 +542,7 @@ public static class RiverPropHarmonizer
         // 3. SUỐI THẲNG (Straight - scale thanh mảnh 0.18 - 0.27)
         if (pieceType == RiverPieceType.Straight)
         {
-            float corridorHalfWidth = isHeavy ? 0.28f : 0.13f;
+            float corridorHalfWidth = isHeavy ? 0.22f : 0.13f;
             bool isSingleEndInlet = connectionCount <= 1;
             bool inCorridorY = isSingleEndInlet ? (localPos.y > -0.05f && localPos.y < 1.05f) : (Mathf.Abs(localPos.y) < 1.05f);
 

@@ -206,6 +206,8 @@ public class CardData : ScriptableObject
         return isTerraformTool || elevationChange != 0;
     }
 
+    public bool IsWindSweep() => cardID == "WindSweep";
+
     public bool IsRainCard()
     {
         return isTriangleRain
@@ -329,7 +331,7 @@ public class CardData : ScriptableObject
             }
         }
 
-        if (IsSharedRainCard() &&
+        if (IsRainCard() &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog != null)
         {
@@ -377,7 +379,7 @@ public class CardData : ScriptableObject
             }
         }
 
-        if (IsSharedRainCard() &&
+        if (IsRainCard() &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog != null)
         {

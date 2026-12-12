@@ -515,12 +515,13 @@ public class HabitatDiamondBadge : MonoBehaviour
                 var placedCards = tileObj.GetComponentsInChildren<PlacedCard>();
                 foreach (var pc in placedCards)
                 {
-                    if (pc != null && pc.CardType == CardType.Creature && pc.cardData != null && pc.cardData.cardImage != null)
+                    if (pc != null && pc.CardType == CardType.Creature && pc.cardData != null)
                     {
-                        if (!sprites.Contains(pc.cardData.cardImage))
-                        {
-                            sprites.Add(pc.cardData.cardImage);
-                        }
+                        string species = pc.cardData.animalSpeciesData?.speciesID;
+                        var portrait = HabitatCreaturePanelStyle.EmberDunePortrait(species)
+                            ?? HabitatCreaturePanelStyle.EmberDunePortrait(pc.cardData.cardID)
+                            ?? pc.cardData.cardImage;
+                        if (portrait != null && !sprites.Contains(portrait)) sprites.Add(portrait);
                     }
                 }
 
@@ -630,6 +631,10 @@ public class HabitatDiamondBadge : MonoBehaviour
             BiomeAffinity.Reedmarsh => new Color(0.18f, 0.55f, 0.78f, 1f),     // Sóng nước xanh ngọc
             BiomeAffinity.Lilywater => new Color(0.15f, 0.65f, 0.75f, 1f),     // Nước cạn xanh ngọc biển
             BiomeAffinity.Streamstone => new Color(0.35f, 0.55f, 0.58f, 1f),   // Đá suối xám xanh
+            BiomeAffinity.Sundunes => new Color(.82f, .58f, .31f),
+            BiomeAffinity.Savannah => new Color(.65f, .58f, .23f),
+            BiomeAffinity.Oasis => new Color(.16f, .65f, .61f),
+            BiomeAffinity.Ember => new Color(.81f, .34f, .20f),
             BiomeAffinity.Rainleaf => new Color(0.20f, 0.68f, 0.45f, 1f),      // Lá mưa xanh mướt
             _ => new Color(0.24f, 0.52f, 0.18f, 1f)
         };
@@ -639,6 +644,8 @@ public class HabitatDiamondBadge : MonoBehaviour
     {
         if (string.IsNullOrEmpty(speciesId)) return null;
         if (creatureSpriteCache.TryGetValue(speciesId, out var cached) && cached != null) return cached;
+        Sprite portrait = HabitatCreaturePanelStyle.EmberDunePortrait(speciesId);
+        if (portrait != null) return creatureSpriteCache[speciesId] = portrait;
 
         // 1. Tìm thông qua SpeciesMappingRegistry của Acs
         if (HabitatRuntimeManager.TryGetActive(out var hrm) && hrm.Catalog != null && hrm.Catalog.speciesRegistry != null)

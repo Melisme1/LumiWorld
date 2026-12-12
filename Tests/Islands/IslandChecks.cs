@@ -58,6 +58,24 @@ public static class IslandChecks
             AssertEqual(0, wallet.Coins, "Wallet drains to 0 cleanly");
         });
 
+        Run("FN-41/UTCID05", "B", "Island 3 purchase boundary: 299 Coins rejected, 300 accepted", () =>
+        {
+            WorldLaunch.IsVisit = false;
+            var save = new EconomySaveSystem();
+            var wallet = new CurrencyWallet(299);
+            var access = new IslandAccessService(new EconomyIslandAccessStore(save, wallet));
+
+            AssertTrue(access.Discover("desert"), "Begins with Island 3 discovered");
+            AssertEqual(IslandUnlockResult.InsufficientCoins, access.Unlock("desert", 300), "299 Coins rejected");
+            AssertEqual(IslandAccessStage.Discovered, access.GetStage("desert"), "Island 3 stays discovered");
+            AssertEqual(299, wallet.Coins, "Failed purchase leaves all 299 Coins in the wallet");
+
+            wallet.Add(1, CoinReason.StarterKit);
+            AssertEqual(IslandUnlockResult.Success, access.Unlock("desert", 300), "300 Coins accepted");
+            AssertEqual(IslandAccessStage.Unlocked, access.GetStage("desert"), "Island 3 unlocks");
+            AssertEqual(0, wallet.Coins, "Exact purchase leaves no Coins in the wallet");
+        });
+
         Run("TC-11-02/03", "E", "[TC-F08-03] Reject unlock when Hidden (NotDiscovered), AlreadyUnlocked, negative cost, or blank ID", () =>
         {
             WorldLaunch.IsVisit = false;

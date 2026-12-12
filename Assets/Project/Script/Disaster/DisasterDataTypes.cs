@@ -13,7 +13,8 @@ namespace LumiWorld.Acs
         BarrenLand = 1,  // Khô cằn: ô chưa từng nhận nước, mưa nhỏ không thấm
         Drought = 2,     // Hạn hán: dừng khai thác 1 vùng môi trường
         Cyclone = 3,     // Lốc xoáy/bão: lan theo bán kính, dừng khai thác nhiều ô
-        ForestFire = 4   // Cháy rừng: lan theo môi trường, PHÁ HỦY ô (trả thẻ Thú)
+        ForestFire = 4,   // Cháy rừng: lan theo môi trường, PHÁ HỦY ô (trả thẻ Thú)
+        Sandstorm = 5
     }
 
     /// <summary>
@@ -81,6 +82,7 @@ namespace LumiWorld.Acs
             {
                 case DisasterKind.Obstacle: return "Obstacle";
                 case DisasterKind.ForestFire: return "Forest Fire";
+                case DisasterKind.Sandstorm: return "Sandstorm";
                 case DisasterKind.Cyclone: return "Cyclone";
                 case DisasterKind.Drought: return "Drought";
                 case DisasterKind.BarrenLand: return "Barren Land";
@@ -94,6 +96,7 @@ namespace LumiWorld.Acs
             {
                 case DisasterKind.Obstacle: return "OBSTACLE";
                 case DisasterKind.ForestFire: return "FIRE";
+                case DisasterKind.Sandstorm: return "SANDSTORM";
                 case DisasterKind.Cyclone: return "CYCLONE";
                 case DisasterKind.Drought: return "DROUGHT";
                 case DisasterKind.BarrenLand: return "BARREN";
@@ -108,6 +111,7 @@ namespace LumiWorld.Acs
             {
                 case DisasterKind.Obstacle: return new Color(0.42f, 0.45f, 0.52f, 1f);
                 case DisasterKind.ForestFire: return new Color(1f, 0.42f, 0.12f, 1f);
+                case DisasterKind.Sandstorm: return new Color(1f, .67f, .22f, 1f);
                 case DisasterKind.Cyclone: return new Color(0.38f, 0.72f, 1f, 1f);
                 case DisasterKind.Drought: return new Color(0.95f, 0.72f, 0.26f, 1f);
                 case DisasterKind.BarrenLand: return new Color(0.74f, 0.56f, 0.34f, 1f);
@@ -121,6 +125,7 @@ namespace LumiWorld.Acs
             switch (kind)
             {
                 case DisasterKind.ForestFire: return new Color(0.98f, 0.32f, 0.18f, 1f);
+                case DisasterKind.Sandstorm: return new Color(.91f, .49f, .14f, 1f);
                 case DisasterKind.Cyclone: return new Color(0.30f, 0.62f, 0.96f, 1f);
                 case DisasterKind.Drought: return new Color(0.96f, 0.72f, 0.22f, 1f);
                 case DisasterKind.BarrenLand: return new Color(0.72f, 0.54f, 0.32f, 1f);
@@ -139,6 +144,7 @@ namespace LumiWorld.Acs
                 case DisasterKind.ForestFire: return new Color(0.28f, 0.22f, 0.18f, 1f); // ô cháy: xỉn, ngả than
                 case DisasterKind.BarrenLand: return new Color(1.00f, 0.80f, 0.52f, 1f); // khô cằn: ngả vàng nâu
                 case DisasterKind.Drought: return new Color(1.00f, 0.88f, 0.62f, 1f);    // hạn hán: vàng nhạt
+                case DisasterKind.Sandstorm: return new Color(1f, .65f, .31f, 1f);
                 case DisasterKind.Cyclone: return new Color(0.78f, 0.86f, 1.00f, 1f);    // bão: ngả xanh lạnh
                 default: return Color.white;
             }
@@ -147,7 +153,7 @@ namespace LumiWorld.Acs
         /// <summary>Thiên tai nào phải dập bằng thẻ mưa trước khi khai thác lại được.</summary>
         public static bool BlocksHarvest(DisasterKind kind)
         {
-            return kind == DisasterKind.ForestFire || kind == DisasterKind.Cyclone ||
+            return kind == DisasterKind.Sandstorm || kind == DisasterKind.ForestFire || kind == DisasterKind.Cyclone ||
                 kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand;
         }
 

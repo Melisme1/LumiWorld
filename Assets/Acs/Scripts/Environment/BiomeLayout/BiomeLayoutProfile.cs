@@ -40,6 +40,8 @@ namespace LumiWorld.Acs
         [TextArea] public string designNotes;
         public Texture2D waterMask1Hex,waterMask3Hex,waterMask6Hex,waterMask10Hex;
         public HexBiomeSurfaceSettings surfaceSettings;
+        public Material lagoonGroundMaterial;
+        public Material lagoonWaterMaterial;
         public float minSwimWaterDepthMeters=.06f, walkableSampleSpacing=.65f, swimmableSampleSpacing=.48f, creatureAgentRadius=.32f;
         public BiomePropLayer[] layers;
         [Min(0)] public float dryCorridorWidth;

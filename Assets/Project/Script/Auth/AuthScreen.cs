@@ -40,12 +40,13 @@ public class AuthScreen : MonoBehaviour
     // looks: the auth endpoints allow only 5 requests per minute.
     private static readonly Regex UsernamePattern = new Regex("^[A-Za-z0-9_]{3,20}$");
     private const int MinPasswordLength = 8;
-    private const int MaxPasswordLength = 128;
-
-    // Năm sinh: cùng luật với server (1900..năm nay theo giờ Việt Nam). Dưới 18 tuổi chỉ nhắc, không chặn
-    private const int MinBirthYear = 1900;
-    private const int AdultAge = 18;
+    private const int MinBirthYear = 1900;   // giống server (AuthEndpoints.MinBirthYear) và trang web
+    private const int MinPlayerAge = 13;   // chặn đăng ký ngay trên UI nếu chưa đủ 13 tuổi
+    // Năm hiện tại theo giờ Việt Nam (UTC+7), cùng cách tính với server (nhánh T.Anh)
     private static int CurrentYear => DateTime.UtcNow.AddHours(7).Year;
+    private const string TermsPath = "/dieu-khoan/";
+    private const string PrivacyPath = "/chinh-sach/";
+    private const int MaxPasswordLength = 128;
 
     private const float PanelWidth = 600f;
 
@@ -59,6 +60,8 @@ public class AuthScreen : MonoBehaviour
     private static readonly Color MutedColor = new Color32(138, 117, 96, 255);
     private static readonly Color AccentColor = new Color32(85, 139, 62, 255);
     private static readonly Color ErrorColor = new Color32(176, 72, 52, 255);
+    private static readonly Color NoticeColor = new Color32(252, 236, 200, 255);
+    private static readonly Color NoticeInkColor = new Color32(128, 84, 30, 255);
 
     /// <summary>
     /// Set by the Main Menu before it opens this screen: true when the player pressed New Game
@@ -87,11 +90,13 @@ public class AuthScreen : MonoBehaviour
     private TMP_InputField passwordField;
     private TMP_InputField confirmField;
     private GameObject confirmRow;
-    private TMP_InputField birthYearField;
-    private GameObject birthYearRow;
-    private Toggle termsToggle;
+    private TMP_Dropdown birthYearDropdown;
+    private GameObject birthRow;
+    private GameObject ageRuleNotice;
+    private Sprite arrowSprite;
+    private Sprite checkSprite;
     private GameObject termsRow;
-    private GameObject legalLinksRow;
+    private Toggle termsToggle;
     private TMP_InputField serverField;
     private GameObject serverRow;
     private TMP_Text serverToggleLabel;
@@ -155,6 +160,17 @@ public class AuthScreen : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (arrowSprite != null)
+        {
+            Destroy(arrowSprite.texture);
+            Destroy(arrowSprite);
+        }
+        if (checkSprite != null)
+        {
+            Destroy(checkSprite.texture);
+            Destroy(checkSprite);
+        }
+
         if (roundedSprite == null)
             return;
 
@@ -174,7 +190,7 @@ public class AuthScreen : MonoBehaviour
         string username = usernameField.text.Trim();
         string password = passwordField.text;
 
-        string problem = Validate(username, password, confirmField.text, out int birthYear);
+        string problem = Validate(username, password, confirmField.text);
 
         if (problem != null)
         {
@@ -209,8 +225,8 @@ public class AuthScreen : MonoBehaviour
                 username = username,
                 password = password,
                 confirmPassword = confirmField.text,
-                birthYear = birthYear,
-                acceptTerms = termsToggle.isOn
+                birthYear = ParseBirthYear(),
+                acceptTerms = termsToggle != null && termsToggle.isOn
             };
             StartCoroutine(ApiClient.Post<RegisterRequest, AuthResponse>(
                 "/api/v1/auth/register", body, false, succeeded, failed, null, ServerTimeoutSeconds));
@@ -237,9 +253,8 @@ public class AuthScreen : MonoBehaviour
         if (serverField != null) Focus(serverField);
     }
 
-    private string Validate(string username, string password, string confirm, out int birthYear)
+    private string Validate(string username, string password, string confirm)
     {
-        birthYear = 0;
         if (mode == Mode.Login)
         {
             if (username.Length == 0)
@@ -260,41 +275,66 @@ public class AuthScreen : MonoBehaviour
         if (password != confirm)
             return Texts.PasswordMismatch;
 
-        if (!TryReadBirthYear(out birthYear))
-            return string.Format(Texts.BirthYearInvalid, MinBirthYear, CurrentYear);
+        int year = ParseBirthYear();
+        if (year < MinBirthYear || year > CurrentYear)
+            return Texts.BirthYearInvalid;
 
-        if (!termsToggle.isOn)
-            return Texts.TermsNotAccepted;
+        if (IsTooYoung(year))
+            return Texts.TooYoung;
+
+        if (termsToggle == null || !termsToggle.isOn)
+            return Texts.TermsRequired;
 
         return null;
     }
 
-    private bool TryReadBirthYear(out int year)
+    /// <summary>Năm sinh đã gõ, 0 nếu trống hoặc không phải số.</summary>
+    private int ParseBirthYear()
     {
-        return int.TryParse(birthYearField.text.Trim(), out year)
-               && year >= MinBirthYear && year <= CurrentYear;
+        if (birthYearDropdown == null || birthYearDropdown.value <= 0) return 0;   // dòng 0 là "Select your birth year"
+        return int.TryParse(birthYearDropdown.options[birthYearDropdown.value].text, out int year) ? year : 0;
     }
 
-    /// <summary>Nhập xong năm sinh dưới 18 tuổi: nhắc quy định (Nghị định 147/2024/NĐ-CP), không chặn đăng ký.</summary>
-    private void OnBirthYearChanged(string _)
+    /// <summary>Tuổi tính theo năm (năm nay − năm sinh), giống trang web và server.</summary>
+    private static bool IsTooYoung(int birthYear)
     {
-        if (busy || mode != Mode.Register) return;
-        bool minor = TryReadBirthYear(out int year) && CurrentYear - year < AdultAge;
-        ShowMessage(minor ? Texts.MinorNotice : "", false);
+        return birthYear >= MinBirthYear && CurrentYear - birthYear < MinPlayerAge;
     }
 
-    /// <summary>Mở trang Điều khoản / Chính sách trên website (chạy cùng server, cùng địa chỉ với ô Server).</summary>
-    private void OpenSitePage(string path)
+    /// <summary>
+    /// Chọn năm sinh xong: chưa đủ 13 tuổi thì báo ngay bằng thông báo của game (không chờ server);
+    /// chọn lại năm hợp lệ thì xoá thông báo lỗi đó.
+    /// </summary>
+    private void RefreshBirthHint()
     {
-        string baseUrl = serverField != null ? serverField.text.Trim() : ApiClient.BaseUrl;
-        if (string.IsNullOrEmpty(baseUrl) ||
-            !(baseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
-              baseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
-        {
-            ShowMessage(Texts.ServerNeededForLinks, true);
-            return;
-        }
-        Application.OpenURL(baseUrl.TrimEnd('/') + path);
+        if (ageRuleNotice != null) ageRuleNotice.SetActive(mode == Mode.Register);
+        if (messageText == null || mode != Mode.Register) return;
+
+        int year = ParseBirthYear();
+        if (IsTooYoung(year))
+            ShowMessage(Texts.TooYoung, true);
+        else if (messageText.text == Texts.TooYoung || messageText.text == Texts.BirthYearInvalid)
+            ShowMessage("", false);
+    }
+
+    /// <summary>
+    /// Link Điều khoản / Chính sách trên chính server đang kết nối (ô Server đang gõ, hoặc ApiClient.BaseUrl).
+    /// Link tunnel đổi mỗi lần bật server nên không ghi cố định.
+    /// </summary>
+    private string ServerPageUrl(string path)
+    {
+        string server = serverField != null ? serverField.text.Trim() : string.Empty;
+        bool valid = server.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                     server.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        if (!valid) server = ApiClient.BaseUrl ?? string.Empty;
+        return server.Trim().TrimEnd('/') + path;
+    }
+
+    private void OpenLegalPage(string linkId)
+    {
+        string url = ServerPageUrl(linkId == "privacy" ? PrivacyPath : TermsPath);
+        if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) Application.OpenURL(url);
+        else ShowMessage(Texts.CannotReachServer, true);
     }
 
     private void OnAuthSucceeded(AuthResponse response)
@@ -348,6 +388,12 @@ public class AuthScreen : MonoBehaviour
             yield break;
         }
 
+        // Log In / Register đưa thẳng vào game: menu chỉ chạy ngầm sau màn tải rồi vào đảo.
+        if (gameSceneName == "MainMenu")
+        {
+            MainMenuController.EnterGameAfterLogin = true;
+            LoadingScreen.Show("Syncing your island...");
+        }
         SceneManager.LoadScene(gameSceneName);
     }
 
@@ -406,18 +452,17 @@ public class AuthScreen : MonoBehaviour
             case "USERNAME_INVALID": return Texts.UsernameInvalid;
             case "PASSWORD_TOO_SHORT": return Texts.PasswordTooShort;
             case "PASSWORD_MISMATCH": return Texts.PasswordMismatch;
-            case "BIRTH_YEAR_INVALID": return string.Format(Texts.BirthYearInvalid, MinBirthYear, CurrentYear);
-            case "TERMS_NOT_ACCEPTED": return Texts.TermsNotAccepted;
             case "INVALID_CREDENTIALS": return Texts.InvalidCredentials;
             case "ACCOUNT_SUSPENDED": return Texts.AccountSuspended;
+            case "BIRTH_YEAR_INVALID": return Texts.BirthYearInvalid;
+            case "TERMS_NOT_ACCEPTED": return Texts.TermsRequired;
         }
 
         if (error.StatusCode >= 500)
             return Texts.ServerError;
 
-        return string.IsNullOrEmpty(error.Detail)
-            ? string.Format(Texts.UnknownError, error.StatusCode)
-            : error.Detail;
+        // Chỉ hiện thông báo của game; câu chữ server gửi về (error.Detail) chỉ ghi vào Console.
+        return string.Format(Texts.UnknownError, error.StatusCode);
     }
 
     /// <summary>Back button and Esc: leave without logging in.</summary>
@@ -458,11 +503,11 @@ public class AuthScreen : MonoBehaviour
 
         confirmRow.SetActive(register);
         confirmField.text = "";
-        birthYearRow.SetActive(register);
-        termsRow.SetActive(register);
-        legalLinksRow.SetActive(register);
-        birthYearField.text = "";
-        termsToggle.isOn = false;
+        if (birthRow != null) birthRow.SetActive(register);
+        if (birthYearDropdown != null) birthYearDropdown.SetValueWithoutNotify(0);
+        if (termsRow != null) termsRow.SetActive(register);
+        if (termsToggle != null) termsToggle.isOn = false;
+        RefreshBirthHint();
 
         subtitleText.text = register ? Texts.RegisterSubtitle : Texts.LoginSubtitle;
         submitLabel.text = register ? Texts.RegisterButton : Texts.LoginButton;
@@ -485,8 +530,8 @@ public class AuthScreen : MonoBehaviour
         usernameField.interactable = !value;
         passwordField.interactable = !value;
         confirmField.interactable = !value;
-        birthYearField.interactable = !value;
-        termsToggle.interactable = !value;
+        if (birthYearDropdown != null) birthYearDropdown.interactable = !value;
+        if (termsToggle != null) termsToggle.interactable = !value;
 
         if (serverField != null)
             serverField.interactable = !value;
@@ -501,11 +546,7 @@ public class AuthScreen : MonoBehaviour
     private void FocusNext(int direction)
     {
         var order = new List<TMP_InputField> { usernameField, passwordField };
-        if (mode == Mode.Register)
-        {
-            order.Add(confirmField);
-            order.Add(birthYearField);
-        }
+        if (mode == Mode.Register) order.Add(confirmField);
         if (serverField != null && serverField.gameObject.activeInHierarchy) order.Add(serverField);
 
         GameObject selected = EventSystem.current != null
@@ -678,26 +719,10 @@ public class AuthScreen : MonoBehaviour
         passwordField = AddLabeledField(content, Texts.PasswordLabel, Texts.PasswordPlaceholder, true, out _);
         confirmField = AddLabeledField(content, Texts.ConfirmLabel, Texts.ConfirmPlaceholder, true, out confirmRow);
 
-        // Chỉ hiện ở tab Register: năm sinh (4 chữ số) + ô đồng ý Điều khoản / Chính sách
-        birthYearField = AddLabeledField(content, Texts.BirthYearLabel, Texts.BirthYearPlaceholder, false, out birthYearRow);
-        birthYearField.contentType = TMP_InputField.ContentType.IntegerNumber;
-        birthYearField.characterLimit = 4;
-        birthYearField.onValidateInput = (text, index, added) => added >= '0' && added <= '9' ? added : '\0';
-        birthYearField.onValueChanged.AddListener(OnBirthYearChanged);
+        // Năm sinh (chỉ khi Đăng ký): danh sách thả xuống từ năm nay về 1900, như trang web
+        BuildBirthYearRow(content);
 
-        termsToggle = AddCheckbox(content, Texts.TermsLabel, out termsRow);
-
-        legalLinksRow = new GameObject("Legal Links", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-        legalLinksRow.transform.SetParent(content, false);
-        var linksLayout = legalLinksRow.GetComponent<HorizontalLayoutGroup>();
-        linksLayout.spacing = 10f;
-        linksLayout.childControlWidth = true;
-        linksLayout.childControlHeight = true;
-        linksLayout.childForceExpandWidth = true;
-        linksLayout.childForceExpandHeight = true;
-        SetHeight(legalLinksRow, 32f);
-        AddLink(legalLinksRow.transform, Texts.TermsLink, "/dieu-khoan/");
-        AddLink(legalLinksRow.transform, Texts.PrivacyLink, "/chinh-sach/");
+        BuildTermsRow(content);
 
         messageText = AddText(content, "", 20f, MutedColor, FontStyles.Normal);
         messageText.alignment = TextAlignmentOptions.Center;
@@ -722,6 +747,266 @@ public class AuthScreen : MonoBehaviour
             SetHeight(serverField.gameObject, 44f);
             SetServerFieldVisible(string.IsNullOrEmpty(ApiClient.BaseUrl));
         }
+    }
+
+    /// <summary>
+    /// Hàng "Birth year": nhãn, ô thả xuống (dòng 0 "Select your birth year", rồi năm nay … 1900),
+    /// dòng giải thích nhỏ, và ô ghi chú vàng nhạt chỉ hiện khi năm đã chọn cho thấy người chơi dưới 18 tuổi.
+    /// </summary>
+    private void BuildBirthYearRow(Transform content)
+    {
+        birthRow = new GameObject(Texts.BirthYearLabel, typeof(RectTransform), typeof(VerticalLayoutGroup));
+        birthRow.transform.SetParent(content, false);
+        var rowLayout = birthRow.GetComponent<VerticalLayoutGroup>();
+        rowLayout.spacing = 6f;
+        rowLayout.childControlWidth = true;
+        rowLayout.childControlHeight = true;
+        rowLayout.childForceExpandWidth = true;
+        rowLayout.childForceExpandHeight = false;
+
+        AddText(birthRow.transform, Texts.BirthYearLabel, 19f, MutedColor, FontStyles.Bold);
+
+        arrowSprite = CreateArrowSprite(24);
+        var dropdownResources = uiResources;
+        dropdownResources.dropdown = arrowSprite;
+        GameObject dropdownObject = TMP_DefaultControls.CreateDropdown(dropdownResources);
+        dropdownObject.name = "Birth Year Dropdown";
+        dropdownObject.transform.SetParent(birthRow.transform, false);
+        SetHeight(dropdownObject, 60f);
+
+        var frame = dropdownObject.GetComponent<Image>();
+        frame.sprite = roundedSprite;
+        frame.type = Image.Type.Sliced;
+        frame.color = FieldColor;
+
+        birthYearDropdown = dropdownObject.GetComponent<TMP_Dropdown>();
+        ColorBlock colors = birthYearDropdown.colors;
+        colors.highlightedColor = new Color(0.97f, 0.97f, 0.97f);
+        colors.pressedColor = new Color(0.9f, 0.9f, 0.9f);
+        birthYearDropdown.colors = colors;
+
+        // Chữ đang chọn
+        TMP_Text caption = birthYearDropdown.captionText;
+        ApplyFont(caption, false);
+        caption.fontSize = 25f;
+        caption.color = InkColor;
+        caption.alignment = TextAlignmentOptions.MidlineLeft;
+        caption.rectTransform.offsetMin = new Vector2(18f, 4f);
+        caption.rectTransform.offsetMax = new Vector2(-52f, -4f);
+
+        // Mũi tên tam giác nâu bên phải
+        Transform arrow = dropdownObject.transform.Find("Arrow");
+        if (arrow != null)
+        {
+            var arrowImage = arrow.GetComponent<Image>();
+            arrowImage.sprite = arrowSprite;
+            arrowImage.color = MutedColor;
+            var arrowRect = (RectTransform)arrow;
+            arrowRect.sizeDelta = new Vector2(18f, 12f);
+            arrowRect.anchoredPosition = new Vector2(-22f, 0f);
+        }
+
+        // Danh sách năm: nền kem viền gỗ, mỗi dòng cao 40, cuộn chuột nhanh
+        RectTransform template = birthYearDropdown.template;
+        template.sizeDelta = new Vector2(0f, 280f);
+        template.anchoredPosition = new Vector2(0f, -4f);
+        var templateImage = template.GetComponent<Image>();
+        templateImage.sprite = roundedSprite;
+        templateImage.type = Image.Type.Sliced;
+        templateImage.color = PanelColor;
+        template.gameObject.AddComponent<Outline>().effectColor = FrameColor;
+        var scroll = template.GetComponent<ScrollRect>();
+        if (scroll != null) scroll.scrollSensitivity = 40f;
+
+        Transform item = template.Find("Viewport/Content/Item");
+        if (item != null)
+        {
+            var itemRect = (RectTransform)item;
+            itemRect.sizeDelta = new Vector2(itemRect.sizeDelta.x, 40f);
+            var contentRect = (RectTransform)item.parent;
+            contentRect.sizeDelta = new Vector2(contentRect.sizeDelta.x, 40f);
+
+            var itemBackground = item.Find("Item Background")?.GetComponent<Image>();
+            if (itemBackground != null) itemBackground.color = PanelColor;
+            var itemToggle = item.GetComponent<Toggle>();
+            if (itemToggle != null)
+            {
+                ColorBlock itemColors = itemToggle.colors;
+                itemColors.normalColor = PanelColor;
+                itemColors.highlightedColor = FieldColor;
+                itemColors.pressedColor = FieldColor;
+                itemColors.selectedColor = FieldColor;
+                itemToggle.colors = itemColors;
+            }
+
+            // Dòng đang chọn: vạch xanh bên trái
+            var checkmark = item.Find("Item Checkmark")?.GetComponent<Image>();
+            if (checkmark != null)
+            {
+                checkmark.sprite = roundedSprite;
+                checkmark.type = Image.Type.Sliced;
+                checkmark.pixelsPerUnitMultiplier = 3f;
+                checkmark.color = AccentColor;
+                var checkRect = checkmark.rectTransform;
+                checkRect.anchorMin = new Vector2(0f, 0.5f);
+                checkRect.anchorMax = new Vector2(0f, 0.5f);
+                checkRect.sizeDelta = new Vector2(6f, 24f);
+                checkRect.anchoredPosition = new Vector2(12f, 0f);
+            }
+
+            var itemLabel = item.Find("Item Label")?.GetComponent<TMP_Text>();
+            if (itemLabel != null)
+            {
+                ApplyFont(itemLabel, false);
+                itemLabel.fontSize = 22f;
+                itemLabel.color = InkColor;
+                itemLabel.alignment = TextAlignmentOptions.MidlineLeft;
+                itemLabel.rectTransform.offsetMin = new Vector2(28f, 0f);
+            }
+        }
+
+        Transform handle = template.Find("Scrollbar/Sliding Area/Handle");
+        if (handle != null) handle.GetComponent<Image>().color = FrameColor;
+        Transform scrollbar = template.Find("Scrollbar");
+        if (scrollbar != null) scrollbar.GetComponent<Image>().color = FieldColor;
+
+        var options = new List<string> { Texts.BirthYearPlaceholder };
+        for (int year = CurrentYear; year >= MinBirthYear; year--) options.Add(year.ToString());
+        birthYearDropdown.ClearOptions();
+        birthYearDropdown.AddOptions(options);
+        birthYearDropdown.SetValueWithoutNotify(0);
+        birthYearDropdown.onValueChanged.AddListener(_ => RefreshBirthHint());
+
+        // Luật chơi của game (luôn hiện khi Đăng ký): đủ 13 tuổi trở lên, không quá 180 phút mỗi ngày
+        Image notice = CreateImage("Age Rule Notice", birthRow.transform, NoticeColor, roundedSprite);
+        notice.type = Image.Type.Sliced;
+        notice.pixelsPerUnitMultiplier = 1.5f;
+        var noticeLayout = notice.gameObject.AddComponent<VerticalLayoutGroup>();
+        noticeLayout.padding = new RectOffset(14, 14, 8, 8);
+        noticeLayout.childControlWidth = true;
+        noticeLayout.childControlHeight = true;
+        noticeLayout.childForceExpandWidth = true;
+        noticeLayout.childForceExpandHeight = false;
+        TMP_Text noticeText = AddText(notice.transform, Texts.AgeRule, 17f, NoticeInkColor, FontStyles.Normal);
+        noticeText.textWrappingMode = TextWrappingModes.Normal;
+        ageRuleNotice = notice.gameObject;
+    }
+
+    /// <summary>Dấu tích (✓) nét dày bo tròn, khử răng cưa, màu trắng để tô bằng Image.color.</summary>
+    private static Sprite CreateCheckSprite(int size)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "AuthScreenCheck",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        // Ba điểm của dấu tích (toạ độ 0..1, gốc ở dưới bên trái)
+        Vector2 a = new Vector2(0.18f, 0.52f) * size;
+        Vector2 b = new Vector2(0.42f, 0.27f) * size;
+        Vector2 c = new Vector2(0.84f, 0.75f) * size;
+        float halfThickness = size * 0.075f;
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                var p = new Vector2(x + 0.5f, y + 0.5f);
+                float distance = Mathf.Min(DistanceToSegment(p, a, b), DistanceToSegment(p, b, c));
+                float alpha = Mathf.Clamp01(halfThickness - distance + 0.5f);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+        return Vector2.Distance(p, a + ab * t);
+    }
+
+    /// <summary>Tam giác trỏ xuống, khử răng cưa, dùng làm mũi tên của ô thả xuống.</summary>
+    private static Sprite CreateArrowSprite(int size)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "AuthScreenArrow",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        var pixels = new Color32[size * size];
+        float half = size / 2f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                // Đỉnh ở dưới (y = 0), cạnh đáy ở trên (y = size)
+                float py = y + 0.5f;
+                float halfWidth = half * (py / size);
+                float distance = halfWidth - Mathf.Abs(x + 0.5f - half);
+                float alpha = Mathf.Clamp01(distance + 0.5f);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    /// <summary>
+    /// Ô tích "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật". Hai cụm chữ là link (TMP &lt;link&gt;)
+    /// mở trang /dieu-khoan/ và /chinh-sach/ trên server; bấm vào chỗ khác của dòng chữ thì tích / bỏ tích.
+    /// </summary>
+    private void BuildTermsRow(Transform content)
+    {
+        termsRow = new GameObject("Terms", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        termsRow.transform.SetParent(content, false);
+        var rowLayout = termsRow.GetComponent<HorizontalLayoutGroup>();
+        rowLayout.spacing = 12f;
+        rowLayout.childAlignment = TextAnchor.MiddleLeft;
+        rowLayout.childControlWidth = true;
+        rowLayout.childControlHeight = true;
+        rowLayout.childForceExpandWidth = false;
+        rowLayout.childForceExpandHeight = false;
+
+        // Ô vuông bo góc màu ô nhập, dấu tích xanh khi bật
+        Image box = CreateImage("Checkbox", termsRow.transform, FieldColor, roundedSprite);
+        box.type = Image.Type.Sliced;
+        box.pixelsPerUnitMultiplier = 1.6f;
+        box.gameObject.AddComponent<Outline>().effectColor = FrameColor;
+        var boxLayout = box.gameObject.AddComponent<LayoutElement>();
+        boxLayout.minWidth = boxLayout.preferredWidth = 32f;
+        boxLayout.minHeight = boxLayout.preferredHeight = 32f;
+
+        Image check = CreateImage("Checkmark", box.transform, AccentColor, roundedSprite);
+        check.type = Image.Type.Sliced;
+        check.pixelsPerUnitMultiplier = 2f;
+        Stretch(check.rectTransform);
+        // Dấu tích vẽ bằng hình (font Nunito không có ký tự ✓, hiện thành ô vuông rỗng)
+        checkSprite = CreateCheckSprite(64);
+        Image tick = CreateImage("Tick", check.transform, Color.white, checkSprite);
+        tick.preserveAspect = true;
+        tick.raycastTarget = false;
+        Stretch(tick.rectTransform);
+        tick.rectTransform.offsetMin = new Vector2(5f, 5f);
+        tick.rectTransform.offsetMax = new Vector2(-5f, -5f);
+
+        termsToggle = box.gameObject.AddComponent<Toggle>();
+        termsToggle.targetGraphic = box;
+        termsToggle.graphic = check;
+        termsToggle.isOn = false;
+
+        TMP_Text label = AddText(termsRow.transform, Texts.TermsAgreement, 18f, InkColor, FontStyles.Normal);
+        label.textWrappingMode = TextWrappingModes.Normal;
+        label.raycastTarget = true;
+        var labelLayout = label.gameObject.AddComponent<LayoutElement>();
+        labelLayout.flexibleWidth = 1f;
+        var links = label.gameObject.AddComponent<AuthTermsLink>();
+        links.Init(label, OpenLegalPage, () => { if (termsToggle.interactable) termsToggle.isOn = !termsToggle.isOn; });
     }
 
     private TMP_InputField AddLabeledField(
@@ -789,55 +1074,6 @@ public class AuthScreen : MonoBehaviour
         field.onValidateInput = (text, index, added) => added == '\t' ? '\0' : added;
 
         return field;
-    }
-
-    /// <summary>Ô tick tự dựng: cả hàng (ô vuông + chữ) bấm được, dấu tick là hình vuông xanh bên trong.</summary>
-    private Toggle AddCheckbox(Transform parent, string label, out GameObject row)
-    {
-        row = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Toggle), typeof(HorizontalLayoutGroup));
-        row.transform.SetParent(parent, false);
-        row.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);   // trong suốt, chỉ để nhận click
-
-        var layout = row.GetComponent<HorizontalLayoutGroup>();
-        layout.spacing = 12f;
-        layout.childAlignment = TextAnchor.MiddleLeft;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = false;
-        layout.childForceExpandHeight = false;
-
-        Image box = CreateImage("Box", row.transform, FieldColor, roundedSprite);
-        box.type = Image.Type.Sliced;
-        box.gameObject.AddComponent<Outline>().effectColor = FrameColor;
-        var boxSize = box.gameObject.AddComponent<LayoutElement>();
-        boxSize.minWidth = boxSize.preferredWidth = 34f;
-        boxSize.minHeight = boxSize.preferredHeight = 34f;
-
-        Image check = CreateImage("Check", box.transform, AccentColor, roundedSprite);
-        check.type = Image.Type.Sliced;
-        check.raycastTarget = false;
-        Stretch(check.rectTransform);
-        check.rectTransform.offsetMin = new Vector2(7f, 7f);
-        check.rectTransform.offsetMax = new Vector2(-7f, -7f);
-
-        TMP_Text text = AddText(row.transform, label, 19f, InkColor, FontStyles.Normal);
-        text.textWrappingMode = TextWrappingModes.Normal;
-        var textSize = text.gameObject.AddComponent<LayoutElement>();
-        textSize.flexibleWidth = 1f;
-
-        var toggle = row.GetComponent<Toggle>();
-        toggle.targetGraphic = box;
-        toggle.graphic = check;
-        toggle.isOn = false;
-        return toggle;
-    }
-
-    private void AddLink(Transform parent, string label, string path)
-    {
-        Button link = AddButton(parent, label, PanelColor, AccentColor, 32f, out TMP_Text text);
-        text.fontSize = 18f;
-        text.fontStyle = FontStyles.Underline;
-        link.onClick.AddListener(() => OpenSitePage(path));
     }
 
     private Button AddButton(
@@ -1007,14 +1243,12 @@ public class AuthScreen : MonoBehaviour
         public const string ConfirmLabel = "Confirm password";
         public const string ConfirmPlaceholder = "Enter your password again";
         public const string BirthYearLabel = "Birth year";
-        public const string BirthYearPlaceholder = "e.g. 2008";
-        public const string TermsLabel = "I have read and agree to the Terms of Use and the Privacy Policy.";
-        public const string TermsLink = "Terms of Use";
-        public const string PrivacyLink = "Privacy Policy";
-        public const string BirthYearInvalid = "Enter your birth year (from {0} to {1}).";
-        public const string TermsNotAccepted = "Please accept the Terms of Use and the Privacy Policy to create an account.";
-        public const string MinorNotice = "You're under 18: ask a parent before buying Gems, and play no more than 180 minutes a day.";
-        public const string ServerNeededForLinks = "Enter the server address first to open this page.";
+        public const string BirthYearPlaceholder = "Select your birth year";
+        public const string AgeRule = "<b>LumiWorld is for players aged 13 and over.</b> Please play no more than 180 minutes a day.";
+        public const string BirthYearInvalid = "Select your birth year.";
+        public const string TooYoung = "You must be at least 13 years old to create an account.";
+        public const string TermsAgreement = "I have read and agree to the <link=\"terms\"><u><color=#558B3E><b>Terms of Use</b></color></u></link> and the <link=\"privacy\"><u><color=#558B3E><b>Privacy Policy</b></color></u></link>.";
+        public const string TermsRequired = "You need to accept the Terms of Use and the Privacy Policy to create an account.";
         public const string ServerLabel = "Server";
         public const string ShowServer = "Server settings";
         public const string HideServer = "Hide server settings";

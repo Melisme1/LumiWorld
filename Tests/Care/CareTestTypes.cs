@@ -139,8 +139,6 @@ public static class HandCards
 public static class WorldLaunch { public static bool IsVisit; }
 public static class BreedingManager
 {
-    public static AnimalSpeciesData GetOrCreateBraluffSpecies() => new AnimalSpeciesData { speciesID = "braluff" };
-    public static CardData GetOrCreateBraluffCard() => new CardData { cardID = "creature_braluff", cardName = "Braluff" };
     public static AnimalSpeciesData GetOrCreateHybridSpecies(string key, string name, AnimalLocomotionType loco = AnimalLocomotionType.Ground) => new AnimalSpeciesData { speciesID = key };
     public static CardData ResolveCardSafe(string name, params string[] searchKeys) => new CardData { cardID = name, cardName = name };
 }
@@ -157,4 +155,11 @@ namespace LumiWorld.Acs
     public class ResourceProductionCatalog
     { public SpeciesMappingRegistry speciesRegistry = new SpeciesMappingRegistry(); public List<ResourceProductionDefinition> resources = new List<ResourceProductionDefinition>(); }
     public static class HabitatTopologyService { public const int MaximumHexCount = 6; }
+    public sealed class HybridPassiveDefinition { public CardRarity rarity = CardRarity.Common; }
+    public sealed class HybridPassiveCatalog
+    {
+        private static readonly HybridPassiveCatalog Instance = new HybridPassiveCatalog();
+        public static HybridPassiveCatalog LoadOrDefault() => Instance;
+        public bool TryFind(string speciesId, out HybridPassiveDefinition def) { def = null; return false; }
+    }
 }

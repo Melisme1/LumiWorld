@@ -233,7 +233,7 @@ public class GameSettingsUI : MonoBehaviour
         _backdropGo.GetComponent<Image>().color = LumiWorldUITheme.Backdrop;
         Button bgBtn = _backdropGo.GetComponent<Button>();
         bgBtn.transition = Selectable.Transition.None;
-        bgBtn.onClick.AddListener(Close);
+        // Không đóng khi bấm ra ngoài / vùng trống: chỉ đóng bằng nút X hoặc Esc. Nền vẫn chặn cú bấm xuống game.
 
         Image winImg = LumiWorldUITheme.CreateRoundedSurface(
             _backdropGo.transform, "SettingsWindow", LumiWorldUITheme.Window, LumiWorldUITheme.Edge,

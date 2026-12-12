@@ -1,0 +1,182 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31790e2e0ed856418ca2b0557e820c4, type: 3}
+  m_Name: Sundunes
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
+  biomeId: sundunes_001
+  dryCorridorWidth: 0.28
+  sizingVersion: 1
+  layers:
+  - roleId: Landmark
+    guides:
+    - u: 0.54
+      v: 0.62
+    spread: 0.10
+    ground: 0
+    spacing: 0.42
+    obstacleRadius: 0.10
+    allowedVisualOverlap: 0.23
+    solidFootprintFraction: 0.38
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 8849510611357204056, guid: cb75c263d04f1a44ab5995c05ccc6d4a, type: 3}
+      - {fileID: 187641269690151967, guid: 9e11dc160c184ed4e801a2da83bf613b, type: 3}
+      - {fileID: 2361144714704820777, guid: 80142bac5db6f4f448072685461a54b3, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 8849510611357204056, guid: cb75c263d04f1a44ab5995c05ccc6d4a, type: 3}
+      - {fileID: 187641269690151967, guid: 9e11dc160c184ed4e801a2da83bf613b, type: 3}
+      - {fileID: 2361144714704820777, guid: 80142bac5db6f4f448072685461a54b3, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 8849510611357204056, guid: cb75c263d04f1a44ab5995c05ccc6d4a, type: 3}
+      - {fileID: 187641269690151967, guid: 9e11dc160c184ed4e801a2da83bf613b, type: 3}
+      - {fileID: 2361144714704820777, guid: 80142bac5db6f4f448072685461a54b3, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex10:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 8849510611357204056, guid: cb75c263d04f1a44ab5995c05ccc6d4a, type: 3}
+      - {fileID: 187641269690151967, guid: 9e11dc160c184ed4e801a2da83bf613b, type: 3}
+      - {fileID: 2361144714704820777, guid: 80142bac5db6f4f448072685461a54b3, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+  - roleId: GroundCover
+    guides:
+    - u: 0.21
+      v: 0.31
+    - u: 0.75
+      v: 0.34
+    - u: 0.31
+      v: 0.74
+    - u: 0.72
+      v: 0.75
+    spread: 0.28
+    ground: 0
+    spacing: 0.42
+    obstacleRadius: 0.10
+    allowedVisualOverlap: 0.23
+    solidFootprintFraction: 0.38
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 9178020605095354383, guid: 32c893619be95b64eb31135c28bbcfda, type: 3}
+      - {fileID: 1401707068054074621, guid: f933f6c1c31f2f24b919a276f2b5ef75, type: 3}
+      - {fileID: 8483168639059238911, guid: 897f0a4cf00b2ea40be8f8f268327892, type: 3}
+      - {fileID: 6234683475119364123, guid: 0ee6652188a92824eb4edb4071b43cc5, type: 3}
+      - {fileID: 4937930712165047110, guid: b956207cf4a4d564a8f470b970786e75, type: 3}
+      - {fileID: 1215065562606099322, guid: 47b25d6e316b3b14c86f8809b5cd6fbb, type: 3}
+      - {fileID: 9033081455448141998, guid: 0eaa07c99c0630c4ab50e73908f38c4d, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex3:
+      enabled: 1
+      count: 7
+      assets:
+      - {fileID: 9178020605095354383, guid: 32c893619be95b64eb31135c28bbcfda, type: 3}
+      - {fileID: 1401707068054074621, guid: f933f6c1c31f2f24b919a276f2b5ef75, type: 3}
+      - {fileID: 8483168639059238911, guid: 897f0a4cf00b2ea40be8f8f268327892, type: 3}
+      - {fileID: 6234683475119364123, guid: 0ee6652188a92824eb4edb4071b43cc5, type: 3}
+      - {fileID: 4937930712165047110, guid: b956207cf4a4d564a8f470b970786e75, type: 3}
+      - {fileID: 1215065562606099322, guid: 47b25d6e316b3b14c86f8809b5cd6fbb, type: 3}
+      - {fileID: 9033081455448141998, guid: 0eaa07c99c0630c4ab50e73908f38c4d, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex6:
+      enabled: 1
+      count: 13
+      assets:
+      - {fileID: 9178020605095354383, guid: 32c893619be95b64eb31135c28bbcfda, type: 3}
+      - {fileID: 1401707068054074621, guid: f933f6c1c31f2f24b919a276f2b5ef75, type: 3}
+      - {fileID: 8483168639059238911, guid: 897f0a4cf00b2ea40be8f8f268327892, type: 3}
+      - {fileID: 6234683475119364123, guid: 0ee6652188a92824eb4edb4071b43cc5, type: 3}
+      - {fileID: 4937930712165047110, guid: b956207cf4a4d564a8f470b970786e75, type: 3}
+      - {fileID: 1215065562606099322, guid: 47b25d6e316b3b14c86f8809b5cd6fbb, type: 3}
+      - {fileID: 9033081455448141998, guid: 0eaa07c99c0630c4ab50e73908f38c4d, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex10:
+      enabled: 1
+      count: 20
+      assets:
+      - {fileID: 9178020605095354383, guid: 32c893619be95b64eb31135c28bbcfda, type: 3}
+      - {fileID: 1401707068054074621, guid: f933f6c1c31f2f24b919a276f2b5ef75, type: 3}
+      - {fileID: 8483168639059238911, guid: 897f0a4cf00b2ea40be8f8f268327892, type: 3}
+      - {fileID: 6234683475119364123, guid: 0ee6652188a92824eb4edb4071b43cc5, type: 3}
+      - {fileID: 4937930712165047110, guid: b956207cf4a4d564a8f470b970786e75, type: 3}
+      - {fileID: 1215065562606099322, guid: 47b25d6e316b3b14c86f8809b5cd6fbb, type: 3}
+      - {fileID: 9033081455448141998, guid: 0eaa07c99c0630c4ab50e73908f38c4d, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5

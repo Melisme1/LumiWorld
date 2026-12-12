@@ -1619,7 +1619,11 @@ public class CardShopUI : MonoBehaviour
             // Special cards (Rain, River, Restore, Terraform): show island tag only when locked to a specific island (e.g. Pouring Rain on Rainy marsh)
             bool specificWet = string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)
                                && !card.sharedAcrossUnlockedIslands && !card.IsSharedRainCard();
-            if (specificWet)
+            if (card.IsWindSweep())
+            {
+                info.islandName = info.badgeLabel = "Ember Dune";
+            }
+            else if (specificWet)
             {
                 info.islandName = "Rainy marsh";
                 info.badgeLabel = "Rainy marsh";
@@ -1639,6 +1643,7 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return "Starter plain";
         if (card.sharedAcrossUnlockedIslands) return "All islands";
+        if (card.islandId == "desert") return "Ember Dune";
         if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
         return LumiWorldUITheme.GetCardOriginIslandName(card);
     }
@@ -1682,6 +1687,7 @@ public class CardShopUI : MonoBehaviour
         {
             case HabitatIsland.Starter: return "Starter plain";
             case HabitatIsland.Wet: return "Rainy marsh";
+            case HabitatIsland.Arid: return "Ember Dune";
             default: return "Starter plain";
         }
     }
@@ -1697,6 +1703,10 @@ public class CardShopUI : MonoBehaviour
             case BiomeAffinity.Lilywater: return new Color(0.82f, 0.90f, 0.96f, 1f);
             case BiomeAffinity.Streamstone: return new Color(0.87f, 0.88f, 0.92f, 1f);
             case BiomeAffinity.Rainleaf: return new Color(0.81f, 0.92f, 0.87f, 1f);
+            case BiomeAffinity.Sundunes: return new Color(0.96f, 0.89f, 0.78f, 1f);
+            case BiomeAffinity.Savannah: return new Color(0.95f, 0.87f, 0.76f, 1f);
+            case BiomeAffinity.Oasis: return new Color(0.79f, 0.93f, 0.92f, 1f);
+            case BiomeAffinity.Ember: return new Color(0.95f, 0.83f, 0.80f, 1f);
             default: return LumiWorldUITheme.Window;
         }
     }

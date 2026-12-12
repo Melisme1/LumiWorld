@@ -18,7 +18,7 @@ MonoBehaviour:
   cardType: 3
   rarity: 2
   islandId: wet
-  reusable: 1
+  reusable: 0
   elevationChange: 1
   isTriangleRain: 0
   isTerraformTool: 1

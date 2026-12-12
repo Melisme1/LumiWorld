@@ -154,16 +154,16 @@ namespace LumiWorld.Acs
             return new CreatureCareView { IndividualId = id, Rank = state.rank, Status = state.status,
                 Satiety = state.satiety, HungerThresholdSeconds = state.threshold, IsTakingBite = state.biting,
                 EatingResourceId = state.biting ? state.food : null,
-                BiteSecondsRemaining = state.biting ? timers.Read(BiteId(id)).remainingSeconds : 0 };
+                BiteSecondsRemaining = state.biting ? timers.RemainingSeconds(BiteId(id)) : 0 };
         }
         public double SecondsToNextBoundary(ISet<string> workingIndividuals)
         {
             double seconds = double.PositiveInfinity;
             foreach (var state in individuals.Values)
             {
-                if (state.biting) seconds = Math.Min(seconds, timers.Read(BiteId(state.id)).remainingSeconds);
+                if (state.biting) seconds = Math.Min(seconds, timers.RemainingSeconds(BiteId(state.id)));
                 else if (state.status == CreatureHungerStatus.Healthy && workingIndividuals.Contains(state.id))
-                    seconds = Math.Min(seconds, timers.Read(WorkId(state.id)).remainingSeconds);
+                    seconds = Math.Min(seconds, timers.RemainingSeconds(WorkId(state.id)));
             }
             return seconds;
         }
@@ -178,7 +178,7 @@ namespace LumiWorld.Acs
                 if (!CanProduce(id)) continue;
                 var state = individuals[id];
                 timers.CreditWork(WorkId(id), elapsed);
-                double remainingWork = timers.Read(WorkId(id)).remainingSeconds;
+                double remainingWork = timers.RemainingSeconds(WorkId(id));
                 state.satiety = Math.Max(0, 100 * remainingWork / state.threshold);
                 if (timers.TryConsumeSignals(WorkId(id), out _) || remainingWork <= BoundaryTolerance)
                 { state.satiety = 0; state.status = CreatureHungerStatus.Hungry; Revision++; }
@@ -188,7 +188,7 @@ namespace LumiWorld.Acs
             foreach (var state in individuals.Values)
             {
                 if (!state.biting) continue;
-                double remaining = timers.Read(BiteId(state.id)).remainingSeconds;
+                double remaining = timers.RemainingSeconds(BiteId(state.id));
                 state.satiety = Math.Min(100, state.biteStart + state.biteGain * (1 - remaining / state.biteDuration));
                 if (!timers.TryConsumeSignals(BiteId(state.id), out _) && remaining > BoundaryTolerance) continue;
                 state.satiety = Math.Min(100, state.biteStart + state.biteGain);

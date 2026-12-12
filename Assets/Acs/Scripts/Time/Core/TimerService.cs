@@ -41,6 +41,8 @@ namespace LumiWorld.Acs.TimeSystem
         private void Tick(TimeReading now)
         {
             double elapsed = now.GameSeconds - lastGameSeconds;
+            // Nothing advances when the clock has not moved; avoids an O(timers) pass on every Read/Credit call.
+            if (elapsed == 0) return;
             foreach (var timer in timers.Values)
                 if (timer.kind != TimerKind.Work) Advance(timer, elapsed);
             lastGameSeconds = now.GameSeconds;
@@ -55,6 +57,13 @@ namespace LumiWorld.Acs.TimeSystem
         {
             Tick();
             return Require(id).Copy();
+        }
+
+        // Allocation-free read of the remaining time (Read copies the whole record).
+        public double RemainingSeconds(string id)
+        {
+            Tick();
+            return Require(id).remainingSeconds;
         }
 
         public void SetSuspended(string id, bool suspended)

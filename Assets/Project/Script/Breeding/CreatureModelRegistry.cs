@@ -14,7 +14,7 @@ public class CreatureModelRegistry : ScriptableObject
     [Serializable]
     public class Entry
     {
-        [Tooltip("Tên file model, viết thường, không có đuôi. Ví dụ: bloomhorn_anm, braluff.")]
+        [Tooltip("Tên file model, viết thường, không có đuôi. Ví dụ: florawisp_anm, chimcong_anm.")]
         public string key;
         public GameObject model;
     }
@@ -37,8 +37,8 @@ public class CreatureModelRegistry : ScriptableObject
     }
 
     /// <summary>
-    /// Tìm model theo tên file hoặc đường dẫn, ví dụ "Bloomhorn_anm" hoặc
-    /// "Assets/thulai_thuong/Animated/Bloomhorn_anm.glb". Trả về null nếu không có.
+    /// Tìm model theo tên file hoặc đường dẫn, ví dụ "Florawisp_anm" hoặc
+    /// "Assets/Project/Resources/CreatureModels/Florawisp_anm.prefab". Trả về null nếu không có.
     /// </summary>
     public static GameObject Find(string nameOrPath)
     {

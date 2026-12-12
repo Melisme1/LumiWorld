@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
+  m_Name: MiragelynxSpecies
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
+  speciesID: miragelynx
+  speciesName: Miragelynx
+  description: "Linh mi\xEAu \u1EA3o \u1EA3nh \u0111\xF4i tai d\xE0i g\u1EAFn ch\xF9m
+    tinh th\u1EC3 lam ng\u1ECDc v\xE0 chi\u1EBFc \u0111u\xF4i pha l\xEA cong \u0111\u1EA7y
+    linh ho\u1EA1t."
+  locomotionType: 0
+  baseWalkSpeed: 0.62
+  baseRunSpeed: 1.3
+  flightAltitude: 0.5
+  personalRadius: 0.35
+  yOffset: 0
+  baseResourceAmount: 1
+  baseProductionInterval: 25
+  weight1Star: 50
+  weight2Star: 28
+  weight3Star: 14
+  weight4Star: 6
+  weight5Star: 2
+  traitPool: 000000000100000002000000030000000400000005000000

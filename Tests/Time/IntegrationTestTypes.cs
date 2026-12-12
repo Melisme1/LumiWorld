@@ -176,6 +176,7 @@ namespace LumiWorld.Acs
         public static DisasterRuntimeManager Instance;
         public static bool TryGetActive(out DisasterRuntimeManager mgr) { mgr = null; return false; }
         public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string itemId) => true;
+        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string itemId, out bool discard) { discard = false; return true; }
     }
     public class ProductionSlotRate { public string resourceId; public double unitsPerMinute; }
     public class HabitatProductionState { public List<ProductionSlotRate> rates = new List<ProductionSlotRate>(); }

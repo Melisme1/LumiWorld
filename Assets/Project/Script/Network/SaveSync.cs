@@ -179,6 +179,22 @@ public class SaveSync : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Gửi ngay save đang chờ (không đợi 10 giây yên tĩnh), dùng trước khi đọc dữ liệu từ server như bảng xếp hạng.
+    /// Không gửi được hoặc quá timeoutSeconds thì thôi, không chặn người gọi.
+    /// </summary>
+    public static IEnumerator FlushPendingUpload(float timeoutSeconds = 8f)
+    {
+        if (instance == null || !SaveSlot.IsAccount || !AuthSession.IsLoggedIn) yield break;
+        int epoch = GameSession.Epoch;
+        float deadline = Time.unscaledTime + timeoutSeconds;
+        while (instance != null && instance.uploading && epoch == GameSession.Epoch && Time.unscaledTime < deadline)
+            yield return null;
+        if (instance == null || epoch != GameSession.Epoch || Time.unscaledTime >= deadline) yield break;
+        if (!instance.pending || SavesSuspended || !GameSession.Ready || instance.resetting) yield break;
+        yield return instance.Upload();
+    }
+
     public static IEnumerator PullBeforePlay(Action done, Action failed = null)
     {
         if (!SaveSlot.IsAccount || instance == null) { failed?.Invoke(); yield break; }

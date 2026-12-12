@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
+  m_Name: AshplumeSpecies
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
+  speciesID: ashplume
+  speciesName: Ashplume
+  description: "H\u1ED3ng h\u1EA1c kh\xF3i nhi\u1EC7t b\u1ED3ng b\u1EC1nh s\u1EAFc
+    h\u1ED3ng tro, ung dung d\u1EA1o b\u01B0\u1EDBc b\xEAn c\xE1c h\u1ED3 su\u1ED1i
+    kho\xE1ng n\xFAi l\u1EEDa."
+  locomotionType: 0
+  baseWalkSpeed: 0.52
+  baseRunSpeed: 1.05
+  flightAltitude: 0.5
+  personalRadius: 0.35
+  yOffset: 0
+  baseResourceAmount: 1
+  baseProductionInterval: 25
+  weight1Star: 50
+  weight2Star: 28
+  weight3Star: 14
+  weight4Star: 6
+  weight5Star: 2
+  traitPool: 000000000100000002000000030000000400000005000000

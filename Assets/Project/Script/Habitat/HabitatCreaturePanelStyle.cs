@@ -4,7 +4,7 @@ using UnityEngine;
 using LumiWorld.Acs;
 
 /// <summary>
-/// Resolves canonical creature names, 16 official front-view portraits (Resources/UI/Production/Creatures),
+/// Resolves canonical creature names, official face portraits (Resources/UI/Production/Creatures),
 /// 3D model prefabs (Resources/CreatureModels), and clean biome display names for P-05 / P-06.
 /// </summary>
 public static class HabitatCreaturePanelStyle
@@ -96,6 +96,30 @@ public static class HabitatCreaturePanelStyle
         { "tropiflora",   ("Tropiflora",   "Tropiflora",   "Tropiflora_anm") }
     };
 
+    // Island 3 has HUD art before playable species assets. Never substitute an unrelated model.
+    private static readonly string[] EmberDuneSpecies =
+    {
+        "Sparkrunner", "Gildscarab", "Agavethorn", "Ambersting",
+        "Mesamoth", "Pyrosable", "Sunquill", "Floradiloph",
+        "Prismfin", "Vapormel", "Miraray", "Miragelynx",
+        "Cinderlotl", "Ashplume", "Calderoise", "Pyrohawk"
+    };
+
+    static HabitatCreaturePanelStyle()
+    {
+        foreach (string name in EmberDuneSpecies)
+            speciesMap[name] = (name, name, name + "_anm");
+    }
+
+    public static Sprite EmberDunePortrait(string speciesId)
+    {
+        if (string.IsNullOrWhiteSpace(speciesId)) return null;
+        string key = HybridPassiveCatalog.NormalizeKey(NormalizeSpeciesName(speciesId));
+        if (!speciesMap.TryGetValue(key, out var mapped) || Array.IndexOf(EmberDuneSpecies, mapped.canonicalName) < 0)
+            return null;
+        return LumiWorldUITheme.CreaturePortrait(mapped.canonicalName);
+    }
+
     public static void ClearCache()
     {
         creatureAvatarCache.Clear();
@@ -113,13 +137,13 @@ public static class HabitatCreaturePanelStyle
         string dispName = clean;
         string pName = "saubuom_anm";
 
-        bool hasMappedName = false;
-        if (speciesMap.TryGetValue(clean, out var mapped))
+        bool hasMappedName = speciesMap.TryGetValue(clean, out var mapped)
+                          || speciesMap.TryGetValue(hybridKey, out mapped);
+        if (hasMappedName)
         {
             canonical = mapped.canonicalName;
             dispName = mapped.englishName;
             pName = mapped.prefabName;
-            hasMappedName = !string.IsNullOrEmpty(mapped.englishName);
         }
 
         GameObject prefab = Resources.Load<GameObject>("CreatureModels/" + pName);
@@ -144,7 +168,7 @@ public static class HabitatCreaturePanelStyle
                 if (c.cardImage != null)
                 {
                     cardSprite = c.cardImage;
-                    if (isHybrid) break;
+                    if (hasMappedName) break;
                     string cImgName = NormalizeSpeciesName(c.cardImage.name);
                     if (speciesMap.TryGetValue(cImgName, out var fromCardImg))
                     {
@@ -198,7 +222,7 @@ public static class HabitatCreaturePanelStyle
         }
 
         // NEVER return cardSprite (the full card with frame and background) for an avatar/portrait!
-        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Braluff")
+        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Pinepang")
                        ?? LumiWorldUITheme.CreaturePortrait("Petaluff");
         if (fallback != null)
         {
@@ -214,11 +238,8 @@ public static class HabitatCreaturePanelStyle
         var resolved = ResolveCreatureData(speciesId);
         string canonicalName = resolved.canonicalAvt;
         string cacheKey = "detail_" + canonicalName;
-
         if (creatureAvatarCache.TryGetValue(cacheKey, out var cached) && cached != null)
-        {
             return cached;
-        }
 
         // Full Non-background official creature artwork for P-06 Detail preview
         Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
@@ -236,8 +257,8 @@ public static class HabitatCreaturePanelStyle
             return detailArt;
         }
 
-        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Braluff")
-                       ?? LumiWorldUITheme.CreaturePortrait("Braluff");
+        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Pinepang")
+                       ?? LumiWorldUITheme.CreaturePortrait("Pinepang");
         if (fallback != null)
         {
             creatureAvatarCache[cacheKey] = fallback;
@@ -322,6 +343,10 @@ public static class HabitatCreaturePanelStyle
             case BiomeAffinity.Lilywater: return "Lilywater";
             case BiomeAffinity.Streamstone: return "Streamstone";
             case BiomeAffinity.Rainleaf: return "Rainleaf";
+            case BiomeAffinity.Sundunes: return "Sundunes";
+            case BiomeAffinity.Savannah: return "Savannah";
+            case BiomeAffinity.Oasis: return "Oasis";
+            case BiomeAffinity.Ember: return "Ember";
             default: return "Leafwood";
         }
     }

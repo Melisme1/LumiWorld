@@ -63,13 +63,19 @@ namespace LumiWorld.Acs
         public void SelectCreature(string individualId)
         {
             IndividualId = null;
-            foreach (var resident in Residents) if (resident.IndividualId == individualId) { IndividualId = individualId; break; }
+            string speciesId = null;
+            foreach (var resident in Residents)
+                if (resident.IndividualId == individualId) { IndividualId = individualId; speciesId = resident.SpeciesId; break; }
+            if (!string.IsNullOrEmpty(speciesId) && GameAudioManager.HasInstance)
+                GameAudioManager.Instance.PlayCreatureVoice(speciesId);
             Refresh();
         }
         public void FeedSelected()
         {
             string message = "Select a resident first.";
-            if (production != null && !string.IsNullOrEmpty(IndividualId)) production.TryFeed(HabitatId, IndividualId, out message);
+            bool fed = production != null && !string.IsNullOrEmpty(IndividualId) && production.TryFeed(HabitatId, IndividualId, out message);
+            if (fed && GameAudioManager.HasInstance && SelectedCreature != null)
+                GameAudioManager.Instance.PlayCreatureVoice(SelectedCreature.SpeciesId);
             try { onActionMessage.Invoke(message); } catch (Exception exception) { Debug.LogException(exception, this); }
             Refresh();
         }
