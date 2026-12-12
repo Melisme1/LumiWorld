@@ -29,7 +29,7 @@ internal static class Island3PlayTestMenu
         var island = IslandRuntimeManager.Instance.Catalog.Find(IslandId);
         if (island == null || CardDeskController.Instance?.HandReady != true) return;
         foreach (var card in island.startingNature) CardDeskController.Instance.AddCardsWithoutSaving(card, 10);
-        foreach (var card in island.startingTools) CardDeskController.Instance.AddCardsWithoutSaving(card, card.IsTerraformTool() ? 1 : 12);
+        foreach (var card in island.startingTools) CardDeskController.Instance.AddCardsWithoutSaving(card, 12);
         EconomySaveSystem.Instance?.MarkDirty();
     }
 }

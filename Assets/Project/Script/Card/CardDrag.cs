@@ -58,6 +58,9 @@ public class CardDrag : MonoBehaviour,
     // tại mỗi frame để điểm nắm luôn nằm đúng dưới con trỏ.
     private Vector2 dragGrabOffset;
 
+    // Đang kéo thẻ Raise / Lower: TerraformToolController lo ô được chọn thay cho HexSinglePlacementController.
+    private bool draggingTerraform;
+
     // Important:
     // CardHover uses this to know whether
     // the card is currently being dragged.
@@ -95,7 +98,9 @@ public class CardDrag : MonoBehaviour,
 
         if (isOverBoard)
         {
-            bool isOverTile = (singlePlacementController != null && singlePlacementController.IsHoveringValidTile);
+            bool isOverTile = draggingTerraform
+                ? TerraformToolController.IsDragHoveringValidTile
+                : (singlePlacementController != null && singlePlacementController.IsHoveringValidTile);
 
             if (isOverTile)
             {
@@ -150,16 +155,19 @@ public class CardDrag : MonoBehaviour,
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (cardUI != null && cardUI.CardData != null && cardUI.CardData.IsTerraformTool())
-        {
-            return;
-        }
-
         // 0. Kiểm tra trạng thái khóa (Escrow, Breeding, Account-bound)
         if (cardUI != null && cardUI.IsLocked)
         {
             HexPlacementPreviewHUD.ShowFeedbackToast($"Card locked: {cardUI.CurrentLockReason}");
             return;
+        }
+
+        draggingTerraform = false;
+        if (cardUI != null && cardUI.CardData != null && cardUI.CardData.IsTerraformTool())
+        {
+            TerraformToolController terraform = TerraformToolController.Instance;
+            if (terraform == null || !terraform.BeginCardDrag(cardUI)) return;
+            draggingTerraform = true;
         }
 
         IsDragging = true;
@@ -198,7 +206,7 @@ public class CardDrag : MonoBehaviour,
                 : FindAnyObjectByType<HexSinglePlacementController>();
         }
 
-        if (singlePlacementController != null && cardUI != null)
+        if (!draggingTerraform && singlePlacementController != null && cardUI != null)
         {
             singlePlacementController.StartPreview(cardUI.CardData);
         }
@@ -242,7 +250,7 @@ public class CardDrag : MonoBehaviour,
         float deltaX = eventData.delta.x;
         targetTilt = Mathf.Clamp(-deltaX * tiltStrength, -maxTiltAngle, maxTiltAngle);
 
-        if (singlePlacementController != null)
+        if (!draggingTerraform && singlePlacementController != null)
         {
             singlePlacementController.UpdatePreview(eventData.position);
         }
@@ -292,6 +300,16 @@ public class CardDrag : MonoBehaviour,
         }
 
         HabitatDiamondBadgeManager.Instance?.OnStopDraggingCreature();
+
+        // Raise / Lower: thả vào ô chỉ chọn ô; thẻ về tay, Apply mới tiêu hao stack.
+        if (draggingTerraform)
+        {
+            draggingTerraform = false;
+            TerraformToolController.Instance?.EndCardDrag(cardUI, eventData.position);
+            if (canvasGroup != null) canvasGroup.blocksRaycasts = true;
+            ReturnToHand();
+            return;
+        }
 
         bool placedSuccessfully = false;
         CardData draggedCard = cardUI != null ? cardUI.CardData : null;
@@ -434,7 +452,12 @@ public class CardDrag : MonoBehaviour,
 
         HabitatDiamondBadgeManager.Instance?.OnStopDraggingCreature();
 
-        if (singlePlacementController != null)
+        if (draggingTerraform)
+        {
+            draggingTerraform = false;
+            TerraformToolController.Instance?.Deactivate();
+        }
+        else if (singlePlacementController != null)
         {
             singlePlacementController.CancelPreview();
         }

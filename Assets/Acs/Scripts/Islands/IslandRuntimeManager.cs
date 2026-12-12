@@ -204,7 +204,7 @@ namespace LumiWorld.Acs.Islands
             {
                 var rewards = island.startingNature.Where(c => c != null).Select(c => (card: c, count: 3)).ToList();
                 if (island.startingTools != null)
-                    rewards.AddRange(island.startingTools.Where(c => c != null).Select(c => (card: c, count: c.IsTerraformTool() ? 1 : island.startingRain)));
+                    rewards.AddRange(island.startingTools.Where(c => c != null).Select(c => (card: c, count: island.startingRain)));
                 // Đếm theo khóa thẻ trên tay (CardDeskController.GetCardKey) và để AddCardsWithoutSaving tự xác nhận:
                 // thẻ reusable (Raise / Lower) đã có sẵn từ đảo khác thì số lượng không tăng nhưng vẫn là phát thành công.
                 // Trước đây so "số sau = số trước + count" nên coi là thất bại, rút lại cả Rain rồi phát lại mỗi 0,5 giây.
