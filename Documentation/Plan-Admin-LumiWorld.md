@@ -292,10 +292,12 @@ Mọi đường dẫn trong bảng dưới có tiền tố `/api/v1/admin`. Tên
 
 ## 8. A7 · Kiểm thử, bàn giao và quay lui
 
+**13/12/2026 · Đã nghiệm thu kỹ thuật 12 nhóm.** [Kết quả, ảnh và log theo từng ID](Admin-A7/README.md) · [Vận hành, xử lý sự cố và quay lui](Admin-A7/Van-hanh.md). Cổng từ xa theo quyết định A6.5. Kết quả trên thiết bị 4G, IPN thật và xác nhận cá nhân được theo dõi riêng.
+
 | ID | Ca kiểm thử | Kết quả bắt buộc |
 |---|---|---|
 | ADM-01 | Đăng nhập cùng `/dang-nhap/` với từng role trên desktop/mobile, tải lại, trở lại tab và mở thẳng host admin | Player không có nút, admin có thêm **Vào trang quản trị**. Không tự chuyển trang sau đăng nhập. Chặn gọi API admin bằng phiên thường. |
-| ADM-02 | Bấm chuyển, xác minh bước hai, hủy, mã hết hạn/đã dùng, callback sai, đổi tài khoản, quay về và đăng xuất | Không hỏi lại mật khẩu khi phiên chung hợp lệ. Đúng người, đúng đích, không lặp chuyển hướng. Không lộ dữ liệu giữa hai tài khoản. Thoát quản trị giữ phiên thường. |
+| ADM-02 | Bấm chuyển, kiểm tra phiên nguồn, hủy, mã hết hạn/đã dùng, callback sai, đổi tài khoản, quay về và đăng xuất | Không hỏi lại mật khẩu khi phiên chung hợp lệ. Đúng người, đúng đích, không lặp chuyển hướng. Không lộ dữ liệu giữa hai tài khoản. Thoát quản trị giữ phiên thường. |
 | ADM-03 | Cấp quyền, hạ quyền, hai admin hạ lẫn nhau đồng thời | Không tự nâng phiên, hạ quyền có hiệu lực ngay, luôn còn admin hoạt động. |
 | ADM-04 | Khóa có hạn, mở khóa, ẩn và hiện xếp hạng | Đúng người, lý do và lịch sử. Không tự phục hồi token cũ. |
 | ADM-05 | Lọc, phân trang, khoảng ngày trống, giao ngày Việt Nam | Tổng trên dashboard khớp nguồn và màn chi tiết. Không lẫn ngày UTC hoặc sandbox. |
@@ -307,13 +309,15 @@ Mọi đường dẫn trong bảng dưới có tiền tố `/api/v1/admin`. Tên
 | ADM-11 | Start/Stop, đổi tunnel, lỗi một project, rollback | Giữ web tĩnh, báo đúng trạng thái, không ghi nhầm project hoặc đích cũ. |
 | ADM-12 | Hồi quy web, launcher, Unity, save, tutorial, quảng cáo, VNPay sandbox | So sánh giao diện nạp và hành vi thanh toán trước/sau. Luồng đã đạt ở A–E không bị đổi URL hoặc quyền. IPN thực và kiểm thử 4G ghi riêng. |
 
-- [ ] Tự động hóa các ca API và phân quyền với DB thử riêng. Bổ sung vào nhóm `AdminTokenTests`, `AdminPlayerTests`, `AdminDailyStatsTests`, `AdminPageTests` và các ca mới về phiên, nhật ký, thanh toán, routing.
-- [ ] Chạy trình duyệt với hai phiên admin và player riêng. Thu minh chứng cho từng ID, gồm build, môi trường, dữ liệu giả, thời gian, kết quả mong đợi/thực tế, ảnh và log đã lọc. Ghi “chưa thử” khi thiếu môi trường.
-- [ ] Triển khai thử theo thứ tự migration tương thích ngược → API → admin nội bộ → gateway thử → kiểm tra hồi quy → chuyển từng host. Giữ bản triển khai cũ, cấu hình tuyến và danh sách rollback. Không rollback bằng xóa DB.
-- [ ] Nếu lộ dữ liệu, sai quyền, số dư thay đổi ngoài dự kiến hoặc mất admin cuối, ngừng ghi và đóng cổng admin từ xa, thu hồi phiên liên quan, giữ nhật ký và phục hồi bản ổn định. Chỉ bật lại sau khi chạy lại ca lỗi và hồi quy.
-- [ ] Demo theo kịch bản 5 phút gồm đăng nhập trang chung bằng tài khoản admin, chọn **Vào trang quản trị** → dashboard → người chơi → xử lý → nhật ký, đối soát một đơn sandbox, chứng minh player không mở được quản trị. Chủ dự án tự thử máy khác qua 4G theo kế hoạch trước.
+- [x] Tự động hóa các ca API và phân quyền với DB thử riêng. Bổ sung vào nhóm `AdminTokenTests`, `AdminPlayerTests`, `AdminDailyStatsTests`, `AdminPageTests` và các ca mới về phiên, nhật ký, thanh toán, routing.
+- [x] Chạy trình duyệt với hai phiên admin và player riêng. Thu minh chứng cho từng ID, gồm build, môi trường, dữ liệu giả, thời gian, kết quả mong đợi/thực tế, ảnh và log đã lọc. Ghi “chưa thử” khi thiếu môi trường.
+- [x] Triển khai thử theo thứ tự migration tương thích ngược → API → admin nội bộ → gateway thử → kiểm tra hồi quy → chuyển từng host. Giữ bản triển khai cũ, cấu hình tuyến và danh sách rollback. Không rollback bằng xóa DB.
+- [x] Đã bàn giao quy trình sự cố. Nếu lộ dữ liệu, sai quyền, số dư thay đổi ngoài dự kiến hoặc mất admin cuối, ngừng ghi và đóng cổng admin từ xa, thu hồi phiên liên quan, giữ nhật ký và phục hồi bản ổn định. Chỉ bật lại sau khi chạy lại ca lỗi và hồi quy.
+- [x] Demo theo kịch bản 5 phút gồm đăng nhập trang chung bằng tài khoản admin, chọn **Vào trang quản trị** → dashboard → người chơi → xử lý → nhật ký, đối soát một đơn sandbox, chứng minh player không mở được quản trị. Chủ dự án tự thử máy khác qua 4G theo kế hoạch trước.
 
 ## 9. A8 · Gắn tên miền thật sau khi được duyệt
+
+**Tạm hoãn ngày 13/12/2026 theo quyết định của chủ dự án.** Giữ ba địa chỉ Vercel đang dùng trong thời gian chờ phê duyệt hosting. [Chốt web, server và các bước build Unity](Chot-ban-2026-12-13.md).
 
 - [ ] Xác nhận tên miền chính, chủ thể DNS và quyền Vercel/Cloudflare. Gắn tên chính và `www.` cho web, `api.` cho project API, `admin.` cho project admin. Chỉ tạo `download.` khi kho phát hành được duyệt. Dùng bản ghi đúng theo hướng dẫn xác minh của từng nhà cung cấp, không đặt hai đích cho cùng hostname.
 - [ ] Chuyển sang Cloudflare Tunnel cố định, tách origin player/admin. Với admin, bảo vệ đường tới origin bằng Cloudflare Access và danh tính dịch vụ phía server, kiểm tra chữ ký, issuer, audience và hạn JWT ở origin. Không để URL thay thế đi vòng. [Hướng dẫn kiểm tra JWT của Cloudflare](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/).

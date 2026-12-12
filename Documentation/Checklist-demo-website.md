@@ -1,5 +1,7 @@
 # Checklist trước demo website LumiWorld
 
+- [x] **13/12/2026 · Production** · [Chốt web, server và các bước build Unity](Chot-ban-2026-12-13.md). Website đã cập nhật, server khớp bản Release, 11/11 nhóm trình duyệt, 43/43 kiểm tra host và 8/8 tài nguyên tải về đạt. Giữ launcher 0.4.1. A8 tạm hoãn. Chưa phát hành game.
+
 Đối chiếu ngày 12/12/2026 với ghi chú sau các bước 1–5, tin nhắn chốt của Claude sau bước 5 và minh chứng ngày 11/12. Dấu ☐ chỉ việc còn chờ thực hiện hoặc xác nhận.
 
 **Mốc đã đạt.** Ở lượt kiểm cục bộ, website chạy cùng Lumi.Api. Lượt kiểm ngày 11/12 đạt 166/166 test server, 29/29 ca trình duyệt và Unity biên dịch 0 lỗi. Report 5 v1.3, sheet WEB-01, ghi 31/32 đạt, 1 Pending (VNPay sandbox). Font tự host và bản hướng dẫn offline đã hoàn tất. Form lưu thông tin bản tải đã thử bằng dữ liệu mẫu rồi trả về trạng thái “Sắp ra mắt”.
@@ -196,15 +198,15 @@ Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho
 - [x] **A0** · Khôi phục riêng DB thử S5. Hai admin QA, 32 tài khoản, 11 save, đủ 5 trạng thái đơn. [Đối chiếu](Admin-A01/A0.txt) · [Ảnh và phạm vi](Plan-Admin-LumiWorld.md).
 - [x] **A1 trên QA** · Đăng nhập chung, nút riêng cho admin, chuyển cùng tab, OTP, quyền và thu hồi phiên. Không tự khóa do không thao tác. [65 lượt kiểm tra, ảnh và hướng dẫn](Admin-A01/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa mở quản trị trên Vercel.
 - [x] **A2 trên QA** · Dashboard tiếng Việt, lọc số liệu, xem chi tiết tài khoản và kiểm tra phiên. Đạt 55 lượt kiểm tra trên Edge, gồm 1440, 1280, 768 và 390 px. [Ảnh, hiệu năng và phạm vi thử](Admin-A2/README.md) · [Mở demo](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd).
-- [x] **A2.1 trên QA** · Việt hóa trang nạp Gem và trang kết quả, đồng bộ với website. Giữ nguyên điều hướng, đăng nhập và nghiệp vụ. Đạt 14/14 kiểm thử thanh toán, 15 trường hợp bố cục ở 390, 768 và 1440 px. [Đối chiếu trước và sau](Admin-A21/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-TopupQA.cmd).
+- [x] **A2.1 · Đã đưa lên [website thật](https://lumiworld-tanh.vercel.app/topup/) tại A7** · Việt hóa trang nạp Gem và trang kết quả, đồng bộ với website. Giữ nguyên điều hướng, đăng nhập và nghiệp vụ. Đạt 14/14 kiểm thử thanh toán, 15 trường hợp bố cục ở 390, 768 và 1440 px. [Đối chiếu trước và sau](Admin-A21/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-TopupQA.cmd).
 - [x] **A3 trên QA** · Tài khoản, phiên, khóa theo thời hạn, hồ sơ vi phạm, xếp hạng, hai vai trò và nhật ký. Đạt 168 kiểm thử .NET, 74 lượt kiểm tra A3 trên Edge và 55 lượt hồi quy dashboard. [Kết quả và ảnh](Admin-A3/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật.
 - [x] **A4 trên QA** · Tra đơn, đối soát ví Gem, bằng chứng VNPay, lô hàng và đổi thẻ chỉ đọc. Đạt 173/173 kiểm thử .NET, 45 lượt kiểm tra A4 và 57 lượt hồi quy trên Edge. [Kết quả và 21 ảnh](Admin-A4/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật. Điều chỉnh Gem vẫn tắt, cần duyệt riêng.
 - [x] **A5 trên QA** · 6/6 mục. Cấu hình theo nhóm, lịch sử và khôi phục, bản phát hành chỉ đọc, thông báo nháp và trạng thái API. Đạt 178/178 kiểm thử .NET, 36 lượt kiểm tra A5 và 57 lượt hồi quy trên Edge. [Kết quả và 9 ảnh](Admin-A5/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật hoặc gửi thông báo.
 - [x] **A6 · Tách ba project.** [Biên bản giai đoạn DEMO](Admin-A6/README.md) · [API](Admin-A6/API.md). Trạng thái hiện tại theo A6.5.
 - [x] **A6.5 · Admin từ xa đã lên Production.** DB 028, đăng nhập chung, kênh mã hóa tự nối lại, 178 kiểm thử backend, 13 kiểm tra trình duyệt QA, 43 kiểm tra host thật. [Kết quả và cách vào quản trị](Admin-A65/README.md). Điều chỉnh Gem vẫn tắt.
-- [ ] **A6.5 · Nghiệm thu bằng tài khoản cá nhân.** Đăng nhập [website](https://lumiworld-tanh.vercel.app/tai-khoan/), chọn **Vào trang quản trị**, kiểm tra nhãn Máy chủ thật rồi đăng xuất khỏi admin.
-- [ ] **A7** · Nghiệm thu ADM-01 đến ADM-12, lưu minh chứng, tập quay lui và kiểm thử hồi quy.
-- [ ] **A8** · Khi có tên miền, gắn `admin.`, `api.`, `www.` và kiểm tra bảo vệ origin. `download.` chờ duyệt R2.
+- [ ] **Chủ tài khoản xác nhận giao diện và đăng xuất cá nhân.** [Log thật](Admin-A7/live-session.txt) đã ghi hai lượt chuyển phiên thành công. Kiểm tra tên, nhãn Máy chủ thật và đăng xuất quản trị trên bản mới từ [website](https://lumiworld-tanh.vercel.app/tai-khoan/).
+- [x] **A7 · Nghiệm thu kỹ thuật ADM-01 đến ADM-12** · 182/182 kiểm thử API, 11 nhóm trình duyệt, 3 luồng Unity Play Mode, 43/43 kiểm tra host và diễn tập quay lui QA. Sửa trang nạp và bộ nhớ đệm xếp hạng trên máy chủ. [Biên bản và demo 5 phút](Admin-A7/README.md) · [Cách quay lui](Admin-A7/Van-hanh.md).
+- [ ] **A8 · Tạm hoãn theo quyết định ngày 13/12/2026** · Khi có tên miền, gắn `admin.`, `api.`, `www.` và kiểm tra bảo vệ origin. `download.` chờ duyệt R2.
 
 ## Kết quả chạy cục bộ trước khi nối Vercel
 

@@ -1,5 +1,7 @@
 # A6.5 · Quản trị từ xa · 13/12/2026
 
+[A7 đã xác nhận hai lượt chuyển phiên trên host thật và cập nhật bản triển khai](../Admin-A7/README.md). ID bên dưới ghi lại mốc A6.5.
+
 Theo quyết định của chủ dự án, dùng một tunnel tạm riêng với mã hóa giữa Vercel Function và tiến trình trên PC. Giữ bảo vệ Vercel. Bỏ OTP LumiWorld trên cổng từ xa, giữ xác nhận mật khẩu cho thao tác nhạy cảm sau 5 phút. MFA nội bộ A1 vẫn ở chế độ thử cũ. Chỉ có player và admin. Điều chỉnh Gem vẫn tắt.
 
 - [x] Đã đối chiếu máy chủ, dự án Vercel và phiên bản DB 024. Đã biên dịch hai chế độ Player và Admin.
