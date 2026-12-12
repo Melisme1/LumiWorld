@@ -280,11 +280,11 @@ public class EconomySaveSystem : MonoBehaviour
                 {
                     // Lỗi tạm: giữ trên server. Không bao giờ áp được: vẫn ghi id và ack để mục được bỏ khỏi hàng chờ.
                     if (!discard) return false;
-                    appliedObstacleNotice = $"{senderName} sent {obstacleName} to [{obstacle.q}:{obstacle.r}], but it had no effect on that tile.";
+                    appliedObstacleNotice = $"{senderName} sent you {obstacleName}, but it had no effect on your island.";
                     break;
                 }
 
-                appliedObstacleNotice = $"{senderName} sent {obstacleName} to your island at [{obstacle.q}:{obstacle.r}].";
+                appliedObstacleNotice = $"{senderName} sent you {obstacleName}.";
                 break;
             }
 

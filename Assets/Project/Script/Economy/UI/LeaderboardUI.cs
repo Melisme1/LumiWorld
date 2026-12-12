@@ -100,6 +100,11 @@ public class LeaderboardUI : MonoBehaviour
 
     private IEnumerator LoadRoutine(string id, int version)
     {
+        // Harmony trên bảng đọc từ save đã lên server: gửi ngay save vừa ghi (Open → SaveNow) rồi mới tải bảng,
+        // không thì bảng hiện số của lần gửi trước (save chỉ tự gửi sau 10 giây yên tĩnh).
+        yield return SaveSync.FlushPendingUpload();
+        if (version != loadVersion || !IsOpen) yield break;
+
         LeaderboardResponse result = null;
         ApiError failure = null;
         yield return ApiClient.Get<LeaderboardResponse>($"/api/v1/leaderboards/{id}?limit={TopCount}", true,
@@ -126,7 +131,11 @@ public class LeaderboardUI : MonoBehaviour
         headerText.text = label;
 
         var rows = new List<LeaderboardEntryDto>(data.items);
+        // Không đồng hạng: server trả top đã sắp theo điểm, bằng điểm thì ai đạt trước đứng trên,
+        // nên hạng hiển thị = vị trí trong danh sách (1, 2, 3…), kể cả khi server còn gửi hạng trùng (rank()).
+        for (int i = 0; i < rows.Count; i++) rows[i].rank = i + 1;
         bool meInTop = data.HasMe && rows.Exists(r => r.isMe);
+        if (meInTop) data.me.rank = rows.Find(r => r.isMe).rank;
         int y = 0;
         foreach (LeaderboardEntryDto entry in rows) AddRow(entry, ref y);
 

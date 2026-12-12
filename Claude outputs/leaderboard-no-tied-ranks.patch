@@ -1,0 +1,60 @@
+diff --git a/api/src/Lumi.Api/Features/Admin/AdminLeaderboardEndpoints.cs b/api/src/Lumi.Api/Features/Admin/AdminLeaderboardEndpoints.cs
+index 1f1fdbe..8dd0117 100644
+--- a/api/src/Lumi.Api/Features/Admin/AdminLeaderboardEndpoints.cs
++++ b/api/src/Lumi.Api/Features/Admin/AdminLeaderboardEndpoints.cs
+@@ -33,7 +33,7 @@ public static class AdminLeaderboardEndpoints
+ 
+         var items = new List<object>();
+         await using (var cmd = new NpgsqlCommand("""
+-            select rank() over (order by l.score desc), l.player_id, p.username, l.display_name, l.score, l.reached_at,
++            select row_number() over (order by l.score desc, l.reached_at, l.player_id), l.player_id, p.username, l.display_name, l.score, l.reached_at,
+                    (select count(*) from leaderboard_scores where board = @b)
+             from leaderboard_scores l
+             join players p on p.id = l.player_id
+diff --git a/api/src/Lumi.Api/Features/Leaderboards/LeaderboardEndpoints.cs b/api/src/Lumi.Api/Features/Leaderboards/LeaderboardEndpoints.cs
+index 765a33c..a31d2fd 100644
+--- a/api/src/Lumi.Api/Features/Leaderboards/LeaderboardEndpoints.cs
++++ b/api/src/Lumi.Api/Features/Leaderboards/LeaderboardEndpoints.cs
+@@ -57,7 +57,8 @@ public static class LeaderboardEndpoints
+             const string sql = """
+                 with ranked as (
+                     select display_name, score,
+-                           rank() over (order by score desc) as rank,
++                           -- Không đồng hạng: bằng điểm thì ai đạt số điểm đó trước (reached_at) đứng trên
++                           row_number() over (order by score desc, reached_at, player_id) as rank,
+                            row_number() over (order by score desc, reached_at, player_id) as pos
+                     from leaderboard_scores
+                     where board = @b
+@@ -100,7 +101,8 @@ public static class LeaderboardEndpoints
+         const string sql = """
+             with ranked as (
+                 select player_id, display_name, score,
+-                       rank() over (order by score desc) as rank,
++                       -- Không đồng hạng: bằng điểm thì ai đạt số điểm đó trước (reached_at) đứng trên
++                       row_number() over (order by score desc, reached_at, player_id) as rank,
+                        row_number() over (order by score desc, reached_at, player_id) as pos
+                 from leaderboard_scores
+                 where board = @b
+diff --git a/api/tests/Lumi.Api.Tests/LeaderboardTests.cs b/api/tests/Lumi.Api.Tests/LeaderboardTests.cs
+index 168ba28..a3e44c1 100644
+--- a/api/tests/Lumi.Api.Tests/LeaderboardTests.cs
++++ b/api/tests/Lumi.Api.Tests/LeaderboardTests.cs
+@@ -65,7 +65,7 @@ public sealed class LeaderboardTests(LumiApiFactory factory)
+     }
+ 
+     [Fact]
+-    public async Task Ties_share_a_rank_and_new_game_lowers_harmony()
++    public async Task Ties_get_distinct_ranks_first_reached_on_top_and_new_game_lowers_harmony()
+     {
+         var a = await factory.CreateClient().RegisterAsync();
+         var b = await factory.CreateClient().RegisterAsync();
+@@ -76,7 +76,8 @@ public sealed class LeaderboardTests(LumiApiFactory factory)
+         var items = (await BoardAsync(factory.As(a), "harmony")).GetProperty("items").EnumerateArray().ToList();
+         var ra = items.First(i => i.GetProperty("playerId").GetString() == a.PlayerId);
+         var rb = items.First(i => i.GetProperty("playerId").GetString() == b.PlayerId);
+-        Assert.Equal(ra.GetProperty("rank").GetInt64(), rb.GetProperty("rank").GetInt64());
++        // Bằng điểm không đồng hạng: a lưu trước nên đứng ngay trên b
++        Assert.Equal(ra.GetProperty("rank").GetInt64() + 1, rb.GetProperty("rank").GetInt64());
+ 
+         // New Game: Harmony về mức đầu thì điểm trên bảng cũng theo save mới
+         await SaveHarmonyAsync(factory.As(a), 29, baseRevision: 1);
