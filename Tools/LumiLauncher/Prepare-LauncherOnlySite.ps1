@@ -48,19 +48,15 @@ foreach($file in Get-ChildItem $base -Recurse -File -Filter '*.html'){
         $page=$page.Replace('id="dlVersion">—','id="dlVersion">'+$Version).Replace('id="dlDate">—','id="dlDate">'+$Date.ToString('dd/MM/yyyy')).Replace('id="dlSize">—','id="dlSize">'+$size)
         $page=$page -replace '(?m)^.*id="(gameSize|installedSize)".*\r?\n',''
         $page=$page.Replace('href="/tai-game/" rel="noopener" hidden','href="'+$path+'" download="LumiWorldSetup.exe" rel="noopener"')
-        $page=$page.Replace('id="dlSoon"','id="dlSoon" hidden').Replace('id="dlHashBox" class="hash-box" hidden','id="dlHashBox" class="hash-box"')
-        $page=$page.Replace('id="dlSha" class="hash-value"></code>','id="dlSha" class="hash-value">'+$sha+'</code>')
-        $page=$page.Replace('Cấu hình tối thiểu','Cấu hình game dự kiến').Replace('Cài đặt trong ba bước','Cách cài launcher')
-        $page=$page.Replace('Tải và mở <strong>LumiWorldSetup.exe</strong>. Launcher sẽ tạo lối tắt trên máy.','Tải <strong>LumiWorldSetup.exe</strong> và kiểm tra mã SHA-256 bên dưới trước khi mở.')
-        $page=$page.Replace('Mở launcher, chọn thư mục có đủ dung lượng và bấm <strong>Cài game</strong>. Bạn có thể tạm dừng và tải tiếp.','Mở bộ cài. Sau khi cài xong, launcher sẽ báo <strong>Game chưa phát hành</strong>.')
-        $page=$page.Replace('Sau khi kiểm tra xong, bấm <strong>Chơi</strong> và đăng nhập bằng tài khoản LumiWorld.','Khi game ra mắt, mở lại launcher hoặc bấm <strong>Kiểm tra lại</strong> để nhận bản cập nhật.')
+        $page=$page.Replace('id="dlSoon"','id="dlSoon" hidden')
+        # Admin ReleaseStatus reads the installer digest from inert metadata.
+        $page=$page.Replace('<template id="dlSha"></template>','<template id="dlSha">'+$sha+'</template>')
+        $page=$page.Replace('Cấu hình tối thiểu','Cấu hình game dự kiến')
         if(!$page.Contains($sha) -or !$page.Contains($path)){throw 'Download template changed.'}
     }
     if($page.Contains('id="homeDownload"') -or $page.Contains('id="dlButton"')){
         $page=$page.Replace('</head>','<script type="module" src="/assets/js/game-channel.js?v='+$Version+'"></script></head>')
         $page=$page.Replace('Phiên bản: <strong','Launcher: <strong')
-        $page=$page.Replace('Mở bộ cài. Sau khi cài xong, launcher sẽ báo <strong>Game chưa phát hành</strong>.','Mở bộ cài. Launcher sẽ kiểm tra bản game mới nhất khi khởi động.')
-        $page=$page.Replace('Khi game ra mắt, mở lại launcher hoặc bấm <strong>Kiểm tra lại</strong> để nhận bản cập nhật.','Chọn <strong>Cài game</strong> nếu đã có bản phát hành. Nếu chưa, hãy quay lại sau và bấm <strong>Kiểm tra lại</strong>.')
         $page=$page.Replace('Cài launcher trước để nhận bản cập nhật khi LumiWorld phát hành.','Dùng launcher để cài đặt, cập nhật và sửa game.')
     }
     if($html -ne $page){[IO.File]::WriteAllText($file.FullName,$page)}
