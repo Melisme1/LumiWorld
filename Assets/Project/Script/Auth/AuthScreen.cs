@@ -94,6 +94,7 @@ public class AuthScreen : MonoBehaviour
     private GameObject birthRow;
     private GameObject ageRuleNotice;
     private Sprite arrowSprite;
+    private Sprite checkSprite;
     private GameObject termsRow;
     private Toggle termsToggle;
     private TMP_InputField serverField;
@@ -163,6 +164,11 @@ public class AuthScreen : MonoBehaviour
         {
             Destroy(arrowSprite.texture);
             Destroy(arrowSprite);
+        }
+        if (checkSprite != null)
+        {
+            Destroy(checkSprite.texture);
+            Destroy(checkSprite);
         }
 
         if (roundedSprite == null)
@@ -850,6 +856,43 @@ public class AuthScreen : MonoBehaviour
         ageRuleNotice = notice.gameObject;
     }
 
+    /// <summary>Dấu tích (✓) nét dày bo tròn, khử răng cưa, màu trắng để tô bằng Image.color.</summary>
+    private static Sprite CreateCheckSprite(int size)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "AuthScreenCheck",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        // Ba điểm của dấu tích (toạ độ 0..1, gốc ở dưới bên trái)
+        Vector2 a = new Vector2(0.18f, 0.52f) * size;
+        Vector2 b = new Vector2(0.42f, 0.27f) * size;
+        Vector2 c = new Vector2(0.84f, 0.75f) * size;
+        float halfThickness = size * 0.075f;
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                var p = new Vector2(x + 0.5f, y + 0.5f);
+                float distance = Mathf.Min(DistanceToSegment(p, a, b), DistanceToSegment(p, b, c));
+                float alpha = Mathf.Clamp01(halfThickness - distance + 0.5f);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+        return Vector2.Distance(p, a + ab * t);
+    }
+
     /// <summary>Tam giác trỏ xuống, khử răng cưa, dùng làm mũi tên của ô thả xuống.</summary>
     private static Sprite CreateArrowSprite(int size)
     {
@@ -907,9 +950,14 @@ public class AuthScreen : MonoBehaviour
         check.type = Image.Type.Sliced;
         check.pixelsPerUnitMultiplier = 2f;
         Stretch(check.rectTransform);
-        TMP_Text tick = AddText(check.transform, "✓", 24f, Color.white, FontStyles.Bold);
-        tick.alignment = TextAlignmentOptions.Center;
+        // Dấu tích vẽ bằng hình (font Nunito không có ký tự ✓, hiện thành ô vuông rỗng)
+        checkSprite = CreateCheckSprite(64);
+        Image tick = CreateImage("Tick", check.transform, Color.white, checkSprite);
+        tick.preserveAspect = true;
+        tick.raycastTarget = false;
         Stretch(tick.rectTransform);
+        tick.rectTransform.offsetMin = new Vector2(5f, 5f);
+        tick.rectTransform.offsetMax = new Vector2(-5f, -5f);
 
         termsToggle = box.gameObject.AddComponent<Toggle>();
         termsToggle.targetGraphic = box;

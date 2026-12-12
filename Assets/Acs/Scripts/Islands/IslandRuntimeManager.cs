@@ -205,15 +205,27 @@ namespace LumiWorld.Acs.Islands
                 var rewards = island.startingNature.Where(c => c != null).Select(c => (card: c, count: 3)).ToList();
                 if (island.startingTools != null)
                     rewards.AddRange(island.startingTools.Where(c => c != null).Select(c => (card: c, count: c.IsTerraformTool() ? 1 : island.startingRain)));
-                var before = rewards.ToDictionary(r => r.card.cardID, r => hand.GetHeldCount(r.card.cardID));
-                foreach (var reward in rewards) hand.AddCardsWithoutSaving(reward.card, reward.count);
-                record.initialHandGranted = rewards.All(r => hand.GetHeldCount(r.card.cardID) == before[r.card.cardID] + r.count);
+                // Đếm theo khóa thẻ trên tay (CardDeskController.GetCardKey) và để AddCardsWithoutSaving tự xác nhận:
+                // thẻ reusable (Raise / Lower) đã có sẵn từ đảo khác thì số lượng không tăng nhưng vẫn là phát thành công.
+                // Trước đây so "số sau = số trước + count" nên coi là thất bại, rút lại cả Rain rồi phát lại mỗi 0,5 giây.
+                var before = new Dictionary<string, int>();
+                foreach (var reward in rewards)
+                {
+                    string key = CardDeskController.GetCardKey(reward.card);
+                    if (!before.ContainsKey(key)) before[key] = hand.GetHeldCount(key);
+                }
+                bool allGranted = true;
+                foreach (var reward in rewards) allGranted &= hand.AddCardsWithoutSaving(reward.card, reward.count);
+                record.initialHandGranted = allGranted;
                 save.MarkDirty();
                 if (!record.initialHandGranted || !save.SaveNow())
                 {
                     record.initialHandGranted = false;
-                    foreach (var reward in rewards)
-                        hand.TakeCardsWithoutSaving(reward.card.cardID, hand.GetHeldCount(reward.card.cardID) - before[reward.card.cardID]);
+                    foreach (var pair in before)
+                    {
+                        int added = hand.GetHeldCount(pair.Key) - pair.Value;
+                        if (added > 0) hand.TakeCardsWithoutSaving(pair.Key, added);
+                    }
                     save.MarkDirty();
                 }
                 return;
