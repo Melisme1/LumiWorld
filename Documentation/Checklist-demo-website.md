@@ -4,6 +4,17 @@
 
 **Mốc đã đạt.** Ở lượt kiểm cục bộ, website chạy cùng Lumi.Api. Lượt kiểm ngày 11/12 đạt 166/166 test server, 29/29 ca trình duyệt và Unity biên dịch 0 lỗi. Report 5 v1.3, sheet WEB-01, ghi 31/32 đạt, 1 Pending (VNPay sandbox). Font tự host và bản hướng dẫn offline đã hoàn tất. Form lưu thông tin bản tải đã thử bằng dữ liệu mẫu rồi trả về trạng thái “Sắp ra mắt”.
 
+## Chuyển phiên lên hệ thống thật ngày 13/12/2026
+
+- [x] Nguyên nhân lỗi Unity là API chưa bật chính sách phiên nên `POST /api/v1/auth/game/login` trả 404. Đã kiểm tra cả 8080 và 18080 trước khi chuyển.
+- [x] Đã sao lưu `D:\LumiDB\backups\lumi_session_switch_20261213_012105.dump` và kiểm tra toàn bộ bằng pg_restore. Database đã có migration 024, không chạy lại. Không sửa tài khoản hay xóa dữ liệu.
+- [x] Bật `Sessions:Enabled` trong [appsettings.Production.json](D:/Lumi/src/Lumi.Api/appsettings.Production.json). Dừng hai tiến trình cũ. [Script Vercel](D:/LumiDB/scripts/share-vercel.ps1) dùng cùng API cho 18080 và localhost:8080 khi cổng 8080 trống. Mất kết nối tunnel tạm thời sẽ thử lại và giữ API tại máy.
+- [x] Đã chuyển [website chính](https://lumiworld-tanh.vercel.app/dang-nhap/) sang web v9, deployment `dpl_Cvnw2boBhpU1n9wGkUr6CzPQqxdr`. Kiểm tra trang tải 0.4.1 và chữ ký launcher không đổi. [Kết quả kiểm tra đường dẫn](D:/LumiDeploy/Session-Live-20261213/production-routes.log) cho thấy hai cổng nội bộ và Vercel cùng một instance. Tài khoản trống trên API game trả 401 INVALID_CREDENTIALS, [Edge trên production](D:/LumiDeploy/Session-Live-20261213/web-live.log) báo sai thông tin cho tài khoản không tồn tại.
+- [x] Kiểm tra đăng nhập thành công trên database QA riêng cùng mã nguồn C# với production. Đã xác nhận game/login, game/start, heartbeat, đăng nhập web cùng người chơi, cookie HttpOnly, /auth/me và [đăng xuất trên Edge](D:/LumiDeploy/Session-Live-20261213/qa-web.log). Đã tắt môi trường thử.
+- [ ] Chủ tài khoản đăng nhập lại trong Unity bằng `https://lumiworld-tanh.vercel.app` hoặc `http://localhost:8080` trên chính máy chạy server. Link tunnel trước khi chuyển đã hết hiệu lực. Phiên cũ phải đăng nhập lại. Không dùng client Development 0.1.0 để ghi save. Chưa thử tài khoản thật, chưa xác nhận ghi save trên hai máy Windows thật.
+
+Lần khởi động tiếp theo dùng [Start-LumiWorld.cmd](D:/LumiDeploy/Start-LumiWorld.cmd), chờ READY. Chỉ cần một tiến trình quản lý. Không chạy thêm share-server.ps1 riêng trên cổng 8080. Dừng bằng [Stop-LumiWorld.cmd](D:/LumiDeploy/Stop-LumiWorld.cmd).
+
 ## Tách launcher và game ngày 13/12/2026
 
 - [x] Đã cấu hình bucket `lumiworldbuild` và URL `https://pub-848133d6c0cd4a088efb5b8b6cf0c7eb.r2.dev/`. Chỉ đọc HEAD của `channels/stable.json`, nhận 404. Chưa kiểm tra quyền ghi.
@@ -28,7 +39,7 @@
 - [x] Đã đồng bộ 89 file tĩnh vào `D:\LumiDeploy\portal\public`. Deployment hiện tại `dpl_4VbhucydUXCC3khLhXunSoa5GV5q`. Bản trước `dpl_4uDt6YSVjNsVCnb9EVdcpT9MVsaE` chưa có bộ cài. Giữ thư mục `channels` và `launcher` khi triển khai các bản web tiếp.
 - [ ] Cài thử trên Windows thứ hai qua 4G. Bộ cài hiện chưa ký Authenticode. Cần kiểm tra cảnh báo Windows và cân nhắc chứng thư trước đợt phát hành rộng.
 - [x] Đã nhận tên bucket và URL ở mục tách launcher và game bên trên. Chờ game Release để kiểm tra thực tế.
-- [ ] Chờ client mới trước khi chuyển đồng bộ API, web và game sang chế độ bắt buộc phiên. Giữ API hiện tại, chưa khởi động lại hay bật chính sách mới. Bản Development cũ không hỗ trợ lưu với chính sách đó.
+- [x] Đã chuyển API và web thật sang chế độ phiên theo quyết định của chủ dự án để dùng Unity Play Mode hiện tại. Xem mục chuyển phiên ở đầu checklist. Bản Development cũ không hỗ trợ lưu.
 
 ## Mốc A · Link cố định ngày 12/12/2026
 
