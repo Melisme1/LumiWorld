@@ -42,6 +42,8 @@ public class AuthScreen : MonoBehaviour
     private const int MinPasswordLength = 8;
     private const int MinBirthYear = 1900;   // giống server (AuthEndpoints.MinBirthYear) và trang web
     private const int MinPlayerAge = 13;   // chặn đăng ký ngay trên UI nếu chưa đủ 13 tuổi
+    // Năm hiện tại theo giờ Việt Nam (UTC+7), cùng cách tính với server (nhánh T.Anh)
+    private static int CurrentYear => DateTime.UtcNow.AddHours(7).Year;
     private const string TermsPath = "/dieu-khoan/";
     private const string PrivacyPath = "/chinh-sach/";
     private const int MaxPasswordLength = 128;
@@ -268,7 +270,7 @@ public class AuthScreen : MonoBehaviour
             return Texts.PasswordMismatch;
 
         int year = ParseBirthYear();
-        if (year < MinBirthYear || year > DateTime.Now.Year)
+        if (year < MinBirthYear || year > CurrentYear)
             return Texts.BirthYearInvalid;
 
         if (IsTooYoung(year))
@@ -290,7 +292,7 @@ public class AuthScreen : MonoBehaviour
     /// <summary>Tuổi tính theo năm (năm nay − năm sinh), giống trang web và server.</summary>
     private static bool IsTooYoung(int birthYear)
     {
-        return birthYear >= MinBirthYear && DateTime.Now.Year - birthYear < MinPlayerAge;
+        return birthYear >= MinBirthYear && CurrentYear - birthYear < MinPlayerAge;
     }
 
     /// <summary>
@@ -827,7 +829,7 @@ public class AuthScreen : MonoBehaviour
         if (scrollbar != null) scrollbar.GetComponent<Image>().color = FieldColor;
 
         var options = new List<string> { Texts.BirthYearPlaceholder };
-        for (int year = DateTime.Now.Year; year >= MinBirthYear; year--) options.Add(year.ToString());
+        for (int year = CurrentYear; year >= MinBirthYear; year--) options.Add(year.ToString());
         birthYearDropdown.ClearOptions();
         birthYearDropdown.AddOptions(options);
         birthYearDropdown.SetValueWithoutNotify(0);

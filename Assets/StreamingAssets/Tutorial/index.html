@@ -3,11 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LumiWorld — Thế Giới Đảo Lục Giác &amp; Sinh Vật Huyền Ảo</title>
-<meta name="description" content="LumiWorld — Game xây dựng đảo lục giác, lai tạo sinh vật và cân bằng hệ sinh thái. Đăng nhập, xem hướng dẫn và tải bản PC chính thức.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<title>Hướng dẫn chơi LumiWorld (offline)</title>
+<meta name="description" content="LumiWorld — Game xây dựng đảo lục giác, lai tạo sinh vật và cân bằng hệ sinh thái. Hướng dẫn chơi đi kèm game (bản offline).">
 <style>
 :root{
   --bg-deep:#041513;
@@ -619,7 +616,8 @@ footer{
 <canvas id="bio-canvas" aria-hidden="true"></canvas>
 <div class="aurora" aria-hidden="true"></div>
 
-<!-- ─── Top Navigation ─── -->
+<!-- Bản hướng dẫn offline đi kèm game: chỉ có hướng dẫn và ảnh. Đăng nhập, nạp Gem, tải bản mới nằm trên
+     website của game (nút Tutorial trong game mở <server>/huong-dan/ khi có mạng). -->
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="#top">
@@ -629,19 +627,7 @@ footer{
     <nav class="nav-links" aria-label="Điều hướng chính">
       <a href="#features">Thế giới</a>
       <a href="#tutorial">Hướng dẫn</a>
-      <a href="#download">Tải game</a>
     </nav>
-    <div class="nav-actions">
-      <div id="userChip" class="user-chip">
-        <span id="userNameLabel">Player</span>
-        <span id="userGemPill" class="gem-pill">💎 --</span>
-        <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" type="button" onclick="logoutAccount()">Đăng xuất</button>
-      </div>
-      <div id="guestActions" style="display:flex;gap:8px">
-        <button class="btn btn-ghost" type="button" onclick="openAuthModal('login')">Đăng nhập</button>
-        <button class="btn btn-primary" type="button" onclick="openAuthModal('register')">Đăng ký</button>
-      </div>
-    </div>
   </div>
 </header>
 
@@ -649,7 +635,6 @@ footer{
   <!-- ─── HERO SECTION ─── -->
   <section class="hero">
     <video class="hero-video-bg" autoplay muted loop playsinline poster="img/natureBeauty.png">
-      <source src="media/LumiWorld_Intro.mp4" type="video/mp4">
       <source src="../LumiWorld_Intro.mp4" type="video/mp4">
     </video>
     <div class="hero-overlay"></div>
@@ -662,9 +647,7 @@ footer{
         Ghép các khối lục giác, nuôi dưỡng sinh vật huyền ảo, lai tạo giống loài Epic &amp; Legendary trong Creation Lab và phát triển quần đảo của riêng bạn.
       </p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="#download">⬇ Tải LumiWorld (PC)</a>
-        <a class="btn btn-ghost" href="#tutorial">📖 Xem Hướng Dẫn Chơi</a>
-        <button class="btn btn-gold" type="button" onclick="openAuthModal('register')">✦ Tạo Tài Khoản</button>
+        <a class="btn btn-primary" href="#tutorial">📖 Xem Hướng Dẫn Chơi</a>
       </div>
       <div class="hero-stats">
         <div class="stat-box"><strong>12+ Loài</strong><span>Sinh vật gốc &amp; lai tạo</span></div>
@@ -678,7 +661,6 @@ footer{
         <div class="holo-screen">
           <span id="reelBadge" class="holo-badge">● LIVE REEL · Intro Showcase</span>
           <video id="showcaseVideo" autoplay muted loop playsinline controls poster="img/natureBeauty.png">
-            <source src="media/LumiWorld_Intro.mp4" type="video/mp4">
             <source src="../LumiWorld_Intro.mp4" type="video/mp4">
           </video>
         </div>
@@ -694,6 +676,7 @@ footer{
     </div>
   </section>
 
+  <!-- ─── CORE FEATURES ─── -->
   <!-- ─── CORE FEATURES ─── -->
   <section id="features" class="section">
     <div class="section-head">
@@ -739,96 +722,14 @@ footer{
     <div id="tutorialGrid" class="step-grid"></div>
   </section>
 
-  <!-- ─── DOWNLOAD HUB & AD DOMAIN INTEGRATION ─── -->
-  <section id="download" class="section">
-    <div class="section-head">
-      <div>
-        <div class="section-eyebrow">Direct Distribution</div>
-        <h2 class="section-title">Tải LumiWorld chính thức về máy</h2>
-      </div>
-    </div>
-    <div class="download-grid">
-      <div class="dl-card">
-        <span class="pill-tag">Phiên bản PC Windows · Trực tiếp từ Website</span>
-        <h3 style="font-size:26px;margin:14px 0 8px">LumiWorld Installer (Windows 64-bit)</h3>
-        <p style="color:#c9e8e0;margin:0">
-          Tải trực tiếp bộ cài độc lập — không cần Steam, không cần CH Play. Đăng nhập bằng tài khoản LumiWorld bạn vừa tạo ngay trên trang này.
-        </p>
-        <div class="dl-meta">
-          <span class="meta-chip">Phiên bản: <strong>v1.0.0 Beta</strong></span>
-          <span class="meta-chip">Hệ điều hành: <strong>Windows 10 / 11 (64-bit)</strong></span>
-          <span class="meta-chip">Cập nhật: <strong>Online Cloud Save</strong></span>
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <a id="btnDownloadPc" class="btn btn-primary" href="#download" onclick="handleDownloadClick(event)">⬇ Tải LumiWorld_PC.zip</a>
-          <button class="btn btn-ghost" type="button" onclick="openAuthModal('register')">Đăng ký tài khoản trước</button>
-        </div>
-        <p id="downloadNote" style="margin:14px 0 0;font-size:13px;color:var(--muted)">
-          Mẹo: Sau khi tải về, giải nén thư mục và chạy file <code>LumiWorld.exe</code>.
-        </p>
-      </div>
-
-      <div class="glass-card">
-        <h3 style="margin-bottom:14px">Cấu hình đề nghị</h3>
-        <ul class="spec-list">
-          <li><span>Hệ điều hành</span><strong>Windows 10/11 64-bit</strong></li>
-          <li><span>Vi xử lý (CPU)</span><strong>Intel Core i3 / Ryzen 3+</strong></li>
-          <li><span>Bộ nhớ RAM</span><strong>8 GB RAM</strong></li>
-          <li><span>Đồ họa (GPU)</span><strong>DirectX 11 / Shader 4.5</strong></li>
-          <li><span>Dung lượng trống</span><strong>2 GB trống</strong></li>
-          <li><span>Kết nối mạng</span><strong>Cần mạng để đồng bộ Save &amp; Gem</strong></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
   <footer>
-    <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
+    <div>© 2026 LumiWorld Studio · Bản hướng dẫn offline đi kèm game</div>
     <div class="footer-links">
       <a href="#tutorial">Hướng dẫn</a>
-      <a href="#download">Tải game</a>
-      <a href="#top" onclick="showLegalNotice(event,'privacy')">Chính sách bảo mật</a>
-      <a href="#top" onclick="showLegalNotice(event,'terms')">Điều khoản sử dụng</a>
+      <span>Tài khoản, nạp Gem, bản mới, chính sách: xem website LumiWorld</span>
     </div>
   </footer>
 </main>
-
-<!-- ─── AUTH MODAL (Login & Register wired to LumiWorld /api/v1/auth) ─── -->
-<div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="modal-box">
-    <button class="modal-close" type="button" aria-label="Đóng" onclick="closeAuthModal()">×</button>
-    <div class="section-eyebrow">LumiWorld Account</div>
-    <h3 id="authTitle" style="margin:4px 0 0;font-size:24px">Đăng nhập tài khoản</h3>
-
-    <div class="auth-tabs">
-      <button id="tabLogin" class="auth-tab active" type="button" onclick="setAuthMode('login')">Đăng nhập</button>
-      <button id="tabRegister" class="auth-tab" type="button" onclick="setAuthMode('register')">Đăng ký</button>
-    </div>
-
-    <form id="authForm" onsubmit="submitAuth(event)">
-      <div class="field">
-        <label for="authUsername">Tên tài khoản (Username)</label>
-        <input id="authUsername" type="text" required minlength="3" autocomplete="username" placeholder="Nhập username của bạn">
-      </div>
-      <div class="field">
-        <label for="authPassword">Mật khẩu</label>
-        <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Nhập mật khẩu">
-      </div>
-      <div id="confirmField" class="field" style="display:none">
-        <label for="authConfirm">Xác nhận mật khẩu</label>
-        <input id="authConfirm" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu">
-      </div>
-      <details style="margin:6px 0 10px;font-size:12.5px;color:var(--muted)">
-        <summary style="cursor:pointer">Cấu hình máy chủ API (Backend URL)</summary>
-        <div class="field" style="margin-top:8px">
-          <input id="apiBaseInput" type="url" placeholder="http://localhost:8080">
-        </div>
-      </details>
-      <div id="authStatus" class="auth-status"></div>
-      <button id="authSubmitBtn" class="btn btn-primary" style="width:100%;padding:13px" type="submit">Đăng nhập ngay</button>
-    </form>
-  </div>
-</div>
 
 <!-- ─── IMAGE LIGHTBOX ─── -->
 <div id="lightbox" class="modal-backdrop" onclick="this.classList.remove('open')">
@@ -836,16 +737,6 @@ footer{
 </div>
 
 <script>
-// =========================================================================
-// CẤU HÌNH TRIỂN KHAI PUBLIC (Chỉnh 2 dòng dưới khi đưa lên domain thật!)
-// =========================================================================
-const CONFIG = {
-  // Đổi thành link tải file game thật của nhóm (Google Drive direct / Cloudflare R2 / GitHub Release)
-  PC_DOWNLOAD_URL: "",
-  // Đổi thành URL backend thật khi deploy (ví dụ: "https://api.lumiworld.vn")
-  DEFAULT_API_BASE: "http://localhost:8080"
-};
-
 // =========================================================================
 // 1. NỀN ĐỘNG BIO-TECH HEX GRID + ĐOM ĐÓM SINH HỌC (Canvas 60fps)
 // =========================================================================
@@ -930,7 +821,7 @@ function switchReel(btn, filename, title){
   btn.classList.add("active");
   document.getElementById("reelBadge").textContent = "● LIVE REEL · " + title;
   const video = document.getElementById("showcaseVideo");
-  video.innerHTML = `<source src="media/${filename}" type="video/mp4"><source src="../${filename}" type="video/mp4">`;
+  video.innerHTML = `<source src="../${filename}" type="video/mp4">`;
   video.load();
   video.play().catch(() => {});
 }
@@ -997,126 +888,6 @@ function openLightbox(src){
   document.getElementById("lightbox").classList.add("open");
 }
 
-// =========================================================================
-// 4. ĐĂNG NHẬP & ĐĂNG KÝ KẾT NỐI TRỰC TIẾP BACKEND LUMIWORLD (/api/v1/auth)
-// =========================================================================
-let authMode = "login";
-function getApiBase(){
-  return (localStorage.getItem("lumi.web.apiBase") || CONFIG.DEFAULT_API_BASE).replace(/\/+$/, "");
-}
-function openAuthModal(mode){
-  setAuthMode(mode);
-  document.getElementById("apiBaseInput").value = getApiBase();
-  document.getElementById("authStatus").textContent = "";
-  document.getElementById("authModal").classList.add("open");
-}
-function closeAuthModal(){
-  document.getElementById("authModal").classList.remove("open");
-}
-function setAuthMode(mode){
-  authMode = mode;
-  document.getElementById("tabLogin").classList.toggle("active", mode === "login");
-  document.getElementById("tabRegister").classList.toggle("active", mode === "register");
-  document.getElementById("authTitle").textContent = mode === "login" ? "Đăng nhập tài khoản" : "Đăng ký tài khoản mới";
-  document.getElementById("confirmField").style.display = mode === "register" ? "block" : "none";
-  document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Đăng nhập ngay" : "Tạo tài khoản LumiWorld";
-  document.getElementById("authStatus").textContent = "";
-}
-
-async function submitAuth(e){
-  e.preventDefault();
-  const statusEl = document.getElementById("authStatus");
-  const baseInput = document.getElementById("apiBaseInput").value.trim();
-  if(baseInput) localStorage.setItem("lumi.web.apiBase", baseInput.replace(/\/+$/, ""));
-
-  const username = document.getElementById("authUsername").value.trim();
-  const password = document.getElementById("authPassword").value;
-  const confirmPassword = document.getElementById("authConfirm").value;
-
-  if(authMode === "register" && password !== confirmPassword){
-    statusEl.className = "auth-status err";
-    statusEl.textContent = "Mật khẩu xác nhận không khớp.";
-    return;
-  }
-
-  statusEl.className = "auth-status";
-  statusEl.textContent = "Đang kết nối máy chủ LumiWorld...";
-
-  const endpoint = authMode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
-  const payload = authMode === "login" ? { username, password } : { username, password, confirmPassword };
-
-  try{
-    const res = await fetch(getApiBase() + endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({}));
-    if(!res.ok || !data.accessToken){
-      statusEl.className = "auth-status err";
-      statusEl.textContent = data.detail || data.message || `Không thể xác thực (HTTP ${res.status}).`;
-      return;
-    }
-    localStorage.setItem("lumi.web.auth", JSON.stringify(data));
-    statusEl.className = "auth-status";
-    statusEl.textContent = "Thành công! Đang đồng bộ hồ sơ...";
-    await refreshAccountBar();
-    setTimeout(closeAuthModal, 550);
-  }catch(err){
-    statusEl.className = "auth-status err";
-    statusEl.textContent = "Không kết nối được tới máy chủ API (" + getApiBase() + "). Hãy bật Backend hoặc cập nhật Backend URL.";
-  }
-}
-
-async function refreshAccountBar(){
-  const raw = localStorage.getItem("lumi.web.auth");
-  const chip = document.getElementById("userChip");
-  const guest = document.getElementById("guestActions");
-  if(!raw){
-    chip.classList.remove("show");
-    guest.style.display = "flex";
-    return;
-  }
-  try{
-    const auth = JSON.parse(raw);
-    document.getElementById("userNameLabel").textContent = auth.displayName || auth.username || "Player";
-    chip.classList.add("show");
-    guest.style.display = "none";
-
-    const res = await fetch(getApiBase() + "/api/v1/gems/me", {
-      headers: { "Authorization": "Bearer " + auth.accessToken }
-    });
-    if(res.ok){
-      const me = await res.json();
-      document.getElementById("userGemPill").textContent = "💎 " + Number(me.balance || 0).toLocaleString("en-US");
-    }
-  }catch(_){}
-}
-
-function logoutAccount(){
-  localStorage.removeItem("lumi.web.auth");
-  refreshAccountBar();
-}
-
-function handleDownloadClick(e){
-  if(!CONFIG.PC_DOWNLOAD_URL){
-    e.preventDefault();
-    const note = document.getElementById("downloadNote");
-    note.style.color = "#ffd76b";
-    note.innerHTML = "Chưa gắn link file build: hãy mở <code>index.html</code> và dán link tải <code>LumiWorld_PC.zip</code> vào biến <code>CONFIG.PC_DOWNLOAD_URL</code>.";
-    return;
-  }
-  document.getElementById("btnDownloadPc").href = CONFIG.PC_DOWNLOAD_URL;
-}
-
-function showLegalNotice(e, kind){
-  e.preventDefault();
-  alert(kind === "privacy"
-    ? "LumiWorld chỉ lưu tên tài khoản, tiến trình đảo và số dư Gem phục vụ đồng bộ trò chơi. Không chia sẻ dữ liệu cá nhân cho bên thứ ba."
-    : "LumiWorld phát hành miễn phí bản PC trực tiếp tại website chính thức. Vui lòng không can thiệp công cụ gian lận.");
-}
-
-refreshAccountBar();
 </script>
 </body>
 </html>

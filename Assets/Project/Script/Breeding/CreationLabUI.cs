@@ -2,11 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Net;
-using System.Net.Sockets;
-using System.Threading;
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.Video;
@@ -186,11 +182,12 @@ public class CreationLabUI : MonoBehaviour
         "LumiWorld_Spot09_WeatherSeasons.mp4",
         "LumiWorld_Spot10_FriendsSanctuary.mp4",
     };
-    private const int MaxDailyAdViews = 2;
     private const float AdRequiredWatchSeconds = 20f;
-    private const string WebRewardedAdUrl = "https://lumiworld.vercel.app/watch-ad.html";
-    private const string PrefDailyAdDateKey = "LumiWorld_BreedingAd_Date";
-    private const string PrefDailyAdCountKey = "LumiWorld_BreedingAd_Count";
+    // Quảng cáo có thưởng do server xác nhận: game xin vé, mở trang /xem-quang-cao/ của server,
+    // hỏi trạng thái vé mỗi vài giây, vé Completed thì gọi claim; claim OK mới tăng tốc.
+    // Giới hạn lượt mỗi ngày, thời gian xem và bật/tắt quảng cáo đều do server (game_config ads.*) quyết định.
+    private const string AdPurpose = "lab_speedup";
+    private const float AdPollSeconds = 2.5f;
     private string lastPlayedSpotlightVideo = "";
     private GameObject adOverlay;
     private TextMeshProUGUI adTimerText;
@@ -211,10 +208,11 @@ public class CreationLabUI : MonoBehaviour
     private RenderTexture adVideoRenderTexture;
     private bool adVideoFailed;
     private Coroutine adRoutine;
-    private HttpListener webAdListener;
-    private Thread webAdListenerThread;
-    private string webAdExpectedToken;
-    private volatile bool webAdVerified;
+    // Vé quảng cáo đang chờ (null = không có); Completed = server xác nhận đã xem đủ, được claim
+    private string adTicketId;
+    private bool adTicketCompleted;
+    private bool adClaiming;
+    private int adTicketChamberIndex = -1;
 
     // Congrats Popup
     private GameObject congratsPopup;
@@ -273,7 +271,7 @@ public class CreationLabUI : MonoBehaviour
             adVideoPlayer.errorReceived -= OnAdVideoError;
         }
         StopSpotlightVideo();
-        StopWebAdLoopbackListener();
+        ForgetAdTicket();
         if (adVideoRenderTexture != null)
         {
             adVideoRenderTexture.Release();
@@ -3528,25 +3526,6 @@ public class CreationLabUI : MonoBehaviour
         });
     }
 
-    private static string GetTodayAdDateKey() => DateTime.Now.ToString("yyyy-MM-dd");
-
-    private static int GetDailyAdViewsUsed()
-    {
-        string today = GetTodayAdDateKey();
-        if (PlayerPrefs.GetString(PrefDailyAdDateKey, "") != today)
-            return 0;
-        return Mathf.Max(0, PlayerPrefs.GetInt(PrefDailyAdCountKey, 0));
-    }
-
-    private static void RecordDailyAdView()
-    {
-        string today = GetTodayAdDateKey();
-        int used = GetDailyAdViewsUsed() + 1;
-        PlayerPrefs.SetString(PrefDailyAdDateKey, today);
-        PlayerPrefs.SetInt(PrefDailyAdCountKey, used);
-        PlayerPrefs.Save();
-    }
-
     private string PickRandomSpotlightVideoPath()
     {
         string root = Application.streamingAssetsPath;
@@ -3594,133 +3573,165 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        if (GetDailyAdViewsUsed() >= MaxDailyAdViews)
-        {
-            GameDialogUI.ShowNotice(
-                $"Daily video limit reached ({MaxDailyAdViews}/{MaxDailyAdViews} views per day). Come back tomorrow!",
-                title: "Daily Limit Reached");
-            return;
-        }
-
         if (adRoutine != null) StopCoroutine(adRoutine);
-        adRoutine = StartCoroutine(LaunchWebAdOrFallbackRoutine());
+        adRoutine = StartCoroutine(RequestAdTicketRoutine());
     }
 
-    private IEnumerator LaunchWebAdOrFallbackRoutine()
-    {
-        bool webAdReachable = false;
-        if (!string.IsNullOrEmpty(WebRewardedAdUrl))
-        {
-            using (var req = UnityWebRequest.Head(WebRewardedAdUrl))
-            {
-                req.timeout = 4;
-                yield return req.SendWebRequest();
-                webAdReachable = req.result == UnityWebRequest.Result.Success &&
-                                 req.responseCode >= 200 && req.responseCode < 400;
-            }
-        }
+    // ─────────────── Quảng cáo có thưởng: vé do server cấp (POST /api/v1/ads/tickets) ───────────────
 
-        if (webAdReachable)
+    [Serializable] private class AdTicketRequest { public string purpose; public string contextId; }
+    [Serializable] private class AdTicketResponse { public string ticketId; public string watchUrl; public string expiresAt; public int remainingToday; public int watchSeconds; }
+    [Serializable] private class AdTicketStatus { public string ticketId; public string status; public string expiresAt; }
+    [Serializable] private class AdClaimRequest { }
+
+    /// <summary>
+    /// Xin vé rồi mở trang xem quảng cáo trên website của server. Không có vé (mất mạng, hết lượt, quảng cáo tắt)
+    /// thì không có thưởng: báo lỗi, hoặc khi mất mạng chỉ chiếu video giới thiệu có sẵn để xem, không tăng tốc.
+    /// </summary>
+    private IEnumerator RequestAdTicketRoutine()
+    {
+        ForgetAdTicket();
+        int chamberIndex = activeChamberIndex;
+
+        AdTicketResponse ticket = null;
+        ApiError failure = null;
+        yield return ApiClient.Post<AdTicketRequest, AdTicketResponse>(
+            "/api/v1/ads/tickets",
+            new AdTicketRequest { purpose = AdPurpose, contextId = "chamber-" + chamberIndex },
+            true,
+            response => ticket = response,
+            error => failure = error);
+
+        adRoutine = null;
+        if (this == null) yield break;
+
+        if (ticket == null || string.IsNullOrEmpty(ticket.ticketId) || string.IsNullOrEmpty(ticket.watchUrl))
         {
-            // Bật local loopback listener để chỉ nhận thưởng khi trang watch-ad.html thật sự bấm nút và chạy hết 20s
-            int port = StartWebAdLoopbackListener(out string token);
-            if (port > 0)
+            failure ??= ApiError.Transport("Empty reply from the server.");
+            Debug.LogWarning("[CreationLabUI] Ad ticket refused: " + failure);
+
+            if (failure.IsNetworkError)
             {
-                string targetUrl = $"{WebRewardedAdUrl}?cb={port}&token={token}";
-                Application.OpenURL(targetUrl);
-                StartAdSequence(playLocalVideo: false);
+                // Không có server xác nhận: chỉ chiếu video giới thiệu để xem, không có phần thưởng
+                StartAdSequence(playLocalVideo: true);
                 yield break;
             }
+
+            GameDialogUI.ShowNotice(DescribeAdError(failure), title: AdErrorTitle(failure));
+            yield break;
         }
 
-        // Chỉ khi trang quảng cáo Web bị lỗi / mất mạng (hoặc không mở được cổng xác nhận) mới chiếu video Spotlight sẵn có trong game
-        StartAdSequence(playLocalVideo: true);
+        adTicketId = ticket.ticketId;
+        adTicketCompleted = false;
+        adTicketChamberIndex = chamberIndex;
+
+        // Trang /xem-quang-cao/ chạy cùng server game đang nối; vé nằm sau dấu # của watchUrl
+        Application.OpenURL(ApiClient.BaseUrl.TrimEnd('/') + ticket.watchUrl);
+        StartAdSequence(playLocalVideo: false);
     }
 
-    private int StartWebAdLoopbackListener(out string token)
+    private static string AdErrorTitle(ApiError error) => error.Code switch
     {
-        StopWebAdLoopbackListener();
-        webAdVerified = false;
-        token = Guid.NewGuid().ToString("N");
-        webAdExpectedToken = token;
+        "AD_DAILY_LIMIT" => "Daily Limit Reached",
+        "ADS_DISABLED" => "Ads Unavailable",
+        _ => "Speed Up"
+    };
 
-        try
+    private static string DescribeAdError(ApiError error)
+    {
+        switch (error.Code)
         {
-            var probe = new TcpListener(IPAddress.Loopback, 0);
-            probe.Start();
-            int freePort = ((IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
-
-            var listener = new HttpListener();
-            listener.Prefixes.Add($"http://127.0.0.1:{freePort}/");
-            listener.Start();
-            webAdListener = listener;
-
-            string expected = token;
-            webAdListenerThread = new Thread(() =>
-            {
-                try
-                {
-                    while (listener.IsListening)
-                    {
-                        var ctx = listener.GetContext();
-                        var req = ctx.Request;
-                        var resp = ctx.Response;
-                        resp.Headers.Add("Access-Control-Allow-Origin", "*");
-                        resp.Headers.Add("Access-Control-Allow-Methods", "GET, OPTIONS");
-                        resp.Headers.Add("Access-Control-Allow-Private-Network", "true");
-
-                        if (string.Equals(req.HttpMethod, "OPTIONS", StringComparison.OrdinalIgnoreCase))
-                        {
-                            resp.StatusCode = 204;
-                            resp.Close();
-                            continue;
-                        }
-
-                        string qToken = req.QueryString["token"];
-                        if (string.Equals(qToken, expected, StringComparison.Ordinal))
-                        {
-                            webAdVerified = true;
-                        }
-
-                        byte[] okBytes = System.Text.Encoding.UTF8.GetBytes("ok");
-                        resp.StatusCode = 200;
-                        resp.ContentLength64 = okBytes.Length;
-                        resp.OutputStream.Write(okBytes, 0, okBytes.Length);
-                        resp.Close();
-
-                        if (webAdVerified) break;
-                    }
-                }
-                catch { }
-            })
-            {
-                IsBackground = true
-            };
-            webAdListenerThread.Start();
-            return freePort;
+            case "AD_DAILY_LIMIT": return "You've used all your rewarded ads for today. Come back tomorrow!";
+            case "ADS_DISABLED": return "Rewarded ads are turned off right now. Please try again later.";
+            case "AD_TICKET_EXPIRED": return "This ad expired before it was finished. Please watch a new one.";
+            case "AD_TICKET_USED": return "This ad reward has already been claimed.";
+            case "AD_NOT_STARTED":
+            case "AD_NOT_FINISHED": return "Finish the ad countdown in your browser first.";
         }
-        catch (Exception ex)
-        {
-            Debug.LogWarning("[CreationLabUI] Could not start web ad loopback listener: " + ex.Message);
-            return -1;
-        }
+        if (error.StatusCode == 401) return "Please log in again to watch rewarded ads.";
+        if (error.StatusCode == 429) return "Too many requests. Wait a minute, then try again.";
+        if (error.IsNetworkError) return "Could not reach the server. Check your connection and try again.";
+        return "Something went wrong with the ad. Please try again.";
     }
 
-    private void StopWebAdLoopbackListener()
+    /// <summary>Bỏ vé đang chờ (đóng overlay, hủy, rời màn hình). Vé bỏ dở tự hết hạn trên server.</summary>
+    private void ForgetAdTicket()
     {
-        try
+        adTicketId = null;
+        adTicketCompleted = false;
+        adClaiming = false;
+        adTicketChamberIndex = -1;
+    }
+
+    /// <summary>Hỏi server trạng thái vé mỗi vài giây tới khi Completed, hoặc vé hết hạn / không còn dùng được.</summary>
+    private IEnumerator WaitForAdTicketCompleted(Action<string> onFinished)
+    {
+        string ticketId = adTicketId;
+        while (ticketId != null && ticketId == adTicketId)
         {
-            if (webAdListener != null)
+            AdTicketStatus status = null;
+            ApiError failure = null;
+            yield return ApiClient.Get<AdTicketStatus>(
+                "/api/v1/ads/tickets/" + ticketId, true, s => status = s, e => failure = e);
+
+            if (this == null || ticketId != adTicketId) yield break;
+
+            if (status != null)
             {
-                if (webAdListener.IsListening) webAdListener.Stop();
-                webAdListener.Close();
-                webAdListener = null;
+                if (status.status == "Completed") { onFinished("Completed"); yield break; }
+                if (status.status == "Expired" || status.status == "Claimed") { onFinished(status.status); yield break; }
             }
+            else if (failure != null && !failure.IsNetworkError && failure.StatusCode != 429 && failure.StatusCode < 500)
+            {
+                // 404 / 401: vé không còn dùng được; lỗi mạng tạm thời thì hỏi lại
+                onFinished("Expired");
+                yield break;
+            }
+
+            yield return new WaitForSecondsRealtime(AdPollSeconds);
         }
-        catch { }
-        webAdListenerThread = null;
-        webAdExpectedToken = null;
+    }
+
+    /// <summary>Nhận thưởng: chỉ tăng tốc khi server đổi vé sang Claimed (POST .../claim trả OK).</summary>
+    private IEnumerator ClaimAdTicketRoutine()
+    {
+        if (adClaiming || adTicketId == null) yield break;
+        adClaiming = true;
+        if (btnAdSkip != null) btnAdSkip.interactable = false;
+        if (adSkipLabel != null) adSkipLabel.text = "<b>Claiming…</b>";
+
+        string ticketId = adTicketId;
+        int chamberIndex = adTicketChamberIndex;
+        bool claimed = false;
+        ApiError failure = null;
+        yield return ApiClient.Post<AdClaimRequest, AdTicketStatus>(
+            "/api/v1/ads/tickets/" + ticketId + "/claim", new AdClaimRequest(), true,
+            _ => claimed = true, e => failure = e);
+
+        if (this == null) yield break;
+        adClaiming = false;
+
+        if (!claimed && failure != null && (failure.IsNetworkError || failure.StatusCode >= 500))
+        {
+            // Lỗi mạng: giữ vé, cho bấm Claim lại
+            if (btnAdSkip != null) btnAdSkip.interactable = true;
+            if (adSkipLabel != null) adSkipLabel.text = "<b>Claim Reward</b>";
+            GameDialogUI.ShowNotice(DescribeAdError(failure), title: "Speed Up");
+            yield break;
+        }
+
+        ForgetAdTicket();
+        StopSpotlightVideo();
+        if (adOverlay != null) adOverlay.SetActive(false);
+
+        if (claimed)
+        {
+            ApplySpeedUpBoost("Rewarded Ad", chamberIndex);
+        }
+        else
+        {
+            GameDialogUI.ShowNotice(DescribeAdError(failure), title: "Speed Up");
+        }
     }
 
     private void StartAdSequence(bool playLocalVideo)
@@ -3865,7 +3876,7 @@ public class CreationLabUI : MonoBehaviour
         }
 
         // Chế độ Web Ad (playLocalVideo == false): KHÔNG đếm giờ trong game!
-        // Chỉ mở khóa nhận thưởng khi trang watch-ad.html thật sự bấm nút xem và chạy xong 20s gửi xác nhận về.
+        // Chỉ mở khóa nhận thưởng khi server báo vé Completed (trang /xem-quang-cao/ đã bấm xem và chờ đủ thời gian).
         if (!playLocalVideo)
         {
             if (adTimerText != null) adTimerText.gameObject.SetActive(false);
@@ -3873,16 +3884,25 @@ public class CreationLabUI : MonoBehaviour
                 adProgressBar.transform.parent.gameObject.SetActive(false);
 
             if (adFallbackHeadline != null) adFallbackHeadline.text = "<b>WAITING FOR SPONSOR AD</b>";
-            if (adFallbackSubhead != null) adFallbackSubhead.text = "Click <b>\"Mở trang quảng cáo (20s)\"</b> in your browser and finish the 20s countdown.";
-            if (adFallbackFeatures != null) adFallbackFeatures.text = "Reward unlocks automatically only after the web timer finishes.";
-            if (adFooterText != null) adFooterText.text = "<i>Complete the 20s sponsor countdown in your browser to claim your speed up!</i>";
+            if (adFallbackSubhead != null) adFallbackSubhead.text = "Click <b>\"Mở quảng cáo\"</b> on the page that opened in your browser and finish the countdown.";
+            if (adFallbackFeatures != null) adFallbackFeatures.text = "The reward unlocks once the server confirms the ad was watched.";
+            if (adFooterText != null) adFooterText.text = "<i>Complete the sponsor countdown in your browser to claim your speed up!</i>";
 
-            while (!webAdVerified)
+            string outcome = null;
+            yield return WaitForAdTicketCompleted(result => outcome = result);
+
+            if (outcome != "Completed")
             {
-                yield return null;
+                // Vé hết hạn hoặc không còn dùng được: không có thưởng, chỉ cho đóng
+                ForgetAdTicket();
+                if (adFallbackHeadline != null) adFallbackHeadline.text = "<b>AD EXPIRED</b>";
+                if (adFallbackSubhead != null) adFallbackSubhead.text = "This ad link is no longer valid. Close this window and watch a new ad.";
+                if (adFallbackFeatures != null) adFallbackFeatures.text = "";
+                adRoutine = null;
+                yield break;
             }
 
-            StopWebAdLoopbackListener();
+            adTicketCompleted = true;
 
             if (adFallbackHeadline != null) adFallbackHeadline.text = "<b><color=#4ADE80>AD COMPLETED!</color></b>";
             if (adFallbackSubhead != null) adFallbackSubhead.text = "Your sponsor ad was verified. Click <b>Claim Reward</b> to accelerate incubation!";
@@ -3905,11 +3925,12 @@ public class CreationLabUI : MonoBehaviour
             yield break;
         }
 
-        // Chế độ Fallback Offline (chỉ chạy khi trang quảng cáo Web bị lỗi / mất mạng)
+        // Chế độ Offline (không nối được server): chỉ chiếu video giới thiệu để xem, KHÔNG có phần thưởng,
+        // vì phần thưởng chỉ được trao khi server xác nhận vé
         if (adTimerText != null) adTimerText.gameObject.SetActive(true);
         if (adProgressBar != null && adProgressBar.transform.parent != null)
             adProgressBar.transform.parent.gameObject.SetActive(true);
-        if (adFooterText != null) adFooterText.text = "<i>Watch 20s video to accelerate your incubation progress!</i>";
+        if (adFooterText != null) adFooterText.text = "<i>Offline preview: connect to the server to earn a speed up from ads.</i>";
 
         float totalSeconds = (usingVideo && adVideoPlayer.length > 5.0)
             ? Mathf.Min(AdRequiredWatchSeconds, (float)adVideoPlayer.length)
@@ -3923,7 +3944,7 @@ public class CreationLabUI : MonoBehaviour
             int remSec = Mathf.CeilToInt(remaining);
 
             if (adTimerText != null)
-                adTimerText.text = $"Reward in: <b>{remSec}s</b>";
+                adTimerText.text = $"Preview: <b>{remSec}s</b>";
 
             if (adProgressBar != null)
                 adProgressBar.fillAmount = Mathf.Clamp01(elapsed / totalSeconds);
@@ -3931,19 +3952,18 @@ public class CreationLabUI : MonoBehaviour
             yield return null;
         }
 
-        // Ad is finished! Reveal and enable Skip / Claim button
+        // Xem xong bản offline: chỉ cho đóng, không có thưởng
         if (adTimerText != null)
-            adTimerText.text = "<b><color=#4ADE80>Reward Ready!</color></b>";
+            adTimerText.text = "<b>Preview finished</b>";
 
         if (btnAdSkip != null)
         {
             btnAdSkip.gameObject.SetActive(true);
             btnAdSkip.interactable = true;
-            if (adSkipBg != null) adSkipBg.color = new Color(0.18f, 0.75f, 0.32f, 1f);
         }
 
         if (adSkipLabel != null)
-            adSkipLabel.text = "<b>Skip Ad >></b>";
+            adSkipLabel.text = "<b>Close</b>";
 
         if (adProgressBar != null)
             adProgressBar.fillAmount = 1f;
@@ -3953,7 +3973,15 @@ public class CreationLabUI : MonoBehaviour
 
     private void OnAdCompleted()
     {
-        StopWebAdLoopbackListener();
+        // Vé đã được server xác nhận: nhận thưởng qua server, claim OK mới tăng tốc
+        if (adTicketId != null && adTicketCompleted)
+        {
+            StartCoroutine(ClaimAdTicketRoutine());
+            return;
+        }
+
+        // Bản xem offline (không có vé): chỉ đóng, không thưởng
+        ForgetAdTicket();
         if (adRoutine != null)
         {
             StopCoroutine(adRoutine);
@@ -3961,21 +3989,21 @@ public class CreationLabUI : MonoBehaviour
         }
         StopSpotlightVideo();
         if (adOverlay != null) adOverlay.SetActive(false);
-
-        RecordDailyAdView();
-        ApplySpeedUpBoost("Rewarded Ad");
     }
 
     private void OnAdCancelled()
     {
-        // If already ready, treat as completed
-        if (btnAdSkip != null && btnAdSkip.interactable && (adTimerText != null && adTimerText.text.Contains("Ready")))
+        if (adClaiming) return;
+
+        // Đã xem xong và server xác nhận: đóng cũng tính là nhận thưởng
+        if (adTicketId != null && adTicketCompleted)
         {
             OnAdCompleted();
             return;
         }
 
-        StopWebAdLoopbackListener();
+        bool hadTicket = adTicketId != null;
+        ForgetAdTicket();
         if (adRoutine != null)
         {
             StopCoroutine(adRoutine);
@@ -3983,12 +4011,14 @@ public class CreationLabUI : MonoBehaviour
         }
         StopSpotlightVideo();
         if (adOverlay != null) adOverlay.SetActive(false);
-        GameDialogUI.ShowNotice("Ad cancelled. Finish the 20s sponsor ad in your browser to claim reward.");
+        if (hadTicket)
+            GameDialogUI.ShowNotice("Ad cancelled. Finish the sponsor ad in your browser to claim the reward.");
     }
 
-    private void ApplySpeedUpBoost(string sourceLabel)
+    private void ApplySpeedUpBoost(string sourceLabel, int chamberIndex = -1)
     {
-        var ch = BreedingManager.Instance?.GetChamber(activeChamberIndex);
+        // chamberIndex: buồng đã xin vé quảng cáo (người chơi có thể đã chuyển sang buồng khác lúc chờ)
+        var ch = BreedingManager.Instance?.GetChamber(chamberIndex >= 0 ? chamberIndex : activeChamberIndex);
         if (ch == null || !ch.IsBusy) return;
 
         // Random roll boost: 30%, 50%, 70%, 100%

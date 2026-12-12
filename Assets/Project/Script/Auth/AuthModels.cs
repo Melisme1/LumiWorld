@@ -13,7 +13,7 @@ public class RegisterRequest
     public string password;
     public string confirmPassword;
 
-    // Bắt buộc từ migration 021 của server: năm sinh 1900..năm nay và đồng ý Điều khoản + Chính sách.
+    // Bắt buộc từ server bản có migration 021: năm sinh (1900..năm nay) và đã tick đồng ý điều khoản
     public int birthYear;
     public bool acceptTerms;
 }

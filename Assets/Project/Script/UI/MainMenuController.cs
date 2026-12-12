@@ -13,7 +13,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button continueButton;
 
     [Header("Tutorial")]
-    [Tooltip("Chỉ điền khi muốn ép một link cố định (https://...). Để trống: mở trang web trên chính server game đang kết nối (link đã dán ở màn Login / Server settings), mục Hướng dẫn.")]
+    [Tooltip("Chỉ điền khi muốn ép một link cố định (https://...). Để trống: mở <server game đang kết nối>/huong-dan/ (link đã dán ở màn Login / Server settings); server không trả lời thì mở bản offline trong StreamingAssets/Tutorial.")]
     [SerializeField] private string onlineTutorialUrl = "";
 
     // Server game (vd https://xxx.trycloudflare.com) phục vụ trang web tổng ở địa chỉ gốc; trang Hướng dẫn ở /huong-dan/.
@@ -70,8 +70,18 @@ public class MainMenuController : MonoBehaviour
         ApiClient.SessionExpired -= HandleSessionExpired;
     }
 
-    private void Start()
+    private System.Collections.IEnumerator Start()
     {
+        if (LauncherLogin.Pending)
+        {
+            yield return LauncherLogin.Exchange();
+            if (!AuthSession.IsLoggedIn)
+            {
+                AuthScreen.OpenRegisterNext = false;
+                SceneManager.LoadScene(LoginSceneName);
+                yield break;
+            }
+        }
         InitializeMenu();
     }
 
@@ -201,6 +211,7 @@ public class MainMenuController : MonoBehaviour
     /// </summary>
     public void OnPlay()
     {
+        if (LauncherLogin.Pending) return;
         if (!AuthSession.IsLoggedIn)
         {
             Debug.Log("Chưa đăng nhập, mở màn đăng nhập.");
@@ -222,6 +233,7 @@ public class MainMenuController : MonoBehaviour
 
     public void OnNewGame()
     {
+        if (LauncherLogin.Pending) return;
         if (!AuthSession.IsLoggedIn)
         {
             // Not logged in: open the Register tab (Log In is one tap away). Back on the menu,
@@ -274,21 +286,20 @@ public class MainMenuController : MonoBehaviour
 
     public void OnContinue() => OnPlay();
 
+    // Đang hỏi server trước khi mở hướng dẫn (chặn bấm nhiều lần)
+    private bool tutorialOpening;
+
     /// <summary>
-    /// Mở mục Hướng dẫn trên trang web của server game đang kết nối (ApiClient.BaseUrl + "/#tutorial").
-    /// Link server thay đổi mỗi lần đổi server (Cloudflare tunnel không cố định), nên luôn đọc lúc bấm nút.
-    /// onlineTutorialUrl (nếu điền) được ưu tiên. Chỉ khi không có link http(s) hợp lệ mới mở bản HTML đi kèm game.
-    /// Bản đi kèm nằm trong StreamingAssets, khi build sẽ được chép vào [Tên game]_Data/StreamingAssets,
-    /// nên đường dẫn luôn tính theo chỗ người chơi giải nén game, không phụ thuộc máy build.
+    /// Mở trang hướng dẫn theo thứ tự:
+    /// 1. onlineTutorialUrl đặt trong Inspector (nếu có);
+    /// 2. trang /huong-dan/ trên website của server game đang dùng (ApiClient.BaseUrl), nếu server trả lời /health;
+    /// 3. bản HTML offline đi kèm game trong StreamingAssets/Tutorial (khi mất mạng hoặc server tắt).
+    /// Bản offline khi build được chép vào [Tên game]_Data/StreamingAssets, nên đường dẫn tính theo chỗ
+    /// người chơi giải nén game, không phụ thuộc máy build.
     /// </summary>
     public void OnTutorial()
     {
         string url = onlineTutorialUrl != null ? onlineTutorialUrl.Trim() : string.Empty;
-        if (string.IsNullOrEmpty(url))
-        {
-            string server = ApiClient.BaseUrl != null ? ApiClient.BaseUrl.Trim().TrimEnd('/') : string.Empty;
-            if (!string.IsNullOrEmpty(server)) url = server + TutorialSection;
-        }
         if (url.StartsWith("https://", System.StringComparison.OrdinalIgnoreCase) ||
             url.StartsWith("http://", System.StringComparison.OrdinalIgnoreCase))
         {
@@ -296,6 +307,41 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
+        if (tutorialOpening) return;
+        StartCoroutine(OpenTutorialRoutine());
+    }
+
+    private System.Collections.IEnumerator OpenTutorialRoutine()
+    {
+        tutorialOpening = true;
+        // Link server (Cloudflare tunnel) đổi mỗi lần bật server nên luôn đọc lúc bấm nút
+        string server = ApiClient.BaseUrl != null ? ApiClient.BaseUrl.Trim().TrimEnd('/') : string.Empty;
+        if (string.IsNullOrEmpty(server))
+        {
+            tutorialOpening = false;
+            OpenOfflineTutorial();
+            yield break;
+        }
+        bool online = false;
+        using (var request = UnityEngine.Networking.UnityWebRequest.Get(server + "/health"))
+        {
+            request.timeout = ApiClient.TimeoutSeconds;
+            yield return request.SendWebRequest();
+            online = request.result == UnityEngine.Networking.UnityWebRequest.Result.Success;
+        }
+        tutorialOpening = false;
+
+        if (online)
+        {
+            Application.OpenURL(server + TutorialSection);
+            yield break;
+        }
+
+        OpenOfflineTutorial();
+    }
+
+    private static void OpenOfflineTutorial()
+    {
         string tutorialPath = Path.GetFullPath(Path.Combine(Application.streamingAssetsPath, "Tutorial", "index.html"));
         if (!File.Exists(tutorialPath))
         {
