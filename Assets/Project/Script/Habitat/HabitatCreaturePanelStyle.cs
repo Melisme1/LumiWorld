@@ -113,13 +113,13 @@ public static class HabitatCreaturePanelStyle
         string dispName = clean;
         string pName = "saubuom_anm";
 
-        bool hasMappedName = false;
-        if (speciesMap.TryGetValue(clean, out var mapped))
+        bool hasMappedName = speciesMap.TryGetValue(clean, out var mapped)
+                          || speciesMap.TryGetValue(hybridKey, out mapped);
+        if (hasMappedName)
         {
             canonical = mapped.canonicalName;
             dispName = mapped.englishName;
             pName = mapped.prefabName;
-            hasMappedName = !string.IsNullOrEmpty(mapped.englishName);
         }
 
         GameObject prefab = Resources.Load<GameObject>("CreatureModels/" + pName);
@@ -144,7 +144,7 @@ public static class HabitatCreaturePanelStyle
                 if (c.cardImage != null)
                 {
                     cardSprite = c.cardImage;
-                    if (isHybrid) break;
+                    if (hasMappedName) break;
                     string cImgName = NormalizeSpeciesName(c.cardImage.name);
                     if (speciesMap.TryGetValue(cImgName, out var fromCardImg))
                     {
@@ -214,11 +214,8 @@ public static class HabitatCreaturePanelStyle
         var resolved = ResolveCreatureData(speciesId);
         string canonicalName = resolved.canonicalAvt;
         string cacheKey = "detail_" + canonicalName;
-
         if (creatureAvatarCache.TryGetValue(cacheKey, out var cached) && cached != null)
-        {
             return cached;
-        }
 
         // Full Non-background official creature artwork for P-06 Detail preview
         Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
@@ -322,6 +319,10 @@ public static class HabitatCreaturePanelStyle
             case BiomeAffinity.Lilywater: return "Lilywater";
             case BiomeAffinity.Streamstone: return "Streamstone";
             case BiomeAffinity.Rainleaf: return "Rainleaf";
+            case BiomeAffinity.Sundunes: return "Sundunes";
+            case BiomeAffinity.Savannah: return "Savannah";
+            case BiomeAffinity.Oasis: return "Oasis";
+            case BiomeAffinity.Ember: return "Ember";
             default: return "Leafwood";
         }
     }

@@ -208,7 +208,7 @@ namespace LumiWorld.Acs
         public BiomeAffinity affinity;
         public static TileDisasterState Ensure(UnityEngine.GameObject go) => go.GetComponent<TileDisasterState>() ?? go.AddComponent<TileDisasterState>();
     }
-    public class HabitatDefStub { public BiomeAffinity affinity; }
+    public class HabitatDefStub { public BiomeAffinity affinity; public HabitatIsland island = HabitatIsland.Wet; }
     public class HabitatCatalogStub
     {
         public readonly Dictionary<string, HabitatDefStub> Map = new Dictionary<string, HabitatDefStub>(StringComparer.Ordinal);
@@ -231,6 +231,11 @@ namespace LumiWorld.Acs.Islands
     {
         public string id;
         public bool allowsRain;
+        public bool allowsTerraform;
+        public bool allowsSharedSettlements;
+        public CardData[] startingTools = Array.Empty<CardData>();
+        public object[] terrainZones = Array.Empty<object>();
+        public UnityEngine.GameObject[] TerrainAt(HexCoordinates hex) => dryTiles;
         public UnityEngine.GameObject[] dryTiles = new UnityEngine.GameObject[3];
         public UnityEngine.GameObject[] lushTiles = new UnityEngine.GameObject[3];
     }

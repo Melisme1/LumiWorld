@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace LumiWorld.Acs
 {
-    /// <summary>Builds Starter Island decoration from the current habitat footprint and tile heights.</summary>
+    /// <summary>Builds configured biome decoration from the current habitat footprint and tile heights.</summary>
     internal sealed class HabitatDiorama
     {
         private const float GridStep = .08f;
@@ -18,6 +18,10 @@ namespace LumiWorld.Acs
 
         private static BiomeLayoutProfile GetProfile(string cardId)
         {
+            if (HabitatRuntimeManager.TryGetActive(out var manager) &&
+                manager.Catalog.TryGetHabitat(cardId, out var definition) && definition.layoutProfile != null)
+                return definition.layoutProfile;
+
             string name;
             switch (cardId)
             {
@@ -32,38 +36,44 @@ namespace LumiWorld.Acs
         }
 
         internal static bool UsesClusterLayout(CardData card) =>
-            card != null && GetProfile(card.cardID) != null && HabitatRuntimeManager.TryGetActive(out var manager) &&
-            manager.Catalog.TryGetHabitat(card.cardID, out var definition) && definition.island == HabitatIsland.Starter;
+            card != null && GetProfile(card.cardID) != null;
 
         internal void Refresh(HexWorldGenerator world, IReadOnlyList<HabitatState> habitats)
         {
             var keep = new HashSet<string>();
+            var pending = new List<(string signature, BiomeLayoutProfile profile,
+                Dictionary<HexCoordinates, GameObject> tiles, Dictionary<HexCoordinates, RiverTileSegment> riverSegments,
+                int seed, string habitatId)>();
             foreach (HabitatState habitat in habitats)
             {
-                if (habitat.island != HabitatIsland.Starter) continue;
                 BiomeLayoutProfile profile = GetProfile(habitat.natureCardId);
                 if (profile == null) continue;
                 var tiles = new Dictionary<HexCoordinates, GameObject>();
+                var riverSegments = new Dictionary<HexCoordinates, RiverTileSegment>();
                 var key = new StringBuilder(habitat.natureCardId).Append('|');
                 int seed = 17;
                 foreach (HabitatHexMember member in habitat.members)
                 {
                     HexCoordinates hex = member.hex;
                     if (!world.MapTiles.TryGetValue(hex, out GameObject tile) || tile == null) continue;
-                    // The disaster and river systems own these surfaces.
+                    // The disaster system owns burned surfaces.
                     if (TileDisasterState.TryGet(tile, out var state) && state.isBurned) continue;
-                    if (RiverNetworkManager.Instance != null && RiverNetworkManager.Instance.HasRiver(hex)) continue;
                     tiles.Add(hex, tile);
+                    RiverTileSegment riverSeg = RiverNetworkManager.Instance != null ? RiverNetworkManager.Instance.GetRiver(hex) : null;
+                    if (riverSeg != null) riverSegments[hex] = riverSeg;
                     unchecked { seed = (seed * 31 + hex.Q) * 31 + hex.R; }
                     key.Append(hex.Q).Append(',').Append(hex.R).Append(':')
-                        .Append(tile.GetEntityId().ToString()).Append(':').Append(member.elevationLevel).Append(';');
+                        .Append(tile.GetEntityId().ToString()).Append(':').Append(member.elevationLevel);
+                    if (riverSeg != null)
+                        key.Append(":R").Append((int)riverSeg.pieceType).Append('.').Append(riverSeg.connectedPortsMask);
+                    key.Append(';');
                 }
                 if (tiles.Count == 0) continue;
 
                 string signature = key.ToString();
                 keep.Add(signature);
                 if (!layouts.ContainsKey(signature))
-                    layouts.Add(signature, Build(profile, tiles, seed));
+                    pending.Add((signature, profile, tiles, riverSegments, seed, habitat.habitatId));
             }
 
             var obsolete = new List<string>();
@@ -74,6 +84,8 @@ namespace LumiWorld.Acs
                     obsolete.Add(layout.Key);
                 }
             foreach (string key in obsolete) layouts.Remove(key);
+            foreach (var entry in pending)
+                layouts.Add(entry.signature, Build(entry.profile, entry.tiles, entry.riverSegments, entry.seed, entry.habitatId));
         }
 
         internal void Clear()
@@ -83,7 +95,8 @@ namespace LumiWorld.Acs
         }
 
         private Dictionary<HexCoordinates, GameObject> Build(BiomeLayoutProfile profile,
-            Dictionary<HexCoordinates, GameObject> tiles, int seed)
+            Dictionary<HexCoordinates, GameObject> tiles, Dictionary<HexCoordinates, RiverTileSegment> riverSegments,
+            int seed, string habitatId)
         {
             var roots = new Dictionary<HexCoordinates, GameObject>();
             try
@@ -94,8 +107,30 @@ namespace LumiWorld.Acs
 
                 var surfaces = GetTileSurfaces(tiles);
                 var surface = Sample(surfaces, profile.dryCorridorWidth, out var cellsByTile, out var decorClearance);
+                BiomeSurface lagoon = null;
+                if (profile.lagoonWaterMaterial != null)
+                {
+                    var anchor = PickClearing(surfaces);
+                    var root = new GameObject("Habitat_" + profile.name + "_Diorama");
+                    root.transform.SetParent(tiles[anchor].transform, true);
+                    roots.Add(anchor, root);
+                    lagoon = root.AddComponent<HabitatLagoon>().Build(profile, tiles, surfaces, anchor, habitatId);
+                }
                 bool Fits(DioramaPlan.Cell cell, float obstacleRadius, float visualRadius)
                 {
+                    if (lagoon != null && lagoon.TrySampleSurface(new Vector3(cell.x, 0f, cell.z),
+                        out _, out _, out bool wet, out _) && wet) return false;
+                    if (riverSegments != null && riverSegments.Count > 0)
+                    {
+                        var cellHex = HexMetrics.WorldToHex(new Vector3(cell.x, 0f, cell.z));
+                        if (riverSegments.TryGetValue(cellHex, out var riverSeg) && riverSeg != null &&
+                            surfaces.TryGetValue(cellHex, out var tileCenter))
+                        {
+                            var localPos2D = new Vector2(cell.x - tileCenter.x, cell.z - tileCenter.z);
+                            if (HexHabitatSpawner.IsTooCloseToRiver(localPos2D, riverSeg, false, obstacleRadius > 0f))
+                                return false;
+                        }
+                    }
                     // Treetops can join across shared edges and overhang the reserved route.
                     float clearance = decorClearance[new Vector2(cell.x, cell.z)];
                     float margin = Mathf.Max(obstacleRadius, visualRadius * .52f);

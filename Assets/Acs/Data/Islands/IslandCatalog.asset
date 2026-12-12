@@ -38,6 +38,7 @@ MonoBehaviour:
     - {fileID: 846643552139226012, guid: c10000048a144b6289b7996f34397104, type: 3}
     - {fileID: 1548687027083203766, guid: c10000068a144b6289b7996f34397106, type: 3}
   - id: wet
+    allowsTerraform: 1
     displayName: Wet Island
     habitatIsland: 2
     center:
@@ -65,6 +66,59 @@ MonoBehaviour:
     - {fileID: 2860111143883177298, guid: 0c645b36627eebf40a1e29e8b9fd8c2a, type: 3}
     - {fileID: 1177094368271423758, guid: 583306ba6f722da4bbf9fddf263c4563, type: 3}
     - {fileID: 2134725155444299587, guid: dadf788d8480a074a9ac76ad3d9aa7e6, type: 3}
+  - id: desert
+    displayName: Ember Dune
+    habitatIsland: 3
+    center: {q: 90, r: 0}
+    expansionRadius: 4
+    clusterRadius: 2
+    unlockCoins: 300
+    prerequisiteIsland: wet
+    discoveryBiomes: 040000000500000006000000
+    discoveryCreatures: 0
+    allowsRain: 1
+    allowsTerraform: 1
+    grantAllStartingNature: 1
+    allowsSharedSettlements: 1
+    startingRain: 6
+    startingNature:
+    - {fileID: 11400000, guid: 4cbd6e1ee6ab4e129a4683b473ccbd49, type: 2}
+    - {fileID: 11400000, guid: 8245a302684e4210bc9f5f85f1284f90, type: 2}
+    - {fileID: 11400000, guid: d7e6b824712c49cb91b6a18e4b8e3cd6, type: 2}
+    - {fileID: 11400000, guid: eafbfa522363428d81cc577ebe3af8bb, type: 2}
+    startingTools:
+    - {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
+    - {fileID: 11400000, guid: 93ed2826386172c4bbd8b04867122b47, type: 2}
+    - {fileID: 11400000, guid: 50825e7c01474c84585ac400c3b9a797, type: 2}
+    - {fileID: 11400000, guid: 469808dfefaca5248b6b47ee8a17a392, type: 2}
+    centerLandmark: {fileID: 4940283592293680668, guid: a153d77b091a3db40ae34f33bdbb24a9, type: 3}
+    reclamationObstacles:
+    - {fileID: 5231401099129207012, guid: 5eec6de2a200a5646b53de872e3b5238, type: 3}
+    - {fileID: 6045400933442274514, guid: ca0d75af4fab2784c9f1e5b19a6bd959, type: 3}
+    - {fileID: 686377313760248700, guid: 9c7f62582d149f34b9558ff7dd561efc, type: 3}
+    - {fileID: 2713468041769965307, guid: 75d6ac9127f25544d8709e1807b42e3c, type: 3}
+    - {fileID: 2926181245007318720, guid: 5bb3542da56a0cd4db6df921f63c473d, type: 3}
+    dryTiles:
+    - {fileID: 402714031820598369, guid: 4da6fffd27e410d4a819c493d67992a2, type: 3}
+    - {fileID: 9155414449659300954, guid: 3e7f8bb6a9cd2be4e81f2a19b15e6c11, type: 3}
+    - {fileID: 631488048245156189, guid: ba89e6003c13a73478277d3cb9693065, type: 3}
+    lushTiles: []
+    terrainZones:
+    - maxDistance: 1
+      tiles:
+      - {fileID: 7083926583255957305, guid: 22d8ff50cd08d7e4c885a31fd1056938, type: 3}
+      - {fileID: 3334243754778974311, guid: 48ba8b4227be07a419322af4f1672943, type: 3}
+      - {fileID: 377122749080779350, guid: 8f10c5916df32c04e99d5486b230e4a3, type: 3}
+    - maxDistance: 2
+      tiles:
+      - {fileID: 4815186807180776758, guid: eb7b37e5546c109439d60cc5e53c5f26, type: 3}
+      - {fileID: 1944065162445120917, guid: 7e2f4e87180881b4993a65ddd485ff1f, type: 3}
+      - {fileID: 2175893794668078619, guid: b37ba827132d2c647bed528a3879f152, type: 3}
+    - maxDistance: 60
+      tiles:
+      - {fileID: 402714031820598369, guid: 4da6fffd27e410d4a819c493d67992a2, type: 3}
+      - {fileID: 9155414449659300954, guid: 3e7f8bb6a9cd2be4e81f2a19b15e6c11, type: 3}
+      - {fileID: 631488048245156189, guid: ba89e6003c13a73478277d3cb9693065, type: 3}
   biomeVisuals:
   - nature: {fileID: 11400000, guid: 30968363e4ee01e44969f52482d6a2ad, type: 2}
     single: {fileID: 4959696007203282830, guid: 43cf873c13c2a0d4fa9335d63f05ecb5, type: 3}

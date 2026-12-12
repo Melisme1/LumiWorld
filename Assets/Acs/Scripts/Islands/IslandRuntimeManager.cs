@@ -20,6 +20,7 @@ namespace LumiWorld.Acs.Islands
         private float nextCheck;
         private bool ready;
         private bool grantingInitialContent;
+        private readonly HashSet<string> landmarkIds = new HashSet<string>();
         private string pendingDiscovery;
         public string ActiveIslandId { get; private set; } = "starter";
         public IslandCatalog Catalog => catalog;
@@ -86,7 +87,11 @@ namespace LumiWorld.Acs.Islands
             foreach (var island in catalog.islands)
             {
                 if (island.id == "starter") continue;
-                if (IsUnlocked(island.id)) EnsureInitialContent(island);
+                if (IsUnlocked(island.id))
+                {
+                    EnsureInitialContent(island);
+                    EnsureLandmark(island);
+                }
                 else if (Stage(island.id) == IslandAccessStage.Hidden && CanDiscover(island) &&
                     !GameDialogUI.IsAnyOpen && !EconomyHUD.IsWindowOpen &&
                     !(cameraController != null && (cameraController.IsCardDragging || cameraController.IsFocusing)))
@@ -142,6 +147,22 @@ namespace LumiWorld.Acs.Islands
                 }, title: island.displayName, confirmText: $"Open · {island.unlockCoins} Coins", cancelText: "Later");
         }
 
+#if UNITY_EDITOR
+        public bool DiscoverForEditor(string id) => ready && catalog.Find(id) != null && access.Discover(id);
+#endif
+
+        private void EnsureLandmark(IslandDefinition island)
+        {
+            if (island.centerLandmark == null || landmarkIds.Contains(island.id) ||
+                !world.MapTiles.TryGetValue(island.center, out var tile)) return;
+            var marker = Instantiate(island.centerLandmark, world.transform);
+            var (y, _, _) = HexBiomeClusterConnector.GetTileHeightLevels(tile);
+            marker.transform.position = new Vector3(tile.transform.position.x, y, tile.transform.position.z);
+            marker.name = island.centerLandmark.name;
+            foreach (var collider in marker.GetComponentsInChildren<Collider>()) collider.enabled = false;
+            landmarkIds.Add(island.id);
+        }
+
         private void EnsureInitialContent(IslandDefinition island)
         {
             if (grantingInitialContent) return;
@@ -156,6 +177,7 @@ namespace LumiWorld.Acs.Islands
             if (hand == null || !hand.HandReady || island.startingNature == null || island.startingNature.Length == 0) return;
             var save = EconomySaveSystem.Instance;
             var record = save.Progress.islandAccess.Find(r => r.islandId == island.id);
+            if (record == null) return;
             if (string.IsNullOrEmpty(record.startingNatureId))
             {
                 record.startingNatureId = island.startingNature[UnityEngine.Random.Range(0, island.startingNature.Length)].cardID;
@@ -167,9 +189,9 @@ namespace LumiWorld.Acs.Islands
             if (!record.initialLandCreated)
             {
                 int elevation = 0;
-                if (habitats.Catalog.TryGetHabitat(nature.cardID, out var definition))
+                if (habitats != null && habitats.Catalog.TryGetHabitat(nature.cardID, out var definition))
                     elevation = definition.affinity == BiomeAffinity.Streamstone ? 2 : definition.affinity == BiomeAffinity.Rainleaf ? 1 : 0;
-                world.CreateIslandCenter(island.center, island.clusterRadius, island.dryTiles, elevation);
+                world.CreateIslandCenter(island.center, island.clusterRadius, island.dryTiles, elevation, island.terrainZones?.Length > 0 ? island.TerrainAt : null);
                 HexPlacementController.Instance?.RegisterClusterCenter(island.center);
                 WorldSaveSystem.MarkDirty();
                 // Persist land before marking completion; replay creates only missing hexes.
@@ -178,6 +200,24 @@ namespace LumiWorld.Acs.Islands
                 save.MarkDirty();
             }
             if (record.initialHandGranted) return;
+            if (island.grantAllStartingNature)
+            {
+                var rewards = island.startingNature.Where(c => c != null).Select(c => (card: c, count: 3)).ToList();
+                if (island.startingTools != null)
+                    rewards.AddRange(island.startingTools.Where(c => c != null).Select(c => (card: c, count: c.IsTerraformTool() ? 1 : island.startingRain)));
+                var before = rewards.ToDictionary(r => r.card.cardID, r => hand.GetHeldCount(r.card.cardID));
+                foreach (var reward in rewards) hand.AddCardsWithoutSaving(reward.card, reward.count);
+                record.initialHandGranted = rewards.All(r => hand.GetHeldCount(r.card.cardID) == before[r.card.cardID] + r.count);
+                save.MarkDirty();
+                if (!record.initialHandGranted || !save.SaveNow())
+                {
+                    record.initialHandGranted = false;
+                    foreach (var reward in rewards)
+                        hand.TakeCardsWithoutSaving(reward.card.cardID, hand.GetHeldCount(reward.card.cardID) - before[reward.card.cardID]);
+                    save.MarkDirty();
+                }
+                return;
+            }
             int oldNature = hand.GetHeldCount(nature.cardID);
             bool grantRain = island.allowsRain && island.rainCard != null && island.startingRain > 0;
             int oldRain = grantRain ? hand.GetHeldCount(island.rainCard.cardID) : 0;

@@ -668,6 +668,9 @@ public class HexPlacementController : MonoBehaviour
             return;
         }
 
+        var activeIslands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        var islandDefinition = activeIslands?.Catalog.Find(activeIslands.ActiveIslandId);
+        bool useTerrainZones = islandDefinition?.terrainZones?.Length > 0;
         foreach (var tile in currentCluster.tiles)
         {
             // Tọa độ đã qua phép xoay
@@ -675,6 +678,15 @@ public class HexPlacementController : MonoBehaviour
             HexCoordinates targetCoord = currentHoverHex + rotatedRel;
 
             int levelIndex = Mathf.Clamp(tile.prefabIndex, 0, terrainPrefabs.Length - 1);
+            if (useTerrainZones)
+            {
+                var terrain = islandDefinition.TerrainAt(targetCoord);
+                var land = worldGenerator.CreateTile(targetCoord, terrain[levelIndex], levelIndex, false,
+                    Quaternion.Euler(0f, currentRotationStep * 60f, 0f));
+                if (land != null)
+                    LumiWorld.Acs.DisasterRuntimeManager.Instance?.SeedReclamationObstacle(targetCoord, currentHoverHex);
+                continue;
+            }
             GameObject prefabToSpawn = terrainPrefabs[levelIndex];
 
             Vector3 worldPos = HexMetrics.HexToWorldPosition(targetCoord, worldGenerator != null ? worldGenerator.SpawnOffsetY : HexMetrics.DefaultTileY);
@@ -731,7 +743,14 @@ public class HexPlacementController : MonoBehaviour
                 var definition = island.Catalog.Find(island.ActiveIslandId);
                 var nature = definition.startingNature[Random.Range(0, definition.startingNature.Length)];
                 for (int i = 0; i < 3; i++) { CardDeskController.Instance.AddRewardCard(nature); grantedKit.Add(nature); }
-                for (int i = 0; i < 6; i++) { CardDeskController.Instance.AddRewardCard(definition.rainCard); grantedKit.Add(definition.rainCard); }
+                var supplies = definition.startingTools ?? new[] { definition.rainCard };
+                foreach (var supply in supplies)
+                    if (supply != null && !supply.IsTerraformTool())
+                        for (int i = 0; i < definition.startingRain; i++)
+                        {
+                            CardDeskController.Instance.AddRewardCard(supply);
+                            grantedKit.Add(supply);
+                        }
             }
             else
             foreach (var card in landPlacementRewardCards)
