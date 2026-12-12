@@ -105,6 +105,16 @@ namespace LumiWorld.Acs
                 pantry.habitatId = home.Value;
                 pantry.orphan = false;
             }
+            // Drop empty pantries of creatures that left; Synchronize recreates them when needed.
+            List<string> stale = null;
+            foreach (var entry in pantries)
+            {
+                if (!entry.Value.orphan) continue;
+                bool hasStock = false;
+                foreach (var amount in entry.Value.amounts.Values) if (amount > 0) { hasStock = true; break; }
+                if (!hasStock) (stale ?? (stale = new List<string>())).Add(entry.Key);
+            }
+            if (stale != null) foreach (var id in stale) pantries.Remove(id);
         }
     }
 }

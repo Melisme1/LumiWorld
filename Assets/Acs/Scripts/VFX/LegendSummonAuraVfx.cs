@@ -31,7 +31,7 @@ namespace LumiWorld.Acs
         private static Mesh cachedRippleDiscMesh;
         private static Shader cachedAuraShader;
         private static Texture2D cachedSoftDotTex;
-
+        private static Material cachedGlowParticleMat;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -40,6 +40,7 @@ namespace LumiWorld.Acs
             cachedRippleDiscMesh = null;
             cachedAuraShader = null;
             cachedSoftDotTex = null;
+            cachedGlowParticleMat = null;
         }
 
         private static LegendSummonAuraVfx EnsureRunner()
@@ -414,13 +415,16 @@ namespace LumiWorld.Acs
                 new Keyframe(1f, 0f)));
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
-            Shader pShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
-            var pMat = new Material(pShader);
-            pMat.mainTexture = GetSoftDotTexture();
-            pMat.color = Color.white;
-            if (pMat.HasProperty("_Surface")) pMat.SetFloat("_Surface", 1f);
-            if (pMat.HasProperty("_Blend")) pMat.SetFloat("_Blend", 2f); // Additive
-            renderer.sharedMaterial = pMat;
+            if (cachedGlowParticleMat == null)
+            {
+                Shader pShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                cachedGlowParticleMat = new Material(pShader) { name = "M_LegendGlowParticle" };
+                cachedGlowParticleMat.mainTexture = GetSoftDotTexture();
+                cachedGlowParticleMat.color = Color.white;
+                if (cachedGlowParticleMat.HasProperty("_Surface")) cachedGlowParticleMat.SetFloat("_Surface", 1f);
+                if (cachedGlowParticleMat.HasProperty("_Blend")) cachedGlowParticleMat.SetFloat("_Blend", 2f); // Additive
+            }
+            renderer.sharedMaterial = cachedGlowParticleMat;
 
             ps.Play();
             return ps;

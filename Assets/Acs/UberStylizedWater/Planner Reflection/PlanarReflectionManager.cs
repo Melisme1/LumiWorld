@@ -11,6 +11,8 @@ using UnityEngine.Rendering.Universal;
 public class PlanarReflectionManager : MonoBehaviour
 {
     public bool runOnEditMode = true;
+    [Tooltip("Play mode: re-render the reflection every N frames (1 = every frame).")]
+    [Min(1)] public int reflectionFrameInterval = 2;
 
     private static PlanarReflectionManager _instance;
     public static PlanarReflectionManager Instance
@@ -211,6 +213,10 @@ public class PlanarReflectionManager : MonoBehaviour
         }
 
         if (activeVolume == null || activeBlend >= 1f) return;
+
+        // Reuse the last reflection texture on skipped frames (play mode only).
+        if (Application.isPlaying && reflectionFrameInterval > 1 && _reflectionTexture != null &&
+            Time.frameCount % reflectionFrameInterval != 0) return;
 
         UpdateReflectionCamera(camera, activeVolume);
         CreateReflectionTexture(camera, activeVolume);
