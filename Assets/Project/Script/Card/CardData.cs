@@ -329,7 +329,7 @@ public class CardData : ScriptableObject
             }
         }
 
-        if (IsSharedRainCard() &&
+        if (IsRainCard() &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog != null)
         {
@@ -377,7 +377,7 @@ public class CardData : ScriptableObject
             }
         }
 
-        if (IsSharedRainCard() &&
+        if (IsRainCard() &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog != null)
         {

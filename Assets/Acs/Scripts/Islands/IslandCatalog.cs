@@ -5,6 +5,13 @@ using UnityEngine;
 namespace LumiWorld.Acs.Islands
 {
     [Serializable]
+    public sealed class IslandTerrainZone
+    {
+        [Min(0)] public int maxDistance;
+        public GameObject[] tiles;
+    }
+
+    [Serializable]
     public sealed class IslandDefinition
     {
         public string id;
@@ -19,11 +26,28 @@ namespace LumiWorld.Acs.Islands
         public int discoveryCreatures = 3;
         [Tooltip("Allow 1-hex Rain cards on this island. Disable on volcanic, ocean, or other rainless islands.")]
         public bool allowsRain = true;
+        public bool allowsTerraform;
+        public bool allowsSharedSettlements;
+        public bool grantAllStartingNature;
+        public CardData[] startingTools;
+        public IslandTerrainZone[] terrainZones;
+        public GameObject centerLandmark;
+        public GameObject[] reclamationObstacles;
         public CardData[] startingNature;
         public CardData rainCard;
         public int startingRain = 6;
         public GameObject[] dryTiles;
         public GameObject[] lushTiles;
+
+        public GameObject[] TerrainAt(HexCoordinates hex)
+        {
+            var distance = hex.DistanceTo(center);
+            if (terrainZones != null)
+                foreach (var zone in terrainZones)
+                    if (zone != null && distance <= zone.maxDistance && zone.tiles?.Length == 3)
+                        return zone.tiles;
+            return dryTiles;
+        }
 
         public IslandClusterBoundary CreateBoundary() => new IslandClusterBoundary(center, expansionRadius,
             clusterRadius, HexPlacementController.GetSuperHexOffsets(clusterRadius));
@@ -60,6 +84,13 @@ namespace LumiWorld.Acs.Islands
             GameObject sourcePrefab = tileInfo != null ? tileInfo.sourcePrefab : null;
             string cleanSourceName = sourcePrefab != null ? sourcePrefab.name.Replace("(Clone)", "").Trim() : null;
             string cleanTileName = tileObj.name.Replace("(Clone)", "").Trim();
+
+            if (tileInfo != null && !tileInfo.hasLushEnvironment && sourcePrefab != null)
+                foreach (var definition in islands)
+                    if (definition?.allowsRain == true && definition.terrainZones != null)
+                        foreach (var zone in definition.terrainZones)
+                            if (zone?.tiles != null && Array.IndexOf(zone.tiles, sourcePrefab) >= 0)
+                                return sourcePrefab;
 
             for (int i = 0; i < islands.Count; i++)
             {

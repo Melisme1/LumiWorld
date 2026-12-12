@@ -13,6 +13,10 @@ MonoBehaviour:
   m_Name: CardCatalog
   m_EditorClassIdentifier: Assembly-CSharp::CardCatalog
   cards:
+  - {fileID: 11400000, guid: 4cbd6e1ee6ab4e129a4683b473ccbd49, type: 2}
+  - {fileID: 11400000, guid: 8245a302684e4210bc9f5f85f1284f90, type: 2}
+  - {fileID: 11400000, guid: d7e6b824712c49cb91b6a18e4b8e3cd6, type: 2}
+  - {fileID: 11400000, guid: eafbfa522363428d81cc577ebe3af8bb, type: 2}
   - {fileID: 11400000, guid: e28c7ceb5819acd45a7a93262797f75d, type: 2}
   - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000013, type: 2}
   - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000014, type: 2}
