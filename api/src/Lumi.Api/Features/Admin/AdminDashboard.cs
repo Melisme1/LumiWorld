@@ -13,11 +13,52 @@ internal static class AdminDashboard
 
     private const string Period = """
         with bounds as (
-          select @f::date at time zone 'Asia/Ho_Chi_Minh' as a,
-            least((@t::date+1) at time zone 'Asia/Ho_Chi_Minh', now()) as b,
+          select @f::date::timestamp at time zone 'Asia/Ho_Chi_Minh' as a,
+            least((@t::date+1)::timestamp at time zone 'Asia/Ho_Chi_Minh', now()) as b,
             (@t::date-@f::date+1)*interval '24 hours' as span
         )
         """;
+    // Group by issuance in Vietnam. Stage timestamps survive later transitions and midnight.
+    private const string Ads = """
+        , tickets as (
+          select t.id, player_id, created_at, started_at, completed_at, claimed_at,
+                 (created_at at time zone 'Asia/Ho_Chi_Minh')::date as day,
+                 status='Expired' or expires_at<=now() as expired
+          from ad_tickets t cross join bounds
+          where created_at>=a and created_at<b
+        ), totals as (
+          select count(*) as issued, count(started_at) as started, count(completed_at) as completed,
+                 count(claimed_at) as claimed, count(distinct player_id) filter(where started_at is not null) as viewers,
+                 count(*) filter(where started_at is not null and completed_at is null and expired) as dropped
+          from tickets
+        ), daily as (
+          select @f::date+n as day, count(id) as issued, count(started_at) as started,
+                 count(completed_at) as completed, count(claimed_at) as claimed
+          from generate_series(0,@t::date-@f::date) as days(n)
+          left join tickets on day=@f::date+n
+          group by n
+        ), leaders as (
+          select player_id, count(*) as started, count(completed_at) as completed, count(claimed_at) as claimed
+          from tickets where started_at is not null group by player_id
+        ), ranked as (
+          select l.*, p.username from leaders l join players p on p.id=l.player_id
+          order by started desc, completed desc, username, player_id limit 10
+        ), filtered as (
+          select t.*, p.username from tickets t join players p on p.id=t.player_id
+          where (@player is null or t.player_id=@player)
+            and (@q='' or strpos(lower(p.username),lower(@q))>0)
+        )
+        select json_build_object(
+          'summary',(select row_to_json(totals) from totals),
+          'daily',(select json_agg(daily order by day) from daily),
+          'top',coalesce((select json_agg(ranked order by started desc, completed desc, username, player_id) from ranked),'[]'),
+          'total',(select count(*) from filtered),
+          'items',coalesce((select json_agg(x) from (
+            select username, created_at, started_at, completed_at, claimed_at, expired
+            from filtered order by created_at desc, id desc limit @take offset @skip
+          ) x),'[]'))::text
+        """;
+
     private const string Accounts = """
         select json_build_object(
           'total',count(*) filter(where role='player'),
@@ -72,6 +113,7 @@ internal static class AdminDashboard
         var sql = section switch
         {
             "accounts" => Accounts,
+            "ads" => Ads,
             "payments" => Payments,
             "queue" => Issues + Queue,
             "orders" when kind is "all" or "paid" or "missing" or "overdue" => Issues + Orders,

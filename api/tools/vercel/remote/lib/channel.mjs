@@ -8,7 +8,7 @@ export function checkProfile(c,now=Date.now()){
 }
 const guid="[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}";
 const paths={
-  GET:new RegExp("^(?:entry|me|stats/daily|dashboard/(?:accounts|payments|orders|queue|history)|players/?|players/cases|players/"+guid+"/sessions|leaderboards/(?:harmony|achievements)|commerce/(?:orders|wallets|market|trades)(?:/"+guid+")?|config(?:/history)?|releases/status|notices)$"),
+  GET:new RegExp("^(?:entry|me|stats/daily|dashboard/(?:accounts|payments|orders|queue|history|ads)|players/?|players/cases|players/"+guid+"/sessions|leaderboards/(?:harmony|achievements)|commerce/(?:orders|wallets|market|trades)(?:/"+guid+")?|config(?:/history)?|releases/status|notices)$"),
   POST:new RegExp("^(?:exchange|verify|logout|config/restore|players/"+guid+"/(?:role|suspend|unsuspend|leaderboard|sessions/revoke|cases(?:/"+guid+")?))$"),
   PUT:/^(?:config|notices)$/
 };

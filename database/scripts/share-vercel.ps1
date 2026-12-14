@@ -89,7 +89,7 @@ function Start-LumiApi {
         $env:AdminPortal__Web='https://lumiworld-tanh.vercel.app'
         $env:AdminPortal__Origin='https://lumiworld-admin-tanh.vercel.app'
         $env:Sessions__Enabled='true'
-        $env:Demo__PreviewAds='true'
+        $env:Demo__PreviewAds='false'
         Start-Process dotnet -WorkingDirectory $ServerDir -WindowStyle Hidden -ArgumentList "$root\AdminRemote\api\Lumi.Api.dll" -PassThru -RedirectStandardOutput "$root\api.log" -RedirectStandardError "$root\api.err"
     } finally {
         # Keep the DB and API settings out of subsequent tunnel and Vercel CLI processes.

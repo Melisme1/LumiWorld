@@ -8,7 +8,8 @@
 <link rel="icon" href="/assets/img/favicon.svg">
 <link rel="stylesheet" href="admin.css?v=15">
 <link rel="stylesheet" href="settings.css?v=15">
-<script type="module" src="admin.js?v=15"></script>
+<link rel="stylesheet" href="ads.css?v=1">
+<script type="module" src="admin.js?v=16"></script>
 </head>
 <body>
 <svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
@@ -16,6 +17,7 @@
 <path id="i-people" d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 7.5 M21 21v-2a4 4 0 0 0-3-3.8"/>
 <path id="i-cup" d="M7 3h10v6a5 5 0 0 1-10 0z M7 5H3v2a5 5 0 0 0 5 5 M17 5h4v2a5 5 0 0 1-5 5 M12 14v5 M8 21h8 M10 19h4"/>
 <path id="i-gem" d="M3 9l4-6h10l4 6-9 12z M3 9h18 M12 21 8 9l4-6 4 6-4 12"/>
+<path id="i-ads" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M10 8l6 4-6 4Z"/>
 <path id="i-chart" d="M3 3v18h18 M8 16v-5 M13 16V6 M18 16v-3"/>
 <path id="i-settings" d="M4 6h6 M14 6h6 M4 12h10 M18 12h2 M4 18h2 M10 18h10 M10 4h4v4h-4z M14 10h4v4h-4z M6 16h4v4H6z"/>
 <path id="i-history" d="M3 11a9 9 0 1 1 2 7 M3 4v7h6 M12 7v5l4 2"/>
@@ -65,6 +67,7 @@
       <a data-tab="orders" href="#orders"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-gem"/></svg>Đơn nạp Gem</a>
       <a data-tab="wallets" href="#wallets"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-table"/></svg>Đối soát ví Gem</a>
       <a data-tab="market" href="#market"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-sync"/></svg>Chợ và giao dịch</a>
+      <a data-tab="ads" href="#ads"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-ads"/></svg>Thống kê quảng cáo</a>
       <a data-tab="reports" href="#reports"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-chart"/></svg>Báo cáo ngày</a>
       <h2>Vận hành</h2>
       <a data-tab="history" href="#history"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-history"/></svg>Nhật ký quản trị</a>
@@ -99,7 +102,7 @@
       <div class="head">
         <div><h2 id="section-title">Tổng quan hoạt động</h2><p id="subtitle"></p></div>
         <div class="controls">
-          <label id="period"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-calendar"/></svg><select id="range" aria-label="Khoảng thời gian"><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="90">90 ngày qua</option><option value="custom">Tùy chỉnh</option></select></label>
+          <label id="period"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-calendar"/></svg><select id="range" aria-label="Khoảng thời gian"><option value="1">Hôm nay</option><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="90">90 ngày qua</option><option value="custom">Tùy chỉnh</option></select></label>
           <button id="refresh" class="primary"><svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><use href="#i-sync"/></svg> Làm mới</button>
         </div>
       </div>

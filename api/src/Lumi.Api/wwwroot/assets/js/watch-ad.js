@@ -1,6 +1,6 @@
 // Trang /xem-quang-cao/: game mở trang này kèm vé sau dấu # (#t=<vé>), vé không đi vào log server.
 // Đọc vé rồi xoá khỏi thanh địa chỉ; giữ trong sessionStorage để tải lại trang vẫn xem tiếp được.
-// Bấm "Mở quảng cáo" → server ghi lúc bắt đầu, mở quảng cáo ở tab mới, đếm ngược → báo server xem xong.
+// Đếm giờ bằng vé trên server. Người chơi tự chọn mở liên kết tài trợ ở tab khác.
 // Server tự kiểm tra đủ thời gian; phần thưởng nhận trong game, trang này không cộng gì.
 import "./session.js?v=11";
 import { api } from "./api.js?v=11";
@@ -52,11 +52,11 @@ function failTicket(error) {
 function showDone() {
   sessionStorage.removeItem(TICKET_KEY);
   startButton.hidden = true;
-  $("adReopen").hidden = true;
+  $("adSponsor").hidden = true;
   $("adProgress").hidden = false;
   $("adCountdown").textContent = "Hoàn tất ✓";
   setBar(1);
-  setStatus("Đã xem đủ thời gian! Quay lại LumiWorld và bấm Claim Reward để tăng tốc ấp trứng.", "ok");
+  setStatus("Đã đủ thời gian! Quay lại LumiWorld và bấm Claim Reward để tăng tốc ấp trứng.", "ok");
 }
 
 function setBar(fraction) {
@@ -112,17 +112,15 @@ async function start() {
     const info = await api("/api/v1/ads/tickets/start", { method: "POST", auth: false, body: { ticket } });
     if (info.status === "Completed") { showDone(); return; }
 
+    // The timer is independent of the optional sponsor link.
+    const sponsor = $("adSponsor");
     if (info.adUrl && /^https:\/\//i.test(info.adUrl)) {
-      // Vẫn trong vài giây sau cú bấm nên trình duyệt cho mở tab; bị chặn thì người chơi bấm link dự phòng
-      window.open(info.adUrl, "_blank", "noopener,noreferrer");
-      const again = $("adReopen");
-      again.href = info.adUrl;
-      again.hidden = false;
-      setStatus("Quảng cáo đã mở ở tab mới. Giữ trang này mở tới khi đếm ngược xong.", null);
+      sponsor.href = info.adUrl;
+      sponsor.hidden = false;
     } else {
-      $("adPromo").hidden = false;   // chế độ thử: chưa có link quảng cáo
-      setStatus("Chế độ thử: đang chiếu giới thiệu LumiWorld. Giữ trang này mở tới khi đếm ngược xong.", null);
+      $("adPromo").hidden = false;
     }
+    setStatus("Giữ trang này mở đến khi hết thời gian. Bạn không cần nhấp quảng cáo để nhận tăng tốc.", null);
     startButton.hidden = true;
 
     await countdown(info.watchSeconds, info.remainingSeconds);
@@ -142,7 +140,7 @@ async function start() {
 if (!ticket) {
   setStatus(TICKET_ERRORS.AD_TICKET_NOT_FOUND, "error");
 } else {
-  setStatus("Bấm nút bên dưới để mở quảng cáo. Xem đủ thời gian rồi quay lại game để nhận tăng tốc.", null);
+  setStatus("Bắt đầu đếm giờ rồi quay lại game khi có xác nhận. Mở quảng cáo là tùy chọn.", null);
   startButton.hidden = false;
   startButton.addEventListener("click", start);
 }

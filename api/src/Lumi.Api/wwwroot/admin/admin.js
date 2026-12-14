@@ -1,6 +1,7 @@
 import {clearAdminTab, acceptAdmin, contextReady, getSession, setSignedOutHandler, logoutSession} from "/assets/js/api.js?v=15&scope=admin";
 import {$,day,stamp,today,shift,url,api,resetSync} from "./shared.js?v=15";
 import {list,detail} from "./lists.js?v=15";
+import {ads} from "./ads.js?v=1";
 import {overview,reports} from "./overview.js?v=15";
 import {wireOperations,loadBoard,showSessions} from "./operations.js?v=15";
 import {cases} from "./moderation.js?v=15";
@@ -84,8 +85,8 @@ async function logOut() {
 }
 
 
-const titles={cases:"Hồ sơ vi phạm",overview:"Tổng quan",players:"Tài khoản",orders:"Đơn nạp Gem",wallets:"Đối soát ví Gem",market:"Chợ và giao dịch",trades:"Chợ và giao dịch",history:"Nhật ký quản trị",config:"Cấu hình",reports:"Báo cáo ngày",leaderboard:"Bảng xếp hạng"};
-const names={cases:"Xử lý vi phạm",overview:"Tổng quan hoạt động",players:"Quản lý tài khoản",orders:"Đơn nạp Gem",wallets:"Đối soát ví Gem",market:"Chợ và giao dịch",trades:"Chợ và giao dịch",history:"Nhật ký quản trị",config:"Cấu hình hệ thống",reports:"Báo cáo theo ngày",leaderboard:"Bảng xếp hạng"};
+const titles={cases:"Hồ sơ vi phạm",overview:"Tổng quan",players:"Tài khoản",orders:"Đơn nạp Gem",wallets:"Đối soát ví Gem",market:"Chợ và giao dịch",trades:"Chợ và giao dịch",history:"Nhật ký quản trị",config:"Cấu hình",ads:"Thống kê quảng cáo",reports:"Báo cáo ngày",leaderboard:"Bảng xếp hạng"};
+const names={cases:"Xử lý vi phạm",overview:"Tổng quan hoạt động",players:"Quản lý tài khoản",orders:"Đơn nạp Gem",wallets:"Đối soát ví Gem",market:"Chợ và giao dịch",trades:"Chợ và giao dịch",history:"Nhật ký quản trị",config:"Cấu hình hệ thống",ads:"Thống kê quảng cáo",reports:"Báo cáo theo ngày",leaderboard:"Bảng xếp hạng"};
 function startApp(profile) {
   me=profile;
   $("who-name").textContent=profile.username;
@@ -118,10 +119,10 @@ const render=async()=>{
   const valid=(a,b)=>[a,b].every(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d)))&&a<=b&&b<=today()&&Date.parse(b)-Date.parse(a)<90*86400000;
   if(valid(q.get("from"),q.get("to")))dates={from:q.get("from"),to:q.get("to")};
   const length=(Date.parse(dates.to)-Date.parse(dates.from))/86400000+1;
-  $("range").value=dates.to===today()&&[7,30,90].includes(length)?String(length):"custom";
+  $("range").value=dates.to===today()&&[1,7,30,90].includes(length)?String(length):"custom";
   $("from").value=dates.from;$("to").value=dates.to;
   $("from").max=$("to").max=today();
-  const inPeriod=screen==="overview"||screen==="reports";
+  const inPeriod=screen==="overview"||screen==="reports"||screen==="ads";
   $("period").hidden=!inPeriod;$("custom").hidden=true;
   $("section-title").textContent=names[screen];
   $("screen-title").textContent=titles[screen];
@@ -140,6 +141,7 @@ const render=async()=>{
   resetSync();
   try{
     if(screen==="overview")await overview(dates);
+    else if(screen==="ads")await ads(dates,q);
     else if(screen==="reports")await reports(dates);
     else if(["orders","wallets","market","trades"].includes(screen))await commerce(screen,q);
     else if(screen==="cases")await cases(q,id=>detail(id,me,showSessions,render));
