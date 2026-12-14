@@ -17,7 +17,12 @@ public class InboxSync : MonoBehaviour
 
     private int intervalSeconds = DefaultIntervalSeconds;
     private bool configLoaded;
-    private bool syncing;
+    private bool syncing, requested;
+    private void Update()
+    {
+        if (requested && !syncing && GameSession.Ready && !WorldLaunch.IsVisit && !SaveSync.SavesSuspended)
+            StartSync();
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Create()
@@ -27,10 +32,11 @@ public class InboxSync : MonoBehaviour
         var go = new GameObject("InboxSync");
         DontDestroyOnLoad(go);
         _instance = go.AddComponent<InboxSync>();
+        go.AddComponent<PlayerLiveUpdates>();
     }
 
     /// <summary>
-    /// Đồng bộ ngay nếu đang đăng nhập. Gọi an toàn từ bất kỳ đâu; đang đồng bộ thì bỏ qua lần này.
+    /// Đồng bộ ngay nếu đang đăng nhập. Gọi an toàn từ bất kỳ đâu; nếu đang đọc thì gộp yêu cầu vào lượt kế tiếp.
     /// </summary>
     public static void RequestSync()
     {
@@ -69,10 +75,12 @@ public class InboxSync : MonoBehaviour
 
     private void StartSync()
     {
-        if (syncing || !GameSession.Ready) return;
+        requested = true;
+        if (syncing || !GameSession.Ready || SaveSync.SavesSuspended) return;
         // Đang xem đảo người khác: chưa áp hộp thư, đợi về đảo của mình (scene load sẽ gọi lại)
         if (WorldLaunch.IsVisit) return;
 
+        requested = false;
         StartCoroutine(SyncOnce());
     }
 
@@ -128,6 +136,14 @@ public class InboxSync : MonoBehaviour
 
         if (ackIds.Count > 0)
         {
+            // Do not remove the server copy until the revision containing these IDs is durable.
+            long write = SaveSync.LocalWrite;
+            yield return SaveSync.FlushPendingUpload();
+            if (epoch != GameSession.Epoch || !GameSession.Ready || !SaveSync.Confirmed(write))
+            {
+                syncing = false;
+                yield break;
+            }
             var body = new InboxAckRequest { ids = ackIds };
 
             yield return ApiClient.Post<InboxAckRequest, InboxAckResponse>("/api/v1/inbox/ack", body, true,

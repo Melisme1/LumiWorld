@@ -1,8 +1,30 @@
 # Checklist trước demo website LumiWorld
 
+- [x] **13/12/2026 · Cập nhật sau A7** · [Lưu đảo và giao dịch thời gian thực](Dong-bo-dao-va-giao-dich.md). API thật đã thay bằng bản `9ea78ea10`. 183/183 kiểm thử API và 3/3 luồng Play Mode đạt. Bản Windows cuối và kiểm tra 4G còn chờ.
+
+- [x] **13/12/2026 · Production** · [Chốt web, server và các bước build Unity](Chot-ban-2026-12-13.md). Website đã cập nhật, server khớp bản Release, 11/11 nhóm trình duyệt, 43/43 kiểm tra host và 8/8 tài nguyên tải về đạt. Giữ launcher 0.4.1. A8 tạm hoãn. Chưa phát hành game.
+
 Đối chiếu ngày 12/12/2026 với ghi chú sau các bước 1–5, tin nhắn chốt của Claude sau bước 5 và minh chứng ngày 11/12. Dấu ☐ chỉ việc còn chờ thực hiện hoặc xác nhận.
 
 **Mốc đã đạt.** Ở lượt kiểm cục bộ, website chạy cùng Lumi.Api. Lượt kiểm ngày 11/12 đạt 166/166 test server, 29/29 ca trình duyệt và Unity biên dịch 0 lỗi. Report 5 v1.3, sheet WEB-01, ghi 31/32 đạt, 1 Pending (VNPay sandbox). Font tự host và bản hướng dẫn offline đã hoàn tất. Form lưu thông tin bản tải đã thử bằng dữ liệu mẫu rồi trả về trạng thái “Sắp ra mắt”.
+
+## Unity dùng địa chỉ cố định từ ngày 13/12/2026
+
+- [x] Unity tự kết nối `https://lumiworld-tanh.vercel.app` khi mở trực tiếp hoặc qua launcher. Địa chỉ đã lưu trên máy được giữ nguyên và không còn được dùng. Chỉ bộ kiểm thử tự động trong Editor có thể dùng API cục bộ.
+- [x] Biên dịch trên bản sao kiểm thử Unity 6000.5.1f1. [5/5 ca Edit Mode đạt](/D:/LumiDeploy/FixedAddressQA/edit-results.xml).
+- [x] Play Mode đã kiểm tra [Log In](/D:/LumiDeploy/FixedAddressQA/login.png) và [Register](/D:/LumiDeploy/FixedAddressQA/register.png). Đã bỏ Server settings. Sau khi mô phỏng hết thời gian chờ, HTTP 404 và 503, biểu mẫu vẫn cho phép thử lại và không hiện ô Server.
+- [x] [Đăng nhập thử qua Vercel](/D:/LumiDeploy/FixedAddressQA/play.txt) bằng thông tin giả nhận HTTP 401 `INVALID_CREDENTIALS`. Đã xác nhận đường dẫn API hoạt động. Chưa build game mới hoặc tải lên R2.
+
+## Chuyển phiên lên hệ thống thật ngày 13/12/2026
+
+- [x] Nguyên nhân lỗi Unity là API chưa bật chính sách phiên nên `POST /api/v1/auth/game/login` trả 404. Đã kiểm tra cả 8080 và 18080 trước khi chuyển.
+- [x] Đã sao lưu `D:\LumiDB\backups\lumi_session_switch_20261213_012105.dump` và kiểm tra toàn bộ bằng pg_restore. Database đã có migration 024, không chạy lại. Không sửa tài khoản hay xóa dữ liệu.
+- [x] Bật `Sessions:Enabled` trong [appsettings.Production.json](D:/Lumi/src/Lumi.Api/appsettings.Production.json). Dừng hai tiến trình cũ. [Script Vercel](D:/LumiDB/scripts/share-vercel.ps1) dùng cùng API cho 18080 và localhost:8080 khi cổng 8080 trống. Mất kết nối tunnel tạm thời sẽ thử lại và giữ API tại máy.
+- [x] Đã chuyển [website chính](https://lumiworld-tanh.vercel.app/dang-nhap/) sang web v9, deployment `dpl_Cvnw2boBhpU1n9wGkUr6CzPQqxdr`. Kiểm tra trang tải 0.4.1 và chữ ký launcher không đổi. [Kết quả kiểm tra đường dẫn](D:/LumiDeploy/Session-Live-20261213/production-routes.log) cho thấy hai cổng nội bộ và Vercel cùng một instance. Tài khoản trống trên API game trả 401 INVALID_CREDENTIALS, [Edge trên production](D:/LumiDeploy/Session-Live-20261213/web-live.log) báo sai thông tin cho tài khoản không tồn tại.
+- [x] Kiểm tra đăng nhập thành công trên database QA riêng cùng mã nguồn C# với production. Đã xác nhận game/login, game/start, heartbeat, đăng nhập web cùng người chơi, cookie HttpOnly, /auth/me và [đăng xuất trên Edge](D:/LumiDeploy/Session-Live-20261213/qa-web.log). Đã tắt môi trường thử.
+- [ ] Chủ tài khoản mở Play Mode trong Unity, chọn **Log In** và đăng nhập lại bằng tài khoản hiện có. Không cần nhập địa chỉ máy chủ. Chưa xác nhận đăng nhập bằng tài khoản thật hoặc ghi save trên hai máy Windows thật. Không dùng bản Development 0.1.0 để ghi save.
+
+Lần khởi động tiếp theo dùng [Start-LumiWorld.cmd](D:/LumiDeploy/Start-LumiWorld.cmd), chờ READY. Chỉ cần một tiến trình quản lý. Không chạy thêm share-server.ps1 riêng trên cổng 8080. Dừng bằng [Stop-LumiWorld.cmd](D:/LumiDeploy/Stop-LumiWorld.cmd).
 
 ## Tách launcher và game ngày 13/12/2026
 
@@ -28,7 +50,7 @@
 - [x] Đã đồng bộ 89 file tĩnh vào `D:\LumiDeploy\portal\public`. Deployment hiện tại `dpl_4VbhucydUXCC3khLhXunSoa5GV5q`. Bản trước `dpl_4uDt6YSVjNsVCnb9EVdcpT9MVsaE` chưa có bộ cài. Giữ thư mục `channels` và `launcher` khi triển khai các bản web tiếp.
 - [ ] Cài thử trên Windows thứ hai qua 4G. Bộ cài hiện chưa ký Authenticode. Cần kiểm tra cảnh báo Windows và cân nhắc chứng thư trước đợt phát hành rộng.
 - [x] Đã nhận tên bucket và URL ở mục tách launcher và game bên trên. Chờ game Release để kiểm tra thực tế.
-- [ ] Chờ client mới trước khi chuyển đồng bộ API, web và game sang chế độ bắt buộc phiên. Giữ API hiện tại, chưa khởi động lại hay bật chính sách mới. Bản Development cũ không hỗ trợ lưu với chính sách đó.
+- [x] Đã chuyển API và web thật sang chế độ phiên theo quyết định của chủ dự án để dùng Unity Play Mode hiện tại. Xem mục chuyển phiên ở đầu checklist. Bản Development cũ không hỗ trợ lưu.
 
 ## Mốc A · Link cố định ngày 12/12/2026
 
@@ -39,7 +61,7 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 
 ## Mốc B · Unity Play Mode qua Vercel ngày 12/12/2026
 
-- [x] **Kết nối Unity.** Mặc định `https://lumiworld-tanh.vercel.app`. Play Mode đã thử cấu hình trống, localhost:8080 cũ, Quick Tunnel cũ, host tùy chỉnh và chọn lại tunnel bằng tay. Bản cũ tự ghi cả localhost khi đăng nhập, nên lần đầu sẽ chuyển localhost:8080 và URL Quick Tunnel gốc sang Vercel. Nếu muốn dùng lại, nhập ở ô Server. Lần sau giữ lựa chọn đó.
+- [x] **Kết nối Unity.** Từ 13/12, game luôn dùng `https://lumiworld-tanh.vercel.app`, kể cả trên máy đã lưu localhost, Quick Tunnel hoặc địa chỉ tùy chỉnh.
 - [x] **Đăng ký và đăng nhập qua Vercel.** Scene Login 640×480 hiện đúng Server, kiểm năm sinh và chấp thuận điều khoản. Tạo `verqa_a1f91a05` (năm 2000), đăng xuất cục bộ, đăng nhập lại bằng UI, vào MainMenu đúng ID. `GET /api/v1/auth/me` có token trả đúng người chơi.
 - [x] **Lưu và tải lại thế giới.** Tài khoản QA mới chưa có save. `SaveSync.StartNewGame(firstWorldOnly: true)` tạo thế giới qua PUT, GET trả bản lưu. Đặt revision cục bộ của riêng QA về -1 để thử `PullBeforePlay`, tải lại thành công revision 1, khớp PostgreSQL. Chưa kiểm một đảo đã có công trình trên máy thứ hai.
 - [x] **Tutorial online và offline.** Điều chỉnh thời gian chờ `/health` từ 3 lên 15 giây theo ApiClient. Lần đầu bộ thử bỏ sót thao tác mở file trực tiếp của Windows. Lần hai ghi nhận đường dẫn ngay ở lệnh mở file. Khi trỏ tới cổng trống, game chọn `StreamingAssets/Tutorial/index.html`. Edge mở được 3 ảnh mỗi trang, video offline readyState 4. [Kết quả Edge](/D:/docs/website-evidence/2026-12-12/vercel-play/tutorial.log).
@@ -52,7 +74,7 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 - [x] **Đường dẫn IPN công khai.** GET không kèm chữ ký đến `https://lumiworld-tanh.vercel.app/payments/vnpay/ipn` trả HTTP 200, JSON `RspCode=97`. Đây là phản hồi từ chối yêu cầu thiếu chữ ký.
 - [x] **Thử IPN độc lập.** [5/5 ca VnPayTests](/D:/docs/website-evidence/2026-12-12/vercel-play/live-gems/vnpay.trx) đạt trên PostgreSQL riêng, dùng khóa giả. IPN hợp lệ trả 00, lặp lại trả 02, chỉ cộng một lần. Đã thử sai chữ ký, sai số tiền, đơn không tồn tại và hủy. Cụm PostgreSQL thử đã dừng.
 - **Tạm hoãn theo quyết định của Tuấn Anh · IPN từ VNPay.** Giữ trình duyệt chờ 25 giây trước khi cho qua Return, đơn vẫn Pending và chưa có request IPN của VNPay trong log. Sau Return, DB ghi `return-signed`. Cần VNPay xác nhận cấu hình rồi kiểm tra một đơn mới. [Hướng dẫn và mẫu email](#ipn-sandbox).
-- [ ] **Tuấn Anh tự thử trên thiết bị thứ hai qua 4G.** Mở link Vercel, kiểm tra /health, đăng nhập và chọn Continue để kiểm tra đảo đã lưu. Kiểm tra giao diện và Tutorial. Nếu dùng bản Windows cũ, nhập `https://lumiworld-tanh.vercel.app` ở ô Server trước khi đăng nhập.
+- [ ] **Tuấn Anh tự thử trên thiết bị thứ hai qua 4G.** Mở [trang kiểm tra API](https://lumiworld-tanh.vercel.app/health). Khi có bản Windows hỗ trợ phiên mới, đăng nhập và chọn Continue để kiểm tra đảo đã lưu, giao diện và Tutorial.
 
 **Phạm vi thử.** Unity Editor 6000.5.1f1, Play Mode 640×480. Bộ thử tạm bấm nút trong scene, đưa URL từ lệnh mở trình duyệt cho Edge chạy ẩn. Tạo bảng nạp và hai buồng ấp thử trong bộ nhớ. Đã gỡ mã điều khiển Play Mode. Giữ tài khoản QA, save (revision 2 sau lượt nạp cuối), vé thưởng, 3 đơn (2 Paid, 1 Cancelled) và 2 bút toán, tổng số dư 40 Gem thử. Chờ chủ dự án duyệt trước khi xóa. Không build game hay tải lên R2 ở mốc này.
 
@@ -64,7 +86,7 @@ Việc thử mạng ngoài được ghi ở mốc B. Bản Windows đã dựng t
 - [x] **Trang tải.** [Vercel](https://lumiworld-tanh.vercel.app/tai-game/) hiển thị Sắp ra mắt. [Trang thử trên máy demo](http://127.0.0.1:18421/tai-game/) có file cài, dung lượng tải và sau cài riêng, SHA-256 và hướng dẫn cài. Edge kiểm tra trang chủ và trang tải tại chiều rộng 390 px, tải được file đúng hash, chặn metadata sai chữ ký. [Thử nội bộ](/D:/LumiDeploy/StageC/webcheck.txt) · [Thử Vercel](/D:/LumiDeploy/StageC/livecheck.txt).
 - [x] **Bộ cài đã thử.** WPF Windows x64 self-contained, Velopack, launcher 0.1.1 và gói game thử 0.1.0. Cài lần đầu và cài bản launcher mới trên cùng máy qua Setup. Shortcut **LumiWorld Preview** trên Desktop và Start Menu. [Ảnh launcher](/D:/LumiDeploy/StageC/launcher.png).
 - [x] **Cài game.** Đã tạm dừng khi ghép, tiếp tục bằng mảnh có sẵn, kiểm hash và vào trạng thái Chơi. Đã kiểm thêm khi tắt kho tải, mở lại launcher dùng metadata đã ký còn lưu trên máy. [18 kiểm tra tự động](/D:/LumiDeploy/StageC/tests.log) đạt, gồm tải lại mảnh, sai chữ ký, sai mã file, giữ bản cũ và chặn file bị sửa.
-- [x] **Mở game.** Đã xác nhận đúng đường dẫn bản cài, [MainMenu](/D:/LumiDeploy/StageC/game.png) và màn hình Log In. Bản cũ dùng cấu hình trước mốc B. Với bản thử nội bộ, chọn **Chơi → Log In → Server settings**, nhập `https://lumiworld-tanh.vercel.app` trước khi đăng nhập.
+- [x] **Mở game.** Đã xác nhận đúng đường dẫn bản cài, [MainMenu](/D:/LumiDeploy/StageC/game.png) và màn hình Log In của bản thử nội bộ 0.1.0. Bản này có Server settings và chưa hỗ trợ phiên mới.
 - [x] **Công cụ phát hành.** Đã biên dịch và kiểm tra cục bộ 815 đối tượng cùng chữ ký kênh. Giao diện admin được sửa để đọc metadata, vẫn cho sửa thư mục video. Chưa thử admin bằng phiên quản trị. [Hướng dẫn và mã nguồn](../Tools/LumiLauncher/README.md).
 - [ ] **Phát hành game** chờ bản Release tương thích và kiểm tra R2 thực tế. Launcher riêng đã phát hành ngày 13/12.
 - [ ] **Nghiệm thu trên máy Windows sạch** và đăng nhập từ game đã cài. Chủ dự án tự thử thêm qua 4G. Bản Local Preview chỉ chạy với kho trên máy demo.
@@ -167,7 +189,7 @@ Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho
 - [x] **SES-14** · Client hoặc JWT cũ, rollback và nhiều tiến trình API. Đường cũ không được ghi bỏ qua kiểm tra phiên. Có đường phục hồi an toàn.
   - DB QA riêng từ 023 → 024. JWT trước chuyển đổi nhận 401 UNAUTHORIZED, đăng nhập kiểu cũ không ghi được (403) trên hai API. Quay lui API player về bản S1 có kiểm tra phiên giữ nguyên chủ, thế hệ, revision và nội dung. Chủ hợp lệ ghi revision 3, trở lại bản hiện tại vẫn đọc được.
 
-- [x] **Đủ điều kiện kỹ thuật để bắt đầu A0** · Đã kiểm tra với Unity Play Mode, client độc lập, hai tab Edge và hai admin QA. [Phạm vi mô phỏng](Phien-S5.md). Chưa triển khai A0.
+- [x] **Đủ điều kiện kỹ thuật để bắt đầu A0** · Đã kiểm tra với Unity Play Mode, client độc lập, hai tab Edge và hai admin QA. [Phạm vi mô phỏng](Phien-S5.md).
 - [ ] **Trước phát hành** · Thử lại trên hai máy Windows thật sau khi có bản game phù hợp. Tách khỏi điều kiện chuyển sang A0, chưa build game hay đưa lên R2.
 
 ## Quản trị · Tiến độ theo giai đoạn
@@ -175,16 +197,18 @@ Mở [Start-StageE.cmd](/D:/LumiDeploy/StageE/Start-StageE.cmd) để chạy kho
 [Kế hoạch chi tiết, ma trận quyền, bố cục dashboard, tên miền và 12 ca nghiệm thu](Plan-Admin-LumiWorld.md). Chỉ đánh dấu hoàn thành một mốc khi có bằng chứng. Các mốc dưới đây thuộc kế hoạch admin, tách khỏi mốc A–E của website và launcher.
 
 - [x] Đã rà soát hiện trạng và lập kế hoạch chỉ dùng hai role `player` và `admin`. Chưa thay đổi quyền, dữ liệu hay cấu hình online.
-- [ ] **A0** · Sau khi S5 đạt, dùng lại môi trường thử và chốt hiện trạng Admin.
-- [ ] **A1** · Đăng nhập chung tại `/dang-nhap/`. Chỉ admin thấy **Vào trang quản trị** sau khi xác minh. Không tự chuyển trang hay hỏi lại mật khẩu khi phiên còn hiệu lực. Kiểm tra MFA, phân quyền server, thu hồi phiên và admin cuối cùng.
-- [ ] **A2** · Duyệt thanh tài khoản theo role, tổng quan, chi tiết người chơi, **Về website** và **Thoát quản trị** trên máy tính và điện thoại.
-- [ ] **A2.1** · Đồng bộ giao diện `/topup/` với website. Việt hóa, chỉnh thẻ gói, trạng thái thanh toán, lịch sử và bố cục di động. Giữ nguyên nút, điều hướng, đăng nhập và nghiệp vụ nạp Gem.
-- [ ] **A3** · Người chơi, quản lý phiên từ S4, khóa/mở khóa, vi phạm, xếp hạng, thay đổi quyền và nhật ký. Mốc demo nội bộ.
-- [ ] **A4** · Tra đơn, đối soát Gem, chợ và giao dịch chỉ đọc. Điều chỉnh Gem cần duyệt riêng.
-- [ ] **A5** · Kiểm soát cấu hình, khôi phục phiên bản cấu hình, metadata game chỉ đọc và thông báo nháp.
-- [ ] **A6** · Tách hai project admin/API trên Vercel, giữ link cũ. Thử chuyển phiên từ website sang admin, Start/Stop, tunnel và quyền truy cập trên cả hai host.
-- [ ] **A7** · Nghiệm thu ADM-01 đến ADM-12, lưu minh chứng, tập quay lui và kiểm thử hồi quy.
-- [ ] **A8** · Khi có tên miền, gắn `admin.`, `api.`, `www.` và kiểm tra bảo vệ origin. `download.` chờ duyệt R2.
+- [x] **A0** · Khôi phục riêng DB thử S5. Hai admin QA, 32 tài khoản, 11 save, đủ 5 trạng thái đơn. [Đối chiếu](Admin-A01/A0.txt) · [Ảnh và phạm vi](Plan-Admin-LumiWorld.md).
+- [x] **A1 trên QA** · Đăng nhập chung, nút riêng cho admin, chuyển cùng tab, OTP, quyền và thu hồi phiên. Không tự khóa do không thao tác. [65 lượt kiểm tra, ảnh và hướng dẫn](Admin-A01/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa mở quản trị trên Vercel.
+- [x] **A2 trên QA** · Dashboard tiếng Việt, lọc số liệu, xem chi tiết tài khoản và kiểm tra phiên. Đạt 55 lượt kiểm tra trên Edge, gồm 1440, 1280, 768 và 390 px. [Ảnh, hiệu năng và phạm vi thử](Admin-A2/README.md) · [Mở demo](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd).
+- [x] **A2.1 · Đã đưa lên [website thật](https://lumiworld-tanh.vercel.app/topup/) tại A7** · Việt hóa trang nạp Gem và trang kết quả, đồng bộ với website. Giữ nguyên điều hướng, đăng nhập và nghiệp vụ. Đạt 14/14 kiểm thử thanh toán, 15 trường hợp bố cục ở 390, 768 và 1440 px. [Đối chiếu trước và sau](Admin-A21/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-TopupQA.cmd).
+- [x] **A3 trên QA** · Tài khoản, phiên, khóa theo thời hạn, hồ sơ vi phạm, xếp hạng, hai vai trò và nhật ký. Đạt 168 kiểm thử .NET, 74 lượt kiểm tra A3 trên Edge và 55 lượt hồi quy dashboard. [Kết quả và ảnh](Admin-A3/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật.
+- [x] **A4 trên QA** · Tra đơn, đối soát ví Gem, bằng chứng VNPay, lô hàng và đổi thẻ chỉ đọc. Đạt 173/173 kiểm thử .NET, 45 lượt kiểm tra A4 và 57 lượt hồi quy trên Edge. [Kết quả và 21 ảnh](Admin-A4/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật. Điều chỉnh Gem vẫn tắt, cần duyệt riêng.
+- [x] **A5 trên QA** · 6/6 mục. Cấu hình theo nhóm, lịch sử và khôi phục, bản phát hành chỉ đọc, thông báo nháp và trạng thái API. Đạt 178/178 kiểm thử .NET, 36 lượt kiểm tra A5 và 57 lượt hồi quy trên Edge. [Kết quả và 9 ảnh](Admin-A5/README.md) · [Mở thử](D:/LumiDeploy/AdminQA/Open-AdminQA.cmd). Chưa triển khai thật hoặc gửi thông báo.
+- [x] **A6 · Tách ba project.** [Biên bản giai đoạn DEMO](Admin-A6/README.md) · [API](Admin-A6/API.md). Trạng thái hiện tại theo A6.5.
+- [x] **A6.5 · Admin từ xa đã lên Production.** DB 028, đăng nhập chung, kênh mã hóa tự nối lại, 178 kiểm thử backend, 13 kiểm tra trình duyệt QA, 43 kiểm tra host thật. [Kết quả và cách vào quản trị](Admin-A65/README.md). Điều chỉnh Gem vẫn tắt.
+- [ ] **Chủ tài khoản xác nhận giao diện và đăng xuất cá nhân.** [Log thật](Admin-A7/live-session.txt) đã ghi hai lượt chuyển phiên thành công. Kiểm tra tên, nhãn Máy chủ thật và đăng xuất quản trị trên bản mới từ [website](https://lumiworld-tanh.vercel.app/tai-khoan/).
+- [x] **A7 · Nghiệm thu kỹ thuật ADM-01 đến ADM-12** · 182/182 kiểm thử API, 11 nhóm trình duyệt, 3 luồng Unity Play Mode, 43/43 kiểm tra host và diễn tập quay lui QA. Sửa trang nạp và bộ nhớ đệm xếp hạng trên máy chủ. [Biên bản và demo 5 phút](Admin-A7/README.md) · [Cách quay lui](Admin-A7/Van-hanh.md).
+- [ ] **A8 · Tạm hoãn theo quyết định ngày 13/12/2026** · Khi có tên miền, gắn `admin.`, `api.`, `www.` và kiểm tra bảo vệ origin. `download.` chờ duyệt R2.
 
 ## Kết quả chạy cục bộ trước khi nối Vercel
 

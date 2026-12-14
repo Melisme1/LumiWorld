@@ -1,4 +1,3 @@
-using LumiWorld.Acs;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,21 +13,35 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button continueButton;
 
     [Header("Tutorial")]
-    [Tooltip("Link trang hướng dẫn online (https://...). Để trống thì mở bản đi kèm game trong StreamingAssets/Tutorial.")]
+    [Tooltip("Để trống để mở /huong-dan/ trên website LumiWorld. Khi không kết nối được, dùng hướng dẫn offline trong StreamingAssets/Tutorial.")]
     [SerializeField] private string onlineTutorialUrl = "";
+
+    // Trang hướng dẫn nằm trên website LumiWorld.
+    private const string TutorialSection = "/huong-dan/";   // trang Hướng dẫn đầy đủ trên web của server
 
     // Scene đăng nhập, phải có trong Build Settings (xem Tools > LumiWorld > Set Up Login Scene)
     private const string LoginSceneName = "Login";
 
-    private static readonly Color32 AccentColor = new Color32(63, 125, 90, 255);
-    private static readonly Color32 AccountBadgeFill = new Color32(28, 36, 32, 152);
-    private static readonly Color32 AccountBadgeBorder = new Color32(255, 255, 255, 42);
+    // Thẻ tài khoản (trạng thái, tên, nút Log In / Log Out), tạo lúc chạy để không phải sửa scene.
+    // Cùng bảng màu, khung gỗ và font Nunito với màn Login (AuthScreen).
+    // Tông gỗ của các nút Continue / Settings / Quit và tông chữ, nút xanh của màn Login.
+    private static readonly Color32 WoodFrameColor = new Color32(150, 101, 58, 255);
+    private static readonly Color32 PlankColor = new Color32(248, 228, 196, 255);
+    private static readonly Color32 PlankEdgeColor = new Color32(232, 200, 152, 255);
+    private static readonly Color32 InkColor = new Color32(78, 53, 32, 255);
+    private static readonly Color32 MutedColor = new Color32(138, 104, 72, 255);
+    private static readonly Color32 ButtonGreen = new Color32(85, 139, 62, 255);
+    private static readonly Color32 ButtonGreenDark = new Color32(58, 101, 42, 255);
+    private static readonly Color32 AvatarColor = new Color32(228, 240, 214, 255);
+    private static readonly Color32 WarningColor = new Color32(176, 72, 52, 255);
 
-    // Dòng trạng thái tài khoản và nút Log In / Log Out, tạo lúc chạy để không phải sửa scene
-    private GameObject accountBadgeObject;
+    private GameObject accountPanel;
+    private TextMeshProUGUI accountStatusText;
     private TextMeshProUGUI accountText;
+    private TextMeshProUGUI accountInitialText;
     private TextMeshProUGUI accountButtonLabel;
     private Button accountButton;
+    private Sprite accountRoundedSprite;
 
     // Server vừa từ chối token (401), nên dòng trạng thái báo hết phiên
     private bool sessionRejected;
@@ -46,26 +59,63 @@ public class MainMenuController : MonoBehaviour
     /// <summary>The player left the login screen with Back: forget the pending New Game.</summary>
     public static void CancelPendingNewGame() => startNewGameAfterLogin = false;
 
+    // Set by AuthScreen after a successful Log In / Register: the menu goes straight into the game
+    // behind the loading screen instead of waiting for the player to press Continue.
+    public static bool EnterGameAfterLogin;
 
-    private void OnEnable()
-    {
-        ApiClient.SessionExpired += HandleSessionExpired;
-    }
 
-    private void OnDisable()
+    private System.Collections.IEnumerator Start()
     {
-        ApiClient.SessionExpired -= HandleSessionExpired;
-    }
-
-    private void Start()
-    {
+        if (LauncherLogin.Pending)
+        {
+            yield return LauncherLogin.Exchange();
+            if (!AuthSession.IsLoggedIn)
+            {
+                AuthScreen.OpenRegisterNext = false;
+                SceneManager.LoadScene(LoginSceneName);
+                yield break;
+            }
+        }
+        if (AuthSession.IsLoggedIn)
+        {
+            int epoch = GameSession.Epoch;
+            yield return GameSession.Verify(true);
+            if (epoch != GameSession.Epoch) yield break;
+        }
         InitializeMenu();
+
+        if (EnterGameAfterLogin)
+        {
+            EnterGameAfterLogin = false;
+            if (AuthSession.IsLoggedIn) StartCoroutine(EnterGameAfterLoginRoutine());
+            else LoadingScreen.Hide();
+        }
+    }
+
+    /// <summary>
+    /// Vừa đăng nhập xong: vào thẳng game. Tài khoản đã có world (hoặc không hỏi được server) thì như Continue;
+    /// tài khoản mới chưa có world thì tạo world đầu tiên. Lỗi thì ẩn màn tải và để người chơi ở menu.
+    /// </summary>
+    private System.Collections.IEnumerator EnterGameAfterLoginRoutine()
+    {
+        LoadingScreen.Show("Syncing your island...");
+        SaveSync.CloudSaveState state = SaveSync.CloudSaveState.Unknown;
+        yield return SaveSync.CheckCloudSave(s => state = s);
+        if (this == null) yield break;
+
+        if (state == SaveSync.CloudSaveState.Missing)
+        {
+            CancelSaveCheck();
+            saveState = state;
+            yield return CreateNewGame();
+            yield break;
+        }
+        OnPlay();
     }
 
 
     private void InitializeMenu()
     {
-        EnsureFullscreenBackground();
         BuildAccountBar();
         BindMenuButton("Tutorial", OnTutorial);
         BindMenuButton("Setting", OnSettings);
@@ -73,60 +123,6 @@ public class MainMenuController : MonoBehaviour
         newGameButton = FindMenuButton("NewGame");
         RefreshAccountBar();
         RefreshPlayButtons(recheck: true);
-    }
-
-    private Canvas FindMenuCanvas()
-    {
-        var rootObjects = gameObject.scene.GetRootGameObjects();
-        foreach (var root in rootObjects)
-        {
-            Canvas canvas = root.GetComponentInChildren<Canvas>(true);
-            if (canvas != null) return canvas;
-        }
-        return FindAnyObjectByType<Canvas>();
-    }
-
-    /// <summary>
-    /// Ensures the Main Menu background covers 100% of any viewport aspect ratio (4:3, 16:10, 16:9, 21:9...)
-    /// without letterboxing, stretching distortion, or exposing the default camera skybox.
-    /// </summary>
-    private void EnsureFullscreenBackground()
-    {
-        Canvas canvas = FindMenuCanvas();
-        if (canvas == null) return;
-
-        Image bgImage = null;
-        Transform canvasTransform = canvas.transform;
-        for (int i = 0; i < canvasTransform.childCount; i++)
-        {
-            Transform child = canvasTransform.GetChild(i);
-            if (child.GetComponent<Button>() != null) continue;
-            Image candidate = child.GetComponent<Image>();
-            if (candidate != null && candidate.sprite != null)
-            {
-                bgImage = candidate;
-                break;
-            }
-        }
-
-        if (bgImage == null) return;
-
-        RectTransform rt = bgImage.rectTransform;
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = Vector2.zero;
-        rt.sizeDelta = Vector2.zero;
-        rt.localScale = Vector3.one;
-        bgImage.preserveAspect = false;
-
-        AspectRatioFitter fitter = bgImage.GetComponent<AspectRatioFitter>();
-        if (fitter == null) fitter = bgImage.gameObject.AddComponent<AspectRatioFitter>();
-
-        Rect spriteRect = bgImage.sprite.rect;
-        float ratio = spriteRect.height > 0.01f ? spriteRect.width / spriteRect.height : (16f / 9f);
-        fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-        fitter.aspectRatio = ratio;
     }
 
     /// <summary>Finds a menu button by its GameObject name in this scene, inactive ones included.</summary>
@@ -204,6 +200,12 @@ public class MainMenuController : MonoBehaviour
 
     private void ApplySaveState()
     {
+        if (saveState == SaveSync.CloudSaveState.Unknown && AuthSession.IsLoggedIn)
+        {
+            if (accountText != null) accountText.text = "Cloud save unavailable. Continue to retry.";
+        }
+        if (SaveSync.NeedsReview(AuthSession.PlayerId) && accountText != null)
+            accountText.text = AuthSession.Username + " · Unsynced save kept for review";
         bool isNewAccount = saveState == SaveSync.CloudSaveState.Missing;
         ShowPlayButtons(showContinue: !isNewAccount, showNewGame: isNewAccount, interactable: true);
     }
@@ -243,6 +245,7 @@ public class MainMenuController : MonoBehaviour
     /// </summary>
     public void OnPlay()
     {
+        if (LauncherLogin.Pending) return;
         if (!AuthSession.IsLoggedIn)
         {
             Debug.Log("Chưa đăng nhập, mở màn đăng nhập.");
@@ -259,11 +262,20 @@ public class MainMenuController : MonoBehaviour
         if (VisitSession.Active) VisitSession.End();
         // Loading screen covers the cloud sync and the scene load until the island is built.
         LoadingScreen.Show("Syncing your island...");
-        StartCoroutine(SaveSync.PullBeforePlay(() => LoadingScreen.LoadScene(gameSceneName)));
+        StartCoroutine(SaveSync.PullBeforePlay(() => LoadingScreen.LoadScene(gameSceneName), () =>
+        {
+            LoadingScreen.Hide();
+            startingGame = false;
+            GameDialogUI.ShowNotice(SaveSync.NeedsReview(AuthSession.PlayerId)
+                ? "Unsynced progress was kept for review. No local save was uploaded. Check the cloud save and try again."
+                : "Could not load your cloud save. Check your connection and try again.");
+            RefreshPlayButtons(true);
+        }));
     }
 
     public void OnNewGame()
     {
+        if (LauncherLogin.Pending) return;
         if (!AuthSession.IsLoggedIn)
         {
             // Not logged in: open the Register tab (Log In is one tap away). Back on the menu,
@@ -276,7 +288,7 @@ public class MainMenuController : MonoBehaviour
         if (startingGame) return;
 
         // New Game is a one-time start for a new account; an existing world is never replaced here.
-        if (saveState == SaveSync.CloudSaveState.Exists)
+        if (saveState != SaveSync.CloudSaveState.Missing)
         {
             GameDialogUI.ShowNotice("This account already has a world. Press Continue to keep playing.");
             ApplySaveState();
@@ -316,10 +328,16 @@ public class MainMenuController : MonoBehaviour
 
     public void OnContinue() => OnPlay();
 
+    // Đang hỏi server trước khi mở hướng dẫn (chặn bấm nhiều lần)
+    private bool tutorialOpening;
+
     /// <summary>
-    /// Mở trang hướng dẫn. Có link online thì mở link đó; không thì mở bản HTML đi kèm game.
-    /// Bản đi kèm nằm trong StreamingAssets, khi build sẽ được chép vào [Tên game]_Data/StreamingAssets,
-    /// nên đường dẫn luôn tính theo chỗ người chơi giải nén game, không phụ thuộc máy build.
+    /// Mở trang hướng dẫn theo thứ tự:
+    /// 1. onlineTutorialUrl đặt trong Inspector (nếu có);
+    /// 2. trang /huong-dan/ trên website của server game đang dùng (ApiClient.BaseUrl), nếu server trả lời /health;
+    /// 3. bản HTML offline đi kèm game trong StreamingAssets/Tutorial (khi mất mạng hoặc server tắt).
+    /// Bản offline khi build được chép vào [Tên game]_Data/StreamingAssets, nên đường dẫn tính theo chỗ
+    /// người chơi giải nén game, không phụ thuộc máy build.
     /// </summary>
     public void OnTutorial()
     {
@@ -331,6 +349,41 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
+        if (tutorialOpening) return;
+        StartCoroutine(OpenTutorialRoutine());
+    }
+
+    private System.Collections.IEnumerator OpenTutorialRoutine()
+    {
+        tutorialOpening = true;
+        // Link server (Cloudflare tunnel) đổi mỗi lần bật server nên luôn đọc lúc bấm nút
+        string server = ApiClient.BaseUrl != null ? ApiClient.BaseUrl.Trim().TrimEnd('/') : string.Empty;
+        if (string.IsNullOrEmpty(server))
+        {
+            tutorialOpening = false;
+            OpenOfflineTutorial();
+            yield break;
+        }
+        bool online = false;
+        using (var request = UnityEngine.Networking.UnityWebRequest.Get(server + "/health"))
+        {
+            request.timeout = ApiClient.TimeoutSeconds;
+            yield return request.SendWebRequest();
+            online = request.result == UnityEngine.Networking.UnityWebRequest.Result.Success;
+        }
+        tutorialOpening = false;
+
+        if (online)
+        {
+            Application.OpenURL(server + TutorialSection);
+            yield break;
+        }
+
+        OpenOfflineTutorial();
+    }
+
+    private static void OpenOfflineTutorial()
+    {
         string tutorialPath = Path.GetFullPath(Path.Combine(Application.streamingAssetsPath, "Tutorial", "index.html"));
         if (!File.Exists(tutorialPath))
         {
@@ -374,26 +427,22 @@ public class MainMenuController : MonoBehaviour
     {
         if (AuthSession.IsLoggedIn)
         {
-            AuthSession.LogOut();
-            sessionRejected = false;
-            RefreshAccountBar();
-            RefreshPlayButtons(recheck: false);
+            if (startingGame) return;
+            startingGame = true;
+            StartCoroutine(SaveSync.Logout(confirmed =>
+            {
+                startingGame = false;
+                sessionRejected = false;
+                RefreshAccountBar();
+                RefreshPlayButtons(recheck: false);
+                if (!confirmed) GameDialogUI.ShowNotice("Signed out locally. Server sign-out could not be confirmed.");
+            }));
             return;
         }
 
         startNewGameAfterLogin = false;
         AuthScreen.OpenRegisterNext = false;
         SceneManager.LoadScene(LoginSceneName);
-    }
-
-    private void HandleSessionExpired()
-    {
-        sessionRejected = true;
-        RefreshAccountBar();
-        // Token rejected: do not ask the server again; Continue leads back through login.
-        CancelSaveCheck();
-        saveState = SaveSync.CloudSaveState.Unknown;
-        ShowPlayButtons(showContinue: true, showNewGame: false, interactable: true);
     }
 
     private void OnDestroy()
@@ -403,71 +452,153 @@ public class MainMenuController : MonoBehaviour
 
     private void DestroyAccountBar()
     {
-        if (accountBadgeObject != null) Destroy(accountBadgeObject);
-        else if (accountText != null) Destroy(accountText.gameObject);
-        if (accountButton != null) Destroy(accountButton.gameObject);
-        accountBadgeObject = null;
+        if (accountPanel != null) Destroy(accountPanel);
+        accountPanel = null;
         accountText = null;
         accountButton = null;
-        accountButtonLabel = null;
+        if (accountRoundedSprite != null)
+        {
+            Destroy(accountRoundedSprite.texture);
+            Destroy(accountRoundedSprite);
+            accountRoundedSprite = null;
+        }
     }
 
+    /// <summary>
+    /// Thẻ tài khoản góc trên bên phải: nền kem bo tròn, viền gỗ và bóng đổ như bảng Login,
+    /// ô tròn chữ cái đầu của tên, dòng trạng thái nhỏ, tên người chơi và nút bo tròn Log In / Log Out.
+    /// </summary>
     private void BuildAccountBar()
     {
-        if (accountText != null) return;
+        if (accountPanel != null) return;
 
         // Ưu tiên tìm Canvas thuộc Scene MainMenu để tránh gán nhầm vào Canvas DontDestroyOnLoad (GameDialogUI)
-        Canvas canvas = FindMenuCanvas();
+        Canvas canvas = null;
+        var rootObjects = gameObject.scene.GetRootGameObjects();
+        foreach (var root in rootObjects)
+        {
+            canvas = root.GetComponentInChildren<Canvas>(true);
+            if (canvas != null) break;
+        }
+        if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
 
         if (canvas == null)
         {
-            Debug.LogWarning("MainMenuController: không có Canvas, không hiện được dòng tài khoản.");
+            Debug.LogWarning("MainMenuController: không có Canvas, không hiện được thẻ tài khoản.");
             return;
         }
 
-        accountBadgeObject = new GameObject("AccountBadge", typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
-        accountBadgeObject.transform.SetParent(canvas.transform, false);
-        var badgeGraphic = accountBadgeObject.GetComponent<RoundedCapsuleGraphic>();
-        badgeGraphic.ConfigurePill(AccountBadgeFill, AccountBadgeBorder, radius: 18f, fullCapsule: true, borderWidth: 1.1f, shadowAlpha: 0.14f, shadowDepth: 2f, shadowBlur: 4f);
-        badgeGraphic.raycastTarget = false;
-        var badgeLayout = accountBadgeObject.GetComponent<HorizontalLayoutGroup>();
-        badgeLayout.padding = new RectOffset(16, 16, 6, 6);
-        badgeLayout.childAlignment = TextAnchor.MiddleRight;
-        badgeLayout.childControlWidth = true;
-        badgeLayout.childControlHeight = true;
-        var badgeFitter = accountBadgeObject.GetComponent<ContentSizeFitter>();
-        badgeFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        badgeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        PlaceTopRight((RectTransform)accountBadgeObject.transform, new Vector2(-24f, -24f), new Vector2(260f, 38f));
+        accountRoundedSprite = CreateRoundedSprite(16);
 
-        var textObject = new GameObject("AccountText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textObject.transform.SetParent(accountBadgeObject.transform, false);
-        accountText = textObject.GetComponent<TextMeshProUGUI>();
-        accountText.fontSize = 22;
-        accountText.alignment = TextAlignmentOptions.MidlineRight;
-        accountText.color = Color.white;
+        // Khung gỗ ngoài (nâu đậm) + mặt gỗ sáng bên trong, giống tấm biển của các nút menu
+        accountPanel = new GameObject("AccountCard", typeof(RectTransform), typeof(Image));
+        accountPanel.transform.SetParent(canvas.transform, false);
+        var frameImage = accountPanel.GetComponent<Image>();
+        frameImage.sprite = accountRoundedSprite;
+        frameImage.type = Image.Type.Sliced;
+        frameImage.pixelsPerUnitMultiplier = 0.7f;
+        frameImage.color = WoodFrameColor;
+        var shadow = accountPanel.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0.15f, 0.09f, 0.03f, 0.45f);
+        shadow.effectDistance = new Vector2(0f, -6f);
+        PlaceTopRight((RectTransform)accountPanel.transform, new Vector2(-28f, -24f), new Vector2(500f, 108f));
+
+        var plank = CreateAccountImage("Plank", accountPanel.transform, PlankColor);
+        plank.pixelsPerUnitMultiplier = 0.8f;
+        var plankRect = plank.rectTransform;
+        StretchRect(plankRect);
+        plankRect.offsetMin = new Vector2(6f, 6f);
+        plankRect.offsetMax = new Vector2(-6f, -6f);
+        var plankEdge = plank.gameObject.AddComponent<Outline>();
+        plankEdge.effectColor = PlankEdgeColor;
+        plankEdge.effectDistance = new Vector2(2f, -2f);
+
+        // Ô tròn chữ cái đầu: viền xanh, lòng xanh nhạt
+        var avatarRing = CreateAccountImage("AvatarRing", plank.transform, ButtonGreen);
+        avatarRing.pixelsPerUnitMultiplier = 0.5f;
+        PlaceLeftMiddle(avatarRing.rectTransform, 14f, new Vector2(68f, 68f));
+        var avatar = CreateAccountImage("Avatar", avatarRing.transform, AvatarColor);
+        avatar.pixelsPerUnitMultiplier = 0.5f;
+        StretchRect(avatar.rectTransform);
+        avatar.rectTransform.offsetMin = new Vector2(4f, 4f);
+        avatar.rectTransform.offsetMax = new Vector2(-4f, -4f);
+        accountInitialText = CreateAccountText("Initial", avatar.transform, 30f, ButtonGreenDark, true, TextAlignmentOptions.Center);
+        StretchRect(accountInitialText.rectTransform);
+
+        // Dòng trạng thái nhỏ phía trên, tên người chơi to phía dưới (mỗi ô đủ cao cho một dòng chữ)
+        accountStatusText = CreateAccountText("Status", plank.transform, 17f, MutedColor, false, TextAlignmentOptions.BottomLeft);
+        PlaceTextRow(accountStatusText.rectTransform, top: 12f, height: 26f);
+
+        accountText = CreateAccountText("Name", plank.transform, 27f, InkColor, true, TextAlignmentOptions.TopLeft);
         accountText.textWrappingMode = TextWrappingModes.NoWrap;
+        accountText.overflowMode = TextOverflowModes.Ellipsis;
+        PlaceTextRow(accountText.rectTransform, top: 40f, height: 40f);
 
-        var buttonObject = new GameObject("AccountButton", typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(Button));
-        buttonObject.transform.SetParent(canvas.transform, false);
-        var buttonGraphic = buttonObject.GetComponent<RoundedCapsuleGraphic>();
-        buttonGraphic.ConfigurePill(AccentColor, new Color(1f, 1f, 1f, 0.22f), radius: 22f, fullCapsule: true, borderWidth: 1.2f, shadowAlpha: 0.18f, shadowDepth: 3f, shadowBlur: 5f);
-        accountButton = buttonObject.GetComponent<Button>();
-        accountButton.targetGraphic = buttonGraphic;
+        // Nút Log In / Log Out: viên thuốc xanh có viền xanh đậm như nút Log In ở màn Login
+        var buttonImage = CreateAccountImage("AccountButton", plank.transform, ButtonGreen);
+        buttonImage.pixelsPerUnitMultiplier = 0.42f;
+        var buttonRim = buttonImage.gameObject.AddComponent<Outline>();
+        buttonRim.effectColor = ButtonGreenDark;
+        buttonRim.effectDistance = new Vector2(2f, -2f);
+        var buttonShadow = buttonImage.gameObject.AddComponent<Shadow>();
+        buttonShadow.effectColor = new Color(0.15f, 0.25f, 0.1f, 0.5f);
+        buttonShadow.effectDistance = new Vector2(0f, -4f);
+        var buttonRect = buttonImage.rectTransform;
+        buttonRect.anchorMin = new Vector2(1f, 0.5f);
+        buttonRect.anchorMax = new Vector2(1f, 0.5f);
+        buttonRect.pivot = new Vector2(1f, 0.5f);
+        buttonRect.anchoredPosition = new Vector2(-16f, 0f);
+        buttonRect.sizeDelta = new Vector2(150f, 56f);
+
+        accountButton = buttonImage.gameObject.AddComponent<Button>();
+        accountButton.targetGraphic = buttonImage;
+        ColorBlock colors = accountButton.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f);
+        colors.pressedColor = new Color(0.82f, 0.82f, 0.82f);
+        colors.selectedColor = Color.white;
+        colors.colorMultiplier = 1.2f;
+        accountButton.colors = colors;
         accountButton.onClick.AddListener(OnAccountButton);
-        PlaceTopRight((RectTransform)buttonObject.transform, new Vector2(-24f, -74f), new Vector2(168f, 44f));
 
-        var labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        labelObject.transform.SetParent(buttonObject.transform, false);
-        accountButtonLabel = labelObject.GetComponent<TextMeshProUGUI>();
-        accountButtonLabel.fontSize = 21;
-        accountButtonLabel.alignment = TextAlignmentOptions.Center;
-        accountButtonLabel.color = Color.white;
-        var labelRect = (RectTransform)labelObject.transform;
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = Vector2.zero;
-        labelRect.offsetMax = Vector2.zero;
+        accountButtonLabel = CreateAccountText("Label", buttonImage.transform, 23f, Color.white, true, TextAlignmentOptions.Center);
+        StretchRect(accountButtonLabel.rectTransform);
+    }
+
+    /// <summary>Một dòng chữ nằm giữa ô chữ cái (bên trái) và nút (bên phải), tính từ mép trên của mặt gỗ.</summary>
+    private static void PlaceTextRow(RectTransform rect, float top, float height)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.offsetMin = new Vector2(98f, -top - height);
+        rect.offsetMax = new Vector2(-180f, -top);
+    }
+
+    private Image CreateAccountImage(string name, Transform parent, Color color)
+    {
+        var imageObject = new GameObject(name, typeof(RectTransform), typeof(Image));
+        imageObject.transform.SetParent(parent, false);
+        var image = imageObject.GetComponent<Image>();
+        image.sprite = accountRoundedSprite;
+        image.type = Image.Type.Sliced;
+        image.color = color;
+        return image;
+    }
+
+    private static TextMeshProUGUI CreateAccountText(string name, Transform parent, float size, Color color, bool heading, TextAlignmentOptions alignment)
+    {
+        var textObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.transform.SetParent(parent, false);
+        var text = textObject.GetComponent<TextMeshProUGUI>();
+        text.fontSize = size;
+        text.color = color;
+        text.alignment = alignment;
+        text.raycastTarget = false;
+        if (heading) text.fontStyle = FontStyles.Bold;
+        TMP_FontAsset font = heading ? LumiWorld.Acs.LumiWorldUITheme.Heading : LumiWorld.Acs.LumiWorldUITheme.Body;
+        if (font != null) text.font = font;
+        return text;
     }
 
     private static void PlaceTopRight(RectTransform rect, Vector2 position, Vector2 size)
@@ -479,28 +610,81 @@ public class MainMenuController : MonoBehaviour
         rect.sizeDelta = size;
     }
 
+    private static void PlaceLeftMiddle(RectTransform rect, float left, Vector2 size)
+    {
+        rect.anchorMin = new Vector2(0f, 0.5f);
+        rect.anchorMax = new Vector2(0f, 0.5f);
+        rect.pivot = new Vector2(0f, 0.5f);
+        rect.anchoredPosition = new Vector2(left, 0f);
+        rect.sizeDelta = size;
+    }
+
+    private static void StretchRect(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
+
+    /// <summary>Ô vuông trắng bo góc khử răng cưa, 9-slice (giống AuthScreen), tạo lúc chạy để không cần file ảnh.</summary>
+    private static Sprite CreateRoundedSprite(int radius)
+    {
+        int size = radius * 2 + 2;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "MainMenuAccountRounded",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float px = x + 0.5f;
+                float py = y + 0.5f;
+                float dx = Mathf.Max(radius - px, Mathf.Max(0f, px - (size - radius)));
+                float dy = Mathf.Max(radius - py, Mathf.Max(0f, py - (size - radius)));
+                float alpha = Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+            SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+    }
+
     private void RefreshAccountBar()
     {
         if (accountText == null) return;
 
         if (AuthSession.IsLoggedIn)
         {
-            accountText.text = "Logged in as " + AuthSession.DisplayName;
+            string name = string.IsNullOrEmpty(AuthSession.DisplayName) ? "Island Keeper" : AuthSession.DisplayName;
+            accountStatusText.text = "Signed in as";
+            accountStatusText.color = MutedColor;
+            accountText.text = name;
+            accountInitialText.text = name.Substring(0, 1).ToUpperInvariant();
             accountButtonLabel.text = "Log Out";
         }
         else if (sessionRejected || !string.IsNullOrEmpty(AuthSession.AccessToken))
         {
-            accountText.text = "Session expired. Log in again.";
+            accountStatusText.text = "Session expired";
+            accountStatusText.color = WarningColor;
+            accountText.text = "Please log in again";
+            accountInitialText.text = "!";
             accountButtonLabel.text = "Log In";
         }
         else
         {
-            accountText.text = "Not logged in";
+            accountStatusText.text = "Not logged in";
+            accountStatusText.color = MutedColor;
+            accountText.text = "Guest";
+            accountInitialText.text = "?";
             accountButtonLabel.text = "Log In";
         }
-
-        if (accountBadgeObject != null)
-            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)accountBadgeObject.transform);
     }
 
 

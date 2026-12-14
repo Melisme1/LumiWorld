@@ -98,7 +98,6 @@ public static class AuthSession
         if (launched != null)
         {
             launched = new AuthResponse { username = Username };
-            LauncherLogin.ReleaseServer();
             return;
         }
         PlayerPrefs.DeleteKey(GenerationKey);

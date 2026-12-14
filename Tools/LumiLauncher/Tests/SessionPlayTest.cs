@@ -26,6 +26,7 @@ internal static class SessionPlayTest
         {
             using var req=new HttpRequestMessage(new HttpMethod(verb),other+"/api/v1/"+path);
             if(body!=null) req.Content=JsonContent.Create(body);
+            if(path=="trades") req.Headers.Add("Idempotency-Key",Guid.NewGuid().ToString("N"));
             if(bearer!=null) req.Headers.Authorization=new("Bearer",bearer);
             using var res=await api.SendAsync(req,ct);
             if((int)res.StatusCode!=status) throw new Exception(path+" returned "+(int)res.StatusCode);
@@ -86,16 +87,28 @@ internal static class SessionPlayTest
         if(!await launcher.Logout(ct))throw new Exception("launcher logout");
         Console.WriteLine("PASS A fenced, launcher signed out");
         File.WriteAllText(signal+".logout","");
+        if (!cancel)
+        {
+            await Wait("listening");
+            var sender="rt"+Guid.NewGuid().ToString("N")[..10];
+            await Call("auth/register",new{username=sender,password,confirmPassword=password,acceptTerms=true,birthYear=1999});
+            var grant=(await Call("auth/game/login",new{username=sender,password})).GetProperty("accessToken").GetString();
+            var from=(await Call("auth/game/start",null,grant)).GetProperty("accessToken").GetString();
+            await Call("trades",new{toPlayerId=id,offerCardId="card.creature_fox",offerCount=1,
+                requestCardId="card.creature_deer",requestCount=1},from,201);
+        }
         await Wait("offline");
         var third=await Login("QA-PC-C");
         var challenge=(await Call("auth/game/start",null,third,409)).GetProperty("challengeId").GetString();
         var winner=(await Call("auth/game/confirm",new{challengeId=challenge},third)).GetProperty("accessToken").GetString()!;
+        var atSwitch=(await Call("saves/me",null,winner,200,"GET")).GetProperty("revision").GetInt64();
+        if (atSwitch < 3) throw new Exception("continuous edits did not reach server");
         File.WriteAllText(signal+".switched","");
         await editor.WaitForExitAsync(ct);
         if(editor.ExitCode!=0 || !File.Exists(signal+".pass"))throw new Exception("Unity check failed");
         var save=await Call("saves/me",null,winner,200,"GET");
-        if(save.GetProperty("revision").GetInt64()!=1)throw new Exception("stale client wrote to server");
-        Console.WriteLine("PASS C owns revision 1");
+        if(save.GetProperty("revision").GetInt64()!=atSwitch)throw new Exception("stale client wrote to server");
+        Console.WriteLine($"PASS C retains revision {atSwitch} after takeover");
         Console.WriteLine(File.ReadAllText(signal+".pass"));
     }
 }

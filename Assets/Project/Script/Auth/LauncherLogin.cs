@@ -10,21 +10,23 @@ internal static class LauncherLogin
     [Serializable] private sealed class Request { public string ticket; }
     private static string pipe;
     internal static bool Pending => pipe != null;
-    internal static bool UseServer { get; private set; }
+#if UNITY_EDITOR
     internal static string TestServer { get; private set; }
+#endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Initialize()
     {
         AuthSession.ResetLaunch();
-        pipe = TestServer = null;
-        UseServer = false;
+        pipe = null;
+#if UNITY_EDITOR
+        TestServer = null;
+#endif
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
 #if UNITY_EDITOR
         if (Application.isBatchMode && Environment.GetEnvironmentVariable("LUMI_EDITOR_LOGIN_QA") == "1")
         {
             TestServer = "http://127.0.0.1:18084";
-            UseServer = true;
             if (Application.companyName != "LumiSessionLab" || Application.productName != "S2QA" ||
                 Environment.GetEnvironmentVariable("S2_PERSIST") != "1")
                 AuthSession.BeginLaunch();
@@ -36,7 +38,6 @@ internal static class LauncherLogin
         if (!name.StartsWith("LumiWorld-", StringComparison.Ordinal) ||
             !Guid.TryParseExact(name.Substring(10), "N", out _)) return;
         pipe = name;
-        UseServer = true;
         AuthSession.BeginLaunch();
 #endif
     }
@@ -48,11 +49,6 @@ internal static class LauncherLogin
             TestServer = offline ? "http://127.0.0.1:0" : "http://127.0.0.1:18084";
     }
 #endif
-
-    internal static void ReleaseServer()
-    {
-        if (TestServer == null) UseServer = false;
-    }
 
     internal static IEnumerator Exchange()
     {
@@ -86,7 +82,6 @@ internal static class LauncherLogin
         }
         else if (read.IsFaulted) Debug.LogWarning("Launcher pipe unavailable: " + read.Exception.GetBaseException().GetType().Name);
         pipe = null;
-        if (!AuthSession.IsLoggedIn) ReleaseServer();
 #endif
         yield break;
     }

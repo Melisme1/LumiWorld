@@ -10,12 +10,12 @@ namespace LumiWorld.Tests.EditMode
 {
     public class EditModeWorkflowTests
     {
-        [TestCase(null, "https://lumiworld-tanh.vercel.app")]
-        [TestCase("http://localhost:8080/", "https://lumiworld-tanh.vercel.app")]
-        [TestCase("https://old-link.trycloudflare.com/", "https://lumiworld-tanh.vercel.app")]
-        [TestCase("https://demo.example.org:8443/", "https://demo.example.org:8443")]
-        [TestCase("https://old.trycloudflare.com.example.org", "https://old.trycloudflare.com.example.org")]
-        public void ApiAddress_MigratesLegacySettingsOnce_AndKeepsManualChoices(string legacy, string expected)
+        [TestCase(null, 0)]
+        [TestCase("http://localhost:8080/", 0)]
+        [TestCase("https://old-link.trycloudflare.com/", 1)]
+        [TestCase("http://localhost:8080", 1)]
+        [TestCase("https://demo.example.org:8443/", 1)]
+        public void ApiAddress_IgnoresSavedServerSettings(string legacy, int addressVersion)
         {
             const string addressKey = "lumi.api.baseUrl";
             const string versionKey = "lumi.api.addressVersion";
@@ -25,16 +25,15 @@ namespace LumiWorld.Tests.EditMode
             int version = PlayerPrefs.GetInt(versionKey);
             try
             {
-                PlayerPrefs.DeleteKey(versionKey);
                 if (legacy == null) PlayerPrefs.DeleteKey(addressKey);
                 else PlayerPrefs.SetString(addressKey, legacy);
-                Assert.AreEqual(expected, ApiClient.BaseUrl);
-                Assert.AreEqual(expected, ApiClient.BaseUrl);
+                PlayerPrefs.SetInt(versionKey, addressVersion);
 
-                ApiClient.BaseUrl = "https://manual.trycloudflare.com/";
-                Assert.AreEqual("https://manual.trycloudflare.com", ApiClient.BaseUrl);
-                ApiClient.BaseUrl = "http://localhost:8080";
-                Assert.AreEqual("http://localhost:8080", ApiClient.BaseUrl);
+                Assert.AreEqual("https://lumiworld-tanh.vercel.app", ApiClient.BaseUrl);
+                Assert.IsFalse(typeof(ApiClient).GetProperty(nameof(ApiClient.BaseUrl)).CanWrite);
+                Assert.AreEqual(legacy != null, PlayerPrefs.HasKey(addressKey));
+                if (legacy != null) Assert.AreEqual(legacy, PlayerPrefs.GetString(addressKey));
+                Assert.AreEqual(addressVersion, PlayerPrefs.GetInt(versionKey));
             }
             finally
             {
@@ -42,7 +41,6 @@ namespace LumiWorld.Tests.EditMode
                 else PlayerPrefs.DeleteKey(addressKey);
                 if (hadVersion) PlayerPrefs.SetInt(versionKey, version);
                 else PlayerPrefs.DeleteKey(versionKey);
-                PlayerPrefs.Save();
             }
         }
 

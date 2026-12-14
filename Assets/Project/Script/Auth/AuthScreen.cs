@@ -29,10 +29,6 @@ public class AuthScreen : MonoBehaviour
              "Off while testing, so the login screen always shows.")]
     [SerializeField] private bool skipIfLoggedIn = false;
 
-    [Tooltip("Show the server address field. Useful while testing against a " +
-             "tunnel URL that changes every session; hide it for release.")]
-    [SerializeField] private bool showServerField = true;
-
     [Tooltip("Scene opened by the Back button and the Esc key.")]
     [SerializeField] private string backSceneName = "MainMenu";
 
@@ -97,15 +93,12 @@ public class AuthScreen : MonoBehaviour
     private Sprite checkSprite;
     private GameObject termsRow;
     private Toggle termsToggle;
-    private TMP_InputField serverField;
-    private GameObject serverRow;
-    private TMP_Text serverToggleLabel;
     private Button backButton;
     private TMP_Text messageText;
     private Button submitButton;
     private TMP_Text submitLabel;
 
-    // Chờ server tối đa 20 giây rồi báo link sai
+    // Cho phép thử lại khi hết thời gian chờ.
     private const int ServerTimeoutSeconds = 20;
     private int requestAttempt;
     private Coroutine timeoutWatch;
@@ -198,9 +191,6 @@ public class AuthScreen : MonoBehaviour
             return;
         }
 
-        if (serverField != null)
-            ApiClient.BaseUrl = serverField.text;
-
         SetBusy(true);
 
         // Mỗi lần gửi một số mới: trả lời của lần gửi đã quá giờ (bị bỏ) thì không được tác động lên màn hình nữa
@@ -237,8 +227,7 @@ public class AuthScreen : MonoBehaviour
     }
 
     /// <summary>
-    /// Chốt chặn 20 giây: server không trả lời (link sai, tunnel đã tắt, mạng treo) thì thôi chờ,
-    /// mở lại các ô và báo kiểm tra link server. Trả lời tới muộn sau đó bị bỏ qua.
+    /// Hết thời gian chờ thì mở lại các ô nhập và bỏ qua phản hồi đến muộn.
     /// </summary>
     private IEnumerator WatchForNoReply(int attempt)
     {
@@ -250,7 +239,6 @@ public class AuthScreen : MonoBehaviour
         Debug.LogWarning($"AuthScreen: không có phản hồi từ {ApiClient.BaseUrl} sau {ServerTimeoutSeconds} giây.", this);
         ShowMessage(Texts.ServerNoReply, true);
         SetBusy(false);
-        if (serverField != null) Focus(serverField);
     }
 
     private string Validate(string username, string password, string confirm)
@@ -317,24 +305,9 @@ public class AuthScreen : MonoBehaviour
             ShowMessage("", false);
     }
 
-    /// <summary>
-    /// Link Điều khoản / Chính sách trên chính server đang kết nối (ô Server đang gõ, hoặc ApiClient.BaseUrl).
-    /// Link tunnel đổi mỗi lần bật server nên không ghi cố định.
-    /// </summary>
-    private string ServerPageUrl(string path)
-    {
-        string server = serverField != null ? serverField.text.Trim() : string.Empty;
-        bool valid = server.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                     server.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-        if (!valid) server = ApiClient.BaseUrl ?? string.Empty;
-        return server.Trim().TrimEnd('/') + path;
-    }
-
     private void OpenLegalPage(string linkId)
     {
-        string url = ServerPageUrl(linkId == "privacy" ? PrivacyPath : TermsPath);
-        if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) Application.OpenURL(url);
-        else ShowMessage(Texts.CannotReachServer, true);
+        Application.OpenURL(ApiClient.BaseUrl + (linkId == "privacy" ? PrivacyPath : TermsPath));
     }
 
     private void OnAuthSucceeded(AuthResponse response)
@@ -407,12 +380,6 @@ public class AuthScreen : MonoBehaviour
 
         ShowMessage(Describe(error), true);
         SetBusy(false);
-        if (IsWrongServer(error) && serverField != null)
-        {
-            SetServerFieldVisible(true);
-            Focus(serverField);
-        }
-
         if (error.Code == "INVALID_CREDENTIALS")
         {
             passwordField.text = "";
@@ -420,27 +387,17 @@ public class AuthScreen : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Link server sai: không kết nối được (DNS, bị từ chối, quá giờ, trả về không phải JSON),
-    /// hoặc có trả lời nhưng không phải từ LumiServer (trang lỗi HTML của Cloudflare 404/5xx, không có mã lỗi).
-    /// </summary>
-    private static bool IsWrongServer(ApiError error)
-    {
-        if (error.IsNetworkError) return !error.Detail.Contains("Insecure connection");
-        return string.IsNullOrEmpty(error.Code) && (error.StatusCode == 404 || error.StatusCode >= 500);
-    }
-
     private static string Describe(ApiError error)
     {
-        if (error.IsNetworkError && error.Detail.Contains("Insecure connection"))
-            return Texts.InsecureHttpBlocked;
-
-        if (IsWrongServer(error))
+        if (error.IsNetworkError)
         {
             return error.Detail.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0
                 ? Texts.ServerNoReply
                 : Texts.CannotReachServer;
         }
+
+        if (error.StatusCode == 404 || error.StatusCode == 503)
+            return Texts.ServiceUnavailable;
 
         if (error.StatusCode == 429)
             return Texts.TooManyAttempts;
@@ -474,14 +431,6 @@ public class AuthScreen : MonoBehaviour
             SceneManager.LoadScene(backSceneName);
         else
             Debug.LogWarning("AuthScreen: scene '" + backSceneName + "' is not in Build Settings.", this);
-    }
-
-    private void SetServerFieldVisible(bool visible)
-    {
-        if (serverRow == null) return;
-        serverRow.SetActive(visible);
-        if (serverToggleLabel != null)
-            serverToggleLabel.text = visible ? Texts.HideServer : Texts.ShowServer;
     }
 
     private bool CanLoadGameScene()
@@ -532,9 +481,6 @@ public class AuthScreen : MonoBehaviour
         confirmField.interactable = !value;
         if (birthYearDropdown != null) birthYearDropdown.interactable = !value;
         if (termsToggle != null) termsToggle.interactable = !value;
-
-        if (serverField != null)
-            serverField.interactable = !value;
     }
 
     private void ShowMessage(string message, bool isError)
@@ -547,7 +493,6 @@ public class AuthScreen : MonoBehaviour
     {
         var order = new List<TMP_InputField> { usernameField, passwordField };
         if (mode == Mode.Register) order.Add(confirmField);
-        if (serverField != null && serverField.gameObject.activeInHierarchy) order.Add(serverField);
 
         GameObject selected = EventSystem.current != null
             ? EventSystem.current.currentSelectedGameObject
@@ -730,23 +675,6 @@ public class AuthScreen : MonoBehaviour
 
         submitButton = AddButton(content, "", AccentColor, Color.white, 64f, out submitLabel);
         submitButton.onClick.AddListener(Submit);
-
-        if (showServerField)
-        {
-            // Players rarely need this, so it sits behind a small link and opens by itself
-            // when the server cannot be reached.
-            Button toggle = AddButton(content, Texts.ShowServer, PanelColor, MutedColor, 36f, out serverToggleLabel);
-            serverToggleLabel.fontSize = 19f;
-            serverToggleLabel.fontStyle = FontStyles.Underline;
-            toggle.onClick.AddListener(() => SetServerFieldVisible(!serverRow.activeSelf));
-
-            serverField = AddLabeledField(content, Texts.ServerLabel, "https://", false, out serverRow);
-            serverField.pointSize = 18f;
-            serverField.characterLimit = 200;
-            serverField.text = ApiClient.BaseUrl;
-            SetHeight(serverField.gameObject, 44f);
-            SetServerFieldVisible(string.IsNullOrEmpty(ApiClient.BaseUrl));
-        }
     }
 
     /// <summary>
@@ -1249,9 +1177,6 @@ public class AuthScreen : MonoBehaviour
         public const string TooYoung = "You must be at least 13 years old to create an account.";
         public const string TermsAgreement = "I have read and agree to the <link=\"terms\"><u><color=#558B3E><b>Terms of Use</b></color></u></link> and the <link=\"privacy\"><u><color=#558B3E><b>Privacy Policy</b></color></u></link>.";
         public const string TermsRequired = "You need to accept the Terms of Use and the Privacy Policy to create an account.";
-        public const string ServerLabel = "Server";
-        public const string ShowServer = "Server settings";
-        public const string HideServer = "Hide server settings";
         public const string Back = "Back";
 
         public const string LoginButton = "Log In";
@@ -1269,9 +1194,9 @@ public class AuthScreen : MonoBehaviour
         public const string InvalidCredentials = "Incorrect username or password.";
         public const string AccountSuspended = "This account can't be used right now.";
 
-        public const string CannotReachServer = "Could not reach the server. Check the server address below and try again.";
-        public const string ServerNoReply = "No reply from the server after 20 seconds. Check the server address below and try again.";
-        public const string InsecureHttpBlocked = "Unity is blocking http:// connections. Use an https:// address instead.";
+        public const string CannotReachServer = "Could not connect to LumiWorld. Check your internet connection and try again.";
+        public const string ServerNoReply = "The server took too long to respond. Please try again.";
+        public const string ServiceUnavailable = "LumiWorld is temporarily unavailable. Please try again later.";
         public const string TooManyAttempts = "Too many attempts. Wait a minute, then try again.";
         public const string ServerError = "The server ran into a problem. Try again later.";
         public const string UnknownError = "Something went wrong (code {0}).";

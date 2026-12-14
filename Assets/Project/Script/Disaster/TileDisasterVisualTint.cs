@@ -225,6 +225,10 @@ namespace LumiWorld.Acs
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer == null) continue;
+                // Khói / lửa / lốc / sét (TileDisasterParticles gắn làm con của ô) giữ màu gốc của particle.
+                // Trước đây ô cháy tô luôn cả chúng: lúc vào lại game particle được sinh trước khi tô
+                // nên khói bị nhuộm màu cháy (đen), lửa xỉn màu.
+                if (renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer) continue;
                 if (into.Contains(renderer)) continue;
                 if (skipPlacedCardRenderers && renderer.GetComponentInParent<PlacedCard>() != null) continue;
                 into.Add(renderer);

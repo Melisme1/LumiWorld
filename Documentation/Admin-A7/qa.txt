@@ -1,0 +1,322 @@
+[session] 2026-12-13 04:23:34 +07:00
+PASS Shared login demoNew
+PASS Player hidden
+STATUS 403 /api/v1/auth/admin-transfer
+PASS Player cannot transfer
+PASS Shared login demoAdminA
+PASS Admin by same login without OTP, URL clean
+PASS Protected admin cookie
+STATUS 409 /api/bridge
+PASS Account transfer single use
+STATUS 403 /api/bridge
+PASS Missing CSRF fails
+STATUS 403 /api/bridge
+PASS Stale session requires password before write
+STATUS 403 /api/bridge
+PASS Invalid reauth rejected
+PASS Password verified, no config change
+PASS Admin logout preserves web
+STATUS 401 /api/bridge
+STATUS 401 /api/bridge
+STATUS 401 /api/bridge
+STATUS 401 /api/bridge
+STATUS 401 /api/bridge
+PASS Revoking source web session ends admin
+PASS No page exceptions
+PASS COMPLETE session
+[network] 2026-12-13 04:23:38 +07:00
+PASS Shared login demoNew
+PASS Player sees no admin entry
+PASS Shared login demoAdminA
+PASS Correct transfer demoAdminA
+PASS Transfer complete, URL clear
+PASS Admin connection interrupted and writes locked
+PASS Player web session remains active during admin failure
+PASS Admin reconnected
+PASS Exit admin preserves shared web login
+PASS No browser errors
+PASS No page exceptions
+PASS COMPLETE network
+[topup] 2026-12-13 04:44:35 +07:00
+PASS Vietnamese and sandbox
+PASS All six packages and prices
+Captured guest
+PASS Guest cannot pay
+PASS Selection not stored
+Captured history
+PASS Keyboard focus
+PASS Selected and summary
+Captured selected
+PASS Connection error and retry
+PASS Long name, empty history, no previous selection
+Captured empty
+STATUS 503 /api/v1/gems/packages
+Captured error
+PASS 503 packages
+PASS Missing ticket
+PASS No page exceptions
+PASS COMPLETE topup
+[flows] 2026-12-13 04:23:48 +07:00
+PASS Shared login QA_user
+PASS Shared login demoAdminA
+PASS Correct transfer demoAdminA
+PASS Default page size 20
+PASS players fits
+PASS Profile with ID
+PASS profile fits
+PASS sessions fits
+STATUS 403 /api/bridge
+PASS Wrong password cleared, reason retained
+PASS Single remote logout and receipt
+PASS All sessions revoked
+PASS Shared login QA_user
+PASS cases fits
+PASS Shared login demoAdminB
+PASS Correct transfer demoAdminB
+PASS suspend fits
+PASS Timed suspension, blocked promotion
+PASS Existing sessions revoked
+PASS Concurrent admin sees stale revision
+PASS Shared login QA_user
+PASS Unlock and login
+PASS Resolved case linked to action
+PASS No unhandled page errors
+PASS No page exceptions
+PASS COMPLETE flows
+[roles] 2026-12-13 04:44:31 +07:00
+PASS Shared login QA_user
+PASS Shared login demoAdminA
+PASS Correct transfer demoAdminA
+PASS Dismissed is terminal
+PASS Public leaderboard initially visible
+PASS Public cache invalidated on hide
+PASS leaderboard fits
+PASS Show on all boards, public cache updated
+PASS Username confirmation
+PASS promote fits
+PASS Promotion does not elevate old sessions
+PASS Shared login QA_user
+PASS Correct transfer QA_user
+STATUS 403 /api/bridge
+PASS Expired proof requires re-verification without losing inputs
+PASS Demotion immediately revokes admin
+PASS Receipt shows safe snapshots / environment / reason
+PASS audit fits
+PASS Actor and target filtering
+PASS history-mobile fits
+PASS players-mobile fits
+PASS profile-mobile fits
+PASS confirm-mobile fits
+PASS cases-mobile fits
+PASS No browser exceptions
+PASS No unhandled page errors
+PASS No page exceptions
+PASS COMPLETE roles
+[duel] 2026-12-13 04:24:00 +07:00
+PASS Shared login demoAdminA
+PASS Correct transfer demoAdminA
+STATUS 400 /api/bridge
+PASS Invalid confirmation rejected by API
+PASS Role granted for QA duel
+STATUS 400 /api/bridge
+PASS Invalid confirmation rejected by API
+PASS Role granted for QA duel
+PASS Shared login QA_user
+PASS Correct transfer QA_user
+PASS Shared login QA_user
+PASS Correct transfer QA_user
+PASS Concurrent opposite demotions leave one authorized admin in the pair
+PASS Return last QA duel account to player
+STATUS 403 /api/bridge
+PASS Access denial
+PASS Failed requests in audit
+PASS Reject past expiry
+PASS Indefinite suspension
+PASS Orders scoped to selected player
+PASS Admin list excludes demoted player
+PASS admins-tablet fits
+PASS cases-tablet fits
+PASS No exceptions in concurrency run
+PASS No unhandled page errors
+PASS No page exceptions
+PASS COMPLETE duel
+[commerce] 2026-12-13 04:24:09 +07:00
+PASS Shared login demoAdminA
+PASS Correct transfer demoAdminA
+PASS Dashboard drill-down by payment date
+PASS orders fits
+PASS Incomplete date range rejected
+PASS Three filtered sandbox orders total 170000 VND
+PASS Return is distinct from IPN, masked reference
+PASS payment fits
+PASS vnpay fits
+PASS QueryDR and missing credit
+PASS missing fits
+PASS IPN evidence and wrong amount
+PASS Queue link for missing entries
+PASS wallets fits
+PASS Unproven wallet opening reported
+PASS Opening 100 + 55 + 4 - 5 = 154
+PASS wallet fits
+PASS Wallet mismatch
+PASS market fits
+PASS Sold lot, fee, proceeds and event history
+PASS listing fits
+PASS Card exchange, quantities and history
+PASS trade fits
+PASS orders-768 fits
+PASS order-768 fits
+PASS wallets-768 fits
+PASS wallet-768 fits
+PASS market-768 fits
+PASS trades-768 fits
+PASS orders-390 fits
+PASS Order cards on phone without horizontal scrolling
+PASS order-390 fits
+PASS wallets-390 fits
+PASS wallet-390 fits
+PASS market-390 fits
+PASS trades-390 fits
+PASS Empty search has no stale orders
+STATUS 503 /api/bridge
+PASS 503 then retry
+PASS Keyboard drilldown and close
+PASS Shared login demoAdminB
+PASS Correct transfer demoAdminB
+PASS Two admin sessions, repeated reads and retries leave financial and game data unchanged
+PASS No JavaScript exceptions
+PASS No page exceptions
+PASS COMPLETE commerce
+[settings] 2026-12-13 04:24:16 +07:00
+PASS Shared login demoAdminA
+PASS Correct transfer demoAdminA
+PASS settings fits
+PASS Four groups and no legacy editor
+PASS Service health and last result
+PASS Launcher signature, web comparison and local vs unreleased public game
+PASS Read-only release panel, no origin or key
+PASS releases fits
+PASS Offline status with writes paused
+PASS Shared login demoAdminB
+PASS Correct transfer demoAdminB
+PASS Requires reason
+PASS Requires reason
+PASS compare fits
+STATUS 403 /api/bridge
+PASS Step up blocks stale proof before change
+PASS Verified update persisted
+PASS Second admin cannot overwrite stale version, comparison shown
+PASS Server history supplies immutable restore target
+PASS Restored original setting
+PASS history fits
+PASS New revision linked to original, operator and audit
+PASS Invalid interval blocked
+PASS Corrected schedule clears validation warning
+PASS preview fits
+PASS Draft reopens in Vietnam time, intended channel retained
+PASS Text-only preview
+PASS Draft edit without publication controls
+PASS notices-mobile fits
+PASS settings-mobile fits
+PASS media-mobile fits
+PASS releases-mobile fits
+STATUS 503 /api/bridge
+PASS API error retains last good timestamp
+PASS API recovered after refresh
+PASS No browser errors
+PASS No page exceptions
+PASS COMPLETE settings
+[boundary] 2026-12-13 04:45:59 +07:00
+PASS Shared login demoNew
+PASS Player on phone has no admin action
+PASS player-phone fits
+PASS Direct admin navigation returns to player website
+PASS Shared login demoAdminA
+PASS Refresh retains website without auto-redirect
+STATUS 403 /api/v1/auth/admin-transfer
+PASS Unexpected callback refused, action hidden
+STATUS 409 /api/bridge
+PASS Expired transfer fails without URL residue
+PASS admin-phone fits
+PASS dashboard-phone fits
+PASS dashboard fits
+PASS Dashboard navigation and account page size
+PASS Player totals match dashboard and pages do not overlap
+PASS No login secrets or transfer code in HTTP URLs
+PASS Shared login demoAdminB
+PASS Account switch in same tab isolates current user
+PASS No page exceptions
+PASS COMPLETE boundary
+[public] 2026-12-13 04:50:12 +07:00
+PASS Offline tutorial images loaded 3
+PASS Offline tutorial video decodes
+PASS Online tutorial images loaded 3
+PASS Deployed Vietnamese sandbox, six packages
+PASS Live guest cannot pay
+PASS live-guest fits
+PASS No role before login on live website
+PASS Existing launcher stays on website
+PASS No page exceptions
+PASS COMPLETE public
+[demo] 2026-12-13 04:52:57 +07:00
+PASS Shared login QA_user
+PASS Shared login demoAdminA
+PASS Correct transfer demoAdminA
+PASS Case linked to exact reason in history
+PASS case-receipt fits
+PASS Reviewed sandbox order
+PASS Player has no admin control
+PASS Player direct access refused, demo under five minutes
+PASS Web stays signed in after admin logout
+Demo duration 5 seconds
+PASS No page exceptions
+PASS COMPLETE demo
+[launcher] 2026-12-13 04:46:09 +07:00
+PASS signed launcher-only release
+PASS reject https://public.example.invalid/
+PASS reject http://public.example.invalid/
+PASS reject https://localhost/
+PASS reject https://example.invalid/path
+PASS reject https://user@example.invalid/
+PASS launcher update stays on Vercel
+PASS empty stable channel means waiting
+PASS R2 game objects only, pointer last
+PASS install from separate game origin
+PASS repeated version rejected before upload
+PASS bad public read leaves old channel
+PASS concurrent write protected by ETag
+PASS one new chunk only, resume without duplicates
+PASS launcher sees new stable version
+PASS launcher package blocked from R2 upload
+PASS reject installer inside game folder
+PASS signed game cannot override launcher URL
+PASS cannot roll updated launcher back to waiting
+PASS path ../x
+PASS path C:/x
+PASS path /x
+PASS path A\..\x
+PASS path NUL.txt
+PASS path x:y
+PASS path x.
+PASS duplicate files
+PASS bad signature
+PASS manifest hash
+PASS corrupt chunk
+PASS 3 attempts and no partial install
+PASS pause before activation
+PASS resume from verified cache
+PASS invalid assembled file
+PASS original install retained
+PASS changed game blocked
+PASS signed cache when store offline
+PASS interrupted activation leaves original pointer
+PASS forged offline release
+PASS offline repair with duplicate local piece
+[ticket] 2026-12-13 04:48:23 +07:00
+PASS anonymous issuance refused
+PASS concurrent exchange exactly once
+PASS same identity, separate session
+PASS invalid ticket refused
+PASS expired after 62 seconds
+PASS ticket refused after server logout
+PASS launcher forgets revoked session

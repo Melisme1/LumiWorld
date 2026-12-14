@@ -1,0 +1,3 @@
+auth/login -> admin/me 403 transfer 403
+auth/launcher/login -> admin/me 403 transfer 403
+auth/game/login -> admin/me 403 transfer 403

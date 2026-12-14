@@ -10,7 +10,7 @@
 
 - Bật server qua `D:\LumiDeploy\Start-LumiWorld.cmd` nếu chưa chạy, chờ READY. Mở shortcut **LumiWorld Preview** trên Desktop. Launcher sẽ kiểm tra bản cài trước khi cho chơi.
 - Muốn thử lại trang tải và cài, mở `D:\LumiDeploy\StageC\Start-Preview.cmd`. Trang thử [Tải launcher](http://127.0.0.1:18421/tai-game/) chỉ truy cập được trên máy này. Trang này mô phỏng kho phát hành, không có API tài khoản. Website và API demo thật ở [Vercel](https://lumiworld-tanh.vercel.app).
-- Chọn **Chơi** trong bản thử nội bộ. Bản Development cũ mở vào MainMenu. Chọn **Log In** ở góc phải, **Server settings** bên dưới nút Log In, nhập `https://lumiworld-tanh.vercel.app` trước khi đăng nhập. Không dùng bản này để phát hành công khai.
+- Với mã Unity hiện tại, mở **Log In** và nhập tài khoản. Game tự kết nối `https://lumiworld-tanh.vercel.app`. Bản Development 0.1.0 cũ vẫn có **Server settings** và chưa hỗ trợ phiên mới. Chỉ dùng bản đó để thử cài đặt, không dùng để ghi save hoặc phát hành.
 - Thư mục game mặc định là `%LOCALAPPDATA%\Games\LumiWorldPreview`. Launcher lưu đường dẫn và bản sao metadata đã ký ở `%LOCALAPPDATA%\LumiWorldPreviewSettings`. Kho tải nội bộ lắng nghe duy nhất ở 127.0.0.1, cổng 18421. Khởi động lại Windows thì bật lại kho nếu muốn tải thêm. Bản đã cài có thể mở từ dữ liệu đã xác minh khi kho tắt và API game còn hoạt động.
 
 ## Thử cập nhật và quay lui

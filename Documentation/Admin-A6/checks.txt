@@ -1,0 +1,227 @@
+LumiWorld A6 | 13/12/2026
+
+online1.txt
+PASS api GET /health 200
+PASS api GET /api/v1/site/info 200
+PASS api GET /api/v1/config 200
+PASS api GET /admin 404
+PASS api GET /admin/ 404
+PASS api GET /api/v1/admin 404
+PASS api GET /api/v1/admin/me 404
+PASS api GET /swagger 404
+PASS api GET /swagger/index.html 404
+PASS api GET /api/v1/auth/me 401
+PASS api POST /api/v1/auth/game/login 401
+PASS api POST /api/v1/auth/launcher/ticket 401
+PASS api POST /api/v1/auth/launcher/exchange 401
+PASS api POST /api/v1/site/info 405
+PASS web GET /health 200
+PASS web GET /api/v1/site/info 200
+PASS web GET /api/v1/config 200
+PASS web GET /admin 404
+PASS web GET /admin/ 404
+PASS web GET /api/v1/admin 404
+PASS web GET /api/v1/admin/me 404
+PASS web GET /swagger 404
+PASS web GET /swagger/index.html 404
+PASS web GET /api/v1/auth/me 401
+PASS web POST /api/v1/auth/game/login 401
+PASS web POST /api/v1/auth/launcher/ticket 401
+PASS web POST /api/v1/auth/launcher/exchange 401
+PASS web POST /api/v1/site/info 405
+PASS web GET / 200
+PASS web GET /tai-game/ 200
+PASS web GET /dang-nhap/ 200
+PASS web GET /topup/ 200
+PASS web GET /channels/launcher.json 200
+PASS api GET / 404
+PASS api GET /tai-game/ 404
+PASS api GET /assets/js/api.js 404
+PASS api GET /payments/vnpay/return 404
+PASS api GET /topup/pay 404
+PASS api GET /api/v1/unknown 404
+PASS api GET /api/v1/auth/authorize 404
+PASS admin GET / 302
+PASS admin GET /admin/ 302
+PASS admin GET /api/v1/admin/me 302
+
+off-first.txt
+PASS api GET /health 503
+PASS api GET /api/v1/site/info 503
+PASS api GET /api/v1/config 503
+PASS api GET /admin 404
+PASS api GET /admin/ 404
+PASS api GET /api/v1/admin 404
+PASS api GET /api/v1/admin/me 404
+PASS api GET /swagger 404
+PASS api GET /swagger/index.html 404
+PASS web GET /health 503
+PASS web GET /api/v1/site/info 503
+PASS web GET /api/v1/config 503
+PASS web GET /admin 404
+PASS web GET /admin/ 404
+PASS web GET /api/v1/admin 404
+PASS web GET /api/v1/admin/me 404
+PASS web GET /swagger 404
+PASS web GET /swagger/index.html 404
+PASS web GET / 200
+PASS web GET /tai-game/ 200
+PASS web GET /dang-nhap/ 200
+PASS web GET /topup/ 200
+PASS web GET /channels/launcher.json 200
+PASS api GET / 404
+PASS api GET /tai-game/ 404
+PASS api GET /assets/js/api.js 404
+PASS api GET /payments/vnpay/return 404
+PASS api GET /topup/pay 404
+PASS api GET /api/v1/unknown 404
+PASS api GET /api/v1/auth/authorize 404
+PASS admin GET / 302
+PASS admin GET /admin/ 302
+PASS admin GET /api/v1/admin/me 302
+
+off-second.txt
+PASS api GET /health 503
+PASS api GET /api/v1/site/info 503
+PASS api GET /api/v1/config 503
+PASS api GET /admin 404
+PASS api GET /admin/ 404
+PASS api GET /api/v1/admin 404
+PASS api GET /api/v1/admin/me 404
+PASS api GET /swagger 404
+PASS api GET /swagger/index.html 404
+PASS web GET /health 503
+PASS web GET /api/v1/site/info 503
+PASS web GET /api/v1/config 503
+PASS web GET /admin 404
+PASS web GET /admin/ 404
+PASS web GET /api/v1/admin 404
+PASS web GET /api/v1/admin/me 404
+PASS web GET /swagger 404
+PASS web GET /swagger/index.html 404
+PASS web GET / 200
+PASS web GET /tai-game/ 200
+PASS web GET /dang-nhap/ 200
+PASS web GET /topup/ 200
+PASS web GET /channels/launcher.json 200
+PASS api GET / 404
+PASS api GET /tai-game/ 404
+PASS api GET /assets/js/api.js 404
+PASS api GET /payments/vnpay/return 404
+PASS api GET /topup/pay 404
+PASS api GET /api/v1/unknown 404
+PASS api GET /api/v1/auth/authorize 404
+PASS admin GET / 302
+PASS admin GET /admin/ 302
+PASS admin GET /api/v1/admin/me 302
+
+final.txt
+PASS api GET /health 200
+PASS api GET /api/v1/site/info 200
+PASS api GET /api/v1/config 200
+PASS api GET /admin 404
+PASS api GET /admin/ 404
+PASS api GET /api/v1/admin 404
+PASS api GET /api/v1/admin/me 404
+PASS api GET /swagger 404
+PASS api GET /swagger/index.html 404
+PASS api GET /api/v1/auth/me 401
+PASS api POST /api/v1/auth/game/login 401
+PASS api POST /api/v1/auth/launcher/ticket 401
+PASS api POST /api/v1/auth/launcher/exchange 401
+PASS api POST /api/v1/site/info 405
+PASS web GET /health 200
+PASS web GET /api/v1/site/info 200
+PASS web GET /api/v1/config 200
+PASS web GET /admin 404
+PASS web GET /admin/ 404
+PASS web GET /api/v1/admin 404
+PASS web GET /api/v1/admin/me 404
+PASS web GET /swagger 404
+PASS web GET /swagger/index.html 404
+PASS web GET /api/v1/auth/me 401
+PASS web POST /api/v1/auth/game/login 401
+PASS web POST /api/v1/auth/launcher/ticket 401
+PASS web POST /api/v1/auth/launcher/exchange 401
+PASS web POST /api/v1/site/info 405
+PASS web GET / 200
+PASS web GET /tai-game/ 200
+PASS web GET /dang-nhap/ 200
+PASS web GET /topup/ 200
+PASS web GET /channels/launcher.json 200
+PASS api GET / 404
+PASS api GET /tai-game/ 404
+PASS api GET /assets/js/api.js 404
+PASS api GET /payments/vnpay/return 404
+PASS api GET /topup/pay 404
+PASS api GET /api/v1/unknown 404
+PASS api GET /api/v1/auth/authorize 404
+PASS admin GET / 302
+PASS admin GET /admin/ 302
+PASS admin GET /api/v1/admin/me 302
+
+demo.log
+PASS demo players
+PASS demo orders
+PASS demo cases
+PASS demo history
+PASS demo reports
+PASS demo overview
+PASS static sample 390 and 1440 / no network or forms
+PASS signed out browser requires Vercel https://lumiworld-admin-tanh.vercel.app
+PASS signed out browser requires Vercel https://lumiworld-admin-tanh-8cdbe5tgj-lunacys-projects.vercel.app
+PASS signed out browser requires Vercel https://lumiworld-admin-tanh-asgr3rxsb-lunacys-projects.vercel.app
+
+guards.log
+PASS private guard / order / existing draft / unknown changes lumiworld-api-tanh
+PASS expired CLI / instance mismatch / unexpected diff never publish lumiworld-api-tanh
+PASS verified snapshot only / failure returns to 503 lumiworld-api-tanh
+PASS private guard / order / existing draft / unknown changes lumiworld-tanh
+PASS expired CLI / instance mismatch / unexpected diff never publish lumiworld-tanh
+PASS verified snapshot only / failure returns to 503 lumiworld-tanh
+PASS player path allowlist
+
+Local QA / shared login
+PASS Shared login demoNew
+PASS Player sees no admin entry
+PASS Shared login demoAdminA
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminA
+PASS Transfer complete, URL clear
+PASS Admin connection interrupted and writes locked
+PASS Player web session remains active during admin failure
+PASS Admin reconnected
+PASS Exit admin preserves shared web login
+PASS No browser errors
+
+Supervisor
+2026-12-13 03:57:04 API ready
+2026-12-13 03:57:06 Tunnel verified
+2026-12-13 03:57:09 api READY
+2026-12-13 03:57:11 web READY
+2026-12-13 03:57:11 READY https://lumiworld-tanh.vercel.app
+2026-12-13 03:57:36 web OFFLINE
+2026-12-13 03:57:43 api OFFLINE
+2026-12-13 03:57:43 Stopped.
+2026-12-13 03:57:50 Starting player API on port 18080
+2026-12-13 03:57:52 API ready
+2026-12-13 03:58:07 Tunnel verified
+2026-12-13 03:58:17 api READY
+2026-12-13 03:58:29 web READY
+2026-12-13 03:58:29 READY https://lumiworld-tanh.vercel.app
+2026-12-13 03:58:42 web OFFLINE
+2026-12-13 03:58:49 api OFFLINE
+2026-12-13 03:58:49 Stopped.
+2026-12-13 03:58:56 Starting player API on port 18080
+2026-12-13 03:58:59 API ready
+2026-12-13 03:59:09 Tunnel verified
+2026-12-13 03:59:18 api READY
+2026-12-13 03:59:27 web READY
+2026-12-13 03:59:27 READY https://lumiworld-tanh.vercel.app
+2026-12-13 03:59:39 Tunnel interrupted. Switching dynamic routes to maintenance.
+2026-12-13 03:59:47 web OFFLINE
+2026-12-13 03:59:54 api OFFLINE
+2026-12-13 04:00:10 Tunnel verified
+2026-12-13 04:00:18 api READY
+2026-12-13 04:00:27 web READY
+2026-12-13 04:00:27 READY https://lumiworld-tanh.vercel.app

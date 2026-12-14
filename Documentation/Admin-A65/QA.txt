@@ -1,0 +1,13 @@
+PASS Shared login demoNew
+PASS Player hidden
+PASS Player cannot transfer
+PASS Shared login demoAdminA
+PASS Admin by same login without OTP, URL clean
+PASS Protected admin cookie
+PASS Account transfer single use
+PASS Missing CSRF fails
+PASS Stale session requires password before write
+PASS Invalid reauth rejected
+PASS Password verified, no config change
+PASS Admin logout preserves web
+PASS Revoking source web session ends admin

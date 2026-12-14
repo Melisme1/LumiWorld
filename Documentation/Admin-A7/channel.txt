@@ -1,0 +1,3 @@
+PASS route and method scope, expiry, wrong key, stale packet, reply binding
+PASS encrypted challenge, reject duplicate and modified packet
+PASS relay offline

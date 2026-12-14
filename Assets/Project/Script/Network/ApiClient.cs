@@ -10,9 +10,7 @@ using UnityEngine.Networking;
 /// </summary>
 public static class ApiClient
 {
-    private const string BaseUrlKey = "lumi.api.baseUrl";
-    private const string AddressVersionKey = "lumi.api.addressVersion";
-    private const string DefaultBaseUrl = "https://lumiworld-tanh.vercel.app";
+    private const string SiteUrl = "https://lumiworld-tanh.vercel.app";
     internal const int TimeoutSeconds = 15;
 
     /// <summary>
@@ -45,39 +43,16 @@ public static class ApiClient
         }
     }
 
-    /// <summary>
-    /// Migrate addresses saved by the old login form once. Later manual choices,
-    /// including localhost and temporary tunnels, belong to the player.
-    /// </summary>
+    // All player traffic uses the stable site. Ignore URLs saved by earlier clients.
     public static string BaseUrl
     {
         get
         {
-            if (LauncherLogin.UseServer) return LauncherLogin.TestServer ?? DefaultBaseUrl;
-            if (!PlayerPrefs.HasKey(BaseUrlKey)) return DefaultBaseUrl;
-            string saved = PlayerPrefs.GetString(BaseUrlKey).Trim().TrimEnd('/');
-            if (PlayerPrefs.GetInt(AddressVersionKey, 0) == 0)
-            {
-                if (string.IsNullOrEmpty(saved) ||
-                    string.Equals(saved, "http://localhost:8080", StringComparison.OrdinalIgnoreCase) ||
-                    System.Text.RegularExpressions.Regex.IsMatch(saved,
-                        @"^https://[a-z0-9-]+\.trycloudflare\.com$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                    saved = DefaultBaseUrl;
-
-                BaseUrl = saved;
-            }
-            return saved;
-        }
-        set
-        {
-            string cleaned = string.IsNullOrWhiteSpace(value)
-                ? DefaultBaseUrl
-                : value.Trim().TrimEnd('/');
-
-            if (LauncherLogin.UseServer) return;
-            PlayerPrefs.SetString(BaseUrlKey, cleaned);
-            PlayerPrefs.SetInt(AddressVersionKey, 1);
-            PlayerPrefs.Save();
+#if UNITY_EDITOR
+            // Only the batch-mode session tests use a loopback API.
+            if (LauncherLogin.TestServer != null) return LauncherLogin.TestServer;
+#endif
+            return SiteUrl;
         }
     }
 

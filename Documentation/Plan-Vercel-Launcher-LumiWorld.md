@@ -70,7 +70,7 @@ Nếu tiến trình tunnel thoát, script mở tunnel mới rồi cập nhật �
 
 ## 4. Kết nối Unity và VNPay
 
-- [x] Cập nhật URL mặc định trong `ApiClient.cs`. Xử lý máy đã lưu tunnel cũ trong PlayerPrefs, giữ địa chỉ tùy chỉnh người dùng chủ động chọn. Đã mô phỏng PlayerPrefs mới và cũ trong Editor. 5/5 ca Edit Mode đạt.
+- [x] Từ 13/12/2026, `ApiClient.cs` dùng cố định `https://lumiworld-tanh.vercel.app` và bỏ qua mọi URL trong PlayerPrefs. Đã bỏ Server settings trên cả hai tab. 5/5 ca Edit Mode đạt. Play Mode đã kiểm tra giao diện và kết nối API qua Vercel.
 - [x] Mở Tutorial online/offline và Watch Ad từ game. Chỉnh thông báo web thành “Quay lại LumiWorld và bấm Claim Reward”. Xác nhận chỉ tăng tốc một lần cho buồng đã xin vé.
 - [x] W-TOPUP-02 đạt trên Vercel. Cả Unity và web đều mở được VNPay Test. Hủy đơn web, thanh toán đơn game và tải lại Return. Chỉ một lần cộng 20 Gem, số dư trên DB và Play Mode trùng nhau.
 - [x] Mở cửa sổ nạp trong Play Mode. Đơn sandbox thứ hai tự cập nhật GemWallet và UI từ 20 lên 40. Tải lại Return giữ nguyên số dư.
@@ -131,11 +131,12 @@ Nếu cần demo sớm, dùng mốc A–B với bản game cài sẵn. Mốc C l
 
 ## 7. Đăng nhập chung và tách cổng quản trị, API trên Vercel
 
-- [ ] Chỉ bắt đầu nhóm Admin sau S5. Kiểm tra các máy chủ cùng dùng DB đều áp dụng quy tắc phiên. Thử cả qua URL web cũ và API mới khi có. Giữ đường quản lý phiên cá nhân tách khỏi quyền buộc đăng xuất của admin. Không mở tuyến quản trị trên host player.
+- [x] **QA cục bộ** · Chỉ bắt đầu nhóm Admin sau S5. Kiểm tra các máy chủ cùng dùng DB đều áp dụng quy tắc phiên. Thử cả qua URL web cũ và API mới khi có. Giữ đường quản lý phiên cá nhân tách khỏi quyền buộc đăng xuất của admin. Không mở tuyến quản trị trên host player.
 
-- [ ] Dùng trang đăng nhập hiện tại cho cả hai role. Giữ trang người dùng đang xem sau đăng nhập. Chỉ hiện **Vào trang quản trị** khi `/api/v1/auth/me` xác nhận admin. Không tự chuyển user sang dashboard.
-- [ ] Chuyển trong cùng tab theo mốc A1. Đăng ký địa chỉ web, admin và callback chính xác theo từng môi trường. Xác minh bước hai khi cần, không yêu cầu nhập lại mật khẩu LumiWorld nếu phiên web hợp lệ. Dùng phiên admin riêng. Không cấp quyền cho JWT game hay đưa JWT vào URL. Kiểm tra cả **Về website**, **Thoát quản trị** và đổi tài khoản.
-- [ ] **Trang nạp** chỉ đồng bộ giao diện `/topup/` theo mốc A2.1. Giữ nguyên nút, cách truy cập và tất cả tuyến thanh toán, kể cả `/topup/pay`, Return và IPN.
+- [x] **QA cục bộ** · Dùng trang đăng nhập hiện tại cho cả hai role. Giữ trang người dùng đang xem sau đăng nhập. Chỉ hiện **Vào trang quản trị** khi `/api/v1/auth/me` xác nhận admin. Không tự chuyển user sang dashboard.
+- [x] **QA cục bộ** · Chuyển trong cùng tab theo mốc A1. Đăng ký địa chỉ web, admin và callback chính xác theo từng môi trường. Xác minh bước hai khi cần, không yêu cầu nhập lại mật khẩu LumiWorld nếu phiên web hợp lệ. Dùng phiên admin riêng. Không cấp quyền cho JWT game hay đưa JWT vào URL. Kiểm tra cả **Về website**, **Thoát quản trị** và đổi tài khoản.
+- [ ] A6–A7 · Thử lại các luồng này sau lớp bảo vệ HTTPS trên Vercel. [Kết quả và giới hạn của A0–A1](Admin-A01/README.md).
+- [x] **Trang nạp trên QA** · [A2.1](Admin-A21/README.md) đã đồng bộ giao diện `/topup/`, giữ nguyên nút, cách truy cập và tất cả tuyến thanh toán, kể cả `/topup/pay`, Return và IPN. Chưa triển khai bản này lên Vercel và API thật.
 
 | Chức năng | Project/host trong lúc chờ tên miền | Đích sau khi có DNS |
 |---|---|---|
