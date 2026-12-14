@@ -9,7 +9,7 @@ $null=New-Item -ItemType Directory $out -Force
 foreach($folder in 'assets','topup'){
     Copy-Item -LiteralPath (Join-Path $src $folder) -Destination $out -Recurse -Force
 }
-foreach($file in 'favicon.ico','robots.txt'){
+foreach($file in 'favicon.ico','robots.txt','sw.js'){
     Copy-Item -LiteralPath (Join-Path $src $file) -Destination $out -Force
 }
 & (Join-Path $PSScriptRoot 'build-site-pages.ps1') -Version 11 -Root $out -SiteUrl $SiteUrl
