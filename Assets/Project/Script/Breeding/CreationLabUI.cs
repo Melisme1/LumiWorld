@@ -188,7 +188,7 @@ public class CreationLabUI : MonoBehaviour
     };
     private const int MaxDailyAdViews = 2;
     private const float AdRequiredWatchSeconds = 20f;
-    private const string WebRewardedAdUrl = "https://lumiworld.vercel.app/watch-ad.html";
+    private const string WebRewardedAdUrl = "https://lumiworld-tanh.vercel.app/watch-ad.html";
     private const string PrefDailyAdDateKey = "LumiWorld_BreedingAd_Date";
     private const string PrefDailyAdCountKey = "LumiWorld_BreedingAd_Count";
     private string lastPlayedSpotlightVideo = "";
