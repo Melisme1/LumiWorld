@@ -358,8 +358,11 @@ public class HexPlacementPreviewHUD : MonoBehaviour
             buildReq = BuildingRules.GetConstructionRequirement(cardData.GetBuildingTypeId(), targetLv, cardData.GetBuildingMaxLevel());
         }
 
-        bool hasFee = placementFee > 0;
-        bool hasEnoughCoins = !hasFee || (CurrencyWallet.Instance == null || CurrencyWallet.Instance.CanAfford(placementFee));
+        // Building: Coins phải trả = phí đặt thẻ + Coins xây/nâng cấp lên cấp đó (trước đây chỉ hiện phí đặt thẻ,
+        // nên thiếu Coins xây mà bảng vẫn trông như đủ).
+        int totalCoins = Mathf.Max(0, placementFee) + (buildReq != null ? Mathf.Max(0, buildReq.Coins) : 0);
+        bool hasFee = totalCoins > 0;
+        bool hasEnoughCoins = !hasFee || (CurrencyWallet.Instance == null || CurrencyWallet.Instance.CanAfford(totalCoins));
         if (costGroup != null) costGroup.gameObject.SetActive(hasFee);
 
         float rightUsedW = 16f;
@@ -383,10 +386,10 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         {
             if (costValueText != null)
             {
-                costValueText.text = placementFee.ToString();
+                costValueText.text = totalCoins.ToString();
                 costValueText.color = hasEnoughCoins ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
             }
-            float costW = placementFee >= 10 ? 52f : 42f;
+            float costW = totalCoins >= 100 ? 62f : (totalCoins >= 10 ? 52f : 42f);
             costGroup.sizeDelta = new Vector2(costW, 28f);
             costGroup.anchoredPosition = new Vector2(-rightUsedW + 2f, 0f);
             rightUsedW += costW + 8f;
@@ -457,7 +460,8 @@ public class HexPlacementPreviewHUD : MonoBehaviour
             bool isResourceShortage = isSettlement && buildReq != null && !BuildingRules.CanAffordRequirement(buildReq, 0, out _);
             if (!hasEnoughCoins)
             {
-                inlineErr = $"Need {placementFee} Coins";
+                int have = CurrencyWallet.Instance != null ? CurrencyWallet.Instance.Balance : 0;
+                inlineErr = $"Need {totalCoins} Coins (have {have})";
             }
             else if (!isResourceShortage && !string.IsNullOrEmpty(validationError))
             {

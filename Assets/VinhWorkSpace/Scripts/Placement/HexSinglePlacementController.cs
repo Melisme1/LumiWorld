@@ -293,7 +293,8 @@ public class HexSinglePlacementController : MonoBehaviour
                     : 1;
                 BuildingUpgradeRequirement req = BuildingRules.GetConstructionRequirement(
                     currentCardData.GetBuildingTypeId(), targetLv, currentCardData.GetBuildingMaxLevel());
-                if (!BuildingRules.CanAffordRequirement(req, 0, out extraAffordError))
+                // Tính cả phí đặt thẻ: lúc đặt sẽ trừ Coins xây + phí đặt thẻ
+                if (!BuildingRules.CanAffordRequirement(req, placementFee, out extraAffordError))
                 {
                     canAffordFee = false;
                 }
@@ -458,7 +459,7 @@ public class HexSinglePlacementController : MonoBehaviour
                 : 1;
             settlementBuildReq = BuildingRules.GetConstructionRequirement(
                 cardData.GetBuildingTypeId(), targetLv, cardData.GetBuildingMaxLevel());
-            if (!BuildingRules.CanAffordRequirement(settlementBuildReq, 0, out string resourceError))
+            if (!BuildingRules.CanAffordRequirement(settlementBuildReq, placementFee, out string resourceError))
             {
                 HexPlacementPreviewHUD.ShowFeedbackToast(resourceError);
                 CancelPreview();
