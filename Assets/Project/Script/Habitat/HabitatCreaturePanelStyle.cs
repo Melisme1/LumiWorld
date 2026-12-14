@@ -129,13 +129,16 @@ public static class HabitatCreaturePanelStyle
     {
         string raw = !string.IsNullOrEmpty(speciesId) ? speciesId.Trim() : "Unknown";
         string clean = NormalizeSpeciesName(raw);
+        string hybridKey = HybridPassiveCatalog.NormalizeKey(raw);
+        bool isHybrid = IsHybridRosterSpecies(hybridKey);
+        if (isHybrid) clean = hybridKey;
 
         string canonical = clean;
         string dispName = clean;
         string pName = "saubuom_anm";
 
         bool hasMappedName = speciesMap.TryGetValue(clean, out var mapped)
-                          || speciesMap.TryGetValue(HybridPassiveCatalog.NormalizeKey(raw), out mapped);
+                          || speciesMap.TryGetValue(hybridKey, out mapped);
         if (hasMappedName)
         {
             canonical = mapped.canonicalName;
@@ -159,7 +162,8 @@ public static class HabitatCreaturePanelStyle
 
             if (match)
             {
-                if (!hasMappedName && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
+                // Hybrid roster IDs provide stable display names and art keys for old saves.
+                if (!hasMappedName && !isHybrid && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
                 if (prefab == null && c.prefabToPlace != null) prefab = c.prefabToPlace;
                 if (c.cardImage != null)
                 {
@@ -182,6 +186,12 @@ public static class HabitatCreaturePanelStyle
         return (dispName, canonical, prefab, cardSprite);
     }
 
+    private static bool IsHybridRosterSpecies(string key)
+    {
+        return key is "florawisp" or "breezehorn" or "silenepuff" or "prismagale" or "pinepang" or "sylvaegis"
+            or "rilljay" or "karstshell" or "koipetal" or "seraphin" or "quetzalcroak" or "tropiflora";
+    }
+
     public static Sprite GetCreatureAvatar(string speciesId, CreatureQualityRank rank)
     {
         var resolved = ResolveCreatureData(speciesId);
@@ -193,24 +203,99 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        Sprite avatar = LumiWorldUITheme.CreaturePortrait(canonicalName)
-                       ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
-                       ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName);
-        if (avatar != null) creatureAvatarCache[cacheKey] = avatar;
-        return avatar;
+        // Official close-up Non-background portrait for P-05 Resident cards (plus full fallback chain)
+        Sprite avt = LumiWorldUITheme.CreaturePortrait(canonicalName)
+                  ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
+                  ?? Resources.Load<Sprite>("UI/Production/Creatures/Portraits/" + canonicalName)
+                  ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
+                  ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/Portraits/" + canonicalName)
+                  ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/" + canonicalName)
+                  ?? ResolveFromCreatureAvatarsFolder(canonicalName);
+
+        if (avt != null)
+        {
+            creatureAvatarCache[cacheKey] = avt;
+            return avt;
+        }
+
+        // NEVER return cardSprite (the full card with frame and background) for an avatar/portrait!
+        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Pinepang")
+                       ?? LumiWorldUITheme.CreaturePortrait("Petaluff");
+        if (fallback != null)
+        {
+            creatureAvatarCache[cacheKey] = fallback;
+            return fallback;
+        }
+
+        return null;
     }
 
     public static Sprite GetCreatureDetailSprite(string speciesId)
     {
         var resolved = ResolveCreatureData(speciesId);
-        string cacheKey = "detail_" + resolved.canonicalAvt;
+        string canonicalName = resolved.canonicalAvt;
+        string cacheKey = "detail_" + canonicalName;
         if (creatureAvatarCache.TryGetValue(cacheKey, out var cached) && cached != null)
             return cached;
 
-        Sprite art = LumiWorldUITheme.CreatureDetailArt(resolved.canonicalAvt)
-                   ?? GetCreatureAvatar(speciesId, CreatureQualityRank.RankI);
-        if (art != null) creatureAvatarCache[cacheKey] = art;
-        return art;
+        // Full Non-background official creature artwork for P-06 Detail preview
+        Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
+                        ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
+                        ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
+                        ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
+                        ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
+                        ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/" + canonicalName)
+                        ?? ResolveFromCreatureAvatarsFolder(canonicalName);
+        if (detailArt != null)
+        {
+            creatureAvatarCache[cacheKey] = detailArt;
+            return detailArt;
+        }
+
+        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Pinepang")
+                       ?? LumiWorldUITheme.CreaturePortrait("Pinepang");
+        if (fallback != null)
+        {
+            creatureAvatarCache[cacheKey] = fallback;
+            return fallback;
+        }
+
+        return null;
+    }
+
+    private static Sprite ResolveFromCreatureAvatarsFolder(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        string clean = name.ToLowerInvariant();
+        var all = Resources.LoadAll<Sprite>("CreatureAvatars");
+        if (all != null)
+        {
+            foreach (var s in all)
+            {
+                if (s == null) continue;
+                string sName = s.name.ToLowerInvariant();
+                if (sName.EndsWith(clean) || sName.Contains(clean)) return s;
+            }
+        }
+        var allTex = Resources.LoadAll<Texture2D>("CreatureAvatars");
+        if (allTex != null)
+        {
+            foreach (var t in allTex)
+            {
+                if (t == null) continue;
+                string tName = t.name.ToLowerInvariant();
+                if (tName.EndsWith(clean) || tName.Contains(clean))
+                {
+                    return Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f));
+                }
+            }
+        }
+        return null;
     }
 
     public static string NormalizeSpeciesName(string name)

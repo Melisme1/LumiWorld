@@ -1395,6 +1395,11 @@ public class AchievementUI : MonoBehaviour
             _suppressDataEvents = false;
         }
 
+        if (ok)
+        {
+            GameAudioManager.Instance?.PlayProgressionReward();
+        }
+
         string msg = ok
             ? (string.IsNullOrEmpty(rewardInfo) ? $"Claimed {entry.Title}!" : $"{entry.Title}: {rewardInfo}")
             : (string.IsNullOrEmpty(rewardInfo) ? "Cannot claim reward yet." : rewardInfo);
@@ -1456,6 +1461,7 @@ public class AchievementUI : MonoBehaviour
 
         if (claimedCount > 0)
         {
+            GameAudioManager.Instance?.PlayProgressionReward();
             string summary = $"Claimed {claimedCount} reward{(claimedCount > 1 ? "s" : "")}! +{sumCoins} Coins · +{sumHarmony} Harmony";
             if (sumGems > 0) summary += $" · +{sumGems} Gem";
             if (grantedCard) summary += " · +Nature Card";

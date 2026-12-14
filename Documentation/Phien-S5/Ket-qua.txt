@@ -1,0 +1,208 @@
+[admin.log]
+PASS internal route, player and admin boundaries, scope and reason
+PASS two admin tabs in one Edge profile + copied tab denied + refresh
+PASS cancel + wrong password + simultaneous targeted revoke, 200/409 + fresh list, only game stopped
+PASS revoke-all detects new device; fresh confirmation ends only P
+PASS admin A logout keeps B and A's game alive
+PASS missing version, self suspension, self demotion, suspending admin and unknown role blocked
+PASS simultaneous suspension 200/409; UI refresh and no resurrection
+PASS leaderboard visibility 200/409
+PASS promote player 200/409
+PASS demotion revokes admin token
+PASS independent targets 200/200
+PASS configuration 200/409 + UI shows winner, no retry
+PASS two simultaneous reciprocal demotions inside transactions, one active admin remains, revoked session rejected
+PASS audit fields, rejection, unique request IDs, no password or admin JWT, entries=38
+
+[broken.log]
+PASS isolated storage and loopback
+PASS broken pipe returns to Login with no game session
+PASS PC A still active after missing pipe
+
+[browser.log]
+PASS QA transfer + signed local IPN replay
+PASS two concurrent Edge tabs + separate wallets, orders & HttpOnly cookies
+PASS mixed headers and missing cookie denied; both original sessions survive refresh
+PASS opener clone rejected, same-tab topup + Back
+PASS signed return visible to owner only + tampered signature rejected + no double credit
+PASS device list + mobile + cancel + wrong password + remote logout of game alone
+PASS remote logout of selected web session; other account unchanged
+PASS same-page A -> B, delayed wallet and expired order responses fenced
+PASS topup UI order and checkout using local mock only
+PASS logout this tab + Back cannot restore user
+PASS targeted launcher sign-out
+PASS logout-all A + B unaffected
+PASS registration, cross-account revoke rejected, offline logout stays signed in
+PASS isolated browser profile against second API: remote revocation detected without BroadcastChannel
+PASS no uncaught JS errors
+
+[cancel.log]
+PASS real launcher pipe to Unity
+PASS cancel preserved A
+PASS A fenced, launcher signed out
+PASS C owns revision 1
+PASS isolated storage and loopback
+PASS confirmation text fits rendered TMP bounds
+PASS pending cannot play, device and sync warning visible
+PASS cancel focused by default
+PASS launcher cancellation returns to Login
+PASS direct pending cannot play
+PASS one confirmation grants generation 2
+PASS game still active after launcher logout
+PASS offline read is not new game or logout
+PASS Continue loads cloud revision 1 in MapBuilding
+PASS market and trade retries require matching player and generation
+PASS prepare delayed reply
+PASS start delayed reply
+PASS request sent
+PASS pending local save retained
+PASS old game blocked on resume
+PASS one replacement notice in Login
+PASS late old reply discarded
+PASS no market, trade or Gem action after loss
+PASS revoked session cannot requeue
+PASS review copy bound to player, generation and revision
+
+[capture.log]
+PASS real launcher pipe to Unity
+PASS A fenced, launcher signed out
+PASS C owns revision 1
+PASS isolated storage and loopback
+PASS confirmation text fits rendered TMP bounds
+PASS pending cannot play, device and sync warning visible
+PASS cancel focused by default
+PASS one confirmation grants generation 2
+PASS game still active after launcher logout
+PASS offline read is not new game or logout
+PASS Continue loads cloud revision 1 in MapBuilding
+PASS market and trade retries require matching player and generation
+PASS prepare delayed reply
+PASS start delayed reply
+PASS request sent
+PASS pending local save retained
+PASS old game blocked on resume
+PASS one replacement notice in Login
+PASS late old reply discarded
+PASS no market, trade or Gem action after loss
+PASS revoked session cannot requeue
+PASS review copy bound to player, generation and revision
+
+[confirm.log]
+PASS real launcher pipe to Unity
+PASS A fenced, launcher signed out
+PASS C owns revision 1
+PASS isolated storage and loopback
+PASS confirmation text fits rendered TMP bounds
+PASS pending cannot play, device and sync warning visible
+PASS cancel focused by default
+PASS one confirmation grants generation 2
+PASS game still active after launcher logout
+PASS offline read is not new game or logout
+PASS Continue loads cloud revision 1 in MapBuilding
+PASS market and trade retries require matching player and generation
+PASS prepare delayed reply
+PASS start delayed reply
+PASS request sent
+PASS pending local save retained
+PASS old game blocked on resume
+PASS one replacement notice in Login
+PASS late old reply discarded
+PASS no market, trade or Gem action after loss
+PASS revoked session cannot requeue
+PASS review copy bound to player, generation and revision
+
+[invariants.log]
+PASS orders with more than one ledger credit = 0
+PASS server saves with offline marker = 0
+PASS order credits to incorrect player = 0
+PASS orphan active gameplay sessions = 0
+PASS multiple live game owners = 0
+PASS mismatched slot, account or generation = 0
+
+[market.log]
+PASS transfer succeeded with listings locked
+PASS purchase commits before transfer
+PASS retry after transfer returns original purchase
+PASS transfer succeeded with game_slots locked
+PASS old buyer blocked inside transaction after transfer
+PASS unbought listing remains active
+PASS one delivery of 10 wood and one seller credit of 47 coins after fee
+
+[persist.log]
+PASS isolated storage and loopback
+PASS fresh standalone session has no save
+PASS new game created on verified session
+PASS offline changes pending before exit
+PASS Unity received 503 on wake
+PASS 503 keeps local pending save without treating outage as revocation
+PASS restart restores generation 1 and preserves pending local changes
+PASS second PC saved revision 2
+PASS isolated storage and loopback
+PASS reopen checks persisted grant before play
+PASS new grant marks older changes for review
+PASS re-login pulls revision 2 without replaying old save
+PASS offline payload intact in review archive
+PASS scoped game logout acknowledged
+PASS server retains revision 2 and no offline marker
+PASS second PC fenced after fresh login
+
+[rollback.log]
+PASS legacy API on schema 023 creates revision 1 before migration
+PASS old JWT 401 and legacy login 403 on two APIs, owner and save unchanged
+PASS current API commits revision 2 under the new owner
+PASS compatible S1 rollback retained owner generation revision and save with old writers fenced
+PASS valid owner can write revision 3 after rollback
+PASS current API restored with revision 3 intact
+
+[server.log]
+PASS pending, web and launcher fenced, spoofed fields ignored
+PASS two API writes at baseRevision 0, one commit
+PASS two accounts same IP and separate saves
+PASS A and D have independent wallets 1000 vs 37
+PASS world publish, inbox ack, unpublish on active game
+PASS ownership, sensitive reauth, scoped revoke and list redaction
+PASS expired challenge denied and A remained active
+PASS cancel, expiry, 121s stale still requires confirm, launcher cross-instance single use and scoped logout
+PASS concurrent confirms on different API processes, exactly one winner
+PASS lost response recovery via status, latest revision retained
+PASS old JWT and ad link fenced across mutation endpoints
+PASS saves transfer completed
+PASS saves write before transfer committed
+PASS saves next owner reads expected revision 2
+PASS gem_wallets transfer completed
+PASS gem_wallets write before transfer committed
+PASS cross-device retry same key = one ledger entry
+PASS gem_wallets next owner reads expected revision 2
+PASS game_slots transfer completed
+PASS old write queued behind transfer rejected INSIDE write transaction
+PASS game_slots next owner reads expected revision 2
+PASS Other player still has 37 gems and revision 1 after first player spent 7 and saved
+PASS real expiry releases slot, save retained
+PASS web logout does not end game, game logout does not end another player
+PASS admin current logout preserves independent admin and game
+PASS demotion affects admin only, role restoration cannot resurrect session
+PASS legacy logout invalidates player tokens only
+PASS logout-all invalidates unused payment link without changing order status
+PASS all logout covers admin and pending launcher ticket
+PASS suspend and unsuspend cannot resurrect older credentials
+PASS two simultaneous first starts with no existing save
+PASS concurrent initial save creates one revision
+
+[stale.log]
+PASS real launcher pipe to Unity
+PASS isolated storage and loopback
+PASS confirmation text fits rendered TMP bounds
+PASS pending cannot play, device and sync warning visible
+PASS cancel focused by default
+PASS stale confirmation rejected without automatic retry
+PASS C retains game after stale B confirmation
+
+[tickets.log]
+PASS anonymous issuance refused
+PASS concurrent exchange exactly once
+PASS same identity, separate session
+PASS invalid ticket refused
+PASS expired after 62 seconds
+PASS ticket refused after server logout
+PASS launcher forgets revoked session
+

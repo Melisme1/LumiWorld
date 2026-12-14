@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>LumiWorld.Launcher</AssemblyName>
+    <RootNamespace>LumiWorld.Launcher</RootNamespace>
+    <Product>LumiWorld Launcher</Product>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>vi;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj"/>
+    <PackageReference Include="Velopack" Version="1.2.161"/>
+    <Resource Include="../../../Assets/Project/Art/Toàn cảnh LumiWorld huyền ảo bên vách biển.png" Link="Island.png"/>
+    <EmbeddedResource Include="$(PinnedConfig)" LogicalName="feed.json" Condition="Exists('$(PinnedConfig)')" />
+  </ItemGroup>
+</Project>

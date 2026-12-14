@@ -438,9 +438,12 @@ namespace LumiWorld.Acs.Islands
             Vector3 camPos = cam != null ? cam.transform.position : new Vector3(0f, 30f, -30f);
             float t = Application.isPlaying ? Time.time : 0f;
 
-            visibleItems.Clear();
+            // Recompute node transforms/sort every other frame in play mode; the previous batch is
+            // re-submitted on the skipped frames (drift/bob is slow, so the difference is invisible).
+            bool recompute = !Application.isPlaying || visibleItems.Count == 0 || (Time.frameCount & 1) == 0;
+            if (recompute) visibleItems.Clear();
 
-            for (int i = 0; i < bankNodes.Count; i++)
+            for (int i = 0; recompute && i < bankNodes.Count; i++)
             {
                 CloudBankNode node = bankNodes[i];
 
@@ -537,7 +540,7 @@ namespace LumiWorld.Acs.Islands
             if (visibleItems.Count == 0) return;
 
             // Back-to-front depth sort for silky artifact-free alpha compositing from every 360° camera angle
-            visibleItems.Sort((a, b) => b.SortKey.CompareTo(a.SortKey));
+            if (recompute) visibleItems.Sort((a, b) => b.SortKey.CompareTo(a.SortKey));
             ActiveBankInstanceCount = visibleItems.Count;
 
             if (useSprites)

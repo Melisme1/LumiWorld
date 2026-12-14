@@ -74,14 +74,21 @@ namespace LumiWorld.Acs
             float shadowDepth = 3.5f,
             float shadowBlur = 6f)
         {
+            var shadow = new Color(0.145f, 0.106f, 0.071f, shadowAlpha);
+            var offset = new Vector2(0f, -shadowDepth);
+            // Called every frame by some owners; only rebuild the mesh when something actually changed.
+            if (fillColor == fill && borderColor == border && Mathf.Approximately(cornerRadius, radius) &&
+                fullCapsuleEnds == fullCapsule && Mathf.Approximately(borderThickness, borderWidth) &&
+                !includeBottomDome && shadowColor == shadow && shadowOffset == offset &&
+                Mathf.Approximately(shadowSpread, shadowBlur)) return;
             fillColor = fill;
             borderColor = border;
             cornerRadius = radius;
             fullCapsuleEnds = fullCapsule;
             borderThickness = borderWidth;
             includeBottomDome = false;
-            shadowColor = new Color(0.145f, 0.106f, 0.071f, shadowAlpha);
-            shadowOffset = new Vector2(0f, -shadowDepth);
+            shadowColor = shadow;
+            shadowOffset = offset;
             shadowSpread = shadowBlur;
             SetVerticesDirty();
         }

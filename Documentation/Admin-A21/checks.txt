@@ -1,0 +1,48 @@
+[dot-before]
+Passed!  - Failed:     0, Passed:    14, Skipped:     0, Total:    14, Duration: 6 s - Lumi.Api.Tests.dll (net9.0)
+
+[dot-after]
+Passed!  - Failed:     0, Passed:    14, Skipped:     0, Total:    14, Duration: 6 s - Lumi.Api.Tests.dll (net9.0)
+
+[pay-before]
+OK Register QA OK
+OK Minor reminder
+OK SePay unavailable
+OK Busy
+OK POST orders + idempotency key
+OK 55 Gem 50000 VND
+OK Single order then GET checkout
+OK QA gateway and return URL
+
+[pay-after]
+OK Register QA OK
+OK Minor reminder
+OK SePay unavailable
+OK Busy
+OK POST orders + idempotency key
+OK 55 Gem 50000 VND
+OK Single order then GET checkout
+OK QA gateway and return URL
+OK QA IPN 00
+OK QA IPN 02
+OK Owner return
+OK Credited once and returned to history
+OK Signed-out visitor sees no order details
+OK Invalid signature in Vietnamese
+
+[after]
+OK Vietnamese and sandbox
+OK All six packages and prices
+Captured guest
+OK Guest cannot pay
+OK Selection not stored
+Captured history
+OK Keyboard focus
+OK Selected and summary
+Captured selected
+OK Connection error and retry
+OK Long name, empty history, no previous selection
+Captured empty
+Captured error
+OK 503 packages
+OK Missing ticket

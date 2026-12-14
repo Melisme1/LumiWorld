@@ -65,7 +65,24 @@ namespace LumiWorld.Acs
         public event Action<string, ResourceData, int, string> RareDropAwarded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetInstance() => instance = null;
+        private static void ResetInstance() { instance = null; cachedRiverMgr = null; cachedWildMgr = null; nextRiverFind = 0f; nextWildFind = 0f; }
+
+        // FindAnyObjectByType scans the scene; these managers are looked up at most once per 2s.
+        private static RiverNetworkManager cachedRiverMgr;
+        private static WildPackIncidentManager cachedWildMgr;
+        private static float nextRiverFind, nextWildFind;
+        private static RiverNetworkManager RiverMgr()
+        {
+            if (cachedRiverMgr == null && Time.unscaledTime >= nextRiverFind)
+            { cachedRiverMgr = FindAnyObjectByType<RiverNetworkManager>(); nextRiverFind = Time.unscaledTime + 2f; }
+            return cachedRiverMgr;
+        }
+        private static WildPackIncidentManager WildMgr()
+        {
+            if (cachedWildMgr == null && Time.unscaledTime >= nextWildFind)
+            { cachedWildMgr = FindAnyObjectByType<WildPackIncidentManager>(); nextWildFind = Time.unscaledTime + 2f; }
+            return cachedWildMgr;
+        }
 
         // Ownership suppresses seed production even when new settings are paused/invalid.
         public static bool ClaimsWorld
@@ -119,9 +136,10 @@ namespace LumiWorld.Acs
                 settingsFingerprint = null;
                 return;
             }
-            if (SettingsChanged()) ApplySettingsChange();
             if (Time.unscaledTime < nextDisplayRefresh) return;
             nextDisplayRefresh = Time.unscaledTime + Mathf.Max(0.1f, displayRefreshSeconds);
+            // Serializing both settings objects allocates strings; do it on the refresh tick, not every frame.
+            if (SettingsChanged()) ApplySettingsChange();
 
             string currentDisasterFingerprint = BuildDisasterFingerprint();
             if (!string.Equals(currentDisasterFingerprint, disasterFingerprint, StringComparison.Ordinal))
@@ -202,7 +220,7 @@ namespace LumiWorld.Acs
             if (habitat == null || !habitat.IsFormedBiome || habitat.members == null || habitat.members.Count == 0)
                 return false;
 
-            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
+            var riverMgr = RiverMgr();
             if (riverMgr == null) return false;
 
             var habHexes = new List<HexCoordinates>(habitat.members.Count);
@@ -218,7 +236,7 @@ namespace LumiWorld.Acs
             if (rates == null || habitat == null) return rates;
 
             // 1. Khóa hoàn toàn sản xuất nếu habitat đang bị đàn thú hoang chiếm giữ
-            var wildMgr = FindAnyObjectByType<WildPackIncidentManager>();
+            var wildMgr = WildMgr();
             if (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId))
             {
                 foreach (ProductionSlotRate rate in rates)
@@ -287,10 +305,10 @@ namespace LumiWorld.Acs
         {
             if (habitatManager == null) return string.Empty;
 
-            var wildMgr = FindAnyObjectByType<WildPackIncidentManager>();
+            var wildMgr = WildMgr();
             DisasterRuntimeManager disasterManager = null;
             bool hasDisasterMgr = worldGenerator != null && DisasterRuntimeManager.TryGetActive(out disasterManager);
-            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
+            var riverMgr = RiverMgr();
 
             var fingerprint = new StringBuilder();
             fingerprint.Append("RB=").Append(Mathf.RoundToInt(RiverProductivityBonus * 1000f)).Append(';');

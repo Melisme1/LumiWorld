@@ -12,4 +12,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6cd18423a697492c85d12b9606a5b980, type: 3}
   m_Name: CreatureModelRegistry
   m_EditorClassIdentifier: Assembly-CSharp::CreatureModelRegistry
-  entries: []
+  entries:
+  - key: florawisp_anm
+    model: {fileID: 4832321920718233604, guid: c82c2eb1edcad9f4e8631876a4b98aa0, type: 3}
+  - key: breezehorn_anm
+    model: {fileID: 3718456805891146086, guid: da2c5faefe99ac24b9b3eb76deff9c84, type: 3}
+  - key: silenepuff_anm
+    model: {fileID: 3752829347043982894, guid: 6791af933c6511f4a88ca2cf1ea44b62, type: 3}
+  - key: prismagale_anm
+    model: {fileID: 8457477800671601792, guid: c0287e44f1820fb428cf6edede196b82, type: 3}
+  - key: pinepang_anm
+    model: {fileID: 6729142999974748004, guid: 465171e3ef76499469956927cb64a723, type: 3}
+  - key: sylvaegis_anm
+    model: {fileID: 1204940520186734177, guid: e496f8d2e254f074faa7043f4ceb046b, type: 3}
+  - key: rilljay_anm
+    model: {fileID: 9027275123255145499, guid: 9b8c64d2e63f18d4abbf5d423c6fffa8, type: 3}
+  - key: karstshell_anm
+    model: {fileID: 5302049930353035237, guid: 0c5d56552cf3d13459f1c7cd23f21dec, type: 3}
+  - key: koipetal_anm
+    model: {fileID: 6087779391258538580, guid: bb86e8563e26c1b45a184eddfefcf66e, type: 3}
+  - key: seraphin_anm
+    model: {fileID: 2781263816577528713, guid: 0e45dc2c3aa149b46adf6819b54bcfca, type: 3}
+  - key: quetzalcroak_anm
+    model: {fileID: 4940711762692232197, guid: 27076796074c53d49803a99d65957773, type: 3}
+  - key: tropiflora_anm
+    model: {fileID: 7465944356744530983, guid: a99ff417d73ed82419dea02cf9effe0f, type: 3}
+  - key: chimcong_anm
+    model: {fileID: 5649687977297192498, guid: bb065a628e723c0409974aa187802dcd, type: 3}

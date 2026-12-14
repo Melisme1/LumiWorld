@@ -56,6 +56,8 @@ public class TradeSync : MonoBehaviour
 
     private void Start()
     {
+        AuthSession.AccountChanging -= inFlight.Clear;
+        AuthSession.AccountChanging += inFlight.Clear;
         StartCoroutine(ResendLoop());
     }
 
@@ -70,10 +72,13 @@ public class TradeSync : MonoBehaviour
 
     public static void ResendPending()
     {
-        if (!AuthSession.IsLoggedIn || EconomySaveSystem.Instance == null) return;
+        if (!GameSession.Ready || EconomySaveSystem.Instance == null) return;
 
         foreach (PendingTradeOp op in EconomySaveSystem.Instance.PendingTradeOps)
+        {
+            if (!SaveSync.CanReplay(op.playerId, op.generation)) continue;
             Send(op, null);
+        }
     }
 
     /// <summary>Gọi từ EconomySaveSystem khi áp mục hộp thư TradeOffered.</summary>
@@ -106,6 +111,7 @@ public class TradeSync : MonoBehaviour
     public static void Offer(string toPlayerId, CardData offerCard, int offerCount, CardData requestCard, int requestCount,
         Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         if (!CardTradeIds.IsTradable(offerCard) || !CardTradeIds.IsTradable(requestCard))
         {
             done?.Invoke(false, "Only creature cards can be traded.");
@@ -147,6 +153,7 @@ public class TradeSync : MonoBehaviour
     /// <summary>Đồng ý: thẻ được yêu cầu rời tay mình trước, server giao thẻ hai bên qua hộp thư.</summary>
     public static void Accept(TradeDto trade, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         CardData give = CardTradeIds.Find(trade.requestCardId);
         if (give == null)
         {
@@ -182,6 +189,7 @@ public class TradeSync : MonoBehaviour
 
     private static void Resolve(string kind, TradeDto trade, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         PendingTradeOp op = NewOp(kind);
         op.tradeId = trade.id;
 
@@ -199,10 +207,10 @@ public class TradeSync : MonoBehaviour
         if (!inFlight.Add(op.opKey)) return;
 
         // Kết quả về sau khi đã đổi tài khoản thì bỏ; thao tác còn trong bản lưu cũ, gửi lại khi tài khoản đó vào lại
-        string owner = AuthSession.PlayerId;
+        int owner = GameSession.Epoch;
         bool AccountChanged()
         {
-            if (AuthSession.PlayerId == owner) return false;
+            if (GameSession.Epoch == owner) return false;
             inFlight.Remove(op.opKey);
             return true;
         }
@@ -312,6 +320,8 @@ public class TradeSync : MonoBehaviour
 
     private static PendingTradeOp NewOp(string kind) => new PendingTradeOp
     {
+        playerId = AuthSession.PlayerId,
+        generation = AuthSession.Generation,
         opKey = Guid.NewGuid().ToString("N"),
         kind = kind,
         createdAtUtc = DateTime.UtcNow.ToString("o")

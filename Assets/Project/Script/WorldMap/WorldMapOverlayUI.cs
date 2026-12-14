@@ -233,8 +233,12 @@ public sealed class WorldMapOverlayUI : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    private int seenIslands;
+    private float nextMapRefresh;
     private void Update()
     {
+        if (IsOpen && !isBusy && GameSession.Ready && seenIslands != PlayerLiveUpdates.Islands &&
+            Time.unscaledTime >= nextMapRefresh) RefreshAllData();
         if (overlayRoot == null || !overlayRoot.activeSelf) return;
 
         SyncResponsiveScale();
@@ -928,6 +932,8 @@ public sealed class WorldMapOverlayUI : MonoBehaviour
 
     private void RefreshAllData()
     {
+        seenIslands = PlayerLiveUpdates.Islands;
+        nextMapRefresh = Time.unscaledTime + 2f;
         if (refreshRoutine != null) StopCoroutine(refreshRoutine);
         refreshRoutine = StartCoroutine(RefreshAllRoutine());
     }

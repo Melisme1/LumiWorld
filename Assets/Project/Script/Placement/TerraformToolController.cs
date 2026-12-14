@@ -8,8 +8,10 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Manages click-to-toggle multi-tile Raise / Lower Land placement on Wet Island.
-/// Players click individual tiles to queue elevation changes (+1 or -1) and confirm total cost.
+/// Raise / Lower Land, dùng kiểu kéo thả như các thẻ khác:
+/// kéo thẻ thả vào 1 ô để bắt đầu, sau đó bấm thêm ô khác để chọn nhiều ô (bấm lại để bỏ chọn).
+/// Mỗi ô được áp dụng tiêu hao 1 stack của thẻ (và phí Coins của thẻ); chọn tối đa bằng số stack đang có.
+/// Apply (Enter) để xác nhận, Cancel (Esc) để huỷ — huỷ thì không mất thẻ hay Coins.
 /// </summary>
 public class TerraformToolController : MonoBehaviour
 {
@@ -17,6 +19,10 @@ public class TerraformToolController : MonoBehaviour
     private static bool quitting;
 
     public static bool IsActiveToolMode => instance != null && instance.isActive;
+
+    /// <summary>Đang kéo thẻ Raise / Lower và con trỏ nằm trên một ô dùng được (CardDrag thu nhỏ thẻ như các thẻ khác).</summary>
+    public static bool IsDragHoveringValidTile =>
+        instance != null && instance.isActive && instance.cardDragging && instance.hoverShell != null && instance.hoverValid;
 
     public static TerraformToolController Instance
     {
@@ -58,6 +64,9 @@ public class TerraformToolController : MonoBehaviour
     private int hoverEmptyElev = -1;
 
     private bool pointerDownOnMap;
+    // Đang kéo lá thẻ từ tay; activeBeforeDrag = chế độ đã mở sẵn với chính thẻ này trước khi kéo.
+    private bool cardDragging;
+    private bool activeBeforeDrag;
     private Vector2 pointerDownPos;
     private string statusHint = string.Empty;
     private float statusHintUntil;
@@ -116,21 +125,62 @@ public class TerraformToolController : MonoBehaviour
             return;
         }
 
+        // Thẻ dùng kiểu kéo thả: bấm khi chưa dùng chỉ nhắc cách dùng.
         if (!isActive || activeCardUI != cardUI)
         {
-            Activate(cardUI);
-            int zone = cardUI.GetTerraformClickZone(eventData);
-            if (zone != 0) TrySetDirection(zone);
+            HexPlacementPreviewHUD.ShowFeedbackToast("Drag this card onto a tile to raise or lower it.");
             return;
         }
 
+        // Đang dùng: bấm mũi tên trái / phải trên thẻ để đổi Raise / Lower.
         int clickZone = cardUI.GetTerraformClickZone(eventData);
-        if (clickZone != 0 && clickZone != activeDirection)
+        if (clickZone != 0 && clickZone != activeDirection) TrySetDirection(clickZone);
+    }
+
+    /// <summary>CardDrag gọi khi bắt đầu kéo thẻ Raise / Lower. Trả về false nếu không dùng được lúc này.</summary>
+    public bool BeginCardDrag(CardUI cardUI)
+    {
+        if (WorldLaunch.IsVisit || cardUI == null || cardUI.CardData == null || !cardUI.CardData.IsTerraformTool()) return false;
+        var islands = IslandRuntimeManager.Instance;
+        if (islands != null && islands.Catalog.Find(islands.ActiveIslandId)?.allowsTerraform != true)
         {
-            if (TrySetDirection(clickZone)) return;
+            HexPlacementPreviewHUD.ShowFeedbackToast("Raise / Lower Land only works on islands that support terraforming.");
+            return false;
         }
 
-        Deactivate();
+        activeBeforeDrag = isActive && activeCardUI == cardUI;
+        if (!activeBeforeDrag) Activate(cardUI);
+        cardDragging = isActive;
+        return cardDragging;
+    }
+
+    /// <summary>
+    /// CardDrag gọi khi thả thẻ. Thả trúng ô hợp lệ thì chọn ô đó (thẻ quay về tay, chưa tiêu hao gì);
+    /// thả ra ngoài mà chưa chọn ô nào thì huỷ như thả hụt các thẻ khác.
+    /// </summary>
+    public void EndCardDrag(CardUI cardUI, Vector2 screenPosition)
+    {
+        bool wasDragging = cardDragging;
+        cardDragging = false;
+        if (!wasDragging || !isActive || activeCardUI != cardUI) return;
+
+        bool selected = !IsPointerOverHudOrUI(screenPosition) && HandleTileClick(screenPosition, fromDrop: true);
+        if (!selected && selectedHexes.Count == 0 && !activeBeforeDrag)
+        {
+            string reason = !string.IsNullOrEmpty(statusHint) ? statusHint : string.Empty;
+            Deactivate();
+            if (!string.IsNullOrEmpty(reason)) HexPlacementPreviewHUD.ShowFeedbackToast(reason);
+        }
+        activeBeforeDrag = false;
+    }
+
+    /// <summary>Số stack của thẻ đang dùng (mỗi ô tiêu hao 1).</summary>
+    private int AvailableStacks()
+    {
+        if (activeCardData == null) return 0;
+        if (CardDeskController.Instance != null)
+            return CardDeskController.Instance.GetHeldCount(CardDeskController.GetCardKey(activeCardData));
+        return activeCardUI != null ? activeCardUI.Count : 0;
     }
 
     public void Activate(CardUI cardUI)
@@ -154,7 +204,7 @@ public class TerraformToolController : MonoBehaviour
         isActive = true;
         activeCardUI = cardUI;
         activeCardData = cardUI.CardData;
-        activeDirection = 1;
+        activeDirection = cardUI.CardData.elevationChange < 0 ? -1 : 1;
         selectedHexes.Clear();
         statusHint = string.Empty;
         pointerDownOnMap = false;
@@ -168,6 +218,7 @@ public class TerraformToolController : MonoBehaviour
     {
         isActive = false;
         pointerDownOnMap = false;
+        cardDragging = false;
         statusHint = string.Empty;
         if (activeCardUI != null)
         {
@@ -256,9 +307,9 @@ public class TerraformToolController : MonoBehaviour
         if (mouse.leftButton.wasReleasedThisFrame)
         {
             bool altHeld = kb != null && (kb.leftAltKey.isPressed || kb.rightAltKey.isPressed);
-            if (pointerDownOnMap && !overHudOrUI && !altHeld && Vector2.Distance(mousePos, pointerDownPos) <= 6f)
+            if (!cardDragging && pointerDownOnMap && !overHudOrUI && !altHeld && Vector2.Distance(mousePos, pointerDownPos) <= 6f)
             {
-                HandleTileClick(mousePos);
+                HandleTileClick(mousePos, fromDrop: false);
             }
             pointerDownOnMap = false;
         }
@@ -266,21 +317,24 @@ public class TerraformToolController : MonoBehaviour
         AnimateShells();
     }
 
-    private void HandleTileClick(Vector2 mousePos)
+    /// <summary>Chọn / bỏ chọn ô dưới con trỏ. Thả thẻ (fromDrop) chỉ chọn thêm, không bỏ chọn. Trả về true nếu ô đang được chọn.</summary>
+    private bool HandleTileClick(Vector2 mousePos, bool fromDrop)
     {
+        EnsureSceneRefs();
         if (raycaster == null || mainCamera == null || worldGenerator == null || worldGenerator.MapTiles == null)
         {
-            return;
+            return false;
         }
 
         if (!raycaster.TryRaycastHex(mousePos, mainCamera, out HexCoordinates hex, out _) ||
             !worldGenerator.MapTiles.TryGetValue(hex, out GameObject tileObj) || tileObj == null)
         {
-            return;
+            return false;
         }
 
         if (selectedHexes.Contains(hex))
         {
+            if (fromDrop) return true;
             selectedHexes.Remove(hex);
             if (selectedShells.TryGetValue(hex, out GameObject shell))
             {
@@ -290,13 +344,20 @@ public class TerraformToolController : MonoBehaviour
             statusHint = string.Empty;
             RefreshDirectionConstraints();
             RefreshHud();
-            return;
+            return false;
         }
 
         if (!IslandPlacementRules.IsEmptyWetTerraformableTile(activeCardData, hex, tileObj, out int elev, out string reason))
         {
             SetHint(reason);
-            return;
+            return false;
+        }
+
+        int stacks = AvailableStacks();
+        if (selectedHexes.Count >= stacks)
+        {
+            SetHint(stacks <= 0 ? "No cards left." : $"Only {stacks} card{(stacks > 1 ? "s" : "")} left — 1 card per tile.");
+            return false;
         }
 
         if (selectedHexes.Count == 0)
@@ -319,15 +380,17 @@ public class TerraformToolController : MonoBehaviour
         else if (!IslandPlacementRules.CanTerraformTile(activeCardData, hex, tileObj, activeDirection, out string stepReason))
         {
             SetHint(stepReason);
-            return;
+            return false;
         }
 
         selectedHexes.Add(hex);
         Color color = activeDirection > 0 ? RaiseSelectedColor : LowerSelectedColor;
         selectedShells[hex] = CreateTileShell(tileObj, color, 0.048f, "TerraformSelected_" + hex.Q + "_" + hex.R);
+        ClearHoverVisual();
 
         RefreshDirectionConstraints();
         RefreshHud();
+        return true;
     }
 
     private void UpdateHoverPreview(Vector2 mousePos, bool overHudOrUI)
@@ -360,6 +423,8 @@ public class TerraformToolController : MonoBehaviour
         bool isEmptyWet = IslandPlacementRules.IsEmptyWetTerraformableTile(activeCardData, hex, tileObj, out int emptyElev, out _);
         int nextEmptyElev = isEmptyWet ? emptyElev : -1;
         bool validForDir = isEmptyWet && (selectedHexes.Count == 0 || (emptyElev + activeDirection >= 0 && emptyElev + activeDirection <= 2));
+        // Hết stack thì ô mới hiện đỏ (ô đã chọn vẫn bấm được để bỏ chọn)
+        if (validForDir && !selectedHexes.Contains(hex) && selectedHexes.Count >= AvailableStacks()) validForDir = false;
 
         bool changedHex = !hoverHex.HasValue || hoverHex.Value != hex || hoverShell == null || hoverValid != validForDir;
         if (changedHex)
@@ -448,18 +513,18 @@ public class TerraformToolController : MonoBehaviour
             GameAudioManager.Instance?.PlayCard();
         }
 
-        foreach (var kv in selectedShells)
+        // Mỗi ô đã đổi tiêu hao 1 stack, như đặt các thẻ khác.
+        GameObject slot = activeCardUI != null ? activeCardUI.gameObject : null;
+        for (int i = 0; i < applied && slot != null && CardDeskController.Instance != null; i++)
         {
-            if (kv.Value != null) Destroy(kv.Value);
+            CardDeskController.Instance.RemoveCard(slot);
         }
-        selectedShells.Clear();
-        selectedHexes.Clear();
-        ClearHoverVisual();
-        hoverEmptyElev = -1;
 
-        SetHint(applied > 0 ? $"Terraformed {applied} tile(s) (-{applied * feePerTile} Coins)." : "No tiles changed.");
-        RefreshDirectionConstraints();
-        RefreshHud();
+        string message = applied > 0
+            ? $"Terraformed {applied} tile{(applied > 1 ? "s" : "")} (-{applied} card{(applied > 1 ? "s" : "")}, -{applied * feePerTile} Coins)."
+            : "No tiles changed.";
+        Deactivate();
+        HexPlacementPreviewHUD.ShowFeedbackToast(message);
     }
 
     private void RebuildSelectedShellColors()
@@ -630,7 +695,7 @@ public class TerraformToolController : MonoBehaviour
         applyBtn = CreateVectorPillButton(hudBarRect, "ApplyBtn", "Apply", 106f, 36f, ApplySelection, out applyBtnBg, out applyBtnLabel);
         LumiWorldUITheme.PlaceTopLeft(applyBtn.GetComponent<RectTransform>(), 478f, 9f, 106f, 36f);
 
-        cancelBtn = CreateVectorPillButton(hudBarRect, "CancelBtn", "Done", 82f, 36f, Deactivate, out var cancelBg, out var cancelLbl);
+        cancelBtn = CreateVectorPillButton(hudBarRect, "CancelBtn", "Cancel", 82f, 36f, Deactivate, out var cancelBg, out var cancelLbl);
         LumiWorldUITheme.PlaceTopLeft(cancelBtn.GetComponent<RectTransform>(), 590f, 9f, 82f, 36f);
         cancelBg.ConfigurePill(LumiWorldUITheme.Inset, new Color(0.84f, 0.81f, 0.77f, 1f), 18f, true, 1.1f, 0f);
         cancelLbl.color = LumiWorldUITheme.Text;
@@ -732,12 +797,12 @@ public class TerraformToolController : MonoBehaviour
         }
         else if (count == 0)
         {
-            infoText.text = $"Click empty tiles ({feePerTile} Coins/tile)";
+            infoText.text = $"Drop on a tile · {AvailableStacks()} cards · {feePerTile} Coins/tile";
             infoText.color = LumiWorldUITheme.Muted;
         }
         else
         {
-            infoText.text = $"{count} tile{(count > 1 ? "s" : "")} · {total} Coins";
+            infoText.text = $"{count}/{AvailableStacks()} tiles · {count} card{(count > 1 ? "s" : "")} · {total} Coins";
             infoText.color = affordable ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
         }
 

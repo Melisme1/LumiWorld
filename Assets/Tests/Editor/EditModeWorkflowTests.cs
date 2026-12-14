@@ -10,6 +10,40 @@ namespace LumiWorld.Tests.EditMode
 {
     public class EditModeWorkflowTests
     {
+        [TestCase(null, 0)]
+        [TestCase("http://localhost:8080/", 0)]
+        [TestCase("https://old-link.trycloudflare.com/", 1)]
+        [TestCase("http://localhost:8080", 1)]
+        [TestCase("https://demo.example.org:8443/", 1)]
+        public void ApiAddress_IgnoresSavedServerSettings(string legacy, int addressVersion)
+        {
+            const string addressKey = "lumi.api.baseUrl";
+            const string versionKey = "lumi.api.addressVersion";
+            bool hadAddress = PlayerPrefs.HasKey(addressKey);
+            bool hadVersion = PlayerPrefs.HasKey(versionKey);
+            string original = PlayerPrefs.GetString(addressKey);
+            int version = PlayerPrefs.GetInt(versionKey);
+            try
+            {
+                if (legacy == null) PlayerPrefs.DeleteKey(addressKey);
+                else PlayerPrefs.SetString(addressKey, legacy);
+                PlayerPrefs.SetInt(versionKey, addressVersion);
+
+                Assert.AreEqual("https://lumiworld-tanh.vercel.app", ApiClient.BaseUrl);
+                Assert.IsFalse(typeof(ApiClient).GetProperty(nameof(ApiClient.BaseUrl)).CanWrite);
+                Assert.AreEqual(legacy != null, PlayerPrefs.HasKey(addressKey));
+                if (legacy != null) Assert.AreEqual(legacy, PlayerPrefs.GetString(addressKey));
+                Assert.AreEqual(addressVersion, PlayerPrefs.GetInt(versionKey));
+            }
+            finally
+            {
+                if (hadAddress) PlayerPrefs.SetString(addressKey, original);
+                else PlayerPrefs.DeleteKey(addressKey);
+                if (hadVersion) PlayerPrefs.SetInt(versionKey, version);
+                else PlayerPrefs.DeleteKey(versionKey);
+            }
+        }
+
         [Test]
         public void TC_01_01_TilePrefabs_HaveMeshForRuntimeCollider()
         {
@@ -278,7 +312,7 @@ namespace LumiWorld.Tests.EditMode
             float exactRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "caterpillar");
             float parentForHybridRankII = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
-                "braluff", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
+                "pinepang", LumiWorld.Acs.CreatureQualityRank.RankII, "caterpillar");
             float diffCommonRankV = LumiWorld.Acs.CreatureEnhancementRules.GetFodderContributionPct(
                 "caterpillar", LumiWorld.Acs.CreatureQualityRank.RankV, "cow");
             Assert.AreEqual(50f, exactRankII, 0.01f);

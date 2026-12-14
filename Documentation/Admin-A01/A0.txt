@@ -1,0 +1,23 @@
+Backend base: 6005ea0e9 + D:/Lumi + D:/LumiDB (src, tests, tools/site, migrations, scripts)
+API live SHA256: 72E9291C7A7D9F846B1611F7B596FFAD4250D61191F99F057F0065884982C305
+Baseline QA SHA256: A78E911DCE63D841520AF9B33E883C0F3A9D1C672F70356306519F2766D3D412
+Web: D:/LumiDeploy/portal/public/index.html SHA256 35973217B494978B4990F794D00BABDD724307660C80D244F96DEABF357307C9
+http://127.0.0.1:8080/health 200
+http://127.0.0.1:8080/admin/ 404
+http://127.0.0.1:8080/api/v1/admin/me 404
+http://127.0.0.1:18080/health 200
+http://127.0.0.1:18080/admin/ 404
+http://127.0.0.1:18080/api/v1/admin/me 404
+https://lumiworld-tanh.vercel.app/health 200
+https://lumiworld-tanh.vercel.app/admin/ 404
+https://lumiworld-tanh.vercel.app/api/v1/admin/me 404
+024_sessions
+admin|7
+player|25
+saves|11
+Paid|1
+Failed|1
+Cancelled|1
+Pending|1
+Expired|3
+{"days":7,"players":{"total":32,"active":26,"new":32},"worldsPublished":0,"market":{"sales":1,"coinsTraded":50,"activeListings":1,"listed":2,"cancelled":0},"visits":0,"obstacles":0}

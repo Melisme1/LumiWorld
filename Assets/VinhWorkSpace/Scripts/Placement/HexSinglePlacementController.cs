@@ -293,7 +293,8 @@ public class HexSinglePlacementController : MonoBehaviour
                     : 1;
                 BuildingUpgradeRequirement req = BuildingRules.GetConstructionRequirement(
                     currentCardData.GetBuildingTypeId(), targetLv, currentCardData.GetBuildingMaxLevel());
-                if (!BuildingRules.CanAffordRequirement(req, 0, out extraAffordError))
+                // Tính cả phí đặt thẻ: lúc đặt sẽ trừ Coins xây + phí đặt thẻ
+                if (!BuildingRules.CanAffordRequirement(req, placementFee, out extraAffordError))
                 {
                     canAffordFee = false;
                 }
@@ -458,7 +459,7 @@ public class HexSinglePlacementController : MonoBehaviour
                 : 1;
             settlementBuildReq = BuildingRules.GetConstructionRequirement(
                 cardData.GetBuildingTypeId(), targetLv, cardData.GetBuildingMaxLevel());
-            if (!BuildingRules.CanAffordRequirement(settlementBuildReq, 0, out string resourceError))
+            if (!BuildingRules.CanAffordRequirement(settlementBuildReq, placementFee, out string resourceError))
             {
                 HexPlacementPreviewHUD.ShowFeedbackToast(resourceError);
                 CancelPreview();
@@ -577,6 +578,11 @@ public class HexSinglePlacementController : MonoBehaviour
             }
 
             // TRƯỜNG HỢP 0: THẺ SÔNG SUỐI (RIVER CARD)
+            if (cardData.prefabToPlace == null && cardData.cardType == CardType.Creature)
+            {
+                BreedingManager.EnsureCardFullyConfigured(cardData);
+            }
+
             if (cardData.IsRiverCard())
             {
                 if (RiverNetworkManager.Instance != null)
@@ -799,6 +805,11 @@ public class HexSinglePlacementController : MonoBehaviour
                 }
             }
 
+            if (cardData.cardType == CardType.Creature && placedCardInstance != null)
+            {
+                GameAudioManager.Instance?.PlayCreaturePlace(cardData.cardID, cardData.cardName);
+            }
+
             // Đặt thành công: trừ phí đặt thẻ (đã kiểm tra đủ Coins ở trên)
             if (placementFee > 0)
             {
@@ -806,13 +817,75 @@ public class HexSinglePlacementController : MonoBehaviour
             }
 
             // Rain được tính khi dùng thành công trên đất, kể cả khi không có disaster để chữa.
-            if (isRainCard && LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainCardManager))
-                rainCardManager.RegisterRainCardUse();
+            if (isRainCard)
+            {
+                GameAudioManager.Instance?.PlayRainShower();
+                if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainCardManager))
+                    rainCardManager.RegisterRainCardUse();
+            }
         }
 
         WorldSaveSystem.RegisterPlacement(placedCardInstance);
         CancelPreview();
         return true;
+    }
+
+    /// <summary>
+    /// Ô được tưới Rain trong các bản game cũ có thể không lưu ô đất gốc, hoặc lúc nạp save bị ghi nhầm
+    /// "ô gốc" bằng chính ô đất xanh (Lush) hiện tại. Khi đó thẻ Return báo không có gì để khôi phục.
+    /// Hàm này suy ra lại ô đất khô ban đầu: trước hết theo luật biến đổi của thẻ Rain còn nằm trên ô,
+    /// sau đó theo cặp dryTiles / lushTiles trong IslandCatalog. Trả về true nếu ô có trạng thái gốc dùng được.
+    /// </summary>
+    public static bool RepairOriginalTileState(GameObject tile)
+    {
+        HexTileInfo info = tile != null ? tile.GetComponent<HexTileInfo>() : null;
+        if (info == null) return false;
+
+        bool hasUsableOriginal = info.hasOriginalTileState && info.originalSourcePrefab != null;
+        bool looksLush = info.hasLushEnvironment ||
+                         (info.sourcePrefab != null && info.sourcePrefab.name.IndexOf("Lush", System.StringComparison.OrdinalIgnoreCase) >= 0);
+        bool originalIsCurrentLush = hasUsableOriginal && info.originalSourcePrefab == info.sourcePrefab && looksLush;
+        if (hasUsableOriginal && !originalIsCurrentLush) return true;
+
+        GameObject dryPrefab = null;
+        foreach (PlacedCard placed in tile.GetComponentsInChildren<PlacedCard>(true))
+        {
+            if (placed != null && placed.cardData != null &&
+                placed.cardData.TryGetOriginalTilePrefab(tile, out GameObject inferred) && inferred != null)
+            {
+                dryPrefab = inferred;
+                break;
+            }
+        }
+        if (dryPrefab == null && looksLush) dryPrefab = FindDryPrefabForLushTile(info.sourcePrefab);
+
+        if (dryPrefab == null || dryPrefab == info.sourcePrefab) return hasUsableOriginal;
+        info.CaptureOriginalState(dryPrefab, info.ElevationLevel, info.ElevationLevel, false);
+        return true;
+    }
+
+    private static GameObject FindDryPrefabForLushTile(GameObject lushPrefab)
+    {
+        if (lushPrefab == null) return null;
+        var catalog = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null
+            ? LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog
+            : null;
+        if (catalog == null || catalog.islands == null) return null;
+
+        string lushName = lushPrefab.name.Replace("(Clone)", "").Trim();
+        foreach (var island in catalog.islands)
+        {
+            if (island == null || island.dryTiles == null || island.lushTiles == null) continue;
+            int pairs = Mathf.Min(island.dryTiles.Length, island.lushTiles.Length);
+            for (int i = 0; i < pairs; i++)
+            {
+                GameObject lush = island.lushTiles[i];
+                if (lush == null || island.dryTiles[i] == null) continue;
+                if (lush == lushPrefab || string.Equals(lush.name, lushName, System.StringComparison.OrdinalIgnoreCase))
+                    return island.dryTiles[i];
+            }
+        }
+        return null;
     }
 
     private bool ConfirmRestorePlacement(CardData restoreCard, GameObject oldTile, int placementFee)
@@ -830,19 +903,9 @@ public class HexSinglePlacementController : MonoBehaviour
             return false;
         }
 
-        // Older saves may have the transformed prefab saved but no original tile snapshot.
-        // Recover it from the Rain card's transform rule before deciding that restoration is invalid.
-        if (!oldInfo.hasOriginalTileState || oldInfo.originalSourcePrefab == null)
-        {
-            foreach (PlacedCard placed in oldTile.GetComponentsInChildren<PlacedCard>(true))
-            {
-                if (placed == null || placed.cardData == null ||
-                    !placed.cardData.TryGetOriginalTilePrefab(oldTile, out GameObject inferredPrefab)) continue;
-                oldInfo.CaptureOriginalState(inferredPrefab, oldInfo.ElevationLevel,
-                    oldInfo.ElevationLevel, false);
-                break;
-            }
-        }
+        // Older saves may have the transformed prefab saved but no (or a wrong) original tile snapshot.
+        // Recover it before deciding that restoration is invalid.
+        RepairOriginalTileState(oldTile);
         if (!oldInfo.hasOriginalTileState || oldInfo.originalSourcePrefab == null)
         {
             CancelPreview();
@@ -1079,6 +1142,11 @@ public class HexSinglePlacementController : MonoBehaviour
                 continue;
             }
 
+            if (cardData.prefabToPlace == null && cardData.cardType == CardType.Creature)
+            {
+                BreedingManager.EnsureCardFullyConfigured(cardData);
+            }
+
             if (cardData.IsTileTransformCard())
             {
                 PlacedCard pc = TransformTile(tileObj, hex, cardData);
@@ -1123,6 +1191,7 @@ public class HexSinglePlacementController : MonoBehaviour
             {
                 rainManager.RegisterRainCardUse();
             }
+            GameAudioManager.Instance?.PlayRainShower();
             WorldSaveSystem.MarkDirty();
         }
 

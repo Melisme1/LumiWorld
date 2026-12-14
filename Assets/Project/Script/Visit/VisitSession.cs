@@ -27,8 +27,12 @@ public static class VisitSession
 
     public static void Begin(WorldVisitResponse visit)
     {
-        startedFromOverlay = WorldMapOverlayUI.ReopenOnGameplayLoad;
-        FromWorldMap = startedFromOverlay || SceneManager.GetActiveScene().name == WorldMapController.SceneName;
+        // Refreshing the current visit must preserve where Back should return.
+        if (!Active || OwnerId != visit.playerId)
+        {
+            startedFromOverlay = WorldMapOverlayUI.ReopenOnGameplayLoad;
+            FromWorldMap = startedFromOverlay || SceneManager.GetActiveScene().name == WorldMapController.SceneName;
+        }
         Snapshot = visit.snapshot;
         OwnerId = visit.playerId ?? "";
         OwnerName = visit.displayName ?? "";

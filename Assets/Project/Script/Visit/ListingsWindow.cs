@@ -58,8 +58,11 @@ public class ListingsWindow : MonoBehaviour
 
     private void OnDestroy() => EconomyHUD.UnregisterWindow(gameObject);
 
+    private int seenMarket;
     private void Update()
     {
+        if (!busy && !GameDialogUI.IsAnyOpen && GameSession.Ready && seenMarket != PlayerLiveUpdates.Market)
+            Refresh();
         float scale = LumiWorldUITheme.ComputeResponsiveModalScale(transform, Width, panel.sizeDelta.y);
         panel.localScale = new Vector3(scale, scale, 1f);
 
@@ -73,6 +76,7 @@ public class ListingsWindow : MonoBehaviour
 
     private void Refresh()
     {
+        seenMarket = PlayerLiveUpdates.Market;
         EconomyHUD.ClearChildren(content);
         ShowEmpty("Loading listings...");
         SetStatus("Pay Coins now; the goods arrive in your inventory through the inbox.", Tone.Muted);

@@ -186,6 +186,113 @@ public class BreedingManager : MonoBehaviour
         return false;
     }
 
+    /// <summary>
+    /// Bảng công thức lai duy nhất của game, theo bản "Remaster hybrid creatures" của Acs (07/12/2026).
+    /// EnsureDefaultRecipes, GetOrCreateRecipeForPair và CreationLabUI.GetRecipeDirect đều đọc bảng này,
+    /// nên đổi công thức chỉ cần sửa ở đây.
+    /// </summary>
+    public sealed class HybridRecipeSpec
+    {
+        public readonly string recipeName;
+        public readonly string parentA;
+        public readonly string parentB;
+        public readonly string goodOffspring;
+        public readonly string epicOffspring;    // null nếu cặp này không ra bậc Epic
+        public readonly string legendOffspring;  // null nếu cặp này không ra bậc Legend
+        public readonly float goodRate;
+        public readonly float epicRate;
+        public readonly float legendRate;
+        public readonly float incubationSeconds;
+        public readonly int feeCoins;
+        public readonly string durationDisplay;
+
+        public HybridRecipeSpec(string recipeName, string parentA, string parentB,
+            string goodOffspring, string epicOffspring, string legendOffspring,
+            float goodRate, float epicRate, float legendRate,
+            float incubationSeconds, int feeCoins, string durationDisplay)
+        {
+            this.recipeName = recipeName;
+            this.parentA = parentA;
+            this.parentB = parentB;
+            this.goodOffspring = goodOffspring;
+            this.epicOffspring = epicOffspring;
+            this.legendOffspring = legendOffspring;
+            this.goodRate = goodRate;
+            this.epicRate = epicRate;
+            this.legendRate = legendRate;
+            this.incubationSeconds = incubationSeconds;
+            this.feeCoins = feeCoins;
+            this.durationDisplay = durationDisplay;
+        }
+
+        public bool IsPair(string a, string b)
+        {
+            return (string.Equals(a, parentA, StringComparison.OrdinalIgnoreCase) && string.Equals(b, parentB, StringComparison.OrdinalIgnoreCase)) ||
+                   (string.Equals(a, parentB, StringComparison.OrdinalIgnoreCase) && string.Equals(b, parentA, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    public static readonly HybridRecipeSpec[] CanonicalRecipes = new[]
+    {
+        // Starter Island
+        new HybridRecipeSpec("Recipe_Dandrift_Heathorn_Florawisp", "Dandrift", "Heathorn",
+            "Florawisp", "Breezehorn", null, 0.985f, 0.015f, 0f, 6300f, 55, "01h 45m"),
+        new HybridRecipeSpec("Recipe_Galume_Spriglide_Silenepuff", "Galume", "Spriglide",
+            "Silenepuff", null, "Prismagale", 0.995f, 0f, 0.005f, 4800f, 50, "01h 20m"),
+        new HybridRecipeSpec("Recipe_Bramblet_Petaluff_Pinepang", "Bramblet", "Petaluff",
+            "Pinepang", null, "Sylvaegis", 0.995f, 0f, 0.005f, 5400f, 55, "01h 30m"),
+        // Wet Island
+        new HybridRecipeSpec("Recipe_Fernkin_Pebbara_Rilljay", "Fernkin", "Pebbara",
+            "Rilljay", "Karstshell", null, 0.985f, 0.015f, 0f, 8100f, 65, "02h 15m"),
+        new HybridRecipeSpec("Recipe_Lotelle_Rivlet_Koipetal", "Lotelle", "Rivlet",
+            "Koipetal", null, "Seraphin", 0.995f, 0f, 0.005f, 9900f, 75, "02h 45m"),
+        new HybridRecipeSpec("Recipe_Puddleaf_Heliko_Quetzalcroak", "Puddleaf", "Heliko",
+            "Quetzalcroak", null, "Tropiflora", 0.995f, 0f, 0.005f, 7200f, 60, "02h 00m"),
+    };
+
+    /// <summary>Tìm công thức theo tên hiển thị của hai bố mẹ (CreationLabUI.GetCreatureDisplayName), không phân biệt thứ tự.</summary>
+    public static HybridRecipeSpec FindCanonicalRecipe(string parentNameA, string parentNameB)
+    {
+        if (string.IsNullOrEmpty(parentNameA) || string.IsNullOrEmpty(parentNameB)) return null;
+        foreach (var spec in CanonicalRecipes)
+            if (spec.IsPair(parentNameA, parentNameB)) return spec;
+        return null;
+    }
+
+    /// <summary>Dựng BreedingRecipe từ bảng; loadOffspring nhận tên thú lai (vd "Florawisp") và trả về CardData.</summary>
+    public static BreedingRecipe CreateRecipeFromSpec(HybridRecipeSpec spec, CardData parentA, CardData parentB, Func<string, CardData> loadOffspring)
+    {
+        if (spec == null) return null;
+        var rec = ScriptableObject.CreateInstance<BreedingRecipe>();
+        rec.name = spec.recipeName;
+        ApplySpec(rec, spec, parentA, parentB, loadOffspring);
+        return rec;
+    }
+
+    private static void ApplySpec(BreedingRecipe rec, HybridRecipeSpec spec, CardData parentA, CardData parentB, Func<string, CardData> loadOffspring)
+    {
+        rec.parentA = parentA;
+        rec.parentB = parentB;
+        rec.offspring = LoadSpecOffspring(spec.goodOffspring, loadOffspring);
+        rec.epicOffspring = LoadSpecOffspring(spec.epicOffspring, loadOffspring);
+        rec.legendOffspring = LoadSpecOffspring(spec.legendOffspring, loadOffspring);
+        rec.goodRate = spec.goodRate;
+        rec.epicRate = spec.epicRate;
+        rec.legendRate = spec.legendRate;
+        rec.incubationSeconds = spec.incubationSeconds;
+        rec.feeCoins = spec.feeCoins;
+        rec.durationDisplay = spec.durationDisplay;
+    }
+
+    private static CardData LoadSpecOffspring(string offspringName, Func<string, CardData> loadOffspring)
+    {
+        if (string.IsNullOrEmpty(offspringName)) return null;
+        CardData card = loadOffspring != null ? loadOffspring(offspringName) : null;
+        if (card == null) card = ResolveCardSafe(offspringName, offspringName.ToLowerInvariant());
+        if (card != null) EnsureCardFullyConfigured(card);
+        return card;
+    }
+
     public static GameObject LoadPrefabSafe(string path)
     {
         var go = Resources.Load<GameObject>(path);
@@ -312,6 +419,23 @@ public class BreedingManager : MonoBehaviour
         string id = (card.cardID ?? "").ToLowerInvariant();
         string nm = (card.cardName ?? card.name ?? "").ToLowerInvariant();
         string an = (card.name ?? "").ToLowerInvariant();
+
+        if (id.Contains("peacock") || nm.Contains("galume") || id.Contains("galume") || nm.Contains("peacock"))
+        {
+            card.cardID = "creature_peacock";
+            card.cardName = "Galume";
+            card.cardType = CardType.Creature;
+            card.occupiesTile = true;
+            if (card.cardImage == null)
+                card.cardImage = CreationLabUI.LoadSpriteSafe("CreatureAvatars/06_Galume")
+                              ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Galume");
+            if (card.prefabToPlace == null)
+                card.prefabToPlace = LoadPrefabSafe("CreatureModels/chimcong_anm")
+                                  ?? LoadPrefabSafe("Assets/Zoo_model3d/model_anm/chimcong_anm.prefab")
+                                  ?? LoadPrefabSafe("Assets/Project/Resources/CreatureModels/chimcong_anm.prefab")
+                                  ?? LoadPrefabSafe("Assets/Zoo_model3d/animation/chimcong_anm.glb");
+            return;
+        }
 
         if (id.Contains("petaluff") || nm.Contains("petaluff") || id.Contains("caterpillar") || nm.Contains("caterpillar"))
         {
@@ -559,69 +683,31 @@ public class BreedingManager : MonoBehaviour
         CardData puddleafCard   = ResolveCardSafe("Puddleaf", "creature_blossomfrog", "puddleaf", "blossomfrog");
         CardData helikoCard     = ResolveCardSafe("Heliko", "creature_parrot", "heliko", "parrot");
 
-        // Resolve all 12 Hybrid Offspring Cards (6 Common + 2 Epic + 4 Legend)
-        CardData florawispCard    = ResolveCardSafe("Florawisp", "florawisp");
-        CardData breezehornCard   = ResolveCardSafe("Breezehorn", "breezehorn");
-        CardData silenepuffCard   = ResolveCardSafe("Silenepuff", "silenepuff");
-        CardData prismagaleCard   = ResolveCardSafe("Prismagale", "prismagale");
-        CardData pinepangCard     = ResolveCardSafe("Pinepang", "pinepang");
-        CardData sylvaegisCard    = ResolveCardSafe("Sylvaegis", "sylvaegis");
-        CardData rilljayCard      = ResolveCardSafe("Rilljay", "rilljay");
-        CardData karstshellCard   = ResolveCardSafe("Karstshell", "karstshell");
-        CardData koipetalCard     = ResolveCardSafe("Koipetal", "koipetal");
-        CardData seraphinCard     = ResolveCardSafe("Seraphin", "seraphin");
-        CardData quetzalcroakCard = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
-        CardData tropifloraCard   = ResolveCardSafe("Tropiflora", "tropiflora");
-
-        System.Action<string, CardData, CardData, CardData, CardData, CardData, float, float, float, float, int, string> ensureRecipe =
-            (recName, pA, pB, goodOff, epicOff, legOff, gRate, eRate, lRate, sec, fee, dur) =>
+        var parentsByName = new Dictionary<string, CardData>(StringComparer.OrdinalIgnoreCase)
         {
-            if (pA == null || pB == null) return;
-            var existing = recipes.Find(r => r != null && r.name == recName);
+            { "Dandrift", dandriftCard }, { "Heathorn", heathornCard },
+            { "Galume", galumeCard },     { "Spriglide", spriglideCard },
+            { "Bramblet", brambletCard }, { "Petaluff", petaluffCard },
+            { "Fernkin", fernkinCard },   { "Pebbara", pebbaraCard },
+            { "Lotelle", lotelleCard },   { "Rivlet", rivletCard },
+            { "Puddleaf", puddleafCard }, { "Heliko", helikoCard },
+        };
+
+        // 6 công thức chuẩn (3 Starter + 3 Wet) lấy từ CanonicalRecipes
+        foreach (var spec in CanonicalRecipes)
+        {
+            parentsByName.TryGetValue(spec.parentA, out CardData pA);
+            parentsByName.TryGetValue(spec.parentB, out CardData pB);
+            if (pA == null || pB == null) continue;
+            var existing = recipes.Find(r => r != null && r.name == spec.recipeName);
             if (existing == null)
             {
                 existing = ScriptableObject.CreateInstance<BreedingRecipe>();
-                existing.name = recName;
+                existing.name = spec.recipeName;
                 recipes.Add(existing);
             }
-            existing.parentA = pA;
-            existing.parentB = pB;
-            existing.offspring = goodOff;
-            existing.epicOffspring = epicOff;
-            existing.legendOffspring = legOff;
-            existing.goodRate = gRate;
-            existing.epicRate = eRate;
-            existing.legendRate = lRate;
-            existing.incubationSeconds = sec;
-            existing.feeCoins = fee;
-            existing.durationDisplay = dur;
-        };
-
-        // --- STARTER ISLAND (3 symmetric pairs) ---
-        // Pair 1: Dandrift + Heathorn -> Florawisp (Common 98.5%) / Breezehorn (Epic 1.5%)
-        ensureRecipe("Recipe_Dandrift_Heathorn_Florawisp", dandriftCard, heathornCard,
-            florawispCard, breezehornCard, null, 0.985f, 0.015f, 0f, 6300f, 55, "01h 45m");
-
-        // Pair 2: Galume + Spriglide -> Silenepuff (Common 99.5%) / Prismagale (Legend 0.5%)
-        ensureRecipe("Recipe_Galume_Spriglide_Silenepuff", galumeCard, spriglideCard,
-            silenepuffCard, null, prismagaleCard, 0.995f, 0f, 0.005f, 4800f, 50, "01h 20m");
-
-        // Pair 3: Bramblet + Petaluff -> Pinepang (Common 99.5%) / Sylvaegis (Legend 0.5%)
-        ensureRecipe("Recipe_Bramblet_Petaluff_Pinepang", brambletCard, petaluffCard,
-            pinepangCard, null, sylvaegisCard, 0.995f, 0f, 0.005f, 5400f, 55, "01h 30m");
-
-        // --- WET ISLAND (3 symmetric pairs) ---
-        // Pair 4: Fernkin + Pebbara -> Rilljay (Common 98.5%) / Karstshell (Epic 1.5%)
-        ensureRecipe("Recipe_Fernkin_Pebbara_Rilljay", fernkinCard, pebbaraCard,
-            rilljayCard, karstshellCard, null, 0.985f, 0.015f, 0f, 8100f, 65, "02h 15m");
-
-        // Pair 5: Lotelle + Rivlet -> Koipetal (Common 99.5%) / Seraphin (Legend 0.5%)
-        ensureRecipe("Recipe_Lotelle_Rivlet_Koipetal", lotelleCard, rivletCard,
-            koipetalCard, null, seraphinCard, 0.995f, 0f, 0.005f, 9900f, 75, "02h 45m");
-
-        // Pair 6: Puddleaf + Heliko -> Quetzalcroak (Common 99.5%) / Tropiflora (Legend 0.5%)
-        ensureRecipe("Recipe_Puddleaf_Heliko_Quetzalcroak", puddleafCard, helikoCard,
-            quetzalcroakCard, null, tropifloraCard, 0.995f, 0f, 0.005f, 7200f, 60, "02h 00m");
+            ApplySpec(existing, spec, pA, pB, null);
+        }
 
         // Ensure all hybrid cards are fully configured
         foreach (var r in recipes)
@@ -1197,87 +1283,10 @@ public class BreedingManager : MonoBehaviour
         }
 
         // Create fallback recipe for canonical pair
-        string recName = "";
-        CardData goodOff = null, epicOff = null, legOff = null;
-        float gRate = 0.96f, eRate = 0.02f, lRate = 0.02f, sec = 3600f;
-        int fee = 50;
-        string dur = "01h 00m";
+        HybridRecipeSpec spec = FindCanonicalRecipe(nameA, nameB);
+        if (spec == null) return null;
 
-        if ((nameA == "Dandrift" && nameB == "Heathorn") || (nameA == "Heathorn" && nameB == "Dandrift"))
-        {
-            recName = "Recipe_Dandrift_Heathorn_Florawisp";
-            goodOff = ResolveCardSafe("Florawisp", "florawisp");
-            epicOff = ResolveCardSafe("Breezehorn", "breezehorn");
-            legOff  = null;
-            gRate = 0.985f; eRate = 0.015f; lRate = 0f;
-            sec = 6300f; fee = 55; dur = "01h 45m";
-        }
-        else if ((nameA == "Galume" && nameB == "Spriglide") || (nameA == "Spriglide" && nameB == "Galume"))
-        {
-            recName = "Recipe_Galume_Spriglide_Silenepuff";
-            goodOff = ResolveCardSafe("Silenepuff", "silenepuff");
-            epicOff = null;
-            legOff  = ResolveCardSafe("Prismagale", "prismagale");
-            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
-            sec = 4800f; fee = 50; dur = "01h 20m";
-        }
-        else if ((nameA == "Bramblet" && nameB == "Petaluff") || (nameA == "Petaluff" && nameB == "Bramblet"))
-        {
-            recName = "Recipe_Bramblet_Petaluff_Pinepang";
-            goodOff = ResolveCardSafe("Pinepang", "pinepang");
-            epicOff = null;
-            legOff  = ResolveCardSafe("Sylvaegis", "sylvaegis");
-            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
-            sec = 5400f; fee = 55; dur = "01h 30m";
-        }
-        else if ((nameA == "Fernkin" && nameB == "Pebbara") || (nameA == "Pebbara" && nameB == "Fernkin"))
-        {
-            recName = "Recipe_Fernkin_Pebbara_Rilljay";
-            goodOff = ResolveCardSafe("Rilljay", "rilljay");
-            epicOff = ResolveCardSafe("Karstshell", "karstshell");
-            legOff  = null;
-            gRate = 0.985f; eRate = 0.015f; lRate = 0f;
-            sec = 8100f; fee = 65; dur = "02h 15m";
-        }
-        else if ((nameA == "Lotelle" && nameB == "Rivlet") || (nameA == "Rivlet" && nameB == "Lotelle"))
-        {
-            recName = "Recipe_Lotelle_Rivlet_Koipetal";
-            goodOff = ResolveCardSafe("Koipetal", "koipetal");
-            epicOff = null;
-            legOff  = ResolveCardSafe("Seraphin", "seraphin");
-            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
-            sec = 9900f; fee = 75; dur = "02h 45m";
-        }
-        else if ((nameA == "Puddleaf" && nameB == "Heliko") || (nameA == "Heliko" && nameB == "Puddleaf"))
-        {
-            recName = "Recipe_Puddleaf_Heliko_Quetzalcroak";
-            goodOff = ResolveCardSafe("Quetzalcroak", "quetzalcroak");
-            epicOff = null;
-            legOff  = ResolveCardSafe("Tropiflora", "tropiflora");
-            gRate = 0.995f; eRate = 0f; lRate = 0.005f;
-            sec = 7200f; fee = 60; dur = "02h 00m";
-        }
-
-        if (string.IsNullOrEmpty(recName)) return null;
-
-        var rec = ScriptableObject.CreateInstance<BreedingRecipe>();
-        rec.name = recName;
-        rec.parentA = a;
-        rec.parentB = b;
-        rec.offspring = goodOff;
-        rec.epicOffspring = epicOff;
-        rec.legendOffspring = legOff;
-        rec.goodRate = gRate;
-        rec.epicRate = eRate;
-        rec.legendRate = lRate;
-        rec.incubationSeconds = sec;
-        rec.feeCoins = fee;
-        rec.durationDisplay = dur;
-
-        if (rec.offspring != null) EnsureCardFullyConfigured(rec.offspring);
-        if (rec.epicOffspring != null) EnsureCardFullyConfigured(rec.epicOffspring);
-        if (rec.legendOffspring != null) EnsureCardFullyConfigured(rec.legendOffspring);
-
+        var rec = CreateRecipeFromSpec(spec, a, b, null);
         recipes.Add(rec);
         return rec;
     }

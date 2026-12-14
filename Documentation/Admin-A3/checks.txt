@@ -1,0 +1,140 @@
+[flows]
+PASS Shared login qaP450c1cc0
+PASS Shared login demoAdminA
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminA
+PASS Default page size 20
+PASS players fits
+PASS Profile with ID
+PASS profile fits
+PASS sessions fits
+PASS Wrong password cleared, reason retained
+PASS Single remote logout and receipt
+PASS All sessions revoked
+PASS Shared login qaP450c1cc0
+PASS cases fits
+PASS Shared login demoAdminB
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminB
+PASS suspend fits
+PASS Timed suspension, blocked promotion
+PASS Existing sessions revoked
+PASS Concurrent admin sees stale revision
+PASS Shared login qaP450c1cc0
+PASS Unlock and login
+PASS Resolved case linked to action
+
+[roles]
+PASS Shared login qaPcfd1b206
+PASS Shared login demoAdminA
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminA
+PASS Dismissed is terminal
+PASS Public leaderboard initially visible
+PASS Public cache invalidated on hide
+PASS leaderboard fits
+PASS Show on all boards, public cache updated
+PASS Username confirmation
+PASS promote fits
+PASS Promotion does not elevate old sessions
+PASS Shared login qaPcfd1b206
+PASS Clean callback, second factor only
+PASS Correct admin qaPcfd1b206
+PASS Expired proof requires re-verification without losing inputs
+PASS Demotion immediately revokes admin
+PASS Receipt shows safe snapshots / environment / reason
+PASS audit fits
+PASS Actor and target filtering
+PASS history-mobile fits
+PASS players-mobile fits
+PASS profile-mobile fits
+PASS confirm-mobile fits
+PASS cases-mobile fits
+PASS No browser exceptions
+
+[duel]
+PASS Shared login demoAdminA
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminA
+PASS Invalid confirmation rejected by API
+PASS Role granted for QA duel
+PASS Invalid confirmation rejected by API
+PASS Role granted for QA duel
+PASS Shared login qaD6a42fb419
+PASS Clean callback, second factor only
+PASS Correct admin qaD6a42fb419
+PASS Shared login qaDe88dd149e
+PASS Clean callback, second factor only
+PASS Correct admin qaDe88dd149e
+PASS Concurrent opposite demotions leave one authorized admin in the pair
+PASS Return last QA duel account to player
+PASS Access denial
+PASS Failed requests in audit
+PASS Reject past expiry
+PASS Indefinite suspension
+PASS Orders scoped to selected player
+PASS Admin list excludes demoted player
+PASS admins-tablet fits
+PASS cases-tablet fits
+PASS No exceptions in concurrency run
+
+[dashboard]
+PASS Guest no admin 1440
+PASS Guest no admin 390
+PASS Shared login demoHidden
+PASS Long player name fits 1440
+PASS Long player name fits 390
+PASS Shared login demoAdminA
+PASS Admin button 390
+PASS Admin button 1440
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminA
+Main ms 81
+PASS Main overview < 3 seconds
+PASS Payment amount in VND
+PASS 7 days
+PASS overview-1440 fits
+PASS Menu breakpoint at 1440
+PASS overview-1280 fits
+PASS Menu breakpoint at 1280
+PASS overview-768 fits
+PASS Menu breakpoint at 768
+PASS overview-390 fits
+PASS Menu breakpoint at 390
+PASS Keyboard menu focus returns
+PASS Player count matches list
+PASS detail-390 fits
+PASS Kept player filter
+PASS players fits
+PASS detail-1440 fits
+Search p95 ms (30): 12
+PASS Search p95 < 1s
+PASS New accounts range matches
+PASS Paid orders drill-down
+PASS orders fits
+PASS No missing ledger entries, empty state
+PASS Today report
+PASS Days 30
+PASS Days 90
+PASS Custom max 90 days
+PASS Custom report accessible
+PASS reports fits
+PASS history fits
+PASS ranking fits
+PASS settings fits
+PASS Payment error isolated
+PASS partial fits
+PASS offline fits
+PASS Connection recovered
+PASS Slow block independent, refresh locked
+PASS Submitting blocks repeated actions
+PASS Stale version 409 simulated, refreshed and unchanged
+PASS Lost write response simulated without automatic resend
+PASS Admin sign-out keeps web
+PASS Shared login demoAdminB
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminB
+PASS Expired admin response returns to valid web session
+PASS No JS errors
+
+Passed!  - Failed:     0, Passed:   168, Skipped:     0, Total:   168, Duration: 18 s - Lumi.Api.Tests.dll (net9.0)

@@ -280,11 +280,11 @@ public class EconomySaveSystem : MonoBehaviour
                 {
                     // Lỗi tạm: giữ trên server. Không bao giờ áp được: vẫn ghi id và ack để mục được bỏ khỏi hàng chờ.
                     if (!discard) return false;
-                    appliedObstacleNotice = $"{senderName} sent {obstacleName} to [{obstacle.q}:{obstacle.r}], but it had no effect on that tile.";
+                    appliedObstacleNotice = $"{senderName} sent you {obstacleName}, but it had no effect on your island.";
                     break;
                 }
 
-                appliedObstacleNotice = $"{senderName} sent {obstacleName} to your island at [{obstacle.q}:{obstacle.r}].";
+                appliedObstacleNotice = $"{senderName} sent you {obstacleName}.";
                 break;
             }
 
@@ -492,14 +492,7 @@ public class EconomySaveSystem : MonoBehaviour
         store = new LocalEconomySaveStore(SaveSlot.PlayerId);
         data = store.Load();
 
-        // Lần đầu đăng nhập mà tài khoản chưa có bản lưu thì lấy bản guest trên máy (nếu có),
-        // để không mất tiến trình đã chơi trước khi có đăng nhập.
-        if (data == null && SaveSlot.IsAccount)
-        {
-            data = new LocalEconomySaveStore(SaveSlot.GuestId).Load();
-            if (data != null) isDirty = true;
-        }
-
+        // Keep guest data in its own slot. An account may only use its verified cloud snapshot.
         data = data ?? new EconomySaveData();
         if (data.islandAccess == null) data.islandAccess = new List<LumiWorld.Acs.Islands.IslandAccessRecord>();
         if (data.achievementProgress == null) data.achievementProgress = new List<AchievementProgressRecord>();
@@ -518,6 +511,9 @@ public class EconomySaveSystem : MonoBehaviour
         if (data.craftingJobs == null) data.craftingJobs = new List<CraftingJobRecord>();
         if (data.autoFeedClusters == null) data.autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
         if (data.breedingChambers == null) data.breedingChambers = new List<BreedingChamberSaveRecord>();
+
+        // 7 thú lai cũ đã bị xoá trong bản Remaster hybrid: đổi sang thú mới cùng cặp rồi ghi lại.
+        if (ObsoleteHybridMigration.Migrate(data)) isDirty = true;
     }
 
     public bool IsCreatureDiscovered(string cardId)

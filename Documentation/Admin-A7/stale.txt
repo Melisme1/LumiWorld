@@ -1,0 +1,7 @@
+PASS real launcher pipe to Unity
+PASS isolated storage and loopback
+PASS confirmation text fits rendered TMP bounds
+PASS pending cannot play, device and sync warning visible
+PASS cancel focused by default
+PASS stale confirmation rejected without automatic retry
+PASS C retains game after stale B confirmation

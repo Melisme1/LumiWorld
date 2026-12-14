@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Text;
 using UnityEngine;
@@ -10,9 +10,8 @@ using UnityEngine.Networking;
 /// </summary>
 public static class ApiClient
 {
-    private const string BaseUrlKey = "lumi.api.baseUrl";
-    private const string DefaultBaseUrl = "http://localhost:8080";
-    private const int TimeoutSeconds = 15;
+    private const string SiteUrl = "https://lumiworld-tanh.vercel.app";
+    internal const int TimeoutSeconds = 15;
 
     /// <summary>
     /// Header chống làm lại thao tác khi gửi lại vì mất mạng. Server đọc đúng tên này.
@@ -23,23 +22,37 @@ public static class ApiClient
     /// Báo khi server từ chối token đang gửi (401). Màn menu nghe sự kiện này để mời đăng nhập lại.
     /// Chỉ bắn khi request đã gửi kèm token, nên khách chưa đăng nhập không kích hoạt.
     /// </summary>
-    public static event Action SessionExpired;
+    public static event Action<ApiError> SessionExpired;
 
-    /// <summary>
-    /// Server address, remembered between launches. Change it on the login screen
-    /// when testing against a Cloudflare tunnel URL.
-    /// </summary>
+    // Pending and active game credentials must never be interchanged.
+    internal static IEnumerator SessionCall(string operation, string bearer, string json,
+        Action<AuthResponse> ok, Action<ApiError> failed)
+    {
+        string url = BaseUrl + "/api/v1/auth/" + operation;
+        using (var request = new UnityWebRequest(url, json == null ? "GET" : "POST"))
+        {
+            request.redirectLimit = 0;
+            request.downloadHandler = new DownloadHandlerBuffer();
+            if (json != null)
+            {
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+                request.SetRequestHeader("Content-Type", "application/json");
+            }
+            request.SetRequestHeader("Authorization", "Bearer " + bearer);
+            yield return Send(request, false, ok, failed, null);
+        }
+    }
+
+    // All player traffic uses the stable site. Ignore URLs saved by earlier clients.
     public static string BaseUrl
     {
-        get => PlayerPrefs.GetString(BaseUrlKey, DefaultBaseUrl);
-        set
+        get
         {
-            string cleaned = string.IsNullOrWhiteSpace(value)
-                ? DefaultBaseUrl
-                : value.Trim().TrimEnd('/');
-
-            PlayerPrefs.SetString(BaseUrlKey, cleaned);
-            PlayerPrefs.Save();
+#if UNITY_EDITOR
+            // Only the batch-mode session tests use a loopback API.
+            if (LauncherLogin.TestServer != null) return LauncherLogin.TestServer;
+#endif
+            return SiteUrl;
         }
     }
 
@@ -140,6 +153,7 @@ public static class ApiClient
 
         using (var request = new UnityWebRequest(BaseUrl + path, method))
         {
+            if (path == "/api/v1/auth/launcher/exchange") request.redirectLimit = 0;
             request.uploadHandler = new UploadHandlerRaw(payload);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
@@ -195,7 +209,19 @@ public static class ApiClient
         if (request.timeout <= 0) request.timeout = TimeoutSeconds;
         request.SetRequestHeader("Accept", "application/json");
 
-        bool sendingToken = withToken && AuthSession.IsLoggedIn;
+        int epoch = GameSession.Epoch;
+        if (withToken)
+        {
+            yield return GameSession.Verify();
+            if (epoch != GameSession.Epoch) yield break;
+            if (!GameSession.Verified)
+            {
+                onError?.Invoke(ApiError.Transport("Game session has not been verified."));
+                yield break;
+            }
+            request.redirectLimit = 0;
+        }
+        bool sendingToken = withToken;
         if (sendingToken)
             request.SetRequestHeader("Authorization", "Bearer " + AuthSession.AccessToken);
 
@@ -224,6 +250,7 @@ public static class ApiClient
         }
 
         yield return operation;
+        if (sendingToken && epoch != GameSession.Epoch) yield break;
 
         string text = request.downloadHandler != null ? request.downloadHandler.text : null;
 
@@ -234,7 +261,11 @@ public static class ApiClient
             // Hết phiên, hoặc admin vừa khóa tài khoản (403 ACCOUNT_SUSPENDED): mở lại màn đăng nhập.
             // Đăng nhập lại sẽ hiện thông báo tài khoản bị khóa.
             if (sendingToken && (request.responseCode == 401 || error.Code == "ACCOUNT_SUSPENDED"))
-                SessionExpired?.Invoke();
+            {
+                SessionExpired?.Invoke(error);
+                yield break;
+            }
+            if (sendingToken && request.responseCode >= 500) GameSession.Recheck();
 
             onError?.Invoke(error);
             yield break;
@@ -242,6 +273,7 @@ public static class ApiClient
 
         if (request.result != UnityWebRequest.Result.Success)
         {
+            if (sendingToken) GameSession.Recheck();
             onError?.Invoke(ApiError.Transport(request.error));
             yield break;
         }
@@ -258,6 +290,8 @@ public static class ApiClient
 [Serializable]
 public class ProblemDetails
 {
+    public string challengeId, deviceLabel, expiresAt, lastSyncAt;
+    public bool stale;
     public string title;
     public int status;
     public string detail;
@@ -274,6 +308,7 @@ public class ApiError
     /// never on Detail: codes are frozen, human-readable messages are not.
     /// </summary>
     public string Code { get; private set; }
+    public ProblemDetails Problem { get; private set; }
 
     public string Detail { get; private set; }
 
@@ -297,6 +332,7 @@ public class ApiError
 
             if (problem != null)
             {
+                error.Problem = problem;
                 error.Code = problem.code ?? "";
                 error.Detail = !string.IsNullOrEmpty(problem.detail) ? problem.detail : problem.title ?? "";
             }

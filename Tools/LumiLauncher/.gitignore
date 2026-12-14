@@ -1,0 +1,10 @@
+bin/
+obj/
+out/
+.vpk/
+*.user
+*.pfx
+*.pem
+*.key
+*.local.json
+!**/*.csproj

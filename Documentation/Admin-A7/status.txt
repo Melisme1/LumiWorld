@@ -1,0 +1,5 @@
+[04:50:19] Local: OK | Web: OK | API: READY | Admin: READY
+PASS Vercel Authentication https://lumiworld-admin-tanh.vercel.app/api/bridge 302
+PASS Vercel Authentication https://lumiworld-admin-tanh-eoek8k1hh-lunacys-projects.vercel.app/api/bridge 302
+PASS Vercel Authentication https://lumiworld-admin-tanh-n1zvdfumd-lunacys-projects.vercel.app/admin/ 302
+[04:56:21] Local: OK | Web: OK | API: READY | Admin: READY

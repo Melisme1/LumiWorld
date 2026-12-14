@@ -211,6 +211,19 @@ public class MarketUI : MonoBehaviour
             _backdropGo.SetActive(false);
     }
 
+    private int seenMarket;
+    private float nextListingRefresh;
+    private void Update()
+    {
+        if (!IsOpen || !GameSession.Ready || _isLoadingBrowse || _isLoadingMine || _isBuying ||
+            _isCreatingListing || _isCancelling || GameDialogUI.IsAnyOpen || Time.unscaledTime < nextListingRefresh) return;
+        if (seenMarket == PlayerLiveUpdates.Market && PlayerLiveUpdates.Connected) return;
+        seenMarket = PlayerLiveUpdates.Market;
+        nextListingRefresh = Time.unscaledTime + (PlayerLiveUpdates.Connected ? .25f : 5f);
+        if (_activeTab == MarketTab.Buy) FetchBrowseListings();
+        else FetchMyListings(_activeTab == MarketTab.MyListings);
+    }
+
     private void OnEnable()
     {
         if (CurrencyWallet.HasInstance)
@@ -260,6 +273,7 @@ public class MarketUI : MonoBehaviour
 
         IsOpen = true;
         ApplyScale();
+        seenMarket = PlayerLiveUpdates.Market;
         SwitchTab(_activeTab);
     }
 

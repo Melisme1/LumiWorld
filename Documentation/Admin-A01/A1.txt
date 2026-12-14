@@ -1,0 +1,65 @@
+PASS No admin password page
+PASS Incorrect password rejected
+PASS Shared login demoNew
+PASS Player safe return, no admin
+PASS Player returns without redirect loop
+PASS Shared login demoAdminA
+PASS Desktop account fits
+PASS 1280 account fits
+PASS 390 account fits
+PASS 768 account fits
+PASS Clean callback, second factor only
+PASS Incorrect OTP refused
+PASS Correct admin demoAdminA
+PASS Host-specific HttpOnly Secure Strict cookie
+PASS No JWT stored by JS
+PASS Transfer issued in test tab
+PASS Single use transfer
+PASS No gameplay on admin origin
+PASS Shared login demoNew
+PASS Player on mobile after refresh
+PASS Admin API closed on player host
+PASS Player cannot obtain grant
+PASS Shared login demoAdminB
+PASS Unregistered callback refused
+PASS Only registered callback accepted
+PASS Web signout cancels pending grant
+PASS Shared login demoAdminB
+PASS Clean callback, second factor only
+PASS Invalid PKCE verifier rejected
+PASS Invalid state rejected
+PASS Expired code rejected
+PASS Missing CSRF refused
+PASS Legacy login disabled
+PASS No self demotion or suspension
+PASS No admin suspension or locked promotion
+PASS Return without password or OTP on same web session
+PASS Exit admin preserves web session
+PASS Clean callback, second factor only
+PASS Cancel MFA keeps web login
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminA
+PASS Shared login demoAdminB
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminB
+PASS Two admins in separate tabs
+PASS Sensitive changes require recent MFA
+PASS One-use recovery code
+PASS Fresh proof accepted
+PASS Audit error rolls back change
+PASS Repeated change 200/409
+PASS Undo QA suspension
+PASS Promote and demote QA player
+PASS Concurrent demotions keep one active admin in pair
+PASS Demoted admin loses access immediately
+PASS Web logout closes linked admin
+PASS Shared login demoNew
+PASS Account switch cannot resume prior admin
+PASS Shared login demoAdminA
+PASS Clean callback, second factor only
+PASS Correct admin demoAdminA
+PASS Expired admin session
+PASS Expired admin preserves original web tab
+PASS Clean callback, second factor only
+PASS Per-account OTP limit enforced
+PASS No leftover active admin sessions

@@ -12,11 +12,16 @@ public class RegisterRequest
     public string username;
     public string password;
     public string confirmPassword;
+
+    // Bắt buộc từ server bản có migration 021: năm sinh (1900..năm nay) và đã tick đồng ý điều khoản
+    public int birthYear;
+    public bool acceptTerms;
 }
 
 [Serializable]
 public class LoginRequest
 {
+    public string deviceLabel;
     public string username;
     public string password;
 }
@@ -24,6 +29,8 @@ public class LoginRequest
 [Serializable]
 public class AuthResponse
 {
+    public string state;
+    public long generation;
     public string playerId;
     public string username;
     public string displayName;
