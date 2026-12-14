@@ -9,10 +9,14 @@ namespace LumiWorld.Acs
         Reedmarsh = 4,
         Lilywater = 5,
         Streamstone = 6,
-        Rainleaf = 7
+        Rainleaf = 7,
+        Sundunes = 8,
+        Savannah = 9,
+        Oasis = 10,
+        Ember = 11
     }
 
-    public enum HabitatIsland { None = 0, Starter = 1, Wet = 2 }
+    public enum HabitatIsland { None = 0, Starter = 1, Wet = 2, Arid = 3 }
     public enum AffinityRole { None = 0, Primary = 1, Secondary = 2 }
     public enum SpeciesIntegrationStatus { Active = 0, PendingData = 1, PendingModel = 2 }
     public enum ResourceTier { Tier1 = 1, Tier2 = 2 }
@@ -32,6 +36,11 @@ namespace LumiWorld.Acs
                 case BiomeAffinity.Streamstone:
                 case BiomeAffinity.Rainleaf:
                     return HabitatIsland.Wet;
+                case BiomeAffinity.Sundunes:
+                case BiomeAffinity.Savannah:
+                case BiomeAffinity.Oasis:
+                case BiomeAffinity.Ember:
+                    return HabitatIsland.Arid;
                 default:
                     return HabitatIsland.None;
             }

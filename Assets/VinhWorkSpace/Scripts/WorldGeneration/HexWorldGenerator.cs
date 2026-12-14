@@ -71,7 +71,7 @@ public class HexWorldGenerator : MonoBehaviour
         return tile;
     }
 
-    public void CreateIslandCenter(HexCoordinates center, int radius, GameObject[] prefabs, int startingElevation)
+    public void CreateIslandCenter(HexCoordinates center, int radius, GameObject[] prefabs, int startingElevation, System.Func<HexCoordinates, GameObject[]> terrainAt = null)
     {
         for (int q = -radius; q <= radius; q++)
             for (int r = Mathf.Max(-radius, -q - radius); r <= Mathf.Min(radius, -q + radius); r++)
@@ -80,7 +80,9 @@ public class HexWorldGenerator : MonoBehaviour
                 // The opening Nature hand always has a legal three-hex home after Rain.
                 int level = (q == 0 && r == 0) || (q == 1 && r == 0) || (q == 0 && r == 1)
                     ? startingElevation : Mathf.Abs(q * 7 + r * 11) % 3;
-                CreateTile(center + relative, prefabs[level], level, false, Quaternion.identity);
+                HexCoordinates hex = center + relative;
+                var palette = terrainAt?.Invoke(hex) ?? prefabs;
+                CreateTile(hex, palette[level], level, false, Quaternion.identity);
             }
     }
 

@@ -237,3 +237,131 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+  - gddKey: sparkrunner
+    displayName: Sparkrunner
+    species: {fileID: 11400000, guid: f7b8a70e3855f1f4081e4e4419222828, type: 2}
+    creatureCard: {fileID: 11400000, guid: 0d2e3326e4996cb41bacbbd39ff47b4a, type: 2}
+    primaryAffinity: 8
+    secondaryAffinity: 9
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: gildscarab
+    displayName: Gildscarab
+    species: {fileID: 11400000, guid: cde147014b56fe64eacc834803e0fa34, type: 2}
+    creatureCard: {fileID: 11400000, guid: 4a55787357ac06946926bd106e26228e, type: 2}
+    primaryAffinity: 8
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: agavethorn
+    displayName: Agavethorn
+    species: {fileID: 11400000, guid: 0d8500161c9f5154f89b8529ba849235, type: 2}
+    creatureCard: {fileID: 11400000, guid: 8309589d63fe1de44a3d2464e0032e07, type: 2}
+    primaryAffinity: 8
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: ambersting
+    displayName: Ambersting
+    species: {fileID: 11400000, guid: 2c543b3be21a2c04bb6c84de817edfc1, type: 2}
+    creatureCard: {fileID: 11400000, guid: 9b21219879d1cdc49a814ceedf080356, type: 2}
+    primaryAffinity: 8
+    secondaryAffinity: 11
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: mesamoth
+    displayName: Mesamoth
+    species: {fileID: 11400000, guid: dec1dbfbf9fd67b4eb985fbce6dee34b, type: 2}
+    creatureCard: {fileID: 11400000, guid: 8da3788b5c819d144b065b20c913c815, type: 2}
+    primaryAffinity: 9
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: pyrosable
+    displayName: Pyrosable
+    species: {fileID: 11400000, guid: 1d0053bcb056bd94abde3088e17a9f29, type: 2}
+    creatureCard: {fileID: 11400000, guid: 6185de9a1a8ad4e4086c0959e82050db, type: 2}
+    primaryAffinity: 9
+    secondaryAffinity: 11
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: sunquill
+    displayName: Sunquill
+    species: {fileID: 11400000, guid: 42634f8005fc3594fa8510fcf60cc796, type: 2}
+    creatureCard: {fileID: 11400000, guid: fa0ca94ef4a11fb41821c32abebb3c85, type: 2}
+    primaryAffinity: 9
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: floradiloph
+    displayName: Floradiloph
+    species: {fileID: 11400000, guid: 7985c807f8bafb34097a70b5ee050097, type: 2}
+    creatureCard: {fileID: 11400000, guid: 51e62fc2aa88dc64cbcafcb5ae8bca72, type: 2}
+    primaryAffinity: 9
+    secondaryAffinity: 10
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: prismfin
+    displayName: Prismfin
+    species: {fileID: 11400000, guid: 2df15a6233f185e4bb4e55a4abecc29c, type: 2}
+    creatureCard: {fileID: 11400000, guid: c47db3cc4425cc441b475d5f81cc4678, type: 2}
+    primaryAffinity: 10
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: vapormel
+    displayName: Vapormel
+    species: {fileID: 11400000, guid: 768bc9dfc3b089d4a98711abbf659403, type: 2}
+    creatureCard: {fileID: 11400000, guid: 64aa9847989639648aafa1913b1e6835, type: 2}
+    primaryAffinity: 10
+    secondaryAffinity: 8
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: miraray
+    displayName: Miraray
+    species: {fileID: 11400000, guid: b376c1d3417f2bf4283d13de12b61863, type: 2}
+    creatureCard: {fileID: 11400000, guid: b48ea88e2d0abd34ba914b7aa95cb579, type: 2}
+    primaryAffinity: 10
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: miragelynx
+    displayName: Miragelynx
+    species: {fileID: 11400000, guid: 706a4bbc8a7e36348a3da8abe6d1ffc8, type: 2}
+    creatureCard: {fileID: 11400000, guid: aa744e04f240380478eabb64421965da, type: 2}
+    primaryAffinity: 10
+    secondaryAffinity: 8
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: cinderlotl
+    displayName: Cinderlotl
+    species: {fileID: 11400000, guid: 8eb0288e9c514c849a6e333b65b47750, type: 2}
+    creatureCard: {fileID: 11400000, guid: 17651b9273651194597c6f9264aa2f78, type: 2}
+    primaryAffinity: 11
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: ashplume
+    displayName: Ashplume
+    species: {fileID: 11400000, guid: d1f4d9c32e6f8a34681f568a012dcf69, type: 2}
+    creatureCard: {fileID: 11400000, guid: 04db27ad1fdc66247a8bd3ddb5a65d0c, type: 2}
+    primaryAffinity: 11
+    secondaryAffinity: 10
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: calderoise
+    displayName: Calderoise
+    species: {fileID: 11400000, guid: 9a7913f6c98803c41889286ed0474536, type: 2}
+    creatureCard: {fileID: 11400000, guid: 634056633d1f8f94bb88dccf1294daea, type: 2}
+    primaryAffinity: 11
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+  - gddKey: pyrohawk
+    displayName: Pyrohawk
+    species: {fileID: 11400000, guid: d528e8774d5f223498509e66ae603b91, type: 2}
+    creatureCard: {fileID: 11400000, guid: a59a04eb4f9c7b74ba7f0da2a9804da2, type: 2}
+    primaryAffinity: 11
+    secondaryAffinity: 9
+    tertiaryAffinity: 0
+    integrationStatus: 0

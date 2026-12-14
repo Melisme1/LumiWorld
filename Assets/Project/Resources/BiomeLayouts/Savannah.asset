@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31790e2e0ed856418ca2b0557e820c4, type: 3}
+  m_Name: Savannah
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
+  biomeId: savannah_001
+  dryCorridorWidth: 0.28
+  sizingVersion: 1
+  layers:
+  - roleId: Landmark
+    guides:
+    - u: 0.54
+      v: 0.62
+    spread: 0.10
+    ground: 0
+    spacing: 0.42
+    obstacleRadius: 0.10
+    allowedVisualOverlap: 0.23
+    solidFootprintFraction: 0.38
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+    hex10:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.38
+        targetMax: 0.64
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.64
+  - roleId: GroundCover
+    guides:
+    - u: 0.21
+      v: 0.31
+    - u: 0.75
+      v: 0.34
+    - u: 0.31
+      v: 0.74
+    - u: 0.72
+      v: 0.75
+    spread: 0.28
+    ground: 0
+    spacing: 0.42
+    obstacleRadius: 0.10
+    allowedVisualOverlap: 0.23
+    solidFootprintFraction: 0.38
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
+      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
+      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
+      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
+      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex3:
+      enabled: 1
+      count: 7
+      assets:
+      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
+      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
+      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
+      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
+      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex6:
+      enabled: 1
+      count: 13
+      assets:
+      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
+      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
+      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
+      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
+      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5
+    hex10:
+      enabled: 1
+      count: 20
+      assets:
+      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
+      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
+      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
+      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
+      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.19
+        targetMax: 0.5
+        minHeight: 0.045
+        maxHeight: 2.2
+        minFootprint: 0.09
+        maxFootprint: 0.5

@@ -752,173 +752,126 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         return null;
     }
 
+    private TextMeshProUGUI auraTooltipText;
+
     private float RefreshHybridAuraSection()
     {
-        for (int i = 0; i < spawnedAuraEntries.Count; i++)
+        if (auraTooltipText != null) auraTooltipText.transform.parent.gameObject.SetActive(false);
+        foreach (var entry in spawnedAuraEntries)
         {
-            if (spawnedAuraEntries[i] != null) Destroy(spawnedAuraEntries[i]);
+            if (entry == null) continue;
+            entry.SetActive(false);
+            Destroy(entry);
         }
         spawnedAuraEntries.Clear();
 
-        if (hybridAuraSectionRoot == null || currentHabitat == null)
-        {
-            return 0f;
-        }
+        if (hybridAuraSectionRoot == null || currentHabitat == null) return 0f;
 
         BiomeHybridAuraSummary summary = HybridAuraResolver.TryGetActive(out var resolver)
             ? resolver.GetBiomeSummary(currentHabitat.habitatId)
             : null;
+        bool hasEffects = summary != null && summary.HasAnyDisplayableEntry;
+        hybridAuraSectionRoot.gameObject.SetActive(hasEffects);
+        if (!hasEffects) return 0f;
 
-        if (summary == null || !summary.HasAnyDisplayableEntry)
-        {
-            hybridAuraSectionRoot.gameObject.SetActive(false);
-            return 0f;
-        }
-
-        hybridAuraSectionRoot.gameObject.SetActive(true);
+        const float rowPitch = 38f;
         float cursorY = -22f;
-
         if (summary.ResidentEffect != null)
         {
-            const float cardH = 58f;
-            ActiveHybridEffectViewModel eff = summary.ResidentEffect;
-            bool isLegend = eff.Tier == CardRarity.Legend;
-
-            GameObject cardObj = new GameObject("ResidentHybridCard", typeof(RectTransform), typeof(Image));
-            cardObj.transform.SetParent(hybridAuraSectionRoot, false);
-            RectTransform rt = cardObj.GetComponent<RectTransform>();
-            SetTopLeft(rt, new Vector2(0f, cursorY), new Vector2(P05ResidentsWidth, cardH));
-
-            Image bg = cardObj.GetComponent<Image>();
-            bg.sprite = LumiWorldUITheme.SurfaceSprite;
-            bg.type = Image.Type.Sliced;
-            bg.color = isLegend ? new Color(0.99f, 0.95f, 0.85f, 1f) : new Color(0.93f, 0.96f, 0.99f, 1f);
-            bg.raycastTarget = false;
-
-            var outline = cardObj.AddComponent<Outline>();
-            outline.effectColor = isLegend ? new Color(0.83f, 0.63f, 0.16f, 0.80f) : new Color(0.55f, 0.65f, 0.78f, 0.78f);
-            outline.effectDistance = new Vector2(1.2f, -1.2f);
-
-            Sprite avatar = HabitatCreaturePanelStyle.GetCreatureAvatar(eff.SpeciesId, CreatureQualityRank.RankI);
-            if (avatar != null)
-            {
-                GameObject avtObj = new GameObject("Avatar", typeof(RectTransform), typeof(Image));
-                avtObj.transform.SetParent(rt, false);
-                SetTopLeft(avtObj.GetComponent<RectTransform>(), new Vector2(8f, -9f), new Vector2(40f, 40f));
-                Image avtImg = avtObj.GetComponent<Image>();
-                avtImg.sprite = avatar;
-                avtImg.preserveAspect = true;
-                avtImg.raycastTarget = false;
-            }
-
-            string tierBadge = isLegend ? "<color=#B45309>[LEGEND]</color>" : "<color=#475569>[EPIC]</color>";
-            string statusTag;
-            if (eff.IsEffectActive)
-            {
-                statusTag = "<color=#15803D>● Active</color>";
-            }
-            else if (eff.IsSuppressedByDuplicateApex)
-            {
-                statusTag = "<color=#B45309>● Inactive (Max 1/Biome)</color>";
-            }
-            else
-            {
-                statusTag = $"<color=#B45309>● Place in {eff.PrimaryAffinity}</color>";
-            }
-
-            TextMeshProUGUI titleLbl = CreateLabel(
-                rt,
-                "Title",
-                $"<b>{eff.DisplayName}</b> {tierBadge}  {statusTag}",
-                10.8f,
-                LumiWorldUITheme.Text,
-                false,
-                TextAlignmentOptions.MidlineLeft);
-            titleLbl.enableAutoSizing = true;
-            titleLbl.fontSizeMin = 8.8f;
-            titleLbl.fontSizeMax = 11f;
-            titleLbl.overflowMode = TextOverflowModes.Ellipsis;
-            SetTopLeft(titleLbl.rectTransform, new Vector2(54f, -5f), new Vector2(P05ResidentsWidth - 62f, 18f));
-
-            string desc = eff.IsEffectActive
-                ? $"<b>{eff.EffectTitle}:</b> {eff.EffectShortDesc}"
-                : $"Move to <b>{eff.PrimaryAffinity}</b> to activate {eff.EffectTitle} & drop {eff.RareDropDisplayName}.";
-
-            TextMeshProUGUI descLbl = CreateLabel(
-                rt,
-                "Desc",
-                desc,
-                9.5f,
-                LumiWorldUITheme.Muted,
-                false,
-                TextAlignmentOptions.TopLeft);
-            descLbl.textWrappingMode = TextWrappingModes.Normal;
-            descLbl.overflowMode = TextOverflowModes.Ellipsis;
-            SetTopLeft(descLbl.rectTransform, new Vector2(54f, -24f), new Vector2(P05ResidentsWidth - 62f, 30f));
-
-            spawnedAuraEntries.Add(cardObj);
-            cursorY -= (cardH + 5f);
+            CreateHybridAuraRow(summary.ResidentEffect, cursorY, false);
+            cursorY -= rowPitch;
         }
 
         if (summary.NeighborLegendEffects != null)
         {
-            for (int i = 0; i < summary.NeighborLegendEffects.Count; i++)
+            foreach (var effect in summary.NeighborLegendEffects)
             {
-                ActiveHybridEffectViewModel n = summary.NeighborLegendEffects[i];
-                if (n == null) continue;
-
-                const float stripH = 40f;
-                Color accent = n.Theme != null ? n.Theme.primaryColor : new Color(0.27f, 0.85f, 0.78f, 1f);
-
-                GameObject stripObj = new GameObject($"NeighborAura_{i}", typeof(RectTransform), typeof(Image));
-                stripObj.transform.SetParent(hybridAuraSectionRoot, false);
-                RectTransform srt = stripObj.GetComponent<RectTransform>();
-                SetTopLeft(srt, new Vector2(0f, cursorY), new Vector2(P05ResidentsWidth, stripH));
-
-                Image sbg = stripObj.GetComponent<Image>();
-                sbg.sprite = LumiWorldUITheme.SurfaceSprite;
-                sbg.type = Image.Type.Sliced;
-                sbg.color = Color.Lerp(LumiWorldUITheme.Surface, accent, 0.14f);
-                sbg.raycastTarget = false;
-
-                // Left accent bar
-                GameObject barObj = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
-                barObj.transform.SetParent(srt, false);
-                SetTopLeft(barObj.GetComponent<RectTransform>(), new Vector2(2f, -4f), new Vector2(3.5f, stripH - 8f));
-                Image barImg = barObj.GetComponent<Image>();
-                barImg.color = accent;
-                barImg.raycastTarget = false;
-
-                Sprite nAvatar = HabitatCreaturePanelStyle.GetCreatureAvatar(n.SpeciesId, CreatureQualityRank.RankI);
-                if (nAvatar != null)
-                {
-                    GameObject navObj = new GameObject("Avatar", typeof(RectTransform), typeof(Image));
-                    navObj.transform.SetParent(srt, false);
-                    SetTopLeft(navObj.GetComponent<RectTransform>(), new Vector2(10f, -7f), new Vector2(26f, 26f));
-                    Image navImg = navObj.GetComponent<Image>();
-                    navImg.sprite = nAvatar;
-                    navImg.preserveAspect = true;
-                    navImg.raycastTarget = false;
-                }
-
-                TextMeshProUGUI nLbl = CreateLabel(
-                    srt,
-                    "Text",
-                    $"<b>{n.DisplayName} Aura</b> <color=#64748B>({n.HostAffinity})</color>\n{n.EffectShortDesc}",
-                    9.4f,
-                    LumiWorldUITheme.Text,
-                    false,
-                    TextAlignmentOptions.TopLeft);
-                nLbl.textWrappingMode = TextWrappingModes.Normal;
-                nLbl.overflowMode = TextOverflowModes.Ellipsis;
-                SetTopLeft(nLbl.rectTransform, new Vector2(42f, -4f), new Vector2(P05ResidentsWidth - 48f, stripH - 6f));
-
-                spawnedAuraEntries.Add(stripObj);
-                cursorY -= (stripH + 4f);
+                if (effect == null) continue;
+                CreateHybridAuraRow(effect, cursorY, true);
+                cursorY -= rowPitch;
             }
         }
 
-        return Mathf.Abs(cursorY);
+        return -cursorY;
+    }
+
+    private void CreateHybridAuraRow(ActiveHybridEffectViewModel effect, float y, bool isNeighbor)
+    {
+        var row = new GameObject("HybridEffect", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
+        row.transform.SetParent(hybridAuraSectionRoot, false);
+        var rect = row.GetComponent<RectTransform>();
+        SetTopLeft(rect, new Vector2(0f, y), new Vector2(P05ResidentsWidth, 34f));
+
+        var background = row.GetComponent<Image>();
+        background.sprite = LumiWorldUITheme.SurfaceSprite;
+        background.type = Image.Type.Sliced;
+        Color accent = effect.Theme != null ? effect.Theme.primaryColor : LumiWorldUITheme.Surface;
+        background.color = Color.Lerp(LumiWorldUITheme.Surface, accent, 0.20f);
+
+        var icon = new GameObject("EffectIcon", typeof(RectTransform), typeof(Image));
+        icon.transform.SetParent(rect, false);
+        SetTopLeft(icon.GetComponent<RectTransform>(), new Vector2(8f, -3f), new Vector2(28f, 28f));
+        var image = icon.GetComponent<Image>();
+        image.sprite = LumiWorldUITheme.HybridAuraIcon(effect.SpeciesId, effect.PrimaryAffinity);
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+
+        string status = effect.IsEffectActive ? "Active" : "Inactive";
+        var label = CreateLabel(rect, "EffectName", effect.EffectTitle, 11f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
+        label.overflowMode = TextOverflowModes.Ellipsis;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        SetTopLeft(label.rectTransform, new Vector2(44f, 0f), new Vector2(P05ResidentsWidth - 110f, 34f));
+        string rowStatus = isNeighbor ? "Nearby" : status;
+        var statusLabel = CreateLabel(rect, "EffectStatus", rowStatus, 9f,
+            effect.IsEffectActive ? new Color(0.19f, 0.40f, 0.19f) : LumiWorldUITheme.Muted,
+            false, TextAlignmentOptions.Center);
+        SetTopLeft(statusLabel.rectTransform, new Vector2(P05ResidentsWidth - 63f, 0f), new Vector2(56f, 34f));
+
+        string details = effect.EffectShortDesc;
+        if (isNeighbor) details += $"\nSource biome: {effect.HostAffinity}.";
+        if (effect.IsSuppressedByDuplicateApex) details += "\nOnly one Apex effect can be active in this biome.";
+        else if (!effect.IsEffectActive) details += $"\nPlace in {effect.PrimaryAffinity} to activate.";
+        string tooltip = $"<b>{effect.DisplayName} · {effect.Tier}</b>\n{details}";
+        var trigger = row.GetComponent<EventTrigger>();
+        var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ => ShowAuraTooltip(rect, tooltip));
+        trigger.triggers.Add(enter);
+        var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ =>
+        {
+            if (auraTooltipText != null) auraTooltipText.transform.parent.gameObject.SetActive(false);
+        });
+        trigger.triggers.Add(exit);
+
+        spawnedAuraEntries.Add(row);
+    }
+
+    private void ShowAuraTooltip(RectTransform row, string text)
+    {
+        if (auraTooltipText == null)
+        {
+            var tooltip = new GameObject("HybridEffectTooltip", typeof(RectTransform), typeof(Image));
+            tooltip.transform.SetParent(panelListRect, false);
+            var background = tooltip.GetComponent<Image>();
+            background.sprite = LumiWorldUITheme.SurfaceSprite;
+            background.type = Image.Type.Sliced;
+            background.color = new Color(0.17f, 0.15f, 0.12f, 0.98f);
+            background.raycastTarget = false;
+            auraTooltipText = CreateLabel(tooltip.GetComponent<RectTransform>(), "Details", "", 11f,
+                Color.white, false, TextAlignmentOptions.MidlineLeft);
+            auraTooltipText.raycastTarget = false;
+            auraTooltipText.textWrappingMode = TextWrappingModes.Normal;
+        }
+
+        const float width = P05ResidentsWidth;
+        auraTooltipText.text = text;
+        float height = Mathf.Ceil(auraTooltipText.GetPreferredValues(text, width - 20f, 0f).y) + 16f;
+        var tooltipRect = (RectTransform)auraTooltipText.transform.parent;
+        tooltipRect.SetAsLastSibling();
+        Vector2 topLeft = hybridAuraSectionRoot.anchoredPosition + row.anchoredPosition;
+        SetTopLeft(tooltipRect, topLeft + new Vector2(0f, height + 4f), new Vector2(width, height));
+        SetTopLeft(auraTooltipText.rectTransform, new Vector2(10f, -8f), new Vector2(width - 20f, height - 16f));
+        tooltipRect.gameObject.SetActive(true);
     }
 
     private void BuildPanel2(Transform parent)

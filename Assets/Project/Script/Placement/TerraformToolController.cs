@@ -211,7 +211,7 @@ public class TerraformToolController : MonoBehaviour
         if (WorldLaunch.IsVisit || activeCardUI == null || activeCardData == null ||
             !activeCardUI.gameObject.activeInHierarchy || EconomyHUD.IsWindowOpen ||
             (HexPlacementController.Instance != null && HexPlacementController.Instance.IsInPlacementMode) ||
-            (IslandRuntimeManager.Instance != null && IslandRuntimeManager.Instance.ActiveIslandId != "wet"))
+            (IslandRuntimeManager.Instance != null && IslandRuntimeManager.Instance.Catalog.Find(IslandRuntimeManager.Instance.ActiveIslandId)?.allowsTerraform != true))
         {
             Deactivate();
             return;
@@ -732,7 +732,7 @@ public class TerraformToolController : MonoBehaviour
         }
         else if (count == 0)
         {
-            infoText.text = $"Click Wet tiles ({feePerTile} Coins/tile)";
+            infoText.text = $"Click empty tiles ({feePerTile} Coins/tile)";
             infoText.color = LumiWorldUITheme.Muted;
         }
         else

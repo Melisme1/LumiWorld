@@ -51,6 +51,15 @@ public class HexPlacementValidator : MonoBehaviour
 
         bool useHabitatRules = LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager);
         if (!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(cardData, coords, tileObj, out lastValidationError)) return false;
+        if (cardData != null && cardData.IsWindSweep())
+        {
+            if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var windManager))
+            {
+                lastValidationError = "Wind Sweep is unavailable.";
+                return false;
+            }
+            return windManager.CanSweep(coords, tileObj, out lastValidationError);
+        }
         if (cardData != null && cardData.IsRestoreCard())
         {
             HexTileInfo info = tileObj.GetComponent<HexTileInfo>();
@@ -392,7 +401,7 @@ public class HexPlacementValidator : MonoBehaviour
         }
 
         // Mapped creature residency follows GDD affinities; physical prefab lists remain for other cards.
-        if (cardData != null && !LumiWorld.Acs.Islands.IslandPlacementRules.IsWetNature(cardData) && !(useHabitatRules && cardData.cardType == CardType.Creature) && !cardData.IsTileAllowed(tileObj, worldGen))
+        if (cardData != null && !LumiWorld.Acs.Islands.IslandPlacementRules.UsesPreparedNaturePlacement(cardData) && !(useHabitatRules && cardData.cardType == CardType.Creature) && !cardData.IsTileAllowed(tileObj, worldGen))
         {
             lastValidationError = "Terrain is not suitable for this creature/card.";
             return false;

@@ -13,6 +13,7 @@ namespace LumiWorld.Acs.Islands
         public IslandAccessStage stage;
         public string startingNatureId;
         public bool initialHandGranted;
+        public bool windKitGranted;
         public bool initialLandCreated;
     }
 

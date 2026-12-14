@@ -91,9 +91,12 @@ public static class PreserveDiamondStyle
         const int targetSize = 256;
 
         Rect spriteRect = cardSprite.rect;
-        float cropSize = spriteRect.width * 0.94f;
+        // The tall card crop starts below the top of the illustration. A square HUD face is already framed.
+        bool face = Mathf.Approximately(spriteRect.width, spriteRect.height) &&
+            HabitatCreaturePanelStyle.EmberDunePortrait(cardSprite.name) == cardSprite;
+        float cropSize = face ? spriteRect.width : spriteRect.width * 0.94f;
         float cropX = spriteRect.x + (spriteRect.width - cropSize) * 0.5f;
-        float cropY = spriteRect.y + spriteRect.height * (1f - 0.12f) - cropSize;
+        float cropY = face ? spriteRect.y : spriteRect.y + spriteRect.height * (1f - 0.12f) - cropSize;
 
         RenderTexture rt = RenderTexture.GetTemporary(targetSize, targetSize, 0, RenderTextureFormat.ARGB32);
         RenderTexture prevRT = RenderTexture.active;

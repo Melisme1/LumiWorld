@@ -466,6 +466,14 @@ public class HexSinglePlacementController : MonoBehaviour
             }
         }
 
+        if (cardData != null && cardData.IsWindSweep())
+        {
+            bool swept = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var windManager) &&
+                windManager.TrySweep(currentHoverHex, targetTileObj, placementFee);
+            CancelPreview();
+            return swept;
+        }
+
         if (isTriangle)
         {
             return ConfirmTriangleRainPlacement(cardData, placementFee);
@@ -511,7 +519,7 @@ public class HexSinglePlacementController : MonoBehaviour
                     return false;
                 }
 
-                bool hasDisasterOrBurned = disasterState != null && (disasterState.HasAnyDisaster || disasterState.isBurned);
+                bool hasDisasterOrBurned = disasterState != null && (disasterState.HasAnyDisaster || disasterState.isBurned || disasterState.IsArid);
                 bool hasPendingFire = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var activeDisasterManager) &&
                                       activeDisasterManager.IsTilePendingFire(targetTileObj);
 
@@ -557,6 +565,13 @@ public class HexSinglePlacementController : MonoBehaviour
                         WorldSaveSystem.MarkDirty();
                         CancelPreview();
                         return true; // Tiêu hao 1 thẻ Rain và DỪNG LẠI, KHÔNG TransformTile!
+                    }
+
+                    if (disasterState != null && (disasterState.IsArid || disasterState.Has(LumiWorld.Acs.DisasterKind.Obstacle)))
+                    {
+                        HexPlacementPreviewHUD.ShowFeedbackToast("Use Pouring Rain to reclaim this tile.");
+                        CancelPreview();
+                        return false;
                     }
                 }
             }
@@ -1041,7 +1056,7 @@ public class HexSinglePlacementController : MonoBehaviour
                 continue;
             }
 
-            bool hasDisasterOrBurned = disasterState != null && (disasterState.HasAnyDisaster || disasterState.isBurned);
+            bool hasDisasterOrBurned = disasterState != null && (disasterState.HasAnyDisaster || disasterState.isBurned || disasterState.IsArid);
             bool hasPendingFire = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var activeDisasterManager) &&
                                   activeDisasterManager.IsTilePendingFire(tileObj);
 
@@ -1062,6 +1077,16 @@ public class HexSinglePlacementController : MonoBehaviour
 
                 if (cured)
                 {
+                    var info = tileObj.GetComponent<HexTileInfo>();
+                    var catalog = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance?.Catalog;
+                    bool prepareInPlace = info != null && !info.hasLushEnvironment && info.sourcePrefab != null &&
+                        catalog?.TryResolveRainLushTile(tileObj) == info.sourcePrefab &&
+                        disasterState != null && !disasterState.HasAnyDisaster && !disasterState.hasObstacle && !disasterState.isBurned;
+                    if (prepareInPlace)
+                    {
+                        // The local geology is unchanged when arid ground is reclaimed.
+                        info.hasLushEnvironment = true;
+                    }
                     PlayCardUseEffect(cardData, spawnWorldPos);
                     appliedCount++;
                 }

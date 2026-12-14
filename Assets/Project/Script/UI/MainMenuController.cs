@@ -1,3 +1,4 @@
+using LumiWorld.Acs;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -20,8 +21,11 @@ public class MainMenuController : MonoBehaviour
     private const string LoginSceneName = "Login";
 
     private static readonly Color32 AccentColor = new Color32(63, 125, 90, 255);
+    private static readonly Color32 AccountBadgeFill = new Color32(28, 36, 32, 152);
+    private static readonly Color32 AccountBadgeBorder = new Color32(255, 255, 255, 42);
 
     // Dòng trạng thái tài khoản và nút Log In / Log Out, tạo lúc chạy để không phải sửa scene
+    private GameObject accountBadgeObject;
     private TextMeshProUGUI accountText;
     private TextMeshProUGUI accountButtonLabel;
     private Button accountButton;
@@ -61,6 +65,7 @@ public class MainMenuController : MonoBehaviour
 
     private void InitializeMenu()
     {
+        EnsureFullscreenBackground();
         BuildAccountBar();
         BindMenuButton("Tutorial", OnTutorial);
         BindMenuButton("Setting", OnSettings);
@@ -68,6 +73,60 @@ public class MainMenuController : MonoBehaviour
         newGameButton = FindMenuButton("NewGame");
         RefreshAccountBar();
         RefreshPlayButtons(recheck: true);
+    }
+
+    private Canvas FindMenuCanvas()
+    {
+        var rootObjects = gameObject.scene.GetRootGameObjects();
+        foreach (var root in rootObjects)
+        {
+            Canvas canvas = root.GetComponentInChildren<Canvas>(true);
+            if (canvas != null) return canvas;
+        }
+        return FindAnyObjectByType<Canvas>();
+    }
+
+    /// <summary>
+    /// Ensures the Main Menu background covers 100% of any viewport aspect ratio (4:3, 16:10, 16:9, 21:9...)
+    /// without letterboxing, stretching distortion, or exposing the default camera skybox.
+    /// </summary>
+    private void EnsureFullscreenBackground()
+    {
+        Canvas canvas = FindMenuCanvas();
+        if (canvas == null) return;
+
+        Image bgImage = null;
+        Transform canvasTransform = canvas.transform;
+        for (int i = 0; i < canvasTransform.childCount; i++)
+        {
+            Transform child = canvasTransform.GetChild(i);
+            if (child.GetComponent<Button>() != null) continue;
+            Image candidate = child.GetComponent<Image>();
+            if (candidate != null && candidate.sprite != null)
+            {
+                bgImage = candidate;
+                break;
+            }
+        }
+
+        if (bgImage == null) return;
+
+        RectTransform rt = bgImage.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = Vector2.zero;
+        rt.localScale = Vector3.one;
+        bgImage.preserveAspect = false;
+
+        AspectRatioFitter fitter = bgImage.GetComponent<AspectRatioFitter>();
+        if (fitter == null) fitter = bgImage.gameObject.AddComponent<AspectRatioFitter>();
+
+        Rect spriteRect = bgImage.sprite.rect;
+        float ratio = spriteRect.height > 0.01f ? spriteRect.width / spriteRect.height : (16f / 9f);
+        fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        fitter.aspectRatio = ratio;
     }
 
     /// <summary>Finds a menu button by its GameObject name in this scene, inactive ones included.</summary>
@@ -195,8 +254,7 @@ public class MainMenuController : MonoBehaviour
 
         if (startingGame) return;
         startingGame = true;
-        if (accountText != null) Destroy(accountText.gameObject);
-        if (accountButton != null) Destroy(accountButton.gameObject);
+        DestroyAccountBar();
         // Rời đảo người khác bằng đường khác ngoài Back home (về menu) thì vẫn vào đảo của mình
         if (VisitSession.Active) VisitSession.End();
         // Loading screen covers the cloud sync and the scene load until the island is built.
@@ -252,8 +310,7 @@ public class MainMenuController : MonoBehaviour
         }
         // Unity's Destroy is deferred; let old persistent economy objects disappear first.
         yield return null;
-        if (accountText != null) Destroy(accountText.gameObject);
-        if (accountButton != null) Destroy(accountButton.gameObject);
+        DestroyAccountBar();
         LoadingScreen.LoadScene(gameSceneName, "Loading your new island...");
     }
 
@@ -341,8 +398,18 @@ public class MainMenuController : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (accountText != null) Destroy(accountText.gameObject);
+        DestroyAccountBar();
+    }
+
+    private void DestroyAccountBar()
+    {
+        if (accountBadgeObject != null) Destroy(accountBadgeObject);
+        else if (accountText != null) Destroy(accountText.gameObject);
         if (accountButton != null) Destroy(accountButton.gameObject);
+        accountBadgeObject = null;
+        accountText = null;
+        accountButton = null;
+        accountButtonLabel = null;
     }
 
     private void BuildAccountBar()
@@ -350,14 +417,7 @@ public class MainMenuController : MonoBehaviour
         if (accountText != null) return;
 
         // Ưu tiên tìm Canvas thuộc Scene MainMenu để tránh gán nhầm vào Canvas DontDestroyOnLoad (GameDialogUI)
-        Canvas canvas = null;
-        var rootObjects = gameObject.scene.GetRootGameObjects();
-        foreach (var root in rootObjects)
-        {
-            canvas = root.GetComponentInChildren<Canvas>(true);
-            if (canvas != null) break;
-        }
-        if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
+        Canvas canvas = FindMenuCanvas();
 
         if (canvas == null)
         {
@@ -365,27 +425,42 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
-        var textObject = new GameObject("AccountText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textObject.transform.SetParent(canvas.transform, false);
-        accountText = textObject.GetComponent<TextMeshProUGUI>();
-        accountText.fontSize = 26;
-        accountText.alignment = TextAlignmentOptions.TopRight;
-        accountText.color = Color.white;
-        PlaceTopRight((RectTransform)textObject.transform, new Vector2(-24f, -24f), new Vector2(480f, 40f));
+        accountBadgeObject = new GameObject("AccountBadge", typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+        accountBadgeObject.transform.SetParent(canvas.transform, false);
+        var badgeGraphic = accountBadgeObject.GetComponent<RoundedCapsuleGraphic>();
+        badgeGraphic.ConfigurePill(AccountBadgeFill, AccountBadgeBorder, radius: 18f, fullCapsule: true, borderWidth: 1.1f, shadowAlpha: 0.14f, shadowDepth: 2f, shadowBlur: 4f);
+        badgeGraphic.raycastTarget = false;
+        var badgeLayout = accountBadgeObject.GetComponent<HorizontalLayoutGroup>();
+        badgeLayout.padding = new RectOffset(16, 16, 6, 6);
+        badgeLayout.childAlignment = TextAnchor.MiddleRight;
+        badgeLayout.childControlWidth = true;
+        badgeLayout.childControlHeight = true;
+        var badgeFitter = accountBadgeObject.GetComponent<ContentSizeFitter>();
+        badgeFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        badgeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        PlaceTopRight((RectTransform)accountBadgeObject.transform, new Vector2(-24f, -24f), new Vector2(260f, 38f));
 
-        var buttonObject = new GameObject("AccountButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        var textObject = new GameObject("AccountText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.transform.SetParent(accountBadgeObject.transform, false);
+        accountText = textObject.GetComponent<TextMeshProUGUI>();
+        accountText.fontSize = 22;
+        accountText.alignment = TextAlignmentOptions.MidlineRight;
+        accountText.color = Color.white;
+        accountText.textWrappingMode = TextWrappingModes.NoWrap;
+
+        var buttonObject = new GameObject("AccountButton", typeof(RectTransform), typeof(RoundedCapsuleGraphic), typeof(Button));
         buttonObject.transform.SetParent(canvas.transform, false);
-        var image = buttonObject.GetComponent<Image>();
-        image.color = AccentColor;
+        var buttonGraphic = buttonObject.GetComponent<RoundedCapsuleGraphic>();
+        buttonGraphic.ConfigurePill(AccentColor, new Color(1f, 1f, 1f, 0.22f), radius: 22f, fullCapsule: true, borderWidth: 1.2f, shadowAlpha: 0.18f, shadowDepth: 3f, shadowBlur: 5f);
         accountButton = buttonObject.GetComponent<Button>();
-        accountButton.targetGraphic = image;
+        accountButton.targetGraphic = buttonGraphic;
         accountButton.onClick.AddListener(OnAccountButton);
-        PlaceTopRight((RectTransform)buttonObject.transform, new Vector2(-24f, -76f), new Vector2(180f, 44f));
+        PlaceTopRight((RectTransform)buttonObject.transform, new Vector2(-24f, -74f), new Vector2(168f, 44f));
 
         var labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         labelObject.transform.SetParent(buttonObject.transform, false);
         accountButtonLabel = labelObject.GetComponent<TextMeshProUGUI>();
-        accountButtonLabel.fontSize = 22;
+        accountButtonLabel.fontSize = 21;
         accountButtonLabel.alignment = TextAlignmentOptions.Center;
         accountButtonLabel.color = Color.white;
         var labelRect = (RectTransform)labelObject.transform;
@@ -423,6 +498,9 @@ public class MainMenuController : MonoBehaviour
             accountText.text = "Not logged in";
             accountButtonLabel.text = "Log In";
         }
+
+        if (accountBadgeObject != null)
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)accountBadgeObject.transform);
     }
 
 
