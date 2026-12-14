@@ -377,6 +377,7 @@ public static class WorldShareService
             score = score,
             highestIslandId = ResolveLocalHighestIslandId(),
             tiles = world.tiles ?? new List<TileRecord>(),
+            habitats = world.habitats ?? new List<HabitatSaveRecord>(),
         };
 
         // Chỉ gửi phần người thăm cần; bản lưu của mình không đổi

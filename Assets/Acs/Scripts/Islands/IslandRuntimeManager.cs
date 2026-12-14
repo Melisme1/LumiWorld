@@ -38,7 +38,14 @@ namespace LumiWorld.Acs.Islands
             world = FindAnyObjectByType<HexWorldGenerator>();
             cameraController = FindAnyObjectByType<HexCameraController>();
             while (WorldSaveSystem.Instance != null && !WorldSaveSystem.Instance.IsWorldReady) yield return null;
-            if (WorldLaunch.IsVisit || world == null) yield break;
+            if (world == null) yield break;
+            if (WorldLaunch.IsVisit)
+            {
+                // Đảo người khác: chỉ dựng mốc trung tâm (núi lửa Ember Dune...) của các đảo có đất trong snapshot.
+                foreach (var island in catalog.islands)
+                    if (island != null && island.id != "starter") EnsureLandmark(island);
+                yield break;
+            }
             HabitatRuntimeManager.TryGetActive(out habitats);
             access = new IslandAccessService(new EconomyIslandAccessStore(EconomySaveSystem.Instance, CurrencyWallet.Instance));
             access.Changed += OnAccessChanged;

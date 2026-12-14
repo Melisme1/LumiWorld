@@ -104,6 +104,7 @@ public static class VisitSession
             playerId = OwnerId,
             tiles = Snapshot.tiles ?? new List<TileRecord>(),
             placements = placements,
+            habitats = Snapshot.habitats ?? new List<HabitatSaveRecord>(),
         };
     }
 

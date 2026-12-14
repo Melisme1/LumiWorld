@@ -186,10 +186,10 @@ public class WorldSaveSystem : MonoBehaviour
     // Lần dựng habitat đầu tiên (trong RestorePlacements) sẽ khớp theo các id này thay vì tạo mới.
     private void SeedHabitatsAndCreatures(WorldSaveData data)
     {
-        if (WorldLaunch.IsVisit) return;
-
+        // Đảo người khác: chỉ nạp biome đã ghép để dựng đúng model biome; không nạp sản lượng hay chăm sóc thú.
         if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager))
             habitatManager.SeedFromSave(data.habitats);
+        if (WorldLaunch.IsVisit) return;
 
         var production = LumiWorld.Acs.ResourceProductionRuntime.Instance;
         if (production != null) production.SeedFromSave(data.production, data.creatures);
