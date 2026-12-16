@@ -100,6 +100,7 @@ namespace LumiWorld.Acs
             go.transform.localPosition = new Vector3(0f, 0.12f, 0f);
 
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.loop = isSand;
             main.duration = SweepDuration;
@@ -153,6 +154,7 @@ namespace LumiWorld.Acs
             rend.sharedMaterial = Island3VfxMeshFactory.GetSoftParticleMaterial(additive: true);
             rend.shadowCastingMode = ShadowCastingMode.Off;
             rend.receiveShadows = false;
+            ps.Play();
         }
 
         private void Update()

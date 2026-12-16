@@ -200,7 +200,7 @@ namespace LumiWorld.Acs.Islands
                 int elevation = 0;
                 if (habitats != null && habitats.Catalog.TryGetHabitat(nature.cardID, out var definition))
                     elevation = definition.affinity == BiomeAffinity.Streamstone ? 2 : definition.affinity == BiomeAffinity.Rainleaf ? 1 : 0;
-                world.CreateIslandCenter(island.center, island.clusterRadius, island.dryTiles, elevation, island.terrainZones?.Length > 0 ? island.TerrainAt : null);
+                world.CreateIslandCenter(island.center, island.clusterRadius, island.dryTiles, elevation, island.terrainZones?.Length > 0 ? island.TerrainAt : null, initialLush: !island.allowsRain);
                 HexPlacementController.Instance?.RegisterClusterCenter(island.center);
                 WorldSaveSystem.MarkDirty();
                 // Persist land before marking completion; replay creates only missing hexes.

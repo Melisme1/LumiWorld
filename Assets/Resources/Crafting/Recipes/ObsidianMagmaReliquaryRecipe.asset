@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: ObsidianMagmaReliquaryRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.paper.obsidian_magma_reliquary
+  recipeName: "Obsidian Magma Reliquary"
+  description: "Masterwork volcanic reliquary sealing a pulsing magma core within obsidian blades, sulfur crystals, and terracotta."
+  category: 3
+  recipeIcon: {fileID: 21300000, guid: 21cf1f335863e074bb0bbb7b09e415b5, type: 3}
+  outputResource: {fileID: 11400000, guid: e300000400000000000000000000000e, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.ember.magma_core
+    amount: 2
+  - resourceId: resource.ember.obsidian_shards
+    amount: 4
+  - resourceId: resource.ember.sulfur_crystal
+    amount: 3
+  - resourceId: resource.craft.kopje_terracotta_amphora
+    amount: 1
+  isEdible: 0
+  craftDurationSeconds: 45
+  feedingExpBonus: 0

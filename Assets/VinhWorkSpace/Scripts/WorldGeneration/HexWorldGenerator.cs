@@ -71,7 +71,7 @@ public class HexWorldGenerator : MonoBehaviour
         return tile;
     }
 
-    public void CreateIslandCenter(HexCoordinates center, int radius, GameObject[] prefabs, int startingElevation, System.Func<HexCoordinates, GameObject[]> terrainAt = null)
+    public void CreateIslandCenter(HexCoordinates center, int radius, GameObject[] prefabs, int startingElevation, System.Func<HexCoordinates, GameObject[]> terrainAt = null, bool initialLush = false)
     {
         for (int q = -radius; q <= radius; q++)
             for (int r = Mathf.Max(-radius, -q - radius); r <= Mathf.Min(radius, -q + radius); r++)
@@ -82,7 +82,7 @@ public class HexWorldGenerator : MonoBehaviour
                     ? startingElevation : Mathf.Abs(q * 7 + r * 11) % 3;
                 HexCoordinates hex = center + relative;
                 var palette = terrainAt?.Invoke(hex) ?? prefabs;
-                CreateTile(hex, palette[level], level, false, Quaternion.identity);
+                CreateTile(hex, palette[level], level, initialLush, Quaternion.identity);
             }
     }
 

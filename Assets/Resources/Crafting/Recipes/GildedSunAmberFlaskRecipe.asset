@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: GildedSunAmberFlaskRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.paper.gilded_sun_amber_flask
+  recipeName: "Gilded Sun-Amber Flask"
+  description: "Luminous crystal flask inlaid with sun-gold dust, raw sun-amber, and faceted citrine."
+  category: 3
+  recipeIcon: {fileID: 21300000, guid: 82a667ad753d077489bfb9b75ba37804, type: 3}
+  outputResource: {fileID: 11400000, guid: e3000004000000000000000000000009, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.refined.desert_crystal_glass
+    amount: 1
+  - resourceId: resource.sundunes.raw_sun_amber
+    amount: 3
+  - resourceId: resource.sundunes.sun_gold_dust
+    amount: 3
+  - resourceId: resource.savannah.sun_citrine
+    amount: 3
+  isEdible: 0
+  craftDurationSeconds: 24
+  feedingExpBonus: 0

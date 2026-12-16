@@ -46,6 +46,48 @@ namespace LumiWorld.Acs
             if (lower.Contains("prismatic_parchment")) return "Prismatic Pressed Parchment";
             if (lower.Contains("aqua_quartz_cameo")) return "Polished Aqua-Quartz Cameo";
 
+            // 14 Thành phẩm chế biến liên kết Đảo 2–3
+            if (lower.Contains("cane_syrup")) return "Cane Syrup";
+            if (lower.Contains("glazed_ceramic_vessel")) return "Glazed Ceramic Vessel";
+            if (lower.Contains("tropical_cacao_bites")) return "Tropical Cacao Bites";
+            if (lower.Contains("lotus_mint_tea")) return "Lotus-Mint Herbal Tea";
+            if (lower.Contains("spiced_date_pear_jam")) return "Spiced Date-Pear Jam";
+            if (lower.Contains("desert_crystal_glass")) return "Desert Crystal Glass";
+            if (lower.Contains("baobab_pomegranate_tart")) return "Baobab Pomegranate Tart";
+            if (lower.Contains("saffron_cactus_elixir")) return "Saffron Cactus Elixir";
+            if (lower.Contains("gilded_sun_amber_flask")) return "Gilded Sun-Amber Flask";
+            if (lower.Contains("kopje_terracotta_amphora")) return "Kopje Terracotta Amphora";
+            if (lower.Contains("desert_myrrh_incense")) return "Desert Myrrh Incense";
+            if (lower.Contains("royal_oasis_feast")) return "Royal Oasis Feast";
+            if (lower.Contains("mirage_opal_mirror")) return "Mirage Opal Mirror";
+            if (lower.Contains("obsidian_magma_reliquary")) return "Obsidian Magma Reliquary";
+
+            // 24 Tài nguyên thô Đảo 3 (Ember Dune)
+            if (lower.Contains("golden_silica_sand")) return "Golden Silica Sand";
+            if (lower.Contains("sun_gold_dust")) return "Sun-Gold Dust";
+            if (lower.Contains("prickly_pear")) return "Prickly Pear";
+            if (lower.Contains("raw_sun_amber")) return "Raw Sun-Amber";
+            if (lower.Contains("saffron_threads")) return "Saffron Threads";
+            if (lower.Contains("cactus_blossom")) return "Cactus Blossom";
+            if (lower.Contains("baobab_pod")) return "Baobab Pod";
+            if (lower.Contains("kopje_red_ochre")) return "Kopje Red Ochre";
+            if (lower.Contains("sun_citrine")) return "Sun-Citrine";
+            if (lower.Contains("marula_fruit")) return "Marula Fruit";
+            if (lower.Contains("myrrh_resin")) return "Myrrh Resin";
+            if (lower.Contains("flame_lily")) return "Flame Lily";
+            if (lower.Contains("oasis_salt_crystal")) return "Oasis Salt Crystal";
+            if (lower.Contains("golden_dates")) return "Golden Dates";
+            if (lower.Contains("mirage_opal")) return "Mirage Opal";
+            if (lower.Contains("mirror_quartz")) return "Mirror Quartz";
+            if (lower.Contains("oasis_pomegranate")) return "Oasis Pomegranate";
+            if (lower.Contains("adenium_bloom")) return "Adenium Bloom";
+            if (lower.Contains("sulfur_crystal")) return "Sulfur Crystal";
+            if (lower.Contains("ember_charcoal")) return "Ember Charcoal";
+            if (lower.Contains("hex_basalt")) return "Hex Basalt";
+            if (lower.Contains("obsidian_shards")) return "Obsidian Shards";
+            if (lower.Contains("ember_pepper")) return "Ember Pepper";
+            if (lower.Contains("magma_core")) return "Magma Core";
+
             // Nguyên liệu thô (Raw Materials)
             if (lower.Contains("oak_wood") || lower.Contains("go_soi") || lower.Contains("oak")) return "Oak Wood";
             if (lower.Contains("sticks") || lower.Contains("canh_cay")) return "Sticks";
@@ -148,6 +190,10 @@ namespace LumiWorld.Acs
             if (lower.Contains("lilywater")) return "Lilywater";
             if (lower.Contains("streamstone")) return "Streamstone";
             if (lower.Contains("rainleaf")) return "Rainleaf";
+            if (lower.Contains("sundunes")) return "Sundunes";
+            if (lower.Contains("savannah")) return "Savannah";
+            if (lower.Contains("oasis")) return "Oasis";
+            if (lower.Contains("ember")) return "Ember";
             if (lower.Contains("dong co") || lower.Contains("đồng cỏ") || lower.Contains("meadow") || lower.Contains("plain")) return "Meadows";
             if (lower.Contains("che bien") || lower.Contains("chế biến") || lower.Contains("craft") || lower.Contains("workshop")) return "Crafting";
             return biome;

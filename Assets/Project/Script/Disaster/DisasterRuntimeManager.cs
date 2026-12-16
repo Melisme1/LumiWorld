@@ -637,9 +637,14 @@ namespace LumiWorld.Acs
 
             if (disasters.Count >= Mathf.Max(0, balance.maxConcurrentDisasters)) return;
 
-            // CHÁY RỪNG bắt buộc phải sinh trên ô Lush (đất tươi tốt) — giống hệt TestSpawn.
-            // Trước đây auto-spawn bỏ qua bộ lọc này nên đám cháy có thể nổ trên ô không có gì
-            // để cháy rồi đứng yên (không lan được) => "đám cháy câm".
+            if (kind == DisasterKind.Heatwave || kind == DisasterKind.VolcanicEruption)
+            {
+                if (TryPickEmberDuneSpawnTile(kind, out HexCoordinates desertOrigin))
+                    SpawnDisaster(kind, desertOrigin);
+                return;
+            }
+
+            // CHÁY RỪNG bắt buộc phải sinh trên ô Lush (đất tươi tốt) của đảo Starter — giống hệt TestSpawn.
             bool requireLush = kind == DisasterKind.ForestFire;
 
             if (TryPickSpawnTile(out HexCoordinates origin, out BiomeAffinity affinity, requireLushForFire: requireLush))
@@ -652,7 +657,8 @@ namespace LumiWorld.Acs
                 }
                 else
                 {
-                    if (balance.TryPickRandomKind(affinity, rng, out DisasterKind fallbackKind))
+                    if (balance.TryPickRandomKind(affinity, rng, out DisasterKind fallbackKind) &&
+                        fallbackKind != DisasterKind.Heatwave && fallbackKind != DisasterKind.VolcanicEruption)
                         SpawnDisaster(fallbackKind, origin);
                 }
             }
@@ -688,6 +694,7 @@ namespace LumiWorld.Acs
             foreach (var pair in worldGenerator.MapTiles)
             {
                 if (pair.Value == null) continue;
+                if (OnEmberDune(pair.Key)) continue;
                 if (!IsBiomeTile(pair.Key, pair.Value)) continue;
 
                 var state = pair.Value.GetComponent<TileDisasterState>();
@@ -760,12 +767,14 @@ namespace LumiWorld.Acs
         }
 
         /// <summary>
-        /// Ô thuộc đảo Wet thì không bao giờ có cháy rừng: không sinh lửa, lửa không lan vào, không bị đốt.
+        /// Cháy rừng CHỈ xuất hiện ở đảo Starter; mọi đảo khác (Wet, Ember Dune, Frost...) đều chống cháy rừng.
         /// </summary>
         public static bool IsFireFreeIslandTile(HexCoordinates hex)
         {
             var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
-            return islands != null && islands.IslandAt(hex) == "wet";
+            if (islands == null) return false;
+            string region = islands.IslandAt(hex);
+            return !string.IsNullOrEmpty(region) && !string.Equals(region, "starter", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -946,10 +955,12 @@ namespace LumiWorld.Acs
                 if ((hex.Q - clusterCenter.Q) % 2 != 0)
                 {
                     state.aridity = 1f;
+                    if (tile.TryGetComponent<HexTileInfo>(out var dryInfo)) dryInfo.hasLushEnvironment = false;
                     state.RefreshVisual();
                 }
                 return;
             }
+            if (tile.TryGetComponent<HexTileInfo>(out var obsInfo)) obsInfo.hasLushEnvironment = false;
             var instance = new DisasterInstance
             {
                 instanceId = $"{ReclamationPrefix}{hex.Q}_{hex.R}",
@@ -996,6 +1007,8 @@ namespace LumiWorld.Acs
             }
             else if (!IsBiomeTile(origin, originTile)) return null;
             if (kind == DisasterKind.ForestFire && IsFireProofTile(origin, originTile)) return null;
+            if ((kind == DisasterKind.Cyclone || kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand) && OnEmberDune(origin))
+                return null;
 
             if (HybridAuraResolver.TryGetActive(out var auraResolver) &&
                 auraResolver.TryBlockDisasterAtHex(kind, origin, out ActiveHybridEffectViewModel blocker))
@@ -1981,7 +1994,18 @@ namespace LumiWorld.Acs
             var state = tileObj.GetComponent<TileDisasterState>();
             if (state == null) return false;
 
-            if (IsReclamation(state)) return false;
+            if (IsReclamation(state))
+            {
+                // Vật cản cát bình thường phải dọn bằng Wind Sweep; riêng ô bị KẸT (vừa cháy vừa có vật cản)
+                // cho phép Mưa Lớn (Heavy) dọn sạch cả vật cản lẫn tro cháy để tuyệt đối không bị khóa cứng.
+                if (!state.isBurned || strength < DisasterRainStrength.Heavy) return false;
+                if (state.ActiveDisasters.TryGetValue(DisasterKind.Obstacle, out var obsId) &&
+                    disasters.TryGetValue(obsId, out var obsInst))
+                {
+                    EndDisaster(obsInst);
+                }
+                state.hasObstacle = false;
+            }
             bool anyAccepted = false;
 
             // Ô đang bốc khói có thể chưa được Mark(ForestFire) cho tới khi hết thời gian chuẩn bị.
@@ -2459,7 +2483,15 @@ namespace LumiWorld.Acs
                     if (disasters.TryGetValue(instId, out var fireInst) && !FireStillActive(fireInst))
                         EndDisaster(fireInst);
                 }
-                else if (kind != DisasterKind.Obstacle)
+                else if (kind == DisasterKind.Obstacle)
+                {
+                    if (disasters.TryGetValue(instId, out var obsInst))
+                        EndDisaster(obsInst);
+                    else
+                        state.Clear(kind, instId);
+                    state.hasObstacle = false;
+                }
+                else
                 {
                     state.Clear(kind, instId);
                     if (disasters.TryGetValue(instId, out var inst))

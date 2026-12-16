@@ -29,21 +29,37 @@ namespace LumiWorld.Acs
 
             var state = tile.GetComponent<TileDisasterState>();
             bool reclamation = IsReclamation(state);
-            if (state != null && state.Has(DisasterKind.Sandstorm))
+            bool hasAnyObstacle = reclamation || (state != null && state.hasObstacle);
+            bool isBurned = state != null && state.isBurned;
+
+            if (state != null && (state.Has(DisasterKind.Sandstorm) ||
+                                  state.Has(DisasterKind.Heatwave) ||
+                                  state.Has(DisasterKind.VolcanicEruption)))
             {
-                reason = "Wait for the sandstorm to pass.";
+                reason = "Clear the active disaster with Pouring Rain first.";
                 return false;
             }
-            reason = "Wind Sweep clears desert debris or prepares empty dry land.";
-            if (IsTilePendingFire(tile) || (state != null && (state.isBurned ||
-                state.ActiveDisasters.Count > (reclamation ? 1 : 0) || (state.hasObstacle && !reclamation)))) return false;
-            if (reclamation)
+            reason = "Wind Sweep clears desert debris, burned ruins, or dry arid sand.";
+            int nonObstacleDisasters = 0;
+            if (state != null)
             {
-                if (!disasters.ContainsKey(state.ActiveDisasters[DisasterKind.Obstacle])) return false;
+                foreach (var pair in state.ActiveDisasters)
+                    if (pair.Key != DisasterKind.Obstacle) nonObstacleDisasters++;
             }
-            else if ((info.hasLushEnvironment && (state == null || !state.IsArid)) ||
-                     tile.GetComponentInChildren<PlacedCard>(true) != null ||
-                     (RiverNetworkManager.Instance != null && RiverNetworkManager.Instance.HasRiver(hex))) return false;
+            if (IsTilePendingFire(tile) || nonObstacleDisasters > 0) return false;
+
+            if (hasAnyObstacle || isBurned)
+            {
+                reason = string.Empty;
+                return true;
+            }
+
+            if ((info.hasLushEnvironment && (state == null || !state.IsArid)) ||
+                tile.GetComponentInChildren<PlacedCard>(true) != null ||
+                (RiverNetworkManager.Instance != null && RiverNetworkManager.Instance.HasRiver(hex)))
+            {
+                return false;
+            }
             reason = string.Empty;
             return true;
         }
@@ -57,17 +73,50 @@ namespace LumiWorld.Acs
             HabitatRuntimeManager.PrepareForWorldChange();
             var state = TileDisasterState.Ensure(tile);
             state.coordinates = hex;
-            if (IsReclamation(state))
-                EndDisaster(disasters[state.ActiveDisasters[DisasterKind.Obstacle]]);
+
+            if (state.ActiveDisasters.TryGetValue(DisasterKind.Obstacle, out var obsId) &&
+                disasters.TryGetValue(obsId, out var obsInstance))
+            {
+                EndDisaster(obsInstance);
+            }
+            state.hasObstacle = false;
+
             var info = tile.GetComponent<HexTileInfo>();
             if (!info.hasOriginalTileState)
                 info.CaptureOriginalState(info.sourcePrefab, info.terrainTypeIndex, info.ElevationLevel, info.hasLushEnvironment);
+
+            if (state.isBurned)
+            {
+                state.isBurned = false;
+                state.health = 100f;
+                ClearParticlesOnTile(hex);
+
+                Transform own = tile.transform;
+                for (int i = own.childCount - 1; i >= 0; i--)
+                {
+                    Transform child = own.GetChild(i);
+                    if (child != null && (child.name.StartsWith("Habitat_", StringComparison.Ordinal) ||
+                                          child.name.StartsWith("PlacedCard_", StringComparison.Ordinal)))
+                    {
+                        foreach (var placed in child.GetComponentsInChildren<PlacedCard>(true))
+                            WorldSaveSystem.ForgetPlacement(placed);
+                        Destroy(child.gameObject);
+                    }
+                }
+                if (tile.GetComponent<SettlementTile>() == null)
+                    info.isOccupied = false;
+                else
+                    SettlementClusterManager.Instance?.RefreshSettlementAt(hex);
+                HexBiomeClusterConnector.Instance?.RestoreMissingBridges();
+            }
+
             info.hasLushEnvironment = true;
             state.aridity = 0f;
             state.RefreshVisual();
             WindSweepVfx.Show(tile, false);
             RecordWindUse(hex);
             HabitatRuntimeManager.NotifyWorldChanged();
+            if (HabitatRuntimeManager.TryGetActive(out var hm)) hm.RefreshNow();
             WorldSaveSystem.MarkDirty();
             return true;
         }

@@ -43,7 +43,15 @@ namespace LumiWorld.Tests.Editor
             Assert.That(wind.cardImage.rect.size, Is.EqualTo(new Vector2(1024, 1536)));
             Assert.That(wind.IsRainCard(), Is.False);
             Assert.That(wind.islandId, Is.EqualTo(Region));
-            Assert.That(island.startingTools.Any(c => c.isTriangleRain), Is.False);
+            Assert.That(island.allowsRain, Is.False);
+            Assert.That(island.startingTools.Any(c => c.IsRainCard()), Is.False);
+            var validation = ResourceCatalogValidator.Validate(production, requireCompleteDesignReference: true);
+            Assert.That(validation.IsValid, Is.True, string.Join("\n", validation.errors));
+            foreach (var aff in new[] { BiomeAffinity.Sundunes, BiomeAffinity.Savannah, BiomeAffinity.Oasis, BiomeAffinity.Ember })
+            {
+                Assert.That(production.GetResources(aff, ResourceTier.Tier1).Count(), Is.EqualTo(4), $"{aff} T1 count");
+                Assert.That(production.GetResources(aff, ResourceTier.Tier2).Count(), Is.EqualTo(2), $"{aff} T2 count");
+            }
             var balance = Resources.Load<DisasterBalance>("DisasterBalance");
             Assert.That(balance.CanBeCuredByRain(DisasterKind.Sandstorm), Is.True);
             Assert.That(DisasterCatalog.RequiredRainStrength(DisasterKind.Sandstorm), Is.EqualTo((int)DisasterRainStrength.Heavy));
@@ -142,6 +150,18 @@ namespace LumiWorld.Tests.Editor
                 clock.NowSeconds += 25;
                 typeof(DisasterRuntimeManager).GetMethod("TickLifecycle", flags).Invoke(mgr, new object[] { clock.NowSeconds });
                 Assert.That(initial.GetComponent<TileDisasterState>().health, Is.EqualTo(100f).Within(0.1f));
+                Assert.That(DisasterRuntimeManager.IsFireFreeIslandTile(center), Is.True, "Ember Dune must be fire-free");
+                // Burned + obstacle deadlock prevention: WindSweep & PouringRain can both clear it
+                var deadlockedHex = center.GetNeighbor(5);
+                var deadlockedTile = world.MapTiles[deadlockedHex];
+                var deadState = deadlockedTile.GetComponent<TileDisasterState>();
+                deadState.isBurned = true;
+                deadState.hasObstacle = true;
+                deadState.Mark(DisasterKind.Obstacle, $"Reclamation_{deadlockedHex.Q}_{deadlockedHex.R}");
+                Assert.That(mgr.CanSweep(deadlockedHex, deadlockedTile, out _), Is.True, "Wind Sweep clears burned+obstacle tile");
+                Assert.That(mgr.ApplyRain(deadlockedTile, DisasterRainStrength.Heavy), Is.True, "Pouring Rain clears burned+obstacle tile");
+                Assert.That(deadState.isBurned, Is.False);
+                Assert.That(deadState.hasObstacle, Is.False);
             }
             finally
             {
@@ -207,7 +227,6 @@ namespace LumiWorld.Tests.Editor
             Assert.That(world.MapTiles.Count(kv => islands.IslandAt(kv.Key) == Region), Is.EqualTo(19));
             var raise = island.startingTools.Single(c => c.elevationChange == 1);
             var lower = island.startingTools.Single(c => c.elevationChange == -1);
-            var rain = island.startingTools.Single(c => c.IsRainCard() && !c.isTriangleRain);
             var terraformHex = island.center + new HexCoordinates(1, 0);
             Assert.That(IslandPlacementRules.TryTerraform(raise, terraformHex, world), Is.True);
             Assert.That(world.MapTiles[terraformHex].GetComponent<HexTileInfo>().ElevationLevel, Is.EqualTo(1));
@@ -235,7 +254,7 @@ namespace LumiWorld.Tests.Editor
             Assert.That(obstacle.Value.GetComponent<TileDisasterState>().hasObstacle, Is.False);
             Assert.That(Place(controller, wind, obstacle.Key), Is.False, "Cannot sweep the cleared hex twice");
             Assert.That(wallet.Balance, Is.EqualTo(funds - wind.placementFee));
-            var targets = world.MapTiles.Where(kv => kv.Key.DistanceTo(expansionCenter) == 1 &&
+            var targets = world.MapTiles.Where(kv => kv.Key.DistanceTo(expansionCenter) == 2 &&
                 disasters.CanSweep(kv.Key, kv.Value, out _)).Take(3).ToList();
             Assert.That(targets.Count, Is.EqualTo(3));
             foreach (var target in targets)
@@ -269,10 +288,8 @@ namespace LumiWorld.Tests.Editor
                     if (!world.MapTiles.ContainsKey(hex))
                     {
                         Assert.That(islands.IslandAt(hex), Is.EqualTo(Region));
-                        world.CreateTile(hex, island.TerrainAt(hex)[0], 0, false, Quaternion.identity);
+                        world.CreateTile(hex, island.TerrainAt(hex)[0], 0, true, Quaternion.identity);
                     }
-                    Assert.That(Place(controller, rain, hex), Is.True, $"Rain at {hex}");
-                    yield return null;
                     Assert.That(Place(controller, card, hex), Is.True, $"{card.cardID} at {hex}");
                     yield return null;
                 }

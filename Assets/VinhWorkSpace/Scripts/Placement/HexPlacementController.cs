@@ -681,7 +681,7 @@ public class HexPlacementController : MonoBehaviour
             if (useTerrainZones)
             {
                 var terrain = islandDefinition.TerrainAt(targetCoord);
-                var land = worldGenerator.CreateTile(targetCoord, terrain[levelIndex], levelIndex, false,
+                var land = worldGenerator.CreateTile(targetCoord, terrain[levelIndex], levelIndex, !islandDefinition.allowsRain,
                     Quaternion.Euler(0f, currentRotationStep * 60f, 0f));
                 if (land != null)
                     LumiWorld.Acs.DisasterRuntimeManager.Instance?.SeedReclamationObstacle(targetCoord, currentHoverHex);

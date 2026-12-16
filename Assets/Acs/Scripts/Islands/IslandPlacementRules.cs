@@ -144,7 +144,9 @@ namespace LumiWorld.Acs.Islands
                     return false;
                 }
             }
-            if (!card.IsWindSweep() && !card.IsDivineRevival() && region == "desert" &&
+            bool burnedOrClearableByAnyTool = state != null && state.isBurned &&
+                (card.IsWindSweep() || card.IsPouringRainCard() || card.IsDivineRevival());
+            if (!burnedOrClearableByAnyTool && !card.IsWindSweep() && !card.IsDivineRevival() && region == "desert" &&
                 (DisasterRuntimeManager.IsReclamation(state) || (state != null && state.IsArid && !state.HasAnyDisaster && !state.isBurned)))
             { reason = "Use Wind Sweep to reclaim this tile."; return false; }
             var info = tile.GetComponent<HexTileInfo>();
@@ -154,7 +156,8 @@ namespace LumiWorld.Acs.Islands
             }
             if (UsesPreparedNaturePlacement(card) && HabitatRuntimeManager.TryGetActive(out var habitat) && habitat.Catalog.TryGetHabitat(card.cardID, out var definition))
             {
-                if (info == null || !info.hasLushEnvironment)
+                bool requiresWatering = islands.Catalog == null || islands.Catalog.AllowsRain(region);
+                if (requiresWatering && (info == null || !info.hasLushEnvironment))
                 { reason = "Use Rain to prepare this tile first."; return false; }
                 if (definition.island == HabitatIsland.Wet && !WetBiomeFormation.AllowsElevation(definition.affinity, info.ElevationLevel))
                 { reason = "This Nature needs a different elevation."; return false; }

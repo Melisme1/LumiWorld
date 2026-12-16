@@ -517,6 +517,19 @@ public class HexPlacementValidator : MonoBehaviour
         HexTileInfo info = tileObj.GetComponent<HexTileInfo>();
         if (info != null && info.hasLushEnvironment) return true;
 
+        // Các đảo không dùng Mưa tưới (ví dụ Ember Dune: allowsRain == false) có ô sạch dùng được ngay không cần tưới
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (info != null && islands != null && islands.Catalog != null)
+        {
+            string region = islands.IslandAt(info.coordinates);
+            if (!string.IsNullOrEmpty(region) && !islands.Catalog.AllowsRain(region))
+            {
+                var st = tileObj.GetComponent<LumiWorld.Acs.TileDisasterState>();
+                if (st == null || (!st.IsArid && !st.hasObstacle && !st.isBurned && !st.HasAnyDisaster))
+                    return true;
+            }
+        }
+
         if (tileObj.name.IndexOf("_Lush", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
 
         // Hoặc kiểm tra xem có PlacedCard của Rain / TileTransform không

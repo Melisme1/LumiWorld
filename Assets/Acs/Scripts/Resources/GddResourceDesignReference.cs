@@ -46,7 +46,24 @@ namespace LumiWorld.Acs
             new SpeciesSpec("pebbara", "capybara", BiomeAffinity.Streamstone, BiomeAffinity.Reedmarsh),
             new SpeciesSpec("fernkin", "grassfox", BiomeAffinity.Rainleaf, BiomeAffinity.Streamstone),
             new SpeciesSpec("puddleaf", "blossomfrog", BiomeAffinity.Rainleaf, BiomeAffinity.Reedmarsh),
-            new SpeciesSpec("heliko", "parrot", BiomeAffinity.Rainleaf, BiomeAffinity.Streamstone)
+            new SpeciesSpec("heliko", "parrot", BiomeAffinity.Rainleaf, BiomeAffinity.Streamstone),
+            // Island 3 (Ember Dune — Arid)
+            new SpeciesSpec("sparkrunner", "sparkrunner", BiomeAffinity.Sundunes, BiomeAffinity.Savannah),
+            new SpeciesSpec("gildscarab", "gildscarab", BiomeAffinity.Sundunes, BiomeAffinity.None),
+            new SpeciesSpec("agavethorn", "agavethorn", BiomeAffinity.Sundunes, BiomeAffinity.None),
+            new SpeciesSpec("ambersting", "ambersting", BiomeAffinity.Sundunes, BiomeAffinity.Ember),
+            new SpeciesSpec("mesamoth", "mesamoth", BiomeAffinity.Savannah, BiomeAffinity.None),
+            new SpeciesSpec("pyrosable", "pyrosable", BiomeAffinity.Savannah, BiomeAffinity.Ember),
+            new SpeciesSpec("sunquill", "sunquill", BiomeAffinity.Savannah, BiomeAffinity.None),
+            new SpeciesSpec("floradiloph", "floradiloph", BiomeAffinity.Savannah, BiomeAffinity.Oasis),
+            new SpeciesSpec("prismfin", "prismfin", BiomeAffinity.Oasis, BiomeAffinity.None),
+            new SpeciesSpec("vapormel", "vapormel", BiomeAffinity.Oasis, BiomeAffinity.Sundunes),
+            new SpeciesSpec("miraray", "miraray", BiomeAffinity.Oasis, BiomeAffinity.None),
+            new SpeciesSpec("miragelynx", "miragelynx", BiomeAffinity.Oasis, BiomeAffinity.Sundunes),
+            new SpeciesSpec("cinderlotl", "cinderlotl", BiomeAffinity.Ember, BiomeAffinity.None),
+            new SpeciesSpec("ashplume", "ashplume", BiomeAffinity.Ember, BiomeAffinity.Oasis),
+            new SpeciesSpec("calderoise", "calderoise", BiomeAffinity.Ember, BiomeAffinity.None),
+            new SpeciesSpec("pyrohawk", "pyrohawk", BiomeAffinity.Ember, BiomeAffinity.Savannah)
         };
 
         internal static readonly ResourceSpec[] Resources =
@@ -88,7 +105,35 @@ namespace LumiWorld.Acs
             new ResourceSpec("streamstone", "driftwood", BiomeAffinity.Streamstone, ResourceTier.Tier2, "pebbara", "reedle,fernkin"),
             new ResourceSpec("reedmarsh", "reed_plumes", BiomeAffinity.Reedmarsh, ResourceTier.Tier2, "reedle", "pebbara"),
             new ResourceSpec("reedmarsh", "water_chestnuts", BiomeAffinity.Reedmarsh, ResourceTier.Tier2, "craggle", "lotelle,puddleaf"),
-            new ResourceSpec("streamstone", "spring_water", BiomeAffinity.Streamstone, ResourceTier.Tier2, "rivlet,pebbara", "")
+            new ResourceSpec("streamstone", "spring_water", BiomeAffinity.Streamstone, ResourceTier.Tier2, "rivlet,pebbara", ""),
+            // Island 3 — Sundunes
+            new ResourceSpec("sundunes", "golden_silica_sand", BiomeAffinity.Sundunes, ResourceTier.Tier1, "sparkrunner", ""),
+            new ResourceSpec("sundunes", "sun_gold_dust", BiomeAffinity.Sundunes, ResourceTier.Tier1, "gildscarab", ""),
+            new ResourceSpec("sundunes", "prickly_pear", BiomeAffinity.Sundunes, ResourceTier.Tier1, "agavethorn", ""),
+            new ResourceSpec("sundunes", "raw_sun_amber", BiomeAffinity.Sundunes, ResourceTier.Tier1, "ambersting", ""),
+            new ResourceSpec("sundunes", "saffron_threads", BiomeAffinity.Sundunes, ResourceTier.Tier2, "sparkrunner", "vapormel"),
+            new ResourceSpec("sundunes", "cactus_blossom", BiomeAffinity.Sundunes, ResourceTier.Tier2, "agavethorn,ambersting", "miragelynx"),
+            // Island 3 — Savannah
+            new ResourceSpec("savannah", "baobab_pod", BiomeAffinity.Savannah, ResourceTier.Tier1, "mesamoth", ""),
+            new ResourceSpec("savannah", "kopje_red_ochre", BiomeAffinity.Savannah, ResourceTier.Tier1, "pyrosable", ""),
+            new ResourceSpec("savannah", "sun_citrine", BiomeAffinity.Savannah, ResourceTier.Tier1, "sunquill", ""),
+            new ResourceSpec("savannah", "marula_fruit", BiomeAffinity.Savannah, ResourceTier.Tier1, "floradiloph", ""),
+            new ResourceSpec("savannah", "myrrh_resin", BiomeAffinity.Savannah, ResourceTier.Tier2, "mesamoth,pyrosable", "sparkrunner"),
+            new ResourceSpec("savannah", "flame_lily", BiomeAffinity.Savannah, ResourceTier.Tier2, "floradiloph", "pyrohawk"),
+            // Island 3 — Oasis
+            new ResourceSpec("oasis", "oasis_salt_crystal", BiomeAffinity.Oasis, ResourceTier.Tier1, "prismfin", ""),
+            new ResourceSpec("oasis", "golden_dates", BiomeAffinity.Oasis, ResourceTier.Tier1, "vapormel", ""),
+            new ResourceSpec("oasis", "mirage_opal", BiomeAffinity.Oasis, ResourceTier.Tier1, "miraray", ""),
+            new ResourceSpec("oasis", "mirror_quartz", BiomeAffinity.Oasis, ResourceTier.Tier1, "miragelynx", ""),
+            new ResourceSpec("oasis", "oasis_pomegranate", BiomeAffinity.Oasis, ResourceTier.Tier2, "vapormel", "ashplume"),
+            new ResourceSpec("oasis", "adenium_bloom", BiomeAffinity.Oasis, ResourceTier.Tier2, "miraray,miragelynx", "floradiloph"),
+            // Island 3 — Ember
+            new ResourceSpec("ember", "sulfur_crystal", BiomeAffinity.Ember, ResourceTier.Tier1, "cinderlotl", ""),
+            new ResourceSpec("ember", "ember_charcoal", BiomeAffinity.Ember, ResourceTier.Tier1, "ashplume", ""),
+            new ResourceSpec("ember", "hex_basalt", BiomeAffinity.Ember, ResourceTier.Tier1, "calderoise", ""),
+            new ResourceSpec("ember", "obsidian_shards", BiomeAffinity.Ember, ResourceTier.Tier1, "pyrohawk", ""),
+            new ResourceSpec("ember", "ember_pepper", BiomeAffinity.Ember, ResourceTier.Tier2, "ashplume", "pyrosable"),
+            new ResourceSpec("ember", "magma_core", BiomeAffinity.Ember, ResourceTier.Tier2, "calderoise,pyrohawk", "ambersting")
         };
     }
 }
