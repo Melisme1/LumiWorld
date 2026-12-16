@@ -2,7 +2,9 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Công cụ Editor cho lưu world: xây danh mục thẻ và ô đất, và xóa save để thử lại từ đầu.
@@ -95,6 +97,104 @@ public static class WorldSaveTools
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log($"[LumiWorld Save] Đã tạo {target} và thêm vào Build Settings.");
+    }
+
+    /// <summary>
+    /// Chép lại MapBuilding đè lên VisitWorld (giữ GUID scene), rồi gắn lại phần riêng của chế độ thăm.
+    /// Dùng mỗi khi MapBuilding có hệ thống mới (đảo mới, biome, thiên tai...): VisitWorld là bản sao,
+    /// nên nếu không làm mới thì người thăm sẽ thiếu model của các đảo mới.
+    /// </summary>
+    [MenuItem("Tools/LumiWorld/Làm mới scene VisitWorld từ MapBuilding")]
+    public static void RefreshVisitScene()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("[LumiWorld Save] Thoát Play Mode trước khi làm mới VisitWorld.");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        string[] guids = AssetDatabase.FindAssets("MapBuilding t:Scene");
+        if (guids.Length == 0)
+        {
+            Debug.LogError("[LumiWorld Save] Không tìm thấy scene MapBuilding.");
+            return;
+        }
+        string source = AssetDatabase.GUIDToAssetPath(guids[0]);
+        string target = Path.Combine(Path.GetDirectoryName(source), "VisitWorld.unity").Replace('\\', '/');
+        if (!File.Exists(target))
+        {
+            CreateVisitScene();
+            return;
+        }
+
+        string previousScene = SceneManager.GetActiveScene().path;
+
+        // 1. Giữ cấu hình bàn tay thẻ vật cản (shader viền ô...) của VisitWorld cũ
+        EditorSceneManager.OpenScene(target, OpenSceneMode.Single);
+        var oldHand = Object.FindAnyObjectByType<VisitObstacleHandController>(FindObjectsInactive.Include);
+        string handJson = oldHand != null ? EditorJsonUtility.ToJson(oldHand) : null;
+
+        // 2. Chép MapBuilding đè lên VisitWorld
+        Scene map = EditorSceneManager.OpenScene(source, OpenSceneMode.Single);
+        if (!EditorSceneManager.SaveScene(map, target, true))
+        {
+            Debug.LogError($"[LumiWorld Save] Không ghi được {target}.");
+            return;
+        }
+
+        // 3. Gắn lại phần riêng của chế độ thăm
+        Scene visit = EditorSceneManager.OpenScene(target, OpenSceneMode.Single);
+        Canvas canvas = null;
+        foreach (GameObject root in visit.GetRootGameObjects())
+        {
+            Canvas found = root.GetComponent<Canvas>();
+            if (found == null) continue;
+            if (canvas == null || root.name == "Canvas") canvas = found;
+        }
+        if (canvas == null)
+        {
+            Debug.LogError("[LumiWorld Save] VisitWorld mới không có Canvas gốc để gắn bàn tay thẻ vật cản.");
+        }
+        else if (canvas.GetComponent<VisitObstacleHandController>() == null)
+        {
+            var hand = canvas.gameObject.AddComponent<VisitObstacleHandController>();
+            if (handJson != null)
+            {
+                EditorJsonUtility.FromJsonOverwrite(handJson, hand);
+            }
+            else
+            {
+                string[] shaders = AssetDatabase.FindAssets("VisitObstacleHighlight t:Shader");
+                if (shaders.Length > 0)
+                {
+                    var so = new SerializedObject(hand);
+                    so.FindProperty("targetHighlightShader").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(shaders[0]));
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+        }
+
+        // Hướng dẫn tính điểm chỉ dành cho đảo của mình
+        foreach (GameObject root in visit.GetRootGameObjects())
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == "ScoreTutorialManager" || child.name == "TutorialOverlay")
+                    child.gameObject.SetActive(false);
+
+        EditorSceneManager.MarkSceneDirty(visit);
+        EditorSceneManager.SaveScene(visit);
+
+        var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        if (!scenes.Exists(scene => scene.path == target))
+        {
+            scenes.Add(new EditorBuildSettingsScene(target, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        if (!string.IsNullOrEmpty(previousScene) && previousScene != target)
+            EditorSceneManager.OpenScene(previousScene, OpenSceneMode.Single);
+        Debug.Log($"[LumiWorld Save] Đã làm mới {target} từ {source} (giữ bàn tay thẻ vật cản, tắt hướng dẫn tính điểm).");
     }
 
     [MenuItem("Tools/LumiWorld/Xóa save của tôi (thử lại từ đầu)")]
