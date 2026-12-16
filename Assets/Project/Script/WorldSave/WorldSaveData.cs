@@ -114,6 +114,7 @@ public class DisasterTileRecord
     public bool isBurned;
     public float aridity;
     public bool hasReceivedWater;
+    public float health = -1f;
     public List<DisasterMarkRecord> marks = new List<DisasterMarkRecord>();
 }
 

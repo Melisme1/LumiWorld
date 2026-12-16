@@ -479,6 +479,9 @@ namespace LumiWorld.Acs
             foreach (var instance in manager.ActiveDisasters)
             {
                 if (instance == null) continue;
+                if (instance.kind == DisasterKind.Sandstorm ||
+                    instance.kind == DisasterKind.Heatwave ||
+                    instance.kind == DisasterKind.VolcanicEruption) continue;
                 if (!alwaysShowHighlights &&
                     Time.unscaledTime - instance.startedAtUnscaledTime > 3f) continue;
 

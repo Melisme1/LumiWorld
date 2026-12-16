@@ -43,6 +43,8 @@ namespace LumiWorld.Acs
         [SerializeField] private Color burnedTint = new Color(0.28f, 0.22f, 0.18f, 1f);
         [SerializeField] private Color aridTint = new Color(1.00f, 0.80f, 0.52f, 1f);
         [SerializeField] private Color droughtTint = new Color(1.00f, 0.88f, 0.62f, 1f);
+        [SerializeField] private Color heatwaveTint = new Color(1.00f, 0.85f, 0.62f, 1f);
+        [SerializeField] private Color volcanicTint = new Color(0.80f, 0.56f, 0.46f, 1f);
         [SerializeField] private Color cycloneTint = new Color(0.78f, 0.86f, 1.00f, 1f);
         [Tooltip("Vật cản: hơi xám lạnh để phân biệt với đất trống.")]
         [SerializeField] private Color obstacleTint = new Color(0.72f, 0.74f, 0.78f, 1f);
@@ -175,6 +177,18 @@ namespace LumiWorld.Acs
             // remains readable even when it passes over a tile burned earlier.
             if (state.Has(DisasterKind.Sandstorm))
                 return DisasterCatalog.TintMultiplier(DisasterKind.Sandstorm);
+            if (state.Has(DisasterKind.VolcanicEruption))
+            {
+                Color volcanicColor = volcanicTint;
+                volcanicColor.a = 1f;
+                return volcanicColor;
+            }
+            if (state.Has(DisasterKind.Heatwave))
+            {
+                Color heatColor = heatwaveTint;
+                heatColor.a = 1f;
+                return heatColor;
+            }
             if (state.Has(DisasterKind.Cyclone))
             {
                 Color cycloneColor = cycloneTint;

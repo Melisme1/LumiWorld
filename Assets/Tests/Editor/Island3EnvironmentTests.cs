@@ -45,7 +45,14 @@ namespace LumiWorld.Tests.Editor
             Assert.That(wind.islandId, Is.EqualTo(Region));
             Assert.That(island.startingTools.Any(c => c.isTriangleRain), Is.False);
             var balance = Resources.Load<DisasterBalance>("DisasterBalance");
-            Assert.That(balance.CanBeCuredByRain(DisasterKind.Sandstorm), Is.False);
+            Assert.That(balance.CanBeCuredByRain(DisasterKind.Sandstorm), Is.True);
+            Assert.That(DisasterCatalog.RequiredRainStrength(DisasterKind.Sandstorm), Is.EqualTo((int)DisasterRainStrength.Heavy));
+            Assert.That(DisasterCatalog.RequiredRainStrength(DisasterKind.Heatwave), Is.EqualTo((int)DisasterRainStrength.Heavy));
+            Assert.That(DisasterCatalog.RequiredRainStrength(DisasterKind.VolcanicEruption), Is.EqualTo((int)DisasterRainStrength.Heavy));
+            Assert.That(DisasterCatalog.DestroysTiles(DisasterKind.Sandstorm), Is.True);
+            Assert.That(DisasterCatalog.DestroysTiles(DisasterKind.VolcanicEruption), Is.True);
+            Assert.That(DisasterCatalog.DestroysTiles(DisasterKind.Heatwave), Is.False);
+            Assert.That(DisasterCatalog.DestroysTiles(DisasterKind.Cyclone), Is.False);
             Assert.That(balance.ResolveHarvestMultiplier(DisasterKind.Sandstorm), Is.EqualTo(.5f));
             Assert.That(balance.GetRule(DisasterKind.Sandstorm).spawnByTime, Is.False);
             foreach (var card in island.startingNature)
@@ -118,16 +125,23 @@ namespace LumiWorld.Tests.Editor
                 Assert.That(mgr.TrySweep(center, world.MapTiles[center], 0), Is.True);
                 Assert.That(mgr.ActiveDisasters.Single().kind, Is.EqualTo(DisasterKind.Sandstorm));
                 Assert.That(world.MapTiles.Values.All(t => mgr.GetHarvestMultiplier(t) == .5f), Is.True);
-                Assert.That(mgr.ApplyRain(initial, DisasterRainStrength.Heavy), Is.False);
+                Assert.That(mgr.ApplyRain(initial, DisasterRainStrength.Light), Is.False);
                 Assert.That(mgr.TrySweep(center.GetNeighbor(4), world.MapTiles[center.GetNeighbor(4)], 0), Is.False);
                 var snapshot = new DisasterSaveData();
                 mgr.CaptureForSave(snapshot);
                 Assert.That(snapshot.active.Single().kind, Is.EqualTo("Sandstorm"));
                 Assert.That(snapshot.tiles.Count(t => t.marks.Any(mark => mark.kind == "Sandstorm")), Is.EqualTo(7));
-                clock.NowSeconds += 31;
+                clock.NowSeconds += 10;
                 typeof(DisasterRuntimeManager).GetMethod("TickLifecycle", flags).Invoke(mgr, new object[] { clock.NowSeconds });
+                float damagedHp = initial.GetComponent<TileDisasterState>().health;
+                Assert.That(damagedHp, Is.LessThan(99f).And.GreaterThan(0f));
+                Assert.That(mgr.ApplyRain(initial, DisasterRainStrength.Heavy), Is.True);
                 Assert.That(mgr.ActiveDisasters, Is.Empty);
                 Assert.That(world.MapTiles.Values.All(t => mgr.GetHarvestMultiplier(t) == 1f), Is.True);
+                Assert.That(initial.GetComponent<TileDisasterState>().health, Is.LessThan(99f), "Biome HP recovers gradually after curing");
+                clock.NowSeconds += 25;
+                typeof(DisasterRuntimeManager).GetMethod("TickLifecycle", flags).Invoke(mgr, new object[] { clock.NowSeconds });
+                Assert.That(initial.GetComponent<TileDisasterState>().health, Is.EqualTo(100f).Within(0.1f));
             }
             finally
             {
@@ -232,11 +246,11 @@ namespace LumiWorld.Tests.Editor
             Assert.That(sandTiles.Count, Is.InRange(1, 7));
             Assert.That(sandTiles.All(kv => islands.IslandAt(kv.Key) == Region && kv.Key.DistanceTo(storm.origin) <= 1), Is.True);
             Assert.That(disasters.GetHarvestMultiplier(targets.Last().Value), Is.EqualTo(.5f));
-            Assert.That(disasters.ApplyRain(targets.Last().Value, DisasterRainStrength.Heavy), Is.False);
+            Assert.That(disasters.ApplyRain(targets.Last().Value, DisasterRainStrength.Light), Is.False);
             var snapshot = new DisasterSaveData();
             disasters.CaptureForSave(snapshot);
             Assert.That(snapshot.active.Any(a => a.kind == "Sandstorm"), Is.True);
-            storm.remainingSeconds = 0;
+            Assert.That(disasters.ApplyRain(targets.Last().Value, DisasterRainStrength.Heavy), Is.True);
             yield return null;
             yield return null;
             Assert.That(sandTiles.Any(kv => kv.Value.GetComponent<TileDisasterState>().Has(DisasterKind.Sandstorm)), Is.False);

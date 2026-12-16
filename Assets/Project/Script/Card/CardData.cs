@@ -208,6 +208,16 @@ public class CardData : ScriptableObject
 
     public bool IsWindSweep() => cardID == "WindSweep";
 
+    public bool IsDivineRevival() =>
+        string.Equals(cardID, "DivineRevival", System.StringComparison.OrdinalIgnoreCase);
+
+    public bool IsPouringRainCard()
+    {
+        return isTriangleRain
+            || string.Equals(cardID, "Rain.Wet.Pouring", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(cardName, "Pouring Rain", System.StringComparison.OrdinalIgnoreCase);
+    }
+
     public bool IsRainCard()
     {
         return isTriangleRain

@@ -1623,6 +1623,12 @@ public class CardShopUI : MonoBehaviour
             {
                 info.islandName = info.badgeLabel = "Ember Dune";
             }
+            else if (card.IsPouringRainCard())
+            {
+                info.islandName = "Wet & Ember Dune";
+                info.badgeLabel = "Wet & Ember Dune";
+                info.badgeColor = LumiWorldUITheme.Window;
+            }
             else if (specificWet)
             {
                 info.islandName = "Rainy marsh";

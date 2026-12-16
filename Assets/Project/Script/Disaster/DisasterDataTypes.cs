@@ -14,7 +14,9 @@ namespace LumiWorld.Acs
         Drought = 2,     // Hạn hán: dừng khai thác 1 vùng môi trường
         Cyclone = 3,     // Lốc xoáy/bão: lan theo bán kính, dừng khai thác nhiều ô
         ForestFire = 4,   // Cháy rừng: lan theo môi trường, PHÁ HỦY ô (trả thẻ Thú)
-        Sandstorm = 5
+        Sandstorm = 5,    // Bão cát đảo 3: kích hoạt khi lạm dụng Wind Sweep, giảm 50% sản lượng
+        Heatwave = 6,     // Sóng địa nhiệt đảo 3: vòm nhiệt phủ cụm biome, dừng sản xuất tới khi hạ nhiệt bằng Mưa
+        VolcanicEruption = 7 // Núi lửa phun trào đảo 3: cột khói + mưa đá dung nham xuống các ô xung quanh
     }
 
     /// <summary>
@@ -83,6 +85,8 @@ namespace LumiWorld.Acs
                 case DisasterKind.Obstacle: return "Obstacle";
                 case DisasterKind.ForestFire: return "Forest Fire";
                 case DisasterKind.Sandstorm: return "Sandstorm";
+                case DisasterKind.Heatwave: return "Heatwave";
+                case DisasterKind.VolcanicEruption: return "Volcanic Eruption";
                 case DisasterKind.Cyclone: return "Cyclone";
                 case DisasterKind.Drought: return "Drought";
                 case DisasterKind.BarrenLand: return "Barren Land";
@@ -97,6 +101,8 @@ namespace LumiWorld.Acs
                 case DisasterKind.Obstacle: return "OBSTACLE";
                 case DisasterKind.ForestFire: return "FIRE";
                 case DisasterKind.Sandstorm: return "SANDSTORM";
+                case DisasterKind.Heatwave: return "HEATWAVE";
+                case DisasterKind.VolcanicEruption: return "ERUPTION";
                 case DisasterKind.Cyclone: return "CYCLONE";
                 case DisasterKind.Drought: return "DROUGHT";
                 case DisasterKind.BarrenLand: return "BARREN";
@@ -112,6 +118,8 @@ namespace LumiWorld.Acs
                 case DisasterKind.Obstacle: return new Color(0.42f, 0.45f, 0.52f, 1f);
                 case DisasterKind.ForestFire: return new Color(1f, 0.42f, 0.12f, 1f);
                 case DisasterKind.Sandstorm: return new Color(1f, .67f, .22f, 1f);
+                case DisasterKind.Heatwave: return new Color(1f, 0.56f, 0.18f, 1f);
+                case DisasterKind.VolcanicEruption: return new Color(0.98f, 0.30f, 0.14f, 1f);
                 case DisasterKind.Cyclone: return new Color(0.38f, 0.72f, 1f, 1f);
                 case DisasterKind.Drought: return new Color(0.95f, 0.72f, 0.26f, 1f);
                 case DisasterKind.BarrenLand: return new Color(0.74f, 0.56f, 0.34f, 1f);
@@ -126,6 +134,8 @@ namespace LumiWorld.Acs
             {
                 case DisasterKind.ForestFire: return new Color(0.98f, 0.32f, 0.18f, 1f);
                 case DisasterKind.Sandstorm: return new Color(.91f, .49f, .14f, 1f);
+                case DisasterKind.Heatwave: return new Color(0.95f, 0.48f, 0.14f, 1f);
+                case DisasterKind.VolcanicEruption: return new Color(0.92f, 0.24f, 0.14f, 1f);
                 case DisasterKind.Cyclone: return new Color(0.30f, 0.62f, 0.96f, 1f);
                 case DisasterKind.Drought: return new Color(0.96f, 0.72f, 0.22f, 1f);
                 case DisasterKind.BarrenLand: return new Color(0.72f, 0.54f, 0.32f, 1f);
@@ -145,6 +155,8 @@ namespace LumiWorld.Acs
                 case DisasterKind.BarrenLand: return new Color(1.00f, 0.80f, 0.52f, 1f); // khô cằn: ngả vàng nâu
                 case DisasterKind.Drought: return new Color(1.00f, 0.88f, 0.62f, 1f);    // hạn hán: vàng nhạt
                 case DisasterKind.Sandstorm: return new Color(1f, .65f, .31f, 1f);
+                case DisasterKind.Heatwave: return new Color(1.00f, 0.84f, 0.60f, 1f);     // sóng nhiệt: ánh nắng hổ phách ấm
+                case DisasterKind.VolcanicEruption: return new Color(0.78f, 0.54f, 0.44f, 1f); // phun trào: sậm bazan ám tro ấm
                 case DisasterKind.Cyclone: return new Color(0.78f, 0.86f, 1.00f, 1f);    // bão: ngả xanh lạnh
                 default: return Color.white;
             }
@@ -153,20 +165,38 @@ namespace LumiWorld.Acs
         /// <summary>Thiên tai nào phải dập bằng thẻ mưa trước khi khai thác lại được.</summary>
         public static bool BlocksHarvest(DisasterKind kind)
         {
-            return kind == DisasterKind.Sandstorm || kind == DisasterKind.ForestFire || kind == DisasterKind.Cyclone ||
-                kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand;
+            return kind == DisasterKind.Sandstorm || kind == DisasterKind.Heatwave ||
+                kind == DisasterKind.VolcanicEruption || kind == DisasterKind.ForestFire ||
+                kind == DisasterKind.Cyclone || kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand;
         }
 
-        /// <summary>Chỉ cháy rừng mới phá hủy ô (trả thẻ Thú, mất môi trường).</summary>
-        public static bool DestroysTiles(DisasterKind kind) => kind == DisasterKind.ForestFire;
+        /// <summary>
+        /// Thiên tai mạnh có khả năng phá hủy ô khi sinh lực về 0% (trả thẻ Thú, ẩn môi trường chờ hồi phục).
+        /// Các thiên tai nhẹ (Cyclone, Heatwave) chỉ giảm HP xuống sàn và không phá hủy ô.
+        /// </summary>
+        public static bool DestroysTiles(DisasterKind kind) =>
+            kind == DisasterKind.ForestFire ||
+            kind == DisasterKind.VolcanicEruption ||
+            kind == DisasterKind.Sandstorm ||
+            kind == DisasterKind.Drought;
 
         /// <summary>
-        /// Cường độ mưa tối thiểu để dập. Khô cằn (ô chưa có nước) BẮT BUỘC mưa lớn,
-        /// các loại khác mưa nhỏ là đủ.
+        /// Cường độ mưa tối thiểu để dập.
+        /// Đất khô cằn (BarrenLand) và cả 3 thiên tai Đảo 3 (Sandstorm, Heatwave, VolcanicEruption)
+        /// BẮT BUỘC dùng Mưa Lớn (Pouring Rain từ Wet Island); các loại nhẹ hơn dùng Mưa thường là đủ.
         /// </summary>
         public static int RequiredRainStrength(DisasterKind kind)
         {
-            return kind == DisasterKind.BarrenLand ? (int)DisasterRainStrength.Heavy : (int)DisasterRainStrength.Light;
+            switch (kind)
+            {
+                case DisasterKind.BarrenLand:
+                case DisasterKind.Sandstorm:
+                case DisasterKind.Heatwave:
+                case DisasterKind.VolcanicEruption:
+                    return (int)DisasterRainStrength.Heavy;
+                default:
+                    return (int)DisasterRainStrength.Light;
+            }
         }
     }
 }

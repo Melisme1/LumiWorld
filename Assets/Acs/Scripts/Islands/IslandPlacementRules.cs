@@ -28,6 +28,14 @@ namespace LumiWorld.Acs.Islands
                 var mgr = IslandRuntimeManager.Instance;
                 return target == "starter" || (mgr != null && mgr.IsUnlocked(target));
             }
+            if (card.IsPouringRainCard())
+            {
+                bool allowedRegion = string.Equals(target, "wet", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(target, "desert", System.StringComparison.OrdinalIgnoreCase);
+                if (!allowedRegion) return false;
+                var mgr = IslandRuntimeManager.Instance;
+                return mgr == null || mgr.IsUnlocked(target);
+            }
             if (card.IsSharedRainCard())
             {
                 var catalog = IslandRuntimeManager.Instance != null ? IslandRuntimeManager.Instance.Catalog : null;
@@ -124,9 +132,19 @@ namespace LumiWorld.Acs.Islands
                 return false;
             }
             var state = tile.GetComponent<TileDisasterState>();
-            if (state != null && state.Has(DisasterKind.Sandstorm))
-            { reason = "Wait for the sandstorm to pass."; return false; }
-            if (!card.IsWindSweep() && region == "desert" &&
+            if (state != null && (state.Has(DisasterKind.Sandstorm) ||
+                                  state.Has(DisasterKind.Heatwave) ||
+                                  state.Has(DisasterKind.VolcanicEruption)))
+            {
+                if (!card.IsPouringRainCard() && !card.IsDivineRevival())
+                {
+                    reason = card.IsRainCard()
+                        ? "Requires Pouring Rain (Wet Island) to stop this disaster."
+                        : "Clear this disaster with Pouring Rain first.";
+                    return false;
+                }
+            }
+            if (!card.IsWindSweep() && !card.IsDivineRevival() && region == "desert" &&
                 (DisasterRuntimeManager.IsReclamation(state) || (state != null && state.IsArid && !state.HasAnyDisaster && !state.isBurned)))
             { reason = "Use Wind Sweep to reclaim this tile."; return false; }
             var info = tile.GetComponent<HexTileInfo>();

@@ -60,6 +60,15 @@ public class HexPlacementValidator : MonoBehaviour
             }
             return windManager.CanSweep(coords, tileObj, out lastValidationError);
         }
+        if (cardData != null && cardData.IsDivineRevival())
+        {
+            if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager))
+            {
+                lastValidationError = "Divine Revival is unavailable.";
+                return false;
+            }
+            return revivalManager.CanReviveTile(coords, tileObj, out lastValidationError);
+        }
         if (cardData != null && cardData.IsRestoreCard())
         {
             HexTileInfo info = tileObj.GetComponent<HexTileInfo>();
@@ -108,8 +117,20 @@ public class HexPlacementValidator : MonoBehaviour
                 return false;
             }
 
-            // Nếu ô đang có thiên tai (cháy rừng, lốc xoáy, hạn hán...) hoặc đang bị cháy rụi (isBurned)
-            // -> LUÔN CHO PHÉP thả thẻ Mưa để dập lửa / dọn tàn tích phục hồi đất!
+            if (disasterState != null && !cardData.IsPouringRainCard())
+            {
+                foreach (var pair in disasterState.ActiveDisasters)
+                {
+                    if (LumiWorld.Acs.DisasterCatalog.RequiredRainStrength(pair.Key) > (int)LumiWorld.Acs.DisasterRainStrength.Light)
+                    {
+                        lastValidationError = $"Requires Pouring Rain (Wet Island) to stop {LumiWorld.Acs.DisasterCatalog.DisplayName(pair.Key)}.";
+                        return false;
+                    }
+                }
+            }
+
+            // Nếu ô đang có thiên tai (cháy rừng, bão cát, sóng nhiệt, núi lửa...) hoặc đang bị cháy rụi (isBurned)
+            // -> CHO PHÉP thả thẻ Mưa phù hợp để dập / phục hồi đất!
             if (hasDisasterOrBurned || hasPendingFire)
             {
                 lastValidationError = "";

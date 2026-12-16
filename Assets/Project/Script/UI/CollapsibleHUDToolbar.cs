@@ -690,16 +690,21 @@ public class CollapsibleHUDToolbar : MonoBehaviour
 
         if (DisasterRuntimeManager.TryGetActive(out var disasterMgr) && disasterMgr.ActiveDisasters != null)
         {
+            var islandMgr = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
             for (int i = 0; i < disasterMgr.ActiveDisasters.Count; i++)
             {
                 var d = disasterMgr.ActiveDisasters[i];
                 if (d == null || d.IsExpired) continue;
-                int secs = Mathf.CeilToInt(Mathf.Max(0f, (float)d.remainingSeconds));
+                bool hasFiniteTimer = d.totalSeconds > 0 && d.totalSeconds < 1e6;
+                int secs = hasFiniteTimer ? Mathf.CeilToInt(Mathf.Max(0f, (float)d.remainingSeconds)) : 0;
                 string dName = DisasterCatalog.DisplayName(d.kind);
+                string islandId = islandMgr != null ? islandMgr.IslandAt(d.origin) : null;
+                string location = ResolveDisasterLocationLabel(d, islandMgr, islandId);
+                string desc = FormatDisasterHudDescription(d.kind, location, islandId);
                 list.Add(new ActiveHudEvent
                 {
                     Title = secs > 0 ? $"{dName} · {secs}s remaining" : dName,
-                    Description = $"Affecting {d.originAffinity}. Tap Locate to inspect tile.",
+                    Description = desc,
                     Accent = DisasterCatalog.AlertColor(d.kind),
                     HeaderBg = new Color(0.93f, 0.95f, 0.98f, 1f),
                     FocusWorldPos = HexMetrics.HexToWorldPosition(d.origin, HexMetrics.DefaultTileY + HexMetrics.TileHeight)
@@ -755,6 +760,42 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         }
 
         return list;
+    }
+
+    private static string ResolveDisasterLocationLabel(
+        DisasterInstance disaster,
+        LumiWorld.Acs.Islands.IslandRuntimeManager islandMgr,
+        string islandId)
+    {
+        if (disaster != null && disaster.originAffinity != BiomeAffinity.None)
+            return HabitatCreaturePanelStyle.GetAffinityDisplayName(disaster.originAffinity);
+
+        if (islandMgr != null && !string.IsNullOrEmpty(islandId))
+        {
+            var def = islandMgr.Catalog != null ? islandMgr.Catalog.Find(islandId) : null;
+            if (def != null && !string.IsNullOrEmpty(def.displayName))
+                return def.displayName;
+        }
+        return "island land";
+    }
+
+    private static string FormatDisasterHudDescription(DisasterKind kind, string location, string islandId)
+    {
+        switch (kind)
+        {
+            case DisasterKind.Obstacle:
+                return islandId == "desert"
+                    ? $"Blocking {location}. Clear with Wind Sweep."
+                    : $"Blocking {location}. Tap Locate to inspect.";
+            case DisasterKind.Sandstorm:
+                return $"Sweeping across {location} (-50% speed).";
+            case DisasterKind.Heatwave:
+                return $"Scorching {location}. Cool with Rain.";
+            case DisasterKind.VolcanicEruption:
+                return $"Lava fallout on {location}. Cool with Rain.";
+            default:
+                return $"Affecting {location}. Tap Locate to inspect.";
+        }
     }
 
     private void RefreshEventsBadgeCount(bool forceRebuildIfOpen)

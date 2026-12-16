@@ -39,7 +39,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
     // Panel 1 (P-05): Biome / Residents / Production (4 slots: T1#1, T1#2, T2#1, T2#2)
     private const float P05PanelWidth = 416f;
-    private const float P05PanelBaseHeight = 582f;
+    private const float P05HealthRowHeight = 34f;
+    private const float P05PanelBaseHeight = 582f + P05HealthRowHeight;
     private const float P05AlertHeight = 52f;
     private const float P05ResidentsBaseHeight = 134f;
     private const float P05ResidentsExtraRowHeight = 114f;
@@ -52,6 +53,14 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private TextMeshProUGUI habitatNameText;
     private Image footprintGlyphImg;
     private TextMeshProUGUI footprintCountText;
+    private RectTransform biomeHealthRowRect;
+    private TextMeshProUGUI biomeHealthValueText;
+    private RectTransform biomeHealthFillRect;
+    private Image biomeHealthFillImg;
+    private RectTransform disasterAlertRect;
+    private TextMeshProUGUI disasterAlertTitleText;
+    private TextMeshProUGUI disasterAlertSubtitleText;
+    private bool lastDisasterBannerVisible;
     private RectTransform wildPackAlertRect;
     private RectTransform harmonyDiscordRect;
     private RectTransform residentsHeaderRect;
@@ -503,6 +512,18 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         // Close [x] button
         CreateCloseButton(panelListRect, new Vector2(-14f, -14f), () => PlayCloseWithAnimation(panelListRect, ClosePanels), 30f);
 
+        BuildBiomeHealthStrip();
+
+        disasterAlertRect = CreateProductionAlert("DisasterAlertBanner", "Active Disaster (-100%)",
+            "Cool with Rain before HP hits 0%", P05ResidentsWidth - 48f);
+        if (disasterAlertRect != null)
+        {
+            var tTr = disasterAlertRect.Find("Title");
+            var sTr = disasterAlertRect.Find("Subtitle");
+            if (tTr != null) disasterAlertTitleText = tTr.GetComponent<TextMeshProUGUI>();
+            if (sTr != null) disasterAlertSubtitleText = sTr.GetComponent<TextMeshProUGUI>();
+        }
+
         wildPackAlertRect = CreateProductionAlert("WildPackAlertBanner", "Wild Pack disruption (-100%)",
             "Calm the Alpha creature to resume", 252f);
         harmonyDiscordRect = CreateProductionAlert("HarmonyDiscordBanner", "Ecological Discord (-100%)",
@@ -632,12 +653,95 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         harvestAllButtonText.rectTransform.offsetMin = new Vector2(18f, 0f);
     }
 
+    private void BuildBiomeHealthStrip()
+    {
+        var rowObj = new GameObject("BiomeHealthRow", typeof(RectTransform));
+        rowObj.transform.SetParent(panelListRect, false);
+        biomeHealthRowRect = rowObj.GetComponent<RectTransform>();
+        SetTopLeft(biomeHealthRowRect, new Vector2(16f, -74f), new Vector2(P05ResidentsWidth, 28f));
+
+        var lbl = CreateLabel(biomeHealthRowRect, "HealthLabel", "Biome Health", 11.5f, LumiWorldUITheme.Muted, true, TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(lbl.rectTransform, new Vector2(2f, 0f), new Vector2(130f, 16f));
+
+        biomeHealthValueText = CreateLabel(biomeHealthRowRect, "HealthValue", "100% · Healthy", 11.5f, new Color(0.24f, 0.56f, 0.28f, 1f), true, TextAlignmentOptions.MidlineRight);
+        SetTopLeft(biomeHealthValueText.rectTransform, new Vector2(132f, 0f), new Vector2(P05ResidentsWidth - 134f, 16f));
+
+        var trackObj = new GameObject("HealthTrack", typeof(RectTransform), typeof(Image));
+        trackObj.transform.SetParent(biomeHealthRowRect, false);
+        var trackRect = trackObj.GetComponent<RectTransform>();
+        SetTopLeft(trackRect, new Vector2(2f, -19f), new Vector2(P05ResidentsWidth - 4f, 7f));
+        var trackImg = trackObj.GetComponent<Image>();
+        trackImg.sprite = LumiWorldUITheme.SurfaceSprite;
+        trackImg.type = Image.Type.Sliced;
+        trackImg.color = new Color(0.86f, 0.84f, 0.80f, 1f);
+        trackImg.raycastTarget = false;
+
+        var fillObj = new GameObject("HealthFill", typeof(RectTransform), typeof(Image));
+        fillObj.transform.SetParent(trackRect, false);
+        biomeHealthFillRect = fillObj.GetComponent<RectTransform>();
+        biomeHealthFillRect.anchorMin = new Vector2(0f, 0f);
+        biomeHealthFillRect.anchorMax = new Vector2(1f, 1f);
+        biomeHealthFillRect.offsetMin = Vector2.zero;
+        biomeHealthFillRect.offsetMax = Vector2.zero;
+        biomeHealthFillImg = fillObj.GetComponent<Image>();
+        biomeHealthFillImg.sprite = LumiWorldUITheme.SurfaceSprite;
+        biomeHealthFillImg.type = Image.Type.Sliced;
+        biomeHealthFillImg.color = new Color(0.30f, 0.67f, 0.34f, 1f);
+        biomeHealthFillImg.raycastTarget = false;
+    }
+
+    private bool RefreshBiomeHealthStrip()
+    {
+        if (currentHabitat == null) return false;
+        DisasterRuntimeManager.BiomeHealthSummary summary = DisasterRuntimeManager.TryGetActive(out var dMgr)
+            ? dMgr.GetHabitatHealthSummary(currentHabitat)
+            : new DisasterRuntimeManager.BiomeHealthSummary { AverageHealth = 100f, MinHealth = 100f, ProductionMultiplier = 1f };
+
+        float hp = Mathf.Clamp(summary.AverageHealth, 0f, 100f);
+        float hpFrac = hp / 100f;
+
+        Color barCol = hp > 65f
+            ? new Color(0.30f, 0.67f, 0.34f, 1f)
+            : (hp > 30f ? new Color(0.90f, 0.58f, 0.16f, 1f) : new Color(0.84f, 0.24f, 0.20f, 1f));
+
+        if (biomeHealthFillRect != null)
+            biomeHealthFillRect.anchorMax = new Vector2(Mathf.Clamp01(hpFrac), 1f);
+        if (biomeHealthFillImg != null)
+            biomeHealthFillImg.color = barCol;
+
+        if (biomeHealthValueText != null)
+        {
+            string stateTag = summary.HasActiveDisaster
+                ? DisasterCatalog.DisplayName(summary.DominantDisaster)
+                : (hp >= 99f ? "Healthy" : "Recovering");
+            biomeHealthValueText.text = $"{Mathf.RoundToInt(hp)}% · {stateTag}";
+            biomeHealthValueText.color = barCol;
+        }
+
+        if (summary.HasActiveDisaster && disasterAlertTitleText != null && disasterAlertSubtitleText != null)
+        {
+            int penaltyPct = Mathf.RoundToInt((1f - Mathf.Clamp01(summary.ProductionMultiplier)) * 100f);
+            string name = DisasterCatalog.DisplayName(summary.DominantDisaster);
+            string hexTag = summary.TotalTileCount > 0 ? $"{summary.AffectedTileCount}/{summary.TotalTileCount} hex" : "";
+            disasterAlertTitleText.text = penaltyPct > 0
+                ? $"{name} (-{penaltyPct}% · {hexTag})"
+                : $"{name} ({hexTag})";
+
+            int secs = Mathf.CeilToInt(summary.RemainingSeconds);
+            disasterAlertSubtitleText.text = secs > 0
+                ? $"{secs}s left · {summary.ActionHint}"
+                : summary.ActionHint;
+        }
+
+        return summary.HasActiveDisaster;
+    }
+
     private RectTransform CreateProductionAlert(string name, string title, string subtitle, float labelWidth)
     {
         GameObject banner = new GameObject(name, typeof(RectTransform), typeof(Image));
         banner.transform.SetParent(panelListRect, false);
         var rect = banner.GetComponent<RectTransform>();
-        SetTopLeft(rect, new Vector2(16f, -76f), new Vector2(P05ResidentsWidth, 44f));
+        SetTopLeft(rect, new Vector2(16f, -(76f + P05HealthRowHeight)), new Vector2(P05ResidentsWidth, 44f));
 
         Image background = banner.GetComponent<Image>();
         background.sprite = LumiWorldUITheme.GetBorderedSurfaceSprite(
@@ -685,47 +789,50 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         return rect;
     }
 
-    private void UpdatePanel1DynamicLayout(int residentCount, bool isDisrupted, bool discord, float auraSectionHeight)
+    private void UpdatePanel1DynamicLayout(int residentCount, bool isDisrupted, bool discord, bool hasDisaster, float auraSectionHeight)
     {
+        if (disasterAlertRect != null)
+            disasterAlertRect.gameObject.SetActive(hasDisaster);
+        if (wildPackAlertRect != null)
+            wildPackAlertRect.gameObject.SetActive(isDisrupted && !hasDisaster);
         if (harmonyDiscordRect != null)
-            harmonyDiscordRect.gameObject.SetActive(discord && !isDisrupted);
-        float alertY = isDisrupted || discord ? P05AlertHeight : 0f;
+            harmonyDiscordRect.gameObject.SetActive(discord && !isDisrupted && !hasDisaster);
+        lastDisasterBannerVisible = hasDisaster;
+
+        float alertY = (hasDisaster || isDisrupted || discord) ? P05AlertHeight : 0f;
+        float baseOffset = P05HealthRowHeight + alertY;
         float extraY = residentCount >= 4 ? P05ResidentsExtraRowHeight : 0f;
         float auraDelta = auraSectionHeight > 0.5f ? auraSectionHeight + 10f : 0f;
 
-        if (wildPackAlertRect != null)
-        {
-            wildPackAlertRect.gameObject.SetActive(isDisrupted);
-        }
         if (panelListRect != null)
         {
             panelListRect.sizeDelta = new Vector2(P05PanelWidth, P05PanelBaseHeight + alertY + extraY + auraDelta);
         }
         if (residentsHeaderRect != null)
         {
-            residentsHeaderRect.anchoredPosition = new Vector2(16f, -(80f + alertY));
+            residentsHeaderRect.anchoredPosition = new Vector2(16f, -(80f + baseOffset));
         }
         if (creatureGridRoot != null)
         {
-            creatureGridRoot.anchoredPosition = new Vector2(16f, -(106f + alertY));
+            creatureGridRoot.anchoredPosition = new Vector2(16f, -(106f + baseOffset));
             creatureGridRoot.sizeDelta = new Vector2(P05ResidentsWidth, P05ResidentsBaseHeight + extraY);
         }
         if (hybridAuraSectionRoot != null)
         {
-            hybridAuraSectionRoot.anchoredPosition = new Vector2(16f, -(234f + alertY + extraY));
+            hybridAuraSectionRoot.anchoredPosition = new Vector2(16f, -(234f + baseOffset + extraY));
             hybridAuraSectionRoot.sizeDelta = new Vector2(P05ResidentsWidth, auraSectionHeight);
         }
         if (productionHeaderRect != null)
         {
-            productionHeaderRect.anchoredPosition = new Vector2(16f, -(252f + alertY + extraY + auraDelta));
+            productionHeaderRect.anchoredPosition = new Vector2(16f, -(252f + baseOffset + extraY + auraDelta));
         }
         if (changeResourceBtnRect != null)
         {
-            changeResourceBtnRect.anchoredPosition = new Vector2(-16f, -(250f + alertY + extraY + auraDelta));
+            changeResourceBtnRect.anchoredPosition = new Vector2(-16f, -(250f + baseOffset + extraY + auraDelta));
         }
         if (resourceSlotsRoot != null)
         {
-            resourceSlotsRoot.anchoredPosition = new Vector2(16f, -(286f + alertY + extraY + auraDelta));
+            resourceSlotsRoot.anchoredPosition = new Vector2(16f, -(286f + baseOffset + extraY + auraDelta));
         }
     }
 
@@ -2014,6 +2121,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
 
         UpdateCollectAllButtonState(totalPending);
+
+        bool nowHasDisaster = RefreshBiomeHealthStrip();
+        if (nowHasDisaster != lastDisasterBannerVisible)
+            RefreshPanel1();
     }
 
     private void UpdateCollectAllButtonState(long totalPending)
@@ -2123,7 +2234,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         bool discord = HabitatRuntimeManager.TryGetActive(out var manager) &&
             EcologicalHarmonyRules.EvaluateHabitat(currentHabitat,
                 id => EcologicalHarmonyRules.ResolveTemperament(id, manager.Catalog)).isDiscord;
-        UpdatePanel1DynamicLayout(currentResidents, isDisrupted, discord, auraSectionHeight);
+        bool hasDisaster = RefreshBiomeHealthStrip();
+        UpdatePanel1DynamicLayout(currentResidents, isDisrupted, discord, hasDisaster, auraSectionHeight);
 
         foreach (var old in spawnedSlotButtons)
         {
@@ -2228,6 +2340,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             }
         }
         UpdateCollectAllButtonState(totalPending);
+
+        bool nowHasDisaster = RefreshBiomeHealthStrip();
+        if (nowHasDisaster != lastDisasterBannerVisible)
+            RefreshPanel1();
     }
 
     private GameObject CreateResidentPortraitCard(int index, HabitatResident resident, float x, float y, float cardW, float cardH)

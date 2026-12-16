@@ -154,7 +154,7 @@ namespace LumiWorld.Acs
         public bool CanBeCuredByRain(DisasterKind kind)
         {
             var rule = GetRule(kind);
-            return kind != DisasterKind.Sandstorm && (rule == null || rule.rainCanCure);
+            return rule == null || rule.rainCanCure;
         }
 
         public float ResolveHarvestMultiplier(DisasterKind kind)
@@ -297,6 +297,36 @@ namespace LumiWorld.Acs
                     rule.spreadRadius = 1;
                     rule.maxTiles = 7;
                     rule.harvestSpeedMultiplier = .5f;
+                    break;
+
+                case DisasterKind.Heatwave:
+                    rule.weight = 1.1f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = true;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.Sundunes, BiomeAffinity.Savannah, BiomeAffinity.Oasis, BiomeAffinity.Ember };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 10;
+                    rule.durationSeconds = 45f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0f;
+                    break;
+
+                case DisasterKind.VolcanicEruption:
+                    rule.weight = 0.9f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = true;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.Sundunes, BiomeAffinity.Savannah, BiomeAffinity.Oasis, BiomeAffinity.Ember };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 5;
+                    rule.durationSeconds = 40f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0f;
                     break;
 
                 case DisasterKind.Cyclone:

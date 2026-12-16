@@ -483,6 +483,14 @@ public class HexSinglePlacementController : MonoBehaviour
             return swept;
         }
 
+        if (cardData != null && cardData.IsDivineRevival())
+        {
+            bool revived = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager) &&
+                revivalManager.TryReviveTile(currentHoverHex, targetTileObj, placementFee);
+            CancelPreview();
+            return revived;
+        }
+
         if (isTriangle)
         {
             return ConfirmTriangleRainPlacement(cardData, placementFee);
@@ -576,9 +584,14 @@ public class HexSinglePlacementController : MonoBehaviour
                         return true; // Tiêu hao 1 thẻ Rain và DỪNG LẠI, KHÔNG TransformTile!
                     }
 
-                    if (disasterState != null && (disasterState.IsArid || disasterState.Has(LumiWorld.Acs.DisasterKind.Obstacle)))
+                    if (disasterState != null && (disasterState.IsArid || disasterState.Has(LumiWorld.Acs.DisasterKind.Obstacle) ||
+                        disasterState.Has(LumiWorld.Acs.DisasterKind.Sandstorm) ||
+                        disasterState.Has(LumiWorld.Acs.DisasterKind.Heatwave) ||
+                        disasterState.Has(LumiWorld.Acs.DisasterKind.VolcanicEruption)))
                     {
-                        HexPlacementPreviewHUD.ShowFeedbackToast("Use Pouring Rain to reclaim this tile.");
+                        HexPlacementPreviewHUD.ShowFeedbackToast(disasterState.HasAnyDisaster
+                            ? "Requires Pouring Rain (Wet Island) to stop this disaster."
+                            : "Use Pouring Rain to reclaim this tile.");
                         CancelPreview();
                         return false;
                     }
@@ -1160,7 +1173,7 @@ public class HexSinglePlacementController : MonoBehaviour
                 BreedingManager.EnsureCardFullyConfigured(cardData);
             }
 
-            if (cardData.IsTileTransformCard())
+            if (cardData.IsTileTransformCard() && cardData.IsTileAllowed(tileObj, worldGenerator))
             {
                 PlacedCard pc = TransformTile(tileObj, hex, cardData);
                 if (pc != null)

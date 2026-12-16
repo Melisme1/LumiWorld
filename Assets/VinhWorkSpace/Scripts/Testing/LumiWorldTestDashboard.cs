@@ -369,6 +369,80 @@ namespace LumiWorld.Testing
             }
             GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("✨ +5 Divine Revival (Mọi Đảo)", btnPurple))
+            {
+                GiveCardById("DivineRevival", 5);
+            }
+            if (GUILayout.Button("🌧️ +5 Mưa Lớn (Pouring Rain)", btnNormal))
+            {
+                GiveCardById("Rain.Wet.Pouring", 5);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndVertical();
+
+            GUILayout.Space(6);
+
+            GUILayout.BeginVertical(sectionStyle);
+            GUILayout.Label("<b>🏜️ THIÊN TAI & VẬT CẢN ĐẢO 3 (EMBER DUNE)</b>", headerStyle);
+
+            var islandMgr = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            string activeIsland = islandMgr != null ? islandMgr.ActiveIslandId : "unknown";
+            bool desertUnlocked = islandMgr != null && islandMgr.IsUnlocked("desert");
+            GUILayout.Label(
+                $"<b>Đảo đang xem:</b> {activeIsland}  |  <b>Ember Dune:</b> {(desertUnlocked ? "Đã mở khóa" : "Chưa mở khóa")}  (Phím nhanh: G / H / V / R)",
+                statusStyle);
+
+            if (islandMgr != null && desertUnlocked && activeIsland != "desert")
+            {
+                if (GUILayout.Button("🧭 Bay Camera Tới Đảo 3 (Ember Dune)", btnPurple))
+                {
+                    islandMgr.FocusIsland("desert");
+                }
+            }
+
+            GUILayout.Space(4);
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🌪️ Bão Cát (Sandstorm · G)", btnOrange))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.Sandstorm);
+            }
+            if (GUILayout.Button("🌡️ Sóng Nhiệt (Heatwave · H)", btnOrange))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.Heatwave);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🌋 Núi Lửa Phun Trào (Volcano · V)", btnRed))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.VolcanicEruption);
+            }
+            if (GUILayout.Button("🌵 Vật Cản Cát (Wind Sweep)", btnNormal))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnDesertObstacle();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(4);
+            GUILayout.Label("<b>✨ Xem Nhanh Hiệu Ứng Viền Màn Hình Động (2.85s):</b>", statusStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Viền Bão Cát", btnOrange))
+            {
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.Sandstorm);
+            }
+            if (GUILayout.Button("Viền Sóng Nhiệt", btnOrange))
+            {
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.Heatwave);
+            }
+            if (GUILayout.Button("Viền Núi Lửa", btnRed))
+            {
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.VolcanicEruption);
+            }
+            GUILayout.EndHorizontal();
+
             GUILayout.EndVertical();
         }
 

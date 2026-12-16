@@ -52,7 +52,7 @@ MonoBehaviour:
     harvestSpeedMultiplier: 0.469
   - kind: 5
     enabled: 1
-    rainCanCure: 0
+    rainCanCure: 1
     spawnByTime: 0
     weight: 0
     restrictToBiomes: 0
@@ -63,6 +63,32 @@ MonoBehaviour:
     durationSeconds: 30
     rainToCure: 1
     harvestSpeedMultiplier: 0.5
+  - kind: 6
+    enabled: 1
+    rainCanCure: 1
+    spawnByTime: 1
+    weight: 1.1
+    restrictToBiomes: 1
+    affectedBiomes: 08000000090000000a0000000b000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 10
+    durationSeconds: 45
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
+  - kind: 7
+    enabled: 1
+    rainCanCure: 1
+    spawnByTime: 1
+    weight: 0.9
+    restrictToBiomes: 1
+    affectedBiomes: 08000000090000000a0000000b000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 5
+    durationSeconds: 40
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
   sandstormWindThreshold: 4
   sandstormWindWindowSeconds: 10
   cycloneRainThreshold: 6

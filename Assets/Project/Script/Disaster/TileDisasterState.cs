@@ -33,12 +33,16 @@ namespace LumiWorld.Acs
         [Tooltip("Ô đã từng được tưới nước (áp dụng mưa nhỏ) hay chưa.")]
         public bool hasReceivedWater;
 
+        [Tooltip("Độ bền / sinh lực sinh thái của ô (0..100). Về 0% trong thiên tai có sức tàn phá sẽ làm ô bị phá hủy.")]
+        [Range(0f, 100f)] public float health = 100f;
+
         // Mỗi loại thiên tai có thể cùng phủ lên 1 ô (cháy + hạn). Ta lưu tập kind -> instanceId.
         private readonly Dictionary<DisasterKind, string> activeDisasters = new Dictionary<DisasterKind, string>();
 
         public IReadOnlyDictionary<DisasterKind, string> ActiveDisasters => activeDisasters;
         public bool HasAnyDisaster => activeDisasters.Count > 0;
         public bool IsArid => aridity >= 0.5f && !hasReceivedWater;
+        public bool IsDamaged => isBurned || health < 99.5f;
 
         /// <summary>
         /// Ô có môi trường để cháy: terrain Lush được lưu trực tiếp trên HexTileInfo,
