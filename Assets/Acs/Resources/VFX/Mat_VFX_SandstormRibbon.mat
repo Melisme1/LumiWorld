@@ -39,7 +39,11 @@ Material:
     - _TailSoftness: 0.30
     - _WaveAmp: 0.085
     - _WaveFreq: 3.2
+    - _StormLayer: 0
     m_Colors:
+    - _SandHoney: {r: 0.91, g: 0.659, b: 0.286, a: 1}
+    - _SandLight: {r: 0.976, g: 0.851, b: 0.549, a: 1}
+    - _SandSilk: {r: 1, g: 0.949, b: 0.776, a: 1}
     - _ColorCore: {r: 1, g: 0.91, b: 0.68, a: 1}
     - _ColorEdge: {r: 0.80, g: 0.48, b: 0.16, a: 1}
     - _ColorMid: {r: 0.96, g: 0.73, b: 0.32, a: 1}

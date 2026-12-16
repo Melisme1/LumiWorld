@@ -3,220 +3,144 @@ using UnityEngine.Rendering;
 
 namespace LumiWorld.Acs
 {
-    /// <summary>
-    /// Harmonious, serene Divine Revival 3D VFX (2.45s):
-    /// 1) Soft descending warm champagne-gold & pastel emerald sunlit ray veil.
-    /// 2) Expanding golden-emerald botanical revival halo across the hex floor.
-    /// 3) Spiralling upward warm-ivory & mint-emerald divine light motes (firefly blessing orbs)
-    ///    paired with delicate descending sunbeam sparkles.
-    /// </summary>
+    /// <summary>A brief sunlit bloom followed by rising fireflies and four-point glints.</summary>
     public sealed class DivineRevivalVfx : MonoBehaviour
     {
-        private const float TotalDuration = 2.45f;
+        private const float TotalDuration = 2.65f;
+        private const float FlashDuration = .35f;
         private static readonly int PropAlpha = Shader.PropertyToID("_Alpha");
         private static readonly int PropProgress = Shader.PropertyToID("_Progress");
-        private static readonly int PropMode = Shader.PropertyToID("_Mode");
-        private static readonly int PropStreakTex = Shader.PropertyToID("_StreakTex");
+        private static readonly int PropFlash = Shader.PropertyToID("_Flash");
 
-        private static Mesh cachedSunbeamMesh;
-
-        private Transform sunbeamTransform;
-        private Transform groundRingTransform;
-        private Material sunbeamMat;
-        private Material groundRingMat;
+        private enum Layer { Ground, Motes, Stars, Bloom }
+        private readonly Material[] materials = new Material[4];
         private float elapsed;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => cachedSunbeamMesh = null;
 
         public static void Show(GameObject tile)
         {
             if (tile == null || !Application.isPlaying || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 return;
 
+            var source = Resources.Load<Material>("VFX/Mat_VFX_DivineRevivalBeam");
+            if (source == null || source.shader == null || !source.shader.isSupported) return;
+
             var root = new GameObject("VFX_DivineRevival");
             var (height, _, _) = HexBiomeClusterConnector.GetTileHeightLevels(tile);
             Vector3 pos = tile.transform.position;
-            root.transform.position = new Vector3(pos.x, height + 0.04f, pos.z);
-
-            var fx = root.AddComponent<DivineRevivalVfx>();
-            fx.BuildVisuals();
+            root.transform.position = new Vector3(pos.x, height + .035f, pos.z);
+            root.AddComponent<DivineRevivalVfx>().BuildVisuals(source);
         }
 
-        private void BuildVisuals()
+        private void BuildVisuals(Material source)
         {
-            Material baseMat = Island3VfxMeshFactory.LoadMaterial(
-                "VFX/Mat_VFX_DivineRevivalBeam",
-                "LumiWorld/VFX/DivineRevivalLight");
-            Texture2D streakTex = Island3VfxMeshFactory.GetPaintedWindStreakTexture();
-
-            // 1. Soft descending tapered divine sunbeam veil (gentle feathered silhouette, never harsh sci-fi laser)
-            sunbeamMat = baseMat != null
-                ? new Material(baseMat)
-                : Island3VfxMeshFactory.CreateFallbackTransparentMaterial(new Color(1f, 0.95f, 0.78f, 0.32f));
-            if (streakTex != null && sunbeamMat.HasProperty(PropStreakTex) && sunbeamMat.GetTexture(PropStreakTex) == null)
-                sunbeamMat.SetTexture(PropStreakTex, streakTex);
-            sunbeamMat.SetFloat(PropMode, 0f);
-            sunbeamMat.SetFloat(PropAlpha, 0f);
-
-            var beamGo = new GameObject("DivineSunbeamVeil");
-            beamGo.transform.SetParent(transform, false);
-            beamGo.AddComponent<MeshFilter>().sharedMesh = GetSunbeamMesh();
-            var beamMr = beamGo.AddComponent<MeshRenderer>();
-            beamMr.sharedMaterial = sunbeamMat;
-            beamMr.shadowCastingMode = ShadowCastingMode.Off;
-            beamMr.receiveShadows = false;
-            beamMr.allowOcclusionWhenDynamic = false;
-            sunbeamTransform = beamGo.transform;
-
-            // 2. Blooming golden-emerald botanical revival ring expanding across the hex surface
-            groundRingMat = baseMat != null
-                ? new Material(baseMat)
-                : Island3VfxMeshFactory.CreateFallbackTransparentMaterial(new Color(0.66f, 0.96f, 0.78f, 0.48f));
-            groundRingMat.SetFloat(PropMode, 1f);
-            groundRingMat.SetFloat(PropAlpha, 0f);
-            groundRingMat.SetFloat(PropProgress, 0f);
-
-            var ringGo = new GameObject("DivineGroundBloomHalo");
-            ringGo.transform.SetParent(transform, false);
-            ringGo.transform.localPosition = new Vector3(0f, 0.03f, 0f);
-            ringGo.transform.localScale = Vector3.one * 1.32f;
-            ringGo.AddComponent<MeshFilter>().sharedMesh = Island3VfxMeshFactory.GetImpactQuadMesh();
-            var ringMr = ringGo.AddComponent<MeshRenderer>();
-            ringMr.sharedMaterial = groundRingMat;
-            ringMr.shadowCastingMode = ShadowCastingMode.Off;
-            ringMr.receiveShadows = false;
-            ringMr.allowOcclusionWhenDynamic = false;
-            groundRingTransform = ringGo.transform;
-
-            // 3. Spiralling upward divine light motes (warm champagne-gold & serene emerald-mint firefly orbs)
-            BuildAscendingDivineMotes();
-
-            // 4. Delicate cascading sunbeam glimmer flecks descending gently onto the revived tile
-            BuildDescendingBlessingSparkles();
-        }
-
-        private void BuildAscendingDivineMotes()
-        {
-            var go = new GameObject("DivineAscendingMotes");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-
-            var ps = go.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.loop = false;
-            main.duration = 1.65f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.15f, 1.85f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.12f, 0.36f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.065f, 0.165f);
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.maxParticles = 64;
-            main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(1.00f, 0.96f, 0.76f, 0.98f),   // warm champagne-gold light mote
-                new Color(0.62f, 0.98f, 0.80f, 0.94f));  // serene botanical mint-emerald mote
-
-            var emission = ps.emission;
-            emission.rateOverTime = 24f;
-            emission.SetBursts(new[]
+            for (int i = 0; i < materials.Length; i++)
             {
-                new ParticleSystem.Burst(0.05f, 22),
-                new ParticleSystem.Burst(0.45f, 14)
-            });
+                materials[i] = new Material(source);
+                materials[i].SetFloat("_Mode", i);
+            }
 
-            var shape = ps.shape;
+            var ground = new GameObject("GroundBlessingGlow");
+            ground.transform.SetParent(transform, false);
+            ground.transform.localScale = Vector3.one * HexMetrics.OuterRadius;
+            // The factory owns this shared XZ quad. No per-cast mesh allocation.
+            ground.AddComponent<MeshFilter>().sharedMesh = Island3VfxMeshFactory.GetImpactQuadMesh();
+            var renderer = ground.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = materials[(int)Layer.Ground];
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            UpdateGlow();
+
+            var bloom = CreateParticles("InitialBloomFlash", Layer.Bloom, .14f, 1,
+                new ParticleSystem.MinMaxCurve(FlashDuration), new ParticleSystem.MinMaxCurve(1.72f),
+                new ParticleSystem.Burst(0f, 1));
+            Island3VfxMeshFactory.ConfigureVelocityOverLifetime(bloom, yMin: .42f, yMax: .42f);
+            bloom.Play();
+
+            var motes = CreateParticles("AscendingDivineMotes", Layer.Motes, .045f, 40,
+                new ParticleSystem.MinMaxCurve(1.25f, 1.94f), new ParticleSystem.MinMaxCurve(.115f, .31f),
+                new ParticleSystem.Burst(.02f, 16), new ParticleSystem.Burst(.26f, 13),
+                new ParticleSystem.Burst(.57f, 11));
+            var shape = motes.shape;
+            shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 0.88f;
-            shape.radiusThickness = 0.85f;
+            shape.radius = .83f;
+            shape.radiusThickness = 1f;
             shape.rotation = new Vector3(-90f, 0f, 0f);
+            Island3VfxMeshFactory.ConfigureVelocityOverLifetime(motes,
+                xMin: -.045f, xMax: .045f, yMin: .68f, yMax: 1.27f, zMin: -.045f, zMax: .045f,
+                orbitalYMin: .48f, orbitalYMax: 1.17f, radialMin: -.045f, radialMax: .035f);
+            var noise = motes.noise;
+            noise.enabled = true;
+            noise.quality = ParticleSystemNoiseQuality.Medium;
+            noise.strength = .095f;
+            noise.frequency = .78f;
+            noise.scrollSpeed = .24f;
+            motes.Play();
 
-            Island3VfxMeshFactory.ConfigureVelocityOverLifetime(
-                ps,
-                xMin: -0.08f, xMax: 0.08f,
-                yMin: 0.65f, yMax: 1.45f,
-                zMin: -0.08f, zMax: 0.08f,
-                orbitalYMin: 1.45f, orbitalYMax: 2.35f,
-                radialMin: -0.08f, radialMax: 0.10f);
-
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-                new Keyframe(0f, 0.15f),
-                new Keyframe(0.24f, 1.05f),
-                new Keyframe(0.68f, 0.82f),
-                new Keyframe(1f, 0f)));
-
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            var grad = new Gradient();
-            grad.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(new Color(1f, 0.99f, 0.92f), 0f),
-                    new GradientColorKey(new Color(1f, 0.92f, 0.66f), 0.5f),
-                    new GradientColorKey(new Color(0.68f, 0.98f, 0.82f), 1f)
-                },
-                new[]
-                {
-                    new GradientAlphaKey(0f, 0f),
-                    new GradientAlphaKey(0.98f, 0.18f),
-                    new GradientAlphaKey(0.82f, 0.72f),
-                    new GradientAlphaKey(0f, 1f)
-                });
-            col.color = grad;
-
-            var rend = go.GetComponent<ParticleSystemRenderer>();
-            rend.sharedMaterial = Island3VfxMeshFactory.GetSoftParticleMaterial(additive: true);
-            rend.shadowCastingMode = ShadowCastingMode.Off;
-            rend.receiveShadows = false;
+            var stars = CreateParticles("DivineStarGlints", Layer.Stars, .87f, 15,
+                new ParticleSystem.MinMaxCurve(.43f, .81f), new ParticleSystem.MinMaxCurve(.19f, .405f),
+                new ParticleSystem.Burst(.19f, 4), new ParticleSystem.Burst(.58f, 4),
+                new ParticleSystem.Burst(1.02f, 4), new ParticleSystem.Burst(1.55f, 3));
+            var canopy = stars.shape;
+            canopy.enabled = true;
+            canopy.shapeType = ParticleSystemShapeType.Sphere;
+            canopy.radius = .78f;
+            canopy.radiusThickness = .72f;
+            Island3VfxMeshFactory.ConfigureVelocityOverLifetime(stars, yMin: .08f, yMax: .24f);
+            stars.Play();
         }
 
-        private void BuildDescendingBlessingSparkles()
+        private ParticleSystem CreateParticles(string name, Layer layer, float height, int count,
+            ParticleSystem.MinMaxCurve lifetime, ParticleSystem.MinMaxCurve size, params ParticleSystem.Burst[] bursts)
         {
-            var go = new GameObject("DivineSunbeamSparkles");
+            var go = new GameObject(name);
             go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0f, 2.85f, 0f);
-
+            go.transform.localPosition = Vector3.up * height;
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.loop = false;
-            main.duration = 1.25f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.85f, 1.45f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.18f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.045f, 0.105f);
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.maxParticles = 42;
-            main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(1f, 0.99f, 0.90f, 0.96f),
-                new Color(1f, 0.90f, 0.58f, 0.90f));
-
+            main.duration = TotalDuration;
+            main.maxParticles = count;
+            main.startLifetime = lifetime;
+            main.startSpeed = 0f;
+            main.startSize = size;
+            if (layer == Layer.Motes)
+            {
+                // Two discrete tint choices. The shader uses red as the palette selector.
+                main.startColor = new ParticleSystem.MinMaxGradient(Color.black, Color.white);
+            }
             var emission = ps.emission;
-            emission.rateOverTime = 20f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0.02f, 16) });
-
+            emission.rateOverTime = 0f;
+            emission.SetBursts(bursts);
             var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 0.68f;
-            shape.rotation = new Vector3(90f, 0f, 0f);
+            shape.enabled = false;
 
-            Island3VfxMeshFactory.ConfigureVelocityOverLifetime(
-                ps,
-                xMin: -0.10f, xMax: 0.10f,
-                yMin: -1.65f, yMax: -0.85f,
-                zMin: -0.10f, zMax: 0.10f,
-                orbitalYMin: -1.1f, orbitalYMax: -0.5f);
+            var scale = ps.sizeOverLifetime;
+            scale.enabled = true;
+            scale.size = new ParticleSystem.MinMaxCurve(1f, layer == Layer.Bloom
+                ? AnimationCurve.EaseInOut(0f, .36f, 1f, 1.12f)
+                : new AnimationCurve(new Keyframe(0f, .15f), new Keyframe(.31f, 1f),
+                    new Keyframe(.68f, .82f), new Keyframe(1f, 0f)));
 
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            var grad = new Gradient();
-            grad.SetKeys(
-                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.95f, 0.72f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.25f), new GradientAlphaKey(0f, 1f) });
-            col.color = grad;
-
-            var rend = go.GetComponent<ParticleSystemRenderer>();
-            rend.sharedMaterial = Island3VfxMeshFactory.GetSoftParticleMaterial(additive: true);
-            rend.shadowCastingMode = ShadowCastingMode.Off;
-            rend.receiveShadows = false;
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                layer == Layer.Motes
+                    ? new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .2f),
+                        new GradientAlphaKey(.46f, .43f), new GradientAlphaKey(.96f, .61f),
+                        new GradientAlphaKey(0f, 1f) }
+                    : new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .28f),
+                        new GradientAlphaKey(0f, 1f) });
+            color.color = gradient;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.minParticleSize = layer == Layer.Motes ? .008f : 0f;
+            renderer.sharedMaterial = materials[(int)layer];
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return ps;
         }
 
         private void Update()
@@ -227,92 +151,23 @@ namespace LumiWorld.Acs
                 Destroy(gameObject);
                 return;
             }
-
-            float t = Mathf.Clamp01(elapsed / TotalDuration);
-
-            // Soft sunlit ray curtain: descends smoothly, blooms, dissolves gracefully
-            float beamIn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.20f));
-            float beamOut = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.52f) / 0.48f));
-            float beamAlpha = beamIn * beamOut;
-            if (sunbeamTransform != null)
-            {
-                float r = Mathf.Lerp(0.76f, 1.04f, beamIn) * Mathf.Lerp(1f, 0.70f, Mathf.Clamp01((t - 0.58f) / 0.42f));
-                sunbeamTransform.localScale = new Vector3(r, 1f, r);
-                sunbeamTransform.Rotate(Vector3.up, 18f * Time.deltaTime, Space.Self);
-            }
-            if (sunbeamMat != null) sunbeamMat.SetFloat(PropAlpha, beamAlpha);
-
-            // Ground botanical revival halo: blooms outward during the first 1.5s
-            float ringT = Mathf.Clamp01(elapsed / 1.55f);
-            float ringAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(ringT / 0.18f)) *
-                              (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((ringT - 0.45f) / 0.55f)));
-            if (groundRingMat != null)
-            {
-                groundRingMat.SetFloat(PropProgress, Mathf.SmoothStep(0f, 1f, ringT));
-                groundRingMat.SetFloat(PropAlpha, ringAlpha);
-            }
-            if (groundRingTransform != null)
-            {
-                groundRingTransform.Rotate(Vector3.up, -14f * Time.deltaTime, Space.Self);
-            }
+            UpdateGlow();
         }
 
-        private static Mesh GetSunbeamMesh()
+        private void UpdateGlow()
         {
-            if (cachedSunbeamMesh != null) return cachedSunbeamMesh;
-
-            const int segs = 32;
-            const float bottomRadius = 1.02f;
-            const float topRadius = 0.62f;
-            const float height = 4.2f;
-
-            int vertCount = (segs + 1) * 2;
-            var verts = new Vector3[vertCount];
-            var norms = new Vector3[vertCount];
-            var uvs = new Vector2[vertCount];
-            var tris = new int[segs * 6];
-
-            for (int i = 0; i <= segs; i++)
-            {
-                float u = i / (float)segs;
-                float a = u * Mathf.PI * 2f;
-                float ca = Mathf.Cos(a);
-                float sa = Mathf.Sin(a);
-                Vector3 n = new Vector3(ca, 0f, sa);
-
-                int vi = i * 2;
-                verts[vi] = new Vector3(ca * bottomRadius, 0f, sa * bottomRadius);
-                verts[vi + 1] = new Vector3(ca * topRadius, height, sa * topRadius);
-                norms[vi] = n;
-                norms[vi + 1] = n;
-                uvs[vi] = new Vector2(u, 0f);
-                uvs[vi + 1] = new Vector2(u, 1f);
-
-                if (i < segs)
-                {
-                    int ti = i * 6;
-                    tris[ti] = vi;
-                    tris[ti + 1] = vi + 1;
-                    tris[ti + 2] = vi + 2;
-                    tris[ti + 3] = vi + 2;
-                    tris[ti + 4] = vi + 1;
-                    tris[ti + 5] = vi + 3;
-                }
-            }
-
-            cachedSunbeamMesh = new Mesh { name = "VFX_DivineSunbeamCone" };
-            cachedSunbeamMesh.vertices = verts;
-            cachedSunbeamMesh.normals = norms;
-            cachedSunbeamMesh.uv = uvs;
-            cachedSunbeamMesh.triangles = tris;
-            cachedSunbeamMesh.RecalculateBounds();
-            return cachedSunbeamMesh;
+            var ground = materials[(int)Layer.Ground];
+            float flash = Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / FlashDuration));
+            float fade = 1f - Mathf.SmoothStep(0f, 1f, (elapsed - .85f) / 1.44f);
+            ground.SetFloat(PropFlash, flash);
+            ground.SetFloat(PropProgress, Mathf.SmoothStep(0f, 1f, elapsed / 1.07f));
+            ground.SetFloat(PropAlpha, Mathf.SmoothStep(0f, 1f, elapsed / .14f) * fade);
         }
 
         private void OnDestroy()
         {
-            if (sunbeamMat != null) Destroy(sunbeamMat);
-            if (groundRingMat != null) Destroy(groundRingMat);
+            foreach (var material in materials)
+                if (material != null) Destroy(material);
         }
     }
 }

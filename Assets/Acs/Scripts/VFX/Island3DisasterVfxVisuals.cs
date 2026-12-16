@@ -326,23 +326,26 @@ namespace LumiWorld.Acs
             float widthEnd,
             float bankRadiansStart,
             float bankRadiansEnd,
-            float edgeAlpha = 1f)
+            float edgeAlpha = 1f, bool rising = false)
         {
             if (controlPoints == null || controlPoints.Length < 2) return null;
-            subdivisions = Mathf.Max(16, subdivisions);
-            int vertCount = (subdivisions + 1) * 2;
+            subdivisions = Mathf.Max(72, subdivisions);
+            // Extra cross sections let wider veils conform to stepped ground.
+            int across = widthPeak > .4f ? 5 : 1;
+            int stride = across + 1;
+            int vertCount = (subdivisions + 1) * stride;
             var verts = new Vector3[vertCount];
             var norms = new Vector3[vertCount];
             var uvs = new Vector2[vertCount];
             var colors = new Color[vertCount];
-            var tris = new int[subdivisions * 6];
+            var tris = new int[subdivisions * across * 6];
 
             for (int i = 0; i <= subdivisions; i++)
             {
                 float u = i / (float)subdivisions;
                 Vector3 pos = EvaluateCatmullRom(controlPoints, u);
-                Vector3 posNext = EvaluateCatmullRom(controlPoints, Mathf.Min(1f, u + 0.015f));
-                Vector3 posPrev = EvaluateCatmullRom(controlPoints, Mathf.Max(0f, u - 0.015f));
+                Vector3 posNext = EvaluateCatmullRom(controlPoints, Mathf.Min(1f, u + 0.5f / subdivisions));
+                Vector3 posPrev = EvaluateCatmullRom(controlPoints, Mathf.Max(0f, u - 0.5f / subdivisions));
                 Vector3 tangent = (posNext - posPrev).normalized;
                 if (tangent.sqrMagnitude < 0.0001f) tangent = Vector3.forward;
 
@@ -360,27 +363,27 @@ namespace LumiWorld.Acs
                 float baseW = u < 0.5f
                     ? Mathf.Lerp(widthStart, widthPeak, Mathf.SmoothStep(0f, 1f, u * 2f))
                     : Mathf.Lerp(widthPeak, widthEnd, Mathf.SmoothStep(0f, 1f, (u - 0.5f) * 2f));
-                float halfW = baseW * Mathf.Lerp(0.45f, 1f, env) * 0.5f;
+                // Keep the rising brush visible until it turns back on itself.
+                float curl = rising
+                    ? 1.10f + .93f * Mathf.SmoothStep(0f, 1f, (u - .52f) / .37f) : 1f;
+                float halfW = baseW * Mathf.Lerp(0.45f, 1f, env) * curl * 0.5f;
 
-                int vi = i * 2;
-                verts[vi] = pos - bandDir * halfW;
-                verts[vi + 1] = pos + bandDir * halfW;
-                norms[vi] = normal;
-                norms[vi + 1] = normal;
-                uvs[vi] = new Vector2(u, 0f);
-                uvs[vi + 1] = new Vector2(u, 1f);
-                colors[vi] = new Color(1f, 1f, 1f, edgeAlpha);
-                colors[vi + 1] = new Color(1f, 1f, 1f, edgeAlpha);
-
-                if (i < subdivisions)
+                for (int j = 0; j <= across; j++)
                 {
-                    int ti = i * 6;
+                    float v = j / (float)across;
+                    int vi = i * stride + j;
+                    verts[vi] = pos + bandDir * (halfW * (2f * v - 1f));
+                    norms[vi] = normal;
+                    uvs[vi] = new Vector2(u, v);
+                    colors[vi] = new Color(1f, 1f, 1f, edgeAlpha);
+                    if (i == subdivisions || j == across) continue;
+                    int ti = (i * across + j) * 6;
                     tris[ti] = vi;
                     tris[ti + 1] = vi + 1;
-                    tris[ti + 2] = vi + 2;
-                    tris[ti + 3] = vi + 2;
+                    tris[ti + 2] = vi + stride;
+                    tris[ti + 3] = vi + stride;
                     tris[ti + 4] = vi + 1;
-                    tris[ti + 5] = vi + 3;
+                    tris[ti + 5] = vi + stride + 1;
                 }
             }
 
@@ -415,7 +418,7 @@ namespace LumiWorld.Acs
                 (-p0 + 3f * p1 - 3f * p2 + p3) * u3);
         }
 
-        /// <summary>Builds a flat hollow annulus ring (used for Sandstorm perimeter haze & Heatwave ground glow ring).</summary>
+        /// <summary>Builds a flat hollow annulus ring (used for the Heatwave ground glow ring).</summary>
         public static Mesh BuildHollowAnnulusMesh(int segments, float innerRadius, float outerRadius, float uvRepeat = 2f)
         {
             segments = Mathf.Max(16, segments);
@@ -624,29 +627,18 @@ namespace LumiWorld.Acs
         void BeginDismiss();
     }
 
-    /// <summary>
-    /// Studio-grade organic Sandstorm 3D VFX matching locked Sandstorm mockup:
-    /// sculpted asymmetrical Catmull-Rom sweeping S-curve wind-sand ribbons (NO rigid circular hoops!)
-    /// + broad low dune-hugging translucent golden sand veils keeping center ~55% open
-    /// + flowing directional golden sand-cloud wisps & glittering wind-driven grains.
-    /// </summary>
+    /// <summary>Three layers of sand spiralling into a shared updraft.</summary>
     internal sealed class SandstormClusterVfx : MonoBehaviour, IIsland3DisasterVfxController
     {
         private static readonly int PropAlpha = Shader.PropertyToID("_Alpha");
         private static readonly int PropPhaseOffset = Shader.PropertyToID("_PhaseOffset");
-        private static readonly int PropStreakTex = Shader.PropertyToID("_StreakTex");
-
-        private readonly List<Transform> swayPivots = new List<Transform>();
-        private readonly List<float> swayPhase = new List<float>();
-        private readonly List<float> baseWeights = new List<float>();
-        private readonly List<Material> ownedMaterials = new List<Material>();
-        private readonly List<Mesh> ownedMeshes = new List<Mesh>();
-        private readonly List<ParticleSystem> particleSystems = new List<ParticleSystem>();
-
+        private readonly List<(Mesh mesh, Vector3[] rest)> ribbons = new(9);
+        private readonly List<Vector3> surface = new(7);
+        private readonly List<Vector3> vertices = new(678);
+        private readonly List<ParticleSystem> particleSystems = new(3);
         private Transform clusterRoot;
-        private float clusterRadius = 2.0f;
+        private Material ribbonMaterial;
         private float fadeAlpha;
-        private float windTime;
         private bool dismissing;
 
         public void Initialize(List<GameObject> tiles)
@@ -664,312 +656,240 @@ namespace LumiWorld.Acs
             Vector3 sum = Vector3.zero;
             float maxY = float.MinValue;
             int valid = 0;
-            for (int i = 0; i < tiles.Count; i++)
+            bool changed = false;
+            foreach (var tile in tiles)
             {
-                var tile = tiles[i];
                 if (tile == null) continue;
                 var (height, _, _) = HexBiomeClusterConnector.GetTileHeightLevels(tile);
-                Vector3 pos = tile.transform.position;
-                sum += new Vector3(pos.x, 0f, pos.z);
-                if (height > maxY) maxY = height;
+                Vector3 top = tile.transform.position;
+                top.y = height;
+                if (valid == surface.Count) { surface.Add(top); changed = true; }
+                else if (surface[valid] != top) { surface[valid] = top; changed = true; }
+                sum += top;
+                maxY = Mathf.Max(maxY, height);
                 valid++;
             }
-            if (valid == 0) return;
+            if (valid == 0 || (!changed && valid == surface.Count)) return;
+            if (valid < surface.Count) surface.RemoveRange(valid, surface.Count - valid);
 
+            // Scale the cone with its footprint so the tip clears the far rim in the orbital view.
             Vector3 centroid = sum / valid;
-            float maxDist = 0f;
-            for (int i = 0; i < tiles.Count; i++)
+            float extentX = 0f, extentZ = 0f;
+            foreach (var tile in tiles)
             {
-                var tile = tiles[i];
                 if (tile == null) continue;
-                Vector3 pos = tile.transform.position;
-                float d = Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(centroid.x, centroid.z));
-                if (d > maxDist) maxDist = d;
+                Vector3 offset = tile.transform.position - centroid;
+                extentX = Mathf.Max(extentX, Mathf.Abs(offset.x));
+                extentZ = Mathf.Max(extentZ, Mathf.Abs(offset.z));
             }
+            transform.position = new Vector3(centroid.x, maxY, centroid.z);
+            float scaleX = (extentX + HexMetrics.InnerRadius) / 2.25f;
+            float scaleZ = (extentZ + HexMetrics.OuterRadius) / 2.25f;
+            float scaleY = Mathf.Clamp((scaleX + scaleZ) * .54f, .85f, 1.48f);
+            clusterRoot.localScale = new Vector3(scaleX, scaleY, scaleZ);
 
-            clusterRadius = Mathf.Clamp(maxDist + 1.15f, 1.55f, 3.95f);
-            transform.position = new Vector3(centroid.x, maxY + 0.08f, centroid.z);
-            float normalizedScale = clusterRadius / 2.25f;
-            clusterRoot.localScale = new Vector3(normalizedScale, Mathf.Clamp(normalizedScale, 0.90f, 1.40f), normalizedScale);
+            // Deform from the original spline only when the affected footprint changes.
+            // Near the ground interpolate between terraces. Free the tips as they rise.
+            foreach (var (mesh, rest) in ribbons)
+            {
+                vertices.Clear();
+                foreach (var p in rest)
+                {
+                    Vector3 world = clusterRoot.TransformPoint(p);
+                    float heightSum = 0f, weights = 0f;
+                    foreach (var top in surface)
+                    {
+                        float dx = world.x - top.x, dz = world.z - top.z;
+                        float w = 1f / (.28f + dx * dx + dz * dz);
+                        w *= w * w;
+                        heightSum += w * (top.y - maxY);
+                        weights += w;
+                    }
+                    float lift = Mathf.SmoothStep(0f, 1f, (p.y - .24f) / 1.54f);
+                    vertices.Add(p + Vector3.up * ((1f - lift) * heightSum / (weights * scaleY)));
+                }
+                mesh.SetVertices(vertices);
+                var bounds = mesh.bounds;
+                bounds.Expand(.5f); // Allow for billow and gusts in the shader.
+                mesh.bounds = bounds;
+            }
+            foreach (var ps in particleSystems)
+            {
+                Vector3 origin = ps.transform.localPosition;
+                origin.y = (.16f + centroid.y - maxY) / scaleY;
+                ps.transform.localPosition = origin;
+            }
         }
 
         public void BeginDismiss()
         {
             if (dismissing) return;
             dismissing = true;
-            for (int i = 0; i < particleSystems.Count; i++)
-            {
-                if (particleSystems[i] != null)
-                    particleSystems[i].Stop(true, ParticleSystemStopBehavior.StopEmitting);
-            }
+            foreach (var ps in particleSystems)
+                if (ps != null) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         }
 
         private void BuildStormLayers()
         {
-            Material baseMat = Island3VfxMeshFactory.LoadMaterial(
-                "VFX/Mat_VFX_SandstormRibbon",
-                "LumiWorld/VFX/StylizedWindRibbon");
-            Texture2D streakTex = Island3VfxMeshFactory.GetPaintedWindStreakTexture();
-
-            // 1. HERO ORGANIC S-CURVE GUST: sweeps in low around the perimeter, then curls gracefully upward in an asymmetric painterly hook!
-            Vector3[] heroGust =
+            var source = Resources.Load<Material>("VFX/Mat_VFX_SandstormRibbon");
+            if (source != null && source.shader != null && source.shader.isSupported)
             {
-                new Vector3(-2.65f, 0.14f, -0.75f),
-                new Vector3(-1.55f, 0.18f, -1.92f),
-                new Vector3( 0.55f, 0.24f, -2.05f),
-                new Vector3( 2.15f, 0.42f, -0.75f),
-                new Vector3( 2.05f, 0.88f,  1.25f),
-                new Vector3( 0.55f, 1.55f,  2.10f),
-                new Vector3(-1.05f, 2.25f,  1.45f),
-                new Vector3(-0.35f, 2.75f,  0.15f),
-                new Vector3( 0.85f, 2.55f, -0.45f)
-            };
-            AddOrganicSandRibbon("SandstormHeroSCurve", heroGust, 52, 0.38f, 1.35f, 0.16f, 0.18f, 0.85f, 0.84f, 0.0f, baseMat, streakTex);
+                ribbonMaterial = new Material(source);
+                ribbonMaterial.SetFloat(PropAlpha, 0f);
+                // The ocean draws at Transparent+10. Keep the airborne tips in front of it.
+                ribbonMaterial.renderQueue = (int)RenderQueue.Transparent + 16;
+                ribbonMaterial.SetFloat("_HeadSoftness", .16f);
+                ribbonMaterial.SetFloat("_TailSoftness", 0.31f);
+                var properties = new MaterialPropertyBlock();
 
-            // 2. BROAD LOW DUNE-HUGGING VEIL A (near-horizontal backlit sand sheet sweeping across left/front hexes, center stays open!)
-            Vector3[] lowVeilA =
-            {
-                new Vector3(-2.55f, 0.10f,  0.85f),
-                new Vector3(-2.10f, 0.14f, -1.25f),
-                new Vector3(-0.35f, 0.18f, -2.28f),
-                new Vector3( 1.65f, 0.22f, -1.68f),
-                new Vector3( 2.55f, 0.34f,  0.15f),
-                new Vector3( 1.75f, 0.62f,  1.88f)
-            };
-            AddOrganicSandRibbon("SandstormLowVeilA", lowVeilA, 42, 0.52f, 1.52f, 0.42f, 0.08f, 0.28f, 0.62f, 2.1f, baseMat, streakTex);
+                void Ribbon(string name, Vector3[] path, int layer, float width, float bank,
+                    float opacity, float speed, float phase)
+                {
+                    var mesh = Island3VfxMeshFactory.BuildSplineRibbonMesh(
+                        path, 112, width * 0.22f, width, width * 0.055f, 0f, bank, opacity, rising: layer != 1);
+                    ribbons.Add((mesh, mesh.vertices));
+                    var go = new GameObject(name);
+                    go.transform.SetParent(clusterRoot, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var renderer = go.AddComponent<MeshRenderer>();
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                    renderer.sharedMaterial = ribbonMaterial;
+                    properties.SetFloat("_StormLayer", layer);
+                    properties.SetFloat("_ScrollSpeed", speed);
+                    properties.SetFloat(PropPhaseOffset, phase);
+                    renderer.SetPropertyBlock(properties);
+                }
 
-            // 3. BROAD LOW DUNE-HUGGING VEIL B (sweeps around back/upper-left side with organic upward lift)
-            Vector3[] lowVeilB =
-            {
-                new Vector3( 2.48f, 0.12f, -0.55f),
-                new Vector3( 1.92f, 0.22f,  1.42f),
-                new Vector3( 0.15f, 0.36f,  2.26f),
-                new Vector3(-1.72f, 0.56f,  1.65f),
-                new Vector3(-2.45f, 0.92f,  0.05f),
-                new Vector3(-1.65f, 1.48f, -1.35f)
-            };
-            AddOrganicSandRibbon("SandstormLowVeilB", lowVeilB, 42, 0.48f, 1.38f, 0.26f, 0.12f, 0.52f, 0.60f, 4.3f, baseMat, streakTex);
+                // Each inlet feeds a rising strand. Tighten the winding near the common tip.
+                void Plume(string name, float start, float turns, float radius, float height,
+                    float width, float opacity, float phase)
+                {
+                    const int steps = 24;
+                    var veil = new Vector3[9];
+                    var curl = new Vector3[steps + 1];
+                    var silk = new Vector3[steps + 1];
+                    float speed = 1.06f + phase * .032f;
 
-            // 4. SECONDARY HIGH CURLING EDDY FILAMENT (adds rich depth & natural turbulence like the mockup)
-            Vector3[] eddyGust =
-            {
-                new Vector3(-1.95f, 0.32f, -1.45f),
-                new Vector3( 0.25f, 0.52f, -1.85f),
-                new Vector3( 1.95f, 0.85f, -0.35f),
-                new Vector3( 1.35f, 1.42f,  1.55f),
-                new Vector3(-0.65f, 1.88f,  1.65f),
-                new Vector3(-1.55f, 2.18f,  0.45f)
-            };
-            AddOrganicSandRibbon("SandstormEddyFilament", eddyGust, 40, 0.22f, 0.82f, 0.14f, 0.42f, 0.95f, 0.72f, 6.7f, baseMat, streakTex);
+                    for (int i = 0; i < veil.Length; i++)
+                    {
+                        float t = i / (veil.Length - 1f);
+                        float angle = start + (t - .64f) * 2.58f;
+                        float r = radius + .12f - .36f * t;
+                        veil[i] = new Vector3(r * Mathf.Cos(angle), .12f + .14f * t, -r * Mathf.Sin(angle));
+                    }
 
-            // 5. SOFT PERIMETER GROUND SAND-FOG RING (hollow center r < 1.18 keeps Oasis/biome clearly visible)
-            Mesh annulus = Island3VfxMeshFactory.BuildHollowAnnulusMesh(48, innerRadius: 1.18f, outerRadius: 2.60f, uvRepeat: 2.2f);
-            ownedMeshes.Add(annulus);
-            var hazeGo = new GameObject("SandstormGroundSandVeil");
-            hazeGo.transform.SetParent(clusterRoot, false);
-            hazeGo.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-            hazeGo.AddComponent<MeshFilter>().sharedMesh = annulus;
-            var hazeMr = hazeGo.AddComponent<MeshRenderer>();
-            hazeMr.shadowCastingMode = ShadowCastingMode.Off;
-            hazeMr.receiveShadows = false;
-            hazeMr.allowOcclusionWhenDynamic = false;
-            Material hazeMat = baseMat != null
-                ? new Material(baseMat)
-                : Island3VfxMeshFactory.CreateFallbackTransparentMaterial(new Color(0.95f, 0.74f, 0.34f, 0.35f));
-            if (streakTex != null && hazeMat.HasProperty(PropStreakTex) && hazeMat.GetTexture(PropStreakTex) == null)
-                hazeMat.SetTexture(PropStreakTex, streakTex);
-            hazeMat.SetFloat(PropPhaseOffset, 8.9f);
-            hazeMat.SetFloat(PropAlpha, 0f);
-            hazeMr.sharedMaterial = hazeMat;
-            swayPivots.Add(hazeGo.transform);
-            swayPhase.Add(9.2f);
-            baseWeights.Add(0.40f);
-            ownedMaterials.Add(hazeMat);
+                    for (int i = 0; i <= steps; i++)
+                    {
+                        float t = i / (float)steps;
+                        float lift = t * (.28f + .72f * t);
+                        float angle = start + turns * 2f * Mathf.PI * t * (.49f + .51f * t);
+                        float taper = 1f - .40f * Mathf.SmoothStep(0f, 1f, (t - .53f) / .37f);
+                        float r = Mathf.Lerp(radius, .035f, lift) * taper;
+                        Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, -Mathf.Sin(angle));
+                        Vector3 axis = new Vector3(-.18f * lift, Mathf.Lerp(.18f, height, lift), .28f * lift);
+                        curl[i] = axis + r * outward;
+                        silk[i] = curl[i] + Mathf.Sin(t * Mathf.PI) * (.14f * outward + .105f * Vector3.up);
+                    }
 
-            // Particle Layer 1: Sparkling sunlit sand grains whipping briskly around & across the dune perimeter
-            particleSystems.Add(CreateFlowingSandParticles(
-                "SandWindSparkles",
-                rate: 56f,
-                minSize: 0.055f,
-                maxSize: 0.135f,
-                orbitalSpeed: 2.4f,
-                crossWindX: 1.35f,
-                riseMin: 0.25f,
-                riseMax: 0.78f,
-                additive: true,
-                colA: new Color(1f, 0.96f, 0.78f, 0.95f),
-                colB: new Color(0.98f, 0.75f, 0.30f, 0.88f)));
+                    Ribbon("SandVeil" + name, veil, 1, 1.22f, .055f, .32f, .72f, phase - .6f);
+                    Ribbon("SandCurl" + name, curl, 2, width, .64f, opacity, speed, phase);
+                    Ribbon("SandSilk" + name, silk, 3, .10f, .46f, .68f, speed * 1.25f, phase + .38f);
+                }
 
-            // Particle Layer 2: Soft translucent golden sand-dust clouds skimming across the outer rim
-            particleSystems.Add(CreateFlowingSandParticles(
-                "SandBillowingDust",
-                rate: 22f,
-                minSize: 0.75f,
-                maxSize: 1.45f,
-                orbitalSpeed: 1.15f,
-                crossWindX: 0.95f,
-                riseMin: 0.08f,
-                riseMax: 0.34f,
-                additive: false,
-                colA: new Color(0.96f, 0.78f, 0.42f, 0.24f),
-                colB: new Color(0.90f, 0.65f, 0.28f, 0.18f)));
+                Plume("West", 2.85f, 1.58f, 2.13f, 3.12f, .89f, .86f, 1.1f);
+                Plume("East", .58f, 1.63f, 1.96f, 3.08f, .74f, .74f, 3.6f);
+                Plume("Crest", 4.91f, 1.53f, 2.04f, 3.04f, .64f, .65f, 5.4f);
+            }
+
+            particleSystems.Add(CreateFlowingSandParticles(SandLayer.Glints));
+            particleSystems.Add(CreateFlowingSandParticles(SandLayer.Mist));
+            particleSystems.Add(CreateFlowingSandParticles(SandLayer.Dust));
         }
 
-        private void AddOrganicSandRibbon(
-            string goName,
-            Vector3[] points,
-            int subdivisions,
-            float wStart,
-            float wPeak,
-            float wEnd,
-            float bankStart,
-            float bankEnd,
-            float alphaWeight,
-            float phase,
-            Material baseMat,
-            Texture2D streakTex)
+        private enum SandLayer { Glints, Mist, Dust }
+
+        private ParticleSystem CreateFlowingSandParticles(SandLayer layer)
         {
-            Mesh mesh = Island3VfxMeshFactory.BuildSplineRibbonMesh(
-                points, subdivisions, wStart, wPeak, wEnd, bankStart, bankEnd, 1f);
-            if (mesh == null) return;
-            ownedMeshes.Add(mesh);
-
-            var go = new GameObject(goName);
+            bool glints = layer == SandLayer.Glints;
+            bool rising = layer != SandLayer.Mist;
+            var go = new GameObject(glints ? "SandWindGlints" : rising ? "SandLiftedDust" : "SandHoneyMist");
             go.transform.SetParent(clusterRoot, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            mr.allowOcclusionWhenDynamic = false;
-
-            Material mat = baseMat != null
-                ? new Material(baseMat)
-                : Island3VfxMeshFactory.CreateFallbackTransparentMaterial(new Color(0.96f, 0.74f, 0.34f, 0.72f));
-            if (streakTex != null && mat.HasProperty(PropStreakTex) && mat.GetTexture(PropStreakTex) == null)
-                mat.SetTexture(PropStreakTex, streakTex);
-            mat.SetFloat(PropPhaseOffset, phase);
-            mat.SetFloat(PropAlpha, 0f);
-            mr.sharedMaterial = mat;
-
-            swayPivots.Add(go.transform);
-            swayPhase.Add(phase);
-            baseWeights.Add(alphaWeight);
-            ownedMaterials.Add(mat);
-        }
-
-        private ParticleSystem CreateFlowingSandParticles(
-            string goName,
-            float rate,
-            float minSize,
-            float maxSize,
-            float orbitalSpeed,
-            float crossWindX,
-            float riseMin,
-            float riseMax,
-            bool additive,
-            Color colA,
-            Color colB)
-        {
-            var go = new GameObject(goName);
-            go.transform.SetParent(clusterRoot, false);
-            go.transform.localPosition = new Vector3(0f, 0.22f, 0f);
-
+            if (!rising) go.transform.localPosition = new Vector3(-1.04f, 0f, -.92f);
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.loop = true;
-            main.prewarm = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.3f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.10f, 0.35f);
-            main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.maxParticles = 140;
-            main.startColor = new ParticleSystem.MinMaxGradient(colA, colB);
-
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.startSpeed = 0f;
             var emission = ps.emission;
-            emission.rateOverTime = rate;
-
             var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Donut;
-            shape.radius = 2.02f;
-            shape.donutRadius = 0.55f;
-            shape.rotation = new Vector3(90f, 0f, 0f);
-
-            Island3VfxMeshFactory.ConfigureVelocityOverLifetime(
-                ps,
-                xMin: crossWindX * 0.4f, xMax: crossWindX,
-                yMin: riseMin, yMax: riseMax,
-                zMin: -0.35f, zMax: 0.45f,
-                orbitalYMin: orbitalSpeed * 0.75f, orbitalYMax: orbitalSpeed * 1.15f);
+            shape.enabled = true;
+            if (rising)
+            {
+                // A light, soft dust trail travels inward with the rising ribbons.
+                main.startSize = glints ? new ParticleSystem.MinMaxCurve(.035f, .095f)
+                                        : new ParticleSystem.MinMaxCurve(.52f, .94f);
+                main.startColor = glints
+                    ? new ParticleSystem.MinMaxGradient(new Color(1f,.94f,.69f,.95f), new Color(1f,.77f,.33f,.85f))
+                    : new ParticleSystem.MinMaxGradient(new Color(.94f,.67f,.30f,.16f), new Color(1f,.84f,.53f,.21f));
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.82f, 2.32f);
+                main.maxParticles = glints ? 88 : 36;
+                emission.rateOverTime = glints ? 38f : 16f;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.rotation = new Vector3(-90f, 0f, 0f);
+                shape.radius = 1.92f;
+                shape.radiusThickness = .28f;
+                Island3VfxMeshFactory.ConfigureVelocityOverLifetime(ps,
+                    yMin: 1.74f, yMax: 2.04f, orbitalYMin: 3.73f, orbitalYMax: 4.62f,
+                    radialMin: -1.35f, radialMax: -1.08f);
+            }
+            else
+            {
+                main.startSize = new ParticleSystem.MinMaxCurve(.78f, 1.36f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.25f, 1.85f);
+                main.startColor = new ParticleSystem.MinMaxGradient(
+                    new Color(.98f,.85f,.55f,.15f), new Color(.91f,.66f,.29f,.10f));
+                main.maxParticles = 22;
+                emission.rateOverTime = 12f;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = new Vector3(2.95f, .12f, .62f);
+                shape.rotation = new Vector3(0f, 48f, 0f);
+                Island3VfxMeshFactory.ConfigureVelocityOverLifetime(ps,
+                    xMin: 1.06f, xMax: 1.44f, yMin: .035f, yMax: .10f,
+                    zMin: .88f, zMax: 1.27f);
+            }
 
             var col = ps.colorOverLifetime;
             col.enabled = true;
             var grad = new Gradient();
             grad.SetKeys(
                 new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.20f), new GradientAlphaKey(0.80f, 0.72f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .24f),
+                    new GradientAlphaKey(glints ? .28f : .9f, .45f), new GradientAlphaKey(.85f, .62f),
+                    new GradientAlphaKey(0f, 1f) });
             col.color = grad;
-
             var rend = go.GetComponent<ParticleSystemRenderer>();
-            rend.sharedMaterial = additive
-                ? Island3VfxMeshFactory.GetSoftParticleMaterial(additive: true)
-                : Island3VfxMeshFactory.GetCloudSmokeMaterial();
+            rend.sharedMaterial = Island3VfxMeshFactory.GetSoftParticleMaterial(additive: glints);
             rend.shadowCastingMode = ShadowCastingMode.Off;
             rend.receiveShadows = false;
+            ps.Play();
             return ps;
         }
 
         private void Update()
         {
-            float dt = Time.deltaTime;
-            windTime += dt;
-            if (!dismissing)
-            {
-                fadeAlpha = Mathf.MoveTowards(fadeAlpha, 1f, dt / 0.45f);
-            }
-            else
-            {
-                fadeAlpha = Mathf.MoveTowards(fadeAlpha, 0f, dt / 0.60f);
-                if (fadeAlpha <= 0.001f)
-                {
-                    Destroy(gameObject);
-                    return;
-                }
-            }
-
-            // Gentle organic drift + breathing gust oscillation instead of rigid carousel hoop spinning!
-            if (clusterRoot != null)
-            {
-                clusterRoot.Rotate(Vector3.up, 14f * dt, Space.Self);
-            }
-
-            for (int i = 0; i < swayPivots.Count; i++)
-            {
-                if (swayPivots[i] != null)
-                {
-                    float ph = swayPhase[i];
-                    float bobY = Mathf.Sin(windTime * 1.45f + ph) * 0.07f;
-                    float tiltX = Mathf.Sin(windTime * 1.15f + ph * 0.7f) * 3.5f;
-                    float tiltZ = Mathf.Cos(windTime * 0.95f + ph * 1.1f) * 3.5f;
-                    swayPivots[i].localPosition = new Vector3(0f, (i == swayPivots.Count - 1 ? 0.05f : 0f) + bobY, 0f);
-                    swayPivots[i].localRotation = Quaternion.Euler(tiltX, Mathf.Sin(windTime * 0.55f + ph) * 14f, tiltZ);
-                }
-
-                if (i < ownedMaterials.Count && ownedMaterials[i] != null)
-                {
-                    float gustPulse = 0.86f + 0.14f * Mathf.Sin(windTime * 2.2f + swayPhase[i]);
-                    ownedMaterials[i].SetFloat(PropAlpha, fadeAlpha * baseWeights[i] * gustPulse);
-                }
-            }
+            fadeAlpha = Mathf.MoveTowards(fadeAlpha, dismissing ? 0f : 1f,
+                Time.deltaTime / (dismissing ? .60f : .45f));
+            if (ribbonMaterial != null) ribbonMaterial.SetFloat(PropAlpha, fadeAlpha);
+            if (dismissing && fadeAlpha <= 0f) Destroy(gameObject);
         }
 
         private void OnDestroy()
         {
-            for (int i = 0; i < ownedMaterials.Count; i++)
-                if (ownedMaterials[i] != null) Destroy(ownedMaterials[i]);
-            for (int i = 0; i < ownedMeshes.Count; i++)
-                if (ownedMeshes[i] != null) Destroy(ownedMeshes[i]);
+            if (ribbonMaterial != null) Destroy(ribbonMaterial);
+            foreach (var ribbon in ribbons)
+                if (ribbon.mesh != null) Destroy(ribbon.mesh);
         }
     }
 
