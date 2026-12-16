@@ -42,6 +42,11 @@ namespace LumiWorld.Acs
         public HexBiomeSurfaceSettings surfaceSettings;
         public Material lagoonGroundMaterial;
         public Material lagoonWaterMaterial;
+        [Min(1)] public int lagoonMinHexCount = 3;
+        [Tooltip("Optional elevation-matched tile prefabs (Low, Med, High) whose mesh and material replace the underlying hex visual while this habitat owns the tile.")]
+        public GameObject[] tileSurfacePrefabs;
+        [Tooltip("Optional material applied on top of tileSurfacePrefabs (for example lush savannah grass across all elevations or pale oasis sand before the lagoon forms).")]
+        public Material tileSurfaceMaterialOverride;
         public float minSwimWaterDepthMeters=.06f, walkableSampleSpacing=.65f, swimmableSampleSpacing=.48f, creatureAgentRadius=.32f;
         public BiomePropLayer[] layers;
         [Min(0)] public float dryCorridorWidth;

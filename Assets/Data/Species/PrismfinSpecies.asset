@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: prismfin
   speciesName: Prismfin
+  ecologicalTemperament: 1
   description: "C\xE1 chu\u1ED3n pha l\xEA s\u1EDF h\u1EEFu \u0111\xF4i v\xE2y c\xE1nh
     ng\u0169 s\u1EAFc trong su\u1ED1t, l\u01B0\u1EDBt nh\u1EB9 tr\xEAn m\u1EB7t n\u01B0\u1EDBc
     ng\u1ECDc lam \u1ED1c \u0111\u1EA3o."

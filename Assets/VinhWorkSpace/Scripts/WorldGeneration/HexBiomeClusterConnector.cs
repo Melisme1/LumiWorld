@@ -990,7 +990,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
 
     private static bool IsNormalizedTileMaterial(Material material) => material != null &&
         (material.name.StartsWith("Mat_ST_", StringComparison.Ordinal) ||
-         material.name.StartsWith("Mat_WET_", StringComparison.Ordinal));
+         material.name.StartsWith("Mat_WET_", StringComparison.Ordinal) ||
+         material.name.StartsWith("Mat_IS3_", StringComparison.Ordinal));
 
     private static bool UsesNativeStarterEdges(CardData card, params GameObject[] tiles)
     {
@@ -998,9 +999,12 @@ public class HexBiomeClusterConnector : MonoBehaviour
         Material material = GetTileMaterial(tiles[0]);
         MeshFilter first = GetTileMeshFilter(tiles[0]);
         Mesh mesh = first != null ? first.sharedMesh : null;
-        if (mesh == null || !mesh.name.StartsWith("ST_", StringComparison.Ordinal) ||
-            mesh.name.IndexOf("_Lush_", StringComparison.Ordinal) < 0 || material == null ||
-            !material.name.StartsWith("Mat_ST_", StringComparison.Ordinal)) return false;
+        bool isStarterLush = mesh != null && mesh.name.StartsWith("ST_", StringComparison.Ordinal) &&
+            mesh.name.IndexOf("_Lush_", StringComparison.Ordinal) >= 0 && material != null &&
+            material.name.StartsWith("Mat_ST_", StringComparison.Ordinal);
+        bool isIsland3Normalized = mesh != null && mesh.name.StartsWith("IS3_", StringComparison.Ordinal) &&
+            material != null && material.name.StartsWith("Mat_IS3_", StringComparison.Ordinal);
+        if (!isStarterLush && !isIsland3Normalized) return false;
 
         // The imported base hexes meet at full width. Leave their narrow bevel visible
         // instead of covering the tile tops with the old 0.20 m connector strip.

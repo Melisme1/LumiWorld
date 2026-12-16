@@ -171,6 +171,7 @@ public class CardDrag : MonoBehaviour,
         }
 
         IsDragging = true;
+        cardUI?.EndCardHover();
         IsReturningToHand = false;
         targetTilt = 0f;
         currentTilt = 0f;

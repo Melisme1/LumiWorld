@@ -108,16 +108,37 @@ namespace LumiWorld.Acs
                 var surfaces = GetTileSurfaces(tiles);
                 var surface = Sample(surfaces, profile.dryCorridorWidth, out var cellsByTile, out var decorClearance);
                 BiomeSurface lagoon = null;
-                if (profile.lagoonWaterMaterial != null)
+                HabitatLagoon lagoonComponent = null;
+                var lagoonHexes = new HashSet<HexCoordinates>();
+                int lagoonThreshold = Mathf.Max(1, profile.lagoonMinHexCount);
+                if (profile.lagoonWaterMaterial != null && tiles.Count >= lagoonThreshold)
                 {
-                    var anchor = PickClearing(surfaces);
+                    var preferred = PickClearing(surfaces);
+                    var terrace = HabitatLagoon.SelectLargestTerrace(surfaces, preferred);
+                    var anchor = terrace[0];
                     var root = new GameObject("Habitat_" + profile.name + "_Diorama");
                     root.transform.SetParent(tiles[anchor].transform, true);
                     roots.Add(anchor, root);
-                    lagoon = root.AddComponent<HabitatLagoon>().Build(profile, tiles, surfaces, anchor, habitatId);
+                    lagoonComponent = root.AddComponent<HabitatLagoon>();
+                    lagoon = lagoonComponent.Build(profile, tiles, surfaces, terrace, habitatId, out lagoonHexes);
+                    if (lagoon != null)
+                        lagoonComponent.PopulateSurfaceCells(surface.cells, cellsByTile);
+                }
+                if (profile.tileSurfacePrefabs != null && profile.tileSurfacePrefabs.Length > 0)
+                {
+                    HexCoordinates surfaceAnchor = PickClearing(surfaces);
+                    if (!roots.TryGetValue(surfaceAnchor, out GameObject surfaceRoot))
+                    {
+                        surfaceRoot = new GameObject("Habitat_" + profile.name + "_Diorama");
+                        surfaceRoot.SetActive(false);
+                        surfaceRoot.transform.SetParent(tiles[surfaceAnchor].transform, true);
+                        roots.Add(surfaceAnchor, surfaceRoot);
+                    }
+                    surfaceRoot.AddComponent<HabitatTileSurfaceOverride>().Apply(profile, tiles, surfaces, lagoonHexes);
                 }
                 bool Fits(DioramaPlan.Cell cell, float obstacleRadius, float visualRadius)
                 {
+                    if (cell.wet) return false;
                     if (lagoon != null && lagoon.TrySampleSurface(new Vector3(cell.x, 0f, cell.z),
                         out _, out _, out bool wet, out _) && wet) return false;
                     if (riverSegments != null && riverSegments.Count > 0)
@@ -133,9 +154,9 @@ namespace LumiWorld.Acs
                     }
                     // Treetops can join across shared edges and overhang the reserved route.
                     float clearance = decorClearance[new Vector2(cell.x, cell.z)];
-                    float margin = Mathf.Max(obstacleRadius, visualRadius * .52f);
+                    float margin = Mathf.Max(obstacleRadius, visualRadius * (lagoon != null ? .42f : .52f));
                     return cell.edge >= margin && (obstacleRadius > 0f
-                        ? clearance >= Mathf.Max(.15f, obstacleRadius)
+                        ? clearance >= Mathf.Max(.14f, obstacleRadius)
                         : clearance >= visualRadius * .45f - .52f);
                 }
                 var poses = DioramaPlan.Place(surface, GetRules(profile, layers, tier, tiles.Count),

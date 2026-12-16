@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: ambersting
   speciesName: Ambersting
+  ecologicalTemperament: 2
   description: "B\u1ECD c\u1EA1p h\u1ED5 ph\xE1ch trong su\u1ED1t \xE1nh quang h\u1ECDc,
     gi\u01B0\u01A1ng c\u1EB7p c\xE0ng pha l\xEA v\xE0 chi\u1EBFc \u0111u\xF4i r\u1EF1c
     l\u1EEDa canh gi\u1EEF sa m\u1EA1c."

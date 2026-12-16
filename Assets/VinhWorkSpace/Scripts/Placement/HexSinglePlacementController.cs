@@ -329,6 +329,13 @@ public class HexSinglePlacementController : MonoBehaviour
                 string previewErr = !string.IsNullOrEmpty(extraAffordError)
                     ? extraAffordError
                     : (validator != null ? validator.LastValidationError : string.Empty);
+                string harmonyWarning = null;
+                if (isValid && currentCardData != null && currentCardData.cardType == CardType.Creature &&
+                    HabitatRuntimeManager.TryGetActive(out var habitats))
+                {
+                    EcologicalHarmonyRules.WouldPlacementCauseDiscord(habitats.FindHabitatByHex(targetHex),
+                        currentCardData, habitats.Catalog, out harmonyWarning);
+                }
                 HexPlacementPreviewHUD.Instance.UpdatePlacementPreview(
                     currentCardData,
                     targetHex,
@@ -336,7 +343,8 @@ public class HexSinglePlacementController : MonoBehaviour
                     previewErr,
                     prospectiveSize,
                     placementFee,
-                    canAffordFee);
+                    canAffordFee,
+                    harmonyWarning);
             }
 
             if (ghostVisual != null)
@@ -789,6 +797,11 @@ public class HexSinglePlacementController : MonoBehaviour
                     var placedHabitat = currentHabitatManager.FindHabitatByHex(currentHoverHex);
                     if (placedHabitat != null)
                     {
+                        if (EcologicalHarmonyRules.WouldPlacementCauseDiscord(placedHabitat, cardData,
+                            currentHabitatManager.Catalog, out _))
+                        {
+                            HexPlacementPreviewHUD.ShowFeedbackToast("Ecological Discord! Production paused until Passive & Aggressive creatures are separated.");
+                        }
                         LumiWorld.Acs.LegendSummonAuraVfx.TryPlaySummonForPlacedCard(cardData, spawnWorldPos, placedHabitat.habitatId);
                         if (LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var auraResolver))
                         {

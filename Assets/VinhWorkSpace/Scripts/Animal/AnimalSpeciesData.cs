@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using LumiWorld.Acs;
 
 /// <summary>
 /// Các thiên phú / tính cách độc nhất của con thú
@@ -57,6 +58,8 @@ public class AnimalSpeciesData : ScriptableObject
 
     [Tooltip("Tên hiển thị của loài (ví dụ: Bò Sữa, Hươu Rừng, Cáo Đỏ...)")]
     public string speciesName = "Bò Sữa";
+
+    public EcologicalTemperament ecologicalTemperament = EcologicalTemperament.Neutral;
 
     [TextArea(2, 3)]
     public string description = "Loài động vật hiền lành, yêu thích những thảm cỏ xanh mướt và bóng mát rừng cây.";

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using LumiWorld.Acs;
+using LumiWorld.Acs.Islands;
 
 public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -29,6 +30,13 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     [SerializeField] private RectTransform badgeRootRect;
     [SerializeField] private Image badgeBackgroundImage;
+
+    [Header("Deck temperament")]
+    [SerializeField] private bool showTemperamentBadge = true;
+    [SerializeField] private bool showNeutralWhenHarmonyUnlocked = true;
+    private CardTemperamentOverlay temperamentOverlay;
+    private IslandRuntimeManager islandAccess;
+    private const string HarmonyUnlockIsland = "desert";
 
     [Header("Count Badge Juice")]
     [SerializeField] private int badgeShowFromCount = 1;
@@ -69,6 +77,7 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     private void OnEnable()
     {
+        if (cardData != null) RefreshTemperament();
         if (CardLockManager.Instance != null)
         {
             CardLockManager.Instance.OnLockStateChanged += Refresh;
@@ -77,8 +86,8 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     private void OnDisable()
     {
-        isPointerHovering = false;
-        UpdateFrameHighlight();
+        BindIslandAccess(null);
+        EndCardHover();
 
         if (CardLockManager.HasInstance)
         {
@@ -88,12 +97,17 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (TryGetComponent<CardDrag>(out var drag) && drag.IsDragging) return;
         isPointerHovering = true;
+        temperamentOverlay?.ShowHint(true);
         UpdateFrameHighlight();
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    public void OnPointerExit(PointerEventData eventData) => EndCardHover();
+
+    internal void EndCardHover()
     {
+        temperamentOverlay?.ShowHint(false);
         isPointerHovering = false;
         UpdateFrameHighlight();
     }
@@ -130,6 +144,7 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
         CardUI ui = go.GetComponent<CardUI>();
         ui.autoCreateCountBadge = false;
+        ui.showTemperamentBadge = false;
         ui.cardImage = rootImg;
         ui.Setup(data);
         DestroyImmediate(ui);
@@ -154,6 +169,7 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public void Refresh()
     {
         EnsureCardChrome();
+        RefreshTemperament();
 
         if (cardData == null)
         {
@@ -183,6 +199,53 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         UpdateTerraformArrowsVisual();
         UpdateFrameHighlight();
         ApplyRarityBackdropChrome();
+        EnsureOverlaySiblingOrder();
+    }
+
+    private void BindIslandAccess(IslandRuntimeManager manager)
+    {
+        if (islandAccess == manager) return;
+        if (islandAccess != null)
+        {
+            islandAccess.AccessReady -= RefreshTemperament;
+            islandAccess.AccessChanged -= OnIslandAccessChanged;
+        }
+        islandAccess = manager;
+        if (islandAccess != null)
+        {
+            islandAccess.AccessReady += RefreshTemperament;
+            islandAccess.AccessChanged += OnIslandAccessChanged;
+        }
+    }
+
+    private void OnIslandAccessChanged(string id)
+    {
+        if (id == HarmonyUnlockIsland) RefreshTemperament();
+    }
+
+    private void RefreshTemperament()
+    {
+        bool creature = showTemperamentBadge && cardData != null &&
+            (cardData.cardType == CardType.Creature || cardData.animalSpeciesData != null);
+        var temperament = EcologicalTemperament.Neutral;
+        if (creature)
+        {
+            ResourceProductionCatalog catalog = null;
+            if (cardData.animalSpeciesData == null && HabitatRuntimeManager.TryGetActive(out var habitats))
+                catalog = habitats.Catalog;
+            temperament = EcologicalHarmonyRules.ResolveTemperament(cardData, catalog);
+        }
+        bool neutral = temperament == EcologicalTemperament.Neutral;
+        BindIslandAccess(creature && neutral && showNeutralWhenHarmonyUnlocked && isActiveAndEnabled
+            ? IslandRuntimeManager.Instance : null);
+        if (!creature || (neutral && (islandAccess == null || !islandAccess.IsUnlocked(HarmonyUnlockIsland))))
+        {
+            temperamentOverlay?.Hide();
+            return;
+        }
+
+        temperamentOverlay ??= new CardTemperamentOverlay((RectTransform)transform);
+        temperamentOverlay.Display(temperament, isPointerHovering);
         EnsureOverlaySiblingOrder();
     }
 
@@ -372,6 +435,7 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         {
             lockBadgeImage.transform.SetAsLastSibling();
         }
+        temperamentOverlay?.BringToFront();
     }
 
     private void ApplyRarityBackdropChrome()

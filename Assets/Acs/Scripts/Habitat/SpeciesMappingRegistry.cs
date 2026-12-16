@@ -16,6 +16,10 @@ namespace LumiWorld.Acs
         public BiomeAffinity secondaryAffinity;
         public BiomeAffinity tertiaryAffinity;
         public SpeciesIntegrationStatus integrationStatus;
+        public EcologicalTemperament ecologicalTemperament = EcologicalTemperament.Neutral;
+
+        public EcologicalTemperament ResolveTemperament() =>
+            species != null ? species.ecologicalTemperament : ecologicalTemperament;
 
         public string SpeciesId => species != null ? species.speciesID : string.Empty;
         public bool IsActive => integrationStatus == SpeciesIntegrationStatus.Active;

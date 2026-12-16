@@ -13,33 +13,83 @@ MonoBehaviour:
   m_Name: Savannah
   m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
   biomeId: savannah_001
-  dryCorridorWidth: 0.28
-  sizingVersion: 1
+  designNotes: 'Matches LumiWorld Savannah Growth Stages: Leaning Small Acacia + coral aloe on 1-2 hex, monumental Ancient Baobab + Kopje outcrop + termite mound on 3 hex, Umbrella Acacia + Golden Marula grove on 6 hex, twin Baobabs + sprawling golden savannah on 10 hex.'
+  waterMask1Hex: {fileID: 0}
+  waterMask3Hex: {fileID: 0}
+  waterMask6Hex: {fileID: 0}
+  waterMask10Hex: {fileID: 0}
+  surfaceSettings:
+    tileHeight: 0
+    outerBevelWidth: 0
+    outerBevelDrop: 0
+    dryInteriorSeamDepth: 0
+    dryInteriorSeamWidth: 0
+    shoreStartMask: 0
+    waterThresholdMask: 0
+    maxBasinDepth: 0
+    waterSurfaceDrop: 0
+    streamSlopeDrop: 0
+    streamSlopeDir: {x: 0, y: 0}
+    radialSubdivisions: 0
+  lagoonGroundMaterial: {fileID: 0}
+  lagoonWaterMaterial: {fileID: 0}
+  lagoonMinHexCount: 3
+  tileSurfacePrefabs:
+  - {fileID: 4815186807180776758, guid: eb7b37e5546c109439d60cc5e53c5f26, type: 3}
+  - {fileID: 1944065162445120917, guid: 7e2f4e87180881b4993a65ddd485ff1f, type: 3}
+  - {fileID: 2175893794668078619, guid: b37ba827132d2c647bed528a3879f152, type: 3}
+  tileSurfaceMaterialOverride: {fileID: 2100000, guid: a137b1677f265812aa96a14951bc5727, type: 2}
+  minSwimWaterDepthMeters: 0.06
+  walkableSampleSpacing: 0.65
+  swimmableSampleSpacing: 0.48
+  creatureAgentRadius: 0.36
   layers:
-  - roleId: Landmark
-    guides:
-    - u: 0.54
-      v: 0.62
-    spread: 0.10
+  - roleId: AncientBaobab
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
     ground: 0
-    spacing: 0.42
-    obstacleRadius: 0.10
-    allowedVisualOverlap: 0.23
-    solidFootprintFraction: 0.38
+    guides:
+    - u: 0.38
+      v: 0.68
+    - u: 0.72
+      v: 0.68
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.14
+    spacing: 1.55
+    obstacleRadius: 0.18
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.32
+    solidFootprintFraction: 0.28
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
     useTierPresets: 1
     hex1:
-      enabled: 1
-      count: 1
-      assets:
-      - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
+      enabled: 0
+      count: 0
+      assets: []
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
+        targetMin: 1.45
+        targetMax: 1.75
+        minHeight: 1.1
+        maxHeight: 2.3
+        minFootprint: 1.3
+        maxFootprint: 2.05
     hex3:
       enabled: 1
       count: 1
@@ -47,12 +97,12 @@ MonoBehaviour:
       - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
+        targetMin: 1.62
+        targetMax: 1.9
+        minHeight: 1.1
+        maxHeight: 2.3
+        minFootprint: 1.3
+        maxFootprint: 2.05
     hex6:
       enabled: 1
       count: 1
@@ -60,111 +110,629 @@ MonoBehaviour:
       - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
+        targetMin: 1.68
+        targetMax: 1.96
+        minHeight: 1.1
+        maxHeight: 2.3
+        minFootprint: 1.3
+        maxFootprint: 2.05
     hex10:
       enabled: 1
-      count: 1
+      count: 2
       assets:
       - {fileID: 1749895688835563506, guid: 6ca7faa99fb54a94ab7dbe074037d314, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
-  - roleId: GroundCover
-    guides:
-    - u: 0.21
-      v: 0.31
-    - u: 0.75
-      v: 0.34
-    - u: 0.31
-      v: 0.74
-    - u: 0.72
-      v: 0.75
-    spread: 0.28
+        targetMin: 1.62
+        targetMax: 1.96
+        minHeight: 1.1
+        maxHeight: 2.3
+        minFootprint: 1.3
+        maxFootprint: 2.05
+  - roleId: UmbrellaAcacia
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
     ground: 0
-    spacing: 0.42
-    obstacleRadius: 0.10
-    allowedVisualOverlap: 0.23
-    solidFootprintFraction: 0.38
+    guides:
+    - u: 0.72
+      v: 0.62
+    - u: 0.86
+      v: 0.5
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.15
+    spacing: 1.25
+    obstacleRadius: 0.15
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.22
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
     useTierPresets: 1
     hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 1.3
+        targetMax: 1.6
+        minHeight: 0.9
+        maxHeight: 2.0
+        minFootprint: 1.1
+        maxFootprint: 1.85
+    hex3:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 1.3
+        targetMax: 1.6
+        minHeight: 0.9
+        maxHeight: 2.0
+        minFootprint: 1.1
+        maxFootprint: 1.85
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.44
+        targetMax: 1.72
+        minHeight: 0.9
+        maxHeight: 2.0
+        minFootprint: 1.1
+        maxFootprint: 1.85
+    hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.4
+        targetMax: 1.74
+        minHeight: 0.9
+        maxHeight: 2.0
+        minFootprint: 1.1
+        maxFootprint: 1.85
+  - roleId: MarulaGrove
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.78
+      v: 0.34
+    - u: 0.24
+      v: 0.56
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 1.05
+    obstacleRadius: 0.14
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.34
+    solidFootprintFraction: 0.24
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 1.0
+        targetMax: 1.3
+        minHeight: 0.8
+        maxHeight: 1.7
+        minFootprint: 0.85
+        maxFootprint: 1.48
+    hex3:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 1.0
+        targetMax: 1.3
+        minHeight: 0.8
+        maxHeight: 1.7
+        minFootprint: 0.85
+        maxFootprint: 1.48
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.12
+        targetMax: 1.38
+        minHeight: 0.8
+        maxHeight: 1.7
+        minFootprint: 0.85
+        maxFootprint: 1.48
+    hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.1
+        targetMax: 1.38
+        minHeight: 0.8
+        maxHeight: 1.7
+        minFootprint: 0.85
+        maxFootprint: 1.48
+  - roleId: SmallAcacia
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.38
+      v: 0.56
+    - u: 0.54
+      v: 0.62
+    - u: 0.18
+      v: 0.62
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.85
+    obstacleRadius: 0.12
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.22
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.14
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.32
+    hex3:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.14
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.32
+    hex6:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.14
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.32
+    hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.94
+        targetMax: 1.2
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.32
+  - roleId: KopjeRocks
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.2
+      v: 0.36
+    - u: 0.76
+      v: 0.26
+    - u: 0.62
+      v: 0.56
+    - u: 0.86
+      v: 0.38
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.15
+    spacing: 0.82
+    obstacleRadius: 0.15
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.28
+    solidFootprintFraction: 0.54
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.85
+        targetMax: 1.12
+        minHeight: 0.32
+        maxHeight: 0.9
+        minFootprint: 0.7
+        maxFootprint: 1.28
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.16
+        minHeight: 0.32
+        maxHeight: 0.9
+        minFootprint: 0.7
+        maxFootprint: 1.28
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.18
+        minHeight: 0.32
+        maxHeight: 0.9
+        minFootprint: 0.7
+        maxFootprint: 1.28
+    hex10:
+      enabled: 1
+      count: 4
+      assets:
+      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.88
+        targetMax: 1.18
+        minHeight: 0.32
+        maxHeight: 0.9
+        minFootprint: 0.7
+        maxFootprint: 1.28
+  - roleId: TermiteMounds
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.66
+      v: 0.44
+    - u: 0.48
+      v: 0.36
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.15
+    spacing: 1.15
+    obstacleRadius: 0.14
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.25
+    solidFootprintFraction: 0.46
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.78
+        targetMax: 1.02
+        minHeight: 0.5
+        maxHeight: 1.2
+        minFootprint: 0.65
+        maxFootprint: 1.16
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.82
+        targetMax: 1.04
+        minHeight: 0.5
+        maxHeight: 1.2
+        minFootprint: 0.65
+        maxFootprint: 1.16
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.84
+        targetMax: 1.06
+        minHeight: 0.5
+        maxHeight: 1.2
+        minFootprint: 0.65
+        maxFootprint: 1.16
+    hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.82
+        targetMax: 1.06
+        minHeight: 0.5
+        maxHeight: 1.2
+        minFootprint: 0.65
+        maxFootprint: 1.16
+  - roleId: CoralAloeUnderstory
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides: []
+    clusterAroundParentRole:
+    - AncientBaobab
+    - UmbrellaAcacia
+    - KopjeRocks
+    - TermiteMounds
+    radiusMin: 0.44
+    radiusMax: 1.05
+    spread: 0.14
+    spacing: 0.36
+    obstacleRadius: 0
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.42
+        targetMax: 0.6
+        minHeight: 0.25
+        maxHeight: 0.78
+        minFootprint: 0.32
+        maxFootprint: 0.72
+    hex3:
       enabled: 1
       count: 3
       assets:
-      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
-      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
-      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
-      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
-      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
       - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
-    hex3:
-      enabled: 1
-      count: 7
-      assets:
-      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
-      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
-      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
-      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
-      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
-      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
-      size:
-        primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
+        targetMin: 0.45
+        targetMax: 0.64
+        minHeight: 0.25
+        maxHeight: 0.78
+        minFootprint: 0.32
+        maxFootprint: 0.72
     hex6:
       enabled: 1
-      count: 13
+      count: 6
       assets:
-      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
-      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
-      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
-      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
-      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
       - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
+        targetMin: 0.45
+        targetMax: 0.64
+        minHeight: 0.25
+        maxHeight: 0.78
+        minFootprint: 0.32
+        maxFootprint: 0.72
     hex10:
       enabled: 1
-      count: 20
+      count: 10
       assets:
-      - {fileID: 4318797582328202646, guid: b8e87aa81ac19c242866968657145632, type: 3}
-      - {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
-      - {fileID: 618464224301835367, guid: b836f58f221150d46987b362ba13f750, type: 3}
-      - {fileID: 4658647607091429308, guid: 541a12cbe1021a942bb8c60f743b7365, type: 3}
-      - {fileID: 8518068111917315250, guid: 05f5e3d33906127438b1ffe2ef4bf33f, type: 3}
       - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
+        targetMin: 0.45
+        targetMax: 0.66
+        minHeight: 0.25
+        maxHeight: 0.78
+        minFootprint: 0.32
+        maxFootprint: 0.72
+  - roleId: SavannahAloeCover
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.32
+      v: 0.38
+    - u: 0.68
+      v: 0.32
+    - u: 0.5
+      v: 0.26
+    - u: 0.24
+      v: 0.68
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.48
+    obstacleRadius: 0
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.4
+        targetMax: 0.56
+        minHeight: 0.25
+        maxHeight: 0.76
+        minFootprint: 0.3
+        maxFootprint: 0.7
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.44
+        targetMax: 0.62
+        minHeight: 0.25
+        maxHeight: 0.76
+        minFootprint: 0.3
+        maxFootprint: 0.7
+    hex6:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.44
+        targetMax: 0.62
+        minHeight: 0.25
+        maxHeight: 0.76
+        minFootprint: 0.3
+        maxFootprint: 0.7
+    hex10:
+      enabled: 1
+      count: 5
+      assets:
+      - {fileID: 5898363914198593282, guid: 60dda7d0de0d5ca449339e45cfe29fc8, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.44
+        targetMax: 0.64
+        minHeight: 0.25
+        maxHeight: 0.76
+        minFootprint: 0.3
+        maxFootprint: 0.7
+  dryCorridorWidth: 0.58
+  tileCoverRole: SavannahAloeCover
+  minimumTileCoverage: 0.3
+  sizingVersion: 1

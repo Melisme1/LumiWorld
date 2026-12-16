@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: miragelynx
   speciesName: Miragelynx
+  ecologicalTemperament: 2
   description: "Linh mi\xEAu \u1EA3o \u1EA3nh \u0111\xF4i tai d\xE0i g\u1EAFn ch\xF9m
     tinh th\u1EC3 lam ng\u1ECDc v\xE0 chi\u1EBFc \u0111u\xF4i pha l\xEA cong \u0111\u1EA7y
     linh ho\u1EA1t."

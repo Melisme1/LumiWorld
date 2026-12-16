@@ -319,7 +319,7 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         toastText.fontSize = 14.5f;
         toastText.fontStyle = FontStyles.Bold;
         toastText.color = LumiWorldUITheme.Text;
-        toastText.textWrappingMode = TextWrappingModes.NoWrap;
+        toastText.textWrappingMode = TextWrappingModes.Normal;
         toastText.overflowMode = TextOverflowModes.Ellipsis;
         toastText.raycastTarget = false;
 
@@ -333,7 +333,8 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         string validationError,
         int prospectiveClusterSize,
         int placementFee,
-        bool canAffordFee)
+        bool canAffordFee,
+        string harmonyWarning = null)
     {
         if (cardData == null || tooltipPill == null)
         {
@@ -452,8 +453,8 @@ public class HexPlacementPreviewHUD : MonoBehaviour
             if (reqDividerObj != null) reqDividerObj.SetActive(false);
         }
 
-        // Inline error note only when tile is blocked or non-building error
-        string inlineErr = string.Empty;
+        bool showWarning = isValid && canAffordFee && !string.IsNullOrEmpty(harmonyWarning);
+        string inlineErr = showWarning ? "! " + harmonyWarning : string.Empty;
         if (!isValid || !canAffordFee)
         {
             // Resource chips already show exact shortages visually; show text only for terrain/coin/placement rules
@@ -478,10 +479,14 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         if (inlineErrorObj != null)
         {
             inlineErrorObj.SetActive(showErr);
-            if (showErr) inlineErrorText.text = inlineErr;
+            if (showErr)
+            {
+                inlineErrorText.color = showWarning ? new Color32(177, 72, 20, 255) : LumiWorldUITheme.Error;
+                inlineErrorText.text = inlineErr;
+            }
         }
 
-        float errW = showErr ? Mathf.Clamp(inlineErrorText.GetPreferredValues(inlineErr).x + 36f, 160f, 380f) : 0f;
+        float errW = showErr ? Mathf.Clamp(inlineErrorText.GetPreferredValues(inlineErr).x + 36f, 160f, showWarning ? 460f : 380f) : 0f;
         float pillW = Mathf.Max(headerW, Mathf.Max(reqColW, errW));
         float pillH = 44f + (shownChips > 0 ? (10f + reqBlockH + 12f) : 0f) + (showErr ? 26f : 0f);
         tooltipPill.sizeDelta = new Vector2(pillW, pillH);
@@ -588,7 +593,9 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         if (toastPanel == null || toastText == null) return;
         float preferred = toastText.GetPreferredValues(message).x;
         float width = Mathf.Clamp(preferred + 40f, 220f, 620f);
-        toastPanel.sizeDelta = new Vector2(width, 40f);
+        // Wrap long feedback instead of losing the recovery instruction to an ellipsis.
+        float height = toastText.GetPreferredValues(message, width - 36f, Mathf.Infinity).y;
+        toastPanel.sizeDelta = new Vector2(width, Mathf.Max(40f, height + 18f));
     }
 
     private IEnumerator HideToastAfterDelay(float duration)

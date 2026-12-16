@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: pyrosable
   speciesName: Pyrosable
+  ecologicalTemperament: 1
   description: "Linh d\u01B0\u01A1ng \u0111en th\u1EA3o nguy\xEAn v\u1EDBi c\u1EB7p
     s\u1EEBng \u0111\xE1 n\xFAi l\u1EEDa u\u1ED1n cong v\xE0 b\u1EDDm l\u1EEDa r\u1EF1c
     r\u1EE1 khi phi n\u01B0\u1EDBc \u0111\u1EA1i."

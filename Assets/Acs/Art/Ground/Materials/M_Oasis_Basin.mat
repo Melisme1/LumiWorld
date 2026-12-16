@@ -28,7 +28,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _TopTex:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 8a41c92e7b544d319c08e6f2d13a4b02, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _WaterMask:
@@ -37,29 +37,29 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BedCausticScale: 0.65
-    - _BedCausticSpeed: 0.08
-    - _BedCausticStrength: 0.32
+    - _BedCausticScale: 0.72
+    - _BedCausticSpeed: 0.09
+    - _BedCausticStrength: 0.48
     - _BevelEdge1: 0.45
     - _BevelEdge2: 0.86
-    - _BevelRimHighlight: 0.08
-    - _DiffuseWrap: 0.28
-    - _SeamCreaseTint: 0.22
-    - _ShadowStrength: 0.42
-    - _ShoreGrainStrength: 0.065
-    - _ShoreStart: 0.03
-    - _TopTiling: 0.55
-    - _WaterThreshold: 0.21
-    - _WetGloss: 0.22
-    - _WetnessDarken: 0.12
+    - _BevelRimHighlight: 0.09
+    - _DiffuseWrap: 0.3
+    - _SeamCreaseTint: 0.14
+    - _ShadowStrength: 0.36
+    - _ShoreGrainStrength: 0.055
+    - _ShoreStart: 0.04
+    - _TopTiling: 0.48
+    - _WaterThreshold: 0.32
+    - _WetGloss: 0.24
+    - _WetnessDarken: 0.08
     m_Colors:
-    - _BedCausticColor: {r: 1, g: 0.96, b: 0.84, a: 1}
-    - _BedColor: {r: 0.88, g: 0.73, b: 0.41, a: 1}
-    - _BedDeepColor: {r: 0.24, g: 0.38, b: 0.35, a: 1}
-    - _BedMidColor: {r: 0.58, g: 0.56, b: 0.36, a: 1}
-    - _ShoreColor: {r: 0.93, g: 0.78, b: 0.44, a: 1}
-    - _SideBottomColor: {r: 0.38, g: 0.26, b: 0.15, a: 1}
-    - _SideColor: {r: 0.62, g: 0.44, b: 0.27, a: 1}
-    - _TopTint: {r: 0.72, g: 0.58, b: 0.34, a: 1}
+    - _BedCausticColor: {r: 0.94, g: 1, b: 0.97, a: 1}
+    - _BedColor: {r: 0.68, g: 0.9, b: 0.84, a: 1}
+    - _BedDeepColor: {r: 0.14, g: 0.56, b: 0.58, a: 1}
+    - _BedMidColor: {r: 0.34, g: 0.78, b: 0.74, a: 1}
+    - _ShoreColor: {r: 0.94, g: 0.86, b: 0.71, a: 1}
+    - _SideBottomColor: {r: 0.65, g: 0.51, b: 0.35, a: 1}
+    - _SideColor: {r: 0.84, g: 0.72, b: 0.53, a: 1}
+    - _TopTint: {r: 1, g: 0.99, b: 0.96, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

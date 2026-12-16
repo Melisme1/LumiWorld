@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: ashplume
   speciesName: Ashplume
+  ecologicalTemperament: 1
   description: "H\u1ED3ng h\u1EA1c kh\xF3i nhi\u1EC7t b\u1ED3ng b\u1EC1nh s\u1EAFc
     h\u1ED3ng tro, ung dung d\u1EA1o b\u01B0\u1EDBc b\xEAn c\xE1c h\u1ED3 su\u1ED1i
     kho\xE1ng n\xFAi l\u1EEDa."

@@ -40,6 +40,7 @@ namespace LumiWorld.Acs.Editor
             public readonly int Index;
             public readonly string Key;
             public readonly string Name;
+            public readonly EcologicalTemperament Temperament;
             public readonly string Description;
             public readonly BiomeAffinity PrimaryAffinity;
             public readonly BiomeAffinity SecondaryAffinity;
@@ -58,6 +59,7 @@ namespace LumiWorld.Acs.Editor
                 int index,
                 string key,
                 string name,
+                EcologicalTemperament temperament,
                 string description,
                 BiomeAffinity primaryAffinity,
                 BiomeAffinity secondaryAffinity,
@@ -73,6 +75,7 @@ namespace LumiWorld.Acs.Editor
                 Index = index;
                 Key = key;
                 Name = name;
+                Temperament = temperament;
                 Description = description;
                 PrimaryAffinity = primaryAffinity;
                 SecondaryAffinity = secondaryAffinity;
@@ -91,92 +94,132 @@ namespace LumiWorld.Acs.Editor
         {
             // Biome 1: Sundunes (4)
             new CreatureSpec(
-                1, "sparkrunner", "Sparkrunner",
+                1, "sparkrunner", "Sparkrunner", EcologicalTemperament.Passive,
                 "Chim chạy đất sa mạc mang mào tia chớp điện lam-vàng, băng qua cồn cát với tốc độ chớp nhoáng.",
                 BiomeAffinity.Sundunes, BiomeAffinity.Savannah,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.65f, 1.35f, 0.90f, 0.34f, BiomeType.Mountain),
             new CreatureSpec(
-                2, "gildscarab", "Gildscarab",
+                2, "gildscarab", "Gildscarab", EcologicalTemperament.Passive,
                 "Bọ cánh cứng hoàng kim lấp lánh như bảo vật cổ đại, lơ lửng trên cát nóng với viên hổ phách phát quang.",
                 BiomeAffinity.Sundunes, BiomeAffinity.None,
                 AnimalLocomotionType.Flying, 0.72f, 0.65f, 0.50f, 0.95f, 0.85f, 0.32f, BiomeType.Mountain),
             new CreatureSpec(
-                3, "agavethorn", "Agavethorn",
+                3, "agavethorn", "Agavethorn", EcologicalTemperament.Aggressive,
                 "Thằn lằn gai xương rồng nở đóa hoa nắng trên lưng, săn mồi kiên nhẫn giữa cồn cát khô cằn.",
                 BiomeAffinity.Sundunes, BiomeAffinity.None,
                 AnimalLocomotionType.Ground, 0.50f, 0.62f, 0.45f, 0.95f, 0.85f, 0.34f, BiomeType.Mountain),
             new CreatureSpec(
-                4, "ambersting", "Ambersting",
+                4, "ambersting", "Ambersting", EcologicalTemperament.Aggressive,
                 "Bọ cạp hổ phách trong suốt ánh quang học, giương cặp càng pha lê và chiếc đuôi rực lửa canh giữ sa mạc.",
                 BiomeAffinity.Sundunes, BiomeAffinity.Ember,
                 AnimalLocomotionType.Ground, 0.50f, 0.62f, 0.50f, 1.00f, 0.85f, 0.36f, BiomeType.Mountain),
 
             // Biome 2: Savannah (4)
             new CreatureSpec(
-                5, "mesamoth", "Mesamoth",
+                5, "mesamoth", "Mesamoth", EcologicalTemperament.Passive,
                 "Voi ma mút thảo nguyên khoác bộ lông nâu cam rực nắng và cặp ngà cong oai vệ đầy hiền hòa.",
                 BiomeAffinity.Savannah, BiomeAffinity.None,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.42f, 0.85f, 0.85f, 0.44f, BiomeType.Forest),
             new CreatureSpec(
-                6, "pyrosable", "Pyrosable",
+                6, "pyrosable", "Pyrosable", EcologicalTemperament.Passive,
                 "Linh dương đen thảo nguyên với cặp sừng đá núi lửa uốn cong và bờm lửa rực rỡ khi phi nước đại.",
                 BiomeAffinity.Savannah, BiomeAffinity.Ember,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.60f, 1.25f, 0.90f, 0.36f, BiomeType.Forest),
             new CreatureSpec(
-                7, "sunquill", "Sunquill",
+                7, "sunquill", "Sunquill", EcologicalTemperament.Aggressive,
                 "Chim thư ký đội vương miện lông pha lê vàng cam kiêu hãnh, rảo những bước chân dài săn mồi trên đồng cỏ.",
                 BiomeAffinity.Savannah, BiomeAffinity.None,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.58f, 1.18f, 0.90f, 0.35f, BiomeType.Forest),
             new CreatureSpec(
-                8, "floradiloph", "Floradiloph",
+                8, "floradiloph", "Floradiloph", EcologicalTemperament.Aggressive,
                 "Khủng long diềm hoa nhiệt đới rực rỡ sắc hồng-lục, xòe vòng cổ cánh hoa mỗi khi cảnh giác.",
                 BiomeAffinity.Savannah, BiomeAffinity.Oasis,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.58f, 1.22f, 0.90f, 0.35f, BiomeType.FlowerValley),
 
             // Biome 3: Oasis (4)
             new CreatureSpec(
-                9, "prismfin", "Prismfin",
+                9, "prismfin", "Prismfin", EcologicalTemperament.Passive,
                 "Cá chuồn pha lê sở hữu đôi vây cánh ngũ sắc trong suốt, lướt nhẹ trên mặt nước ngọc lam ốc đảo.",
                 BiomeAffinity.Oasis, BiomeAffinity.None,
                 AnimalLocomotionType.Flying, 0.68f, 0.68f, 0.50f, 0.95f, 0.92f, 0.32f, BiomeType.Water),
             new CreatureSpec(
-                10, "vapormel", "Vapormel",
+                10, "vapormel", "Vapormel", EcologicalTemperament.Passive,
                 "Lạc đà ốc đảo hiền lành mang hai bầu nước ngọc lam bốc hơi mát dịu trên lưng.",
                 BiomeAffinity.Oasis, BiomeAffinity.Sundunes,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.48f, 0.95f, 0.85f, 0.40f, BiomeType.Water),
             new CreatureSpec(
-                11, "miraray", "Miraray",
+                11, "miraray", "Miraray", EcologicalTemperament.Aggressive,
                 "Cá đuối ảo ảnh mang vẻ đẹp opal trong suốt, uốn lượn lơ lửng như bóng ma lấp lánh giữa ốc đảo.",
                 BiomeAffinity.Oasis, BiomeAffinity.None,
                 AnimalLocomotionType.Flying, 0.88f, 0.62f, 0.50f, 0.95f, 0.88f, 0.36f, BiomeType.Water),
             new CreatureSpec(
-                12, "miragelynx", "Miragelynx",
+                12, "miragelynx", "Miragelynx", EcologicalTemperament.Aggressive,
                 "Linh miêu ảo ảnh đôi tai dài gắn chùm tinh thể lam ngọc và chiếc đuôi pha lê cong đầy linh hoạt.",
                 BiomeAffinity.Oasis, BiomeAffinity.Sundunes,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.62f, 1.30f, 0.90f, 0.35f, BiomeType.FlowerValley),
 
             // Biome 4: Ember (4)
             new CreatureSpec(
-                13, "cinderlotl", "Cinderlotl",
+                13, "cinderlotl", "Cinderlotl", EcologicalTemperament.Passive,
                 "Kỳ nhông dung nham hiền hòa với đôi mang rực sáng và chiếc đuôi lửa uốn cong ấm áp.",
                 BiomeAffinity.Ember, BiomeAffinity.None,
                 AnimalLocomotionType.Ground, 0.50f, 0.62f, 0.48f, 0.95f, 0.85f, 0.34f, BiomeType.Mountain),
             new CreatureSpec(
-                14, "ashplume", "Ashplume",
+                14, "ashplume", "Ashplume", EcologicalTemperament.Passive,
                 "Hồng hạc khói nhiệt bồng bềnh sắc hồng tro, ung dung dạo bước bên các hồ suối khoáng núi lửa.",
                 BiomeAffinity.Ember, BiomeAffinity.Oasis,
                 AnimalLocomotionType.Ground, 0.50f, 0.60f, 0.52f, 1.05f, 0.85f, 0.35f, BiomeType.Water),
             new CreatureSpec(
-                15, "calderoise", "Calderoise",
+                15, "calderoise", "Calderoise", EcologicalTemperament.Aggressive,
                 "Rùa dung nham khoác lớp mai bazan nứt rực dòng magma đỏ cam, vững chãi như pháo đài di động.",
                 BiomeAffinity.Ember, BiomeAffinity.None,
                 AnimalLocomotionType.Ground, 0.50f, 0.62f, 0.38f, 0.72f, 0.80f, 0.42f, BiomeType.Mountain),
             new CreatureSpec(
-                16, "pyrohawk", "Pyrohawk",
+                16, "pyrohawk", "Pyrohawk", EcologicalTemperament.Aggressive,
                 "Diều hâu lửa khoác giáp đá núi lửa, mỗi nhịp đập cánh bùng lên luồng lửa rực rỡ trên bầu trời bazan.",
                 BiomeAffinity.Ember, BiomeAffinity.Savannah,
                 AnimalLocomotionType.Flying, 1.35f, 0.65f, 0.55f, 1.05f, 1.10f, 0.38f, BiomeType.Mountain)
         };
+
+        [MenuItem("Tools/LumiWorld/Island 3/Update Ecological Temperaments Only")]
+        public static void UpdateEcologicalTemperaments()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Update species in Edit Mode only.");
+
+            var registry = AssetDatabase.LoadAssetAtPath<SpeciesMappingRegistry>(RegistryPath);
+            if (registry == null) throw new FileNotFoundException(RegistryPath);
+            // Validate the entire roster before touching any assets.
+            var targets = new List<(CreatureSpec spec, SpeciesMappingEntry entry)>();
+            foreach (var spec in Specs)
+            {
+                var species = AssetDatabase.LoadAssetAtPath<AnimalSpeciesData>($"{SpeciesFolder}/{spec.Name}Species.asset");
+                var entry = registry.entries.Find(e => e != null && e.gddKey == spec.Key);
+                if (species == null || species.speciesID != spec.Key || entry == null || entry.species != species)
+                    throw new InvalidOperationException($"Missing or mismatched species mapping for {spec.Name}.");
+                targets.Add((spec, entry));
+            }
+
+            bool registryChanged = false;
+            foreach (var (spec, entry) in targets)
+            {
+                if (entry.species.ecologicalTemperament != spec.Temperament)
+                {
+                    entry.species.ecologicalTemperament = spec.Temperament;
+                    EditorUtility.SetDirty(entry.species);
+                    AssetDatabase.SaveAssetIfDirty(entry.species);
+                }
+                if (entry.ecologicalTemperament == spec.Temperament) continue;
+                entry.ecologicalTemperament = spec.Temperament;
+                registryChanged = true;
+            }
+            if (registryChanged)
+            {
+                EditorUtility.SetDirty(registry);
+                AssetDatabase.SaveAssetIfDirty(registry);
+            }
+            Debug.Log($"Verified ecological temperaments for {targets.Count} species.");
+        }
 
         [MenuItem("Tools/LumiWorld/Island 3/Rebuild All 16 Island 3 Creatures (Prefabs, Cards, Species, Catalogs)")]
         public static void RebuildAll()
@@ -498,6 +541,7 @@ namespace LumiWorld.Acs.Editor
 
             species.speciesID = spec.Key;
             species.speciesName = spec.Name;
+            species.ecologicalTemperament = spec.Temperament;
             species.description = spec.Description;
             species.locomotionType = spec.Locomotion;
             species.baseWalkSpeed = spec.WalkSpeed;
@@ -579,6 +623,7 @@ namespace LumiWorld.Acs.Editor
 
                 entry.gddKey = spec.Key;
                 entry.displayName = spec.Name;
+                entry.ecologicalTemperament = spec.Temperament;
                 entry.species = speciesByKey[spec.Key];
                 entry.creatureCard = cardByKey[spec.Key];
                 entry.primaryAffinity = spec.PrimaryAffinity;

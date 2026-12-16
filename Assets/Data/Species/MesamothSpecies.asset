@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: mesamoth
   speciesName: Mesamoth
+  ecologicalTemperament: 1
   description: "Voi ma m\xFAt th\u1EA3o nguy\xEAn kho\xE1c b\u1ED9 l\xF4ng n\xE2u
     cam r\u1EF1c n\u1EAFng v\xE0 c\u1EB7p ng\xE0 cong oai v\u1EC7 \u0111\u1EA7y hi\u1EC1n
     h\xF2a."

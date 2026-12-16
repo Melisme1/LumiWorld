@@ -94,6 +94,8 @@ public class HexCreatureTileGuide : MonoBehaviour
     private static Mesh sharedHexGroundMesh;
     private static Material cachedGroundMaterial;
     private static Material cachedAlwaysOnTopUIMat;
+    private static readonly Color DiscordAmber = new Color32(232, 139, 46, 255);
+    private static Sprite cachedAmberPawSprite;
     private static Sprite cachedGreenPawSprite;
     private static Sprite cachedRedPawSprite;
     private static Sprite cachedGlowRingSprite;
@@ -273,6 +275,10 @@ public class HexCreatureTileGuide : MonoBehaviour
                 }
             }
 
+            bool discord = clusterHasValidPlacement && habitatMgr != null &&
+                EcologicalHarmonyRules.WouldPlacementCauseDiscord(habitatMgr.FindHabitat(clusterOrder[c]),
+                    creatureCard, habitatMgr.Catalog, out _);
+
             // Tìm ô nằm gần trọng tâm nhất của cụm để đặt Pin đại diện
             int centerIndex = FindClusterCenterTileIndex(clusterTiles);
 
@@ -292,10 +298,10 @@ public class HexCreatureTileGuide : MonoBehaviour
 
                 bool showPin = clusterHasValidPlacement && (i == centerIndex);
                 bool showAsRed = !clusterHasValidPlacement;
-                CreateTileGuideVisual(item.coords, item.tileObj, showAsRed, "Biome Zone", null, showOverheadPin: showPin);
+                CreateTileGuideVisual(item.coords, item.tileObj, showAsRed, "Biome Zone", null, showPin, discord);
             }
 
-            CreateClusterPerimeterBorder(clusterTiles, clusterHasValidPlacement);
+            CreateClusterPerimeterBorder(clusterTiles, clusterHasValidPlacement, discord);
         }
     }
 
@@ -326,7 +332,7 @@ public class HexCreatureTileGuide : MonoBehaviour
         return bestIdx;
     }
 
-    private void CreateClusterPerimeterBorder(List<(HexCoordinates coords, GameObject tileObj)> clusterTiles, bool isValid)
+    private void CreateClusterPerimeterBorder(List<(HexCoordinates coords, GameObject tileObj)> clusterTiles, bool isValid, bool discord)
     {
         HashSet<HexCoordinates> clusterSet = new HashSet<HexCoordinates>();
         for (int i = 0; i < clusterTiles.Count; i++) clusterSet.Add(clusterTiles[i].coords);
@@ -337,7 +343,7 @@ public class HexCreatureTileGuide : MonoBehaviour
 
         float rInner = HexMetrics.OuterRadius * 0.87f;
         float rOuter = HexMetrics.OuterRadius * 0.97f;
-        Color borderColor = isValid
+        Color borderColor = discord ? DiscordAmber : isValid
             ? new Color(0.28f, 1.0f, 0.52f, 0.92f)
             : new Color(1.0f, 0.30f, 0.30f, 0.88f);
 
@@ -497,7 +503,7 @@ public class HexCreatureTileGuide : MonoBehaviour
     /// 2. Cột sáng nối thẳng lên trời (Vertical Stem)
     /// 3. Pin biểu tượng nổi cao trên ngọn cây (Overhead Floating Badge)
     /// </summary>
-    private void CreateTileGuideVisual(HexCoordinates coords, GameObject tileObj, bool isOccupied, string label, AnimalVisualEnhancer animal, bool showOverheadPin = true)
+    private void CreateTileGuideVisual(HexCoordinates coords, GameObject tileObj, bool isOccupied, string label, AnimalVisualEnhancer animal, bool showOverheadPin, bool discord)
     {
         // 1. Xác định bề mặt thực tế chuẩn xác của ô cỏ (bao gồm bờ viền Wet BiomeSurface để không bị chìm dưới lòng hồ)
         float surfaceY = HexMetrics.TileHeight;
@@ -524,12 +530,12 @@ public class HexCreatureTileGuide : MonoBehaviour
             ? new Vector3(tileObj.transform.position.x, surfaceY, tileObj.transform.position.z)
             : HexMetrics.HexToWorldPosition(coords, surfaceY);
 
-        // Bảng màu phân biệt rõ ràng: Xanh lục bảo (Hợp lệ) / Đỏ cam cảnh báo (Đã có thú)
-        Color themeColor = isOccupied
+        // Xanh: hợp lệ. Hổ phách: vẫn được đặt nhưng dừng sản xuất. Đỏ: không thể đặt.
+        Color themeColor = discord ? DiscordAmber : isOccupied
             ? new Color(0.98f, 0.32f, 0.32f, 1f)   // Đỏ cam
             : new Color(0.18f, 0.98f, 0.52f, 1f);  // Xanh lục bảo neon
 
-        Color groundMeshBaseColor = isOccupied
+        Color groundMeshBaseColor = discord ? new Color32(232, 139, 46, 217) : isOccupied
             ? new Color(0.98f, 0.30f, 0.28f, 0.78f)
             : new Color(0.15f, 0.98f, 0.55f, 0.85f);
 
@@ -588,7 +594,7 @@ public class HexCreatureTileGuide : MonoBehaviour
         auraRect.sizeDelta = new Vector2(115f, 115f);
         Image auraImg = auraGo.AddComponent<Image>();
         auraImg.sprite = cachedGlowRingSprite;
-        auraImg.color = isOccupied ? new Color(1f, 0.35f, 0.35f, 0.90f) : new Color(0.25f, 1f, 0.55f, 0.95f);
+        auraImg.color = discord ? DiscordAmber : isOccupied ? new Color(1f, 0.35f, 0.35f, 0.90f) : new Color(0.25f, 1f, 0.55f, 0.95f);
         auraImg.material = cachedAlwaysOnTopUIMat;
         auraImg.raycastTarget = false;
 
@@ -599,7 +605,7 @@ public class HexCreatureTileGuide : MonoBehaviour
         discRect.sizeDelta = new Vector2(88f, 88f);
         Image discImg = discGo.AddComponent<Image>();
         discImg.sprite = cachedCircleDiscSprite;
-        discImg.color = isOccupied ? new Color(0.18f, 0.06f, 0.06f, 0.94f) : new Color(0.04f, 0.16f, 0.10f, 0.94f);
+        discImg.color = discord ? new Color32(63, 34, 12, 240) : isOccupied ? new Color(0.18f, 0.06f, 0.06f, 0.94f) : new Color(0.04f, 0.16f, 0.10f, 0.94f);
         discImg.material = cachedAlwaysOnTopUIMat;
         discImg.raycastTarget = false;
 
@@ -610,7 +616,7 @@ public class HexCreatureTileGuide : MonoBehaviour
         iconRect.sizeDelta = new Vector2(52f, 52f);
         iconRect.anchoredPosition = new Vector2(0f, 3f);
         Image iconImg = iconGo.AddComponent<Image>();
-        iconImg.sprite = isOccupied ? cachedRedPawSprite : cachedGreenPawSprite;
+        iconImg.sprite = discord ? cachedAmberPawSprite : isOccupied ? cachedRedPawSprite : cachedGreenPawSprite;
         iconImg.material = cachedAlwaysOnTopUIMat;
         iconImg.raycastTarget = false;
 
@@ -622,7 +628,7 @@ public class HexCreatureTileGuide : MonoBehaviour
         pillRect.anchoredPosition = new Vector2(0f, -44f);
         Image pillImg = pillGo.AddComponent<Image>();
         pillImg.sprite = cachedPillBgSprite;
-        pillImg.color = isOccupied ? new Color(0.16f, 0.05f, 0.05f, 0.94f) : new Color(0.03f, 0.14f, 0.08f, 0.94f);
+        pillImg.color = discord ? new Color32(63, 34, 12, 240) : isOccupied ? new Color(0.16f, 0.05f, 0.05f, 0.94f) : new Color(0.03f, 0.14f, 0.08f, 0.94f);
         pillImg.material = cachedAlwaysOnTopUIMat;
         pillImg.raycastTarget = false;
 
@@ -641,7 +647,7 @@ public class HexCreatureTileGuide : MonoBehaviour
         tmp.fontSizeMax = 17f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = isOccupied ? new Color(1.0f, 0.48f, 0.45f, 1f) : new Color(0.42f, 1.0f, 0.65f, 1f);
+        tmp.color = discord ? new Color32(255, 196, 114, 255) : isOccupied ? new Color(1.0f, 0.48f, 0.45f, 1f) : new Color(0.42f, 1.0f, 0.65f, 1f);
         tmp.outlineWidth = 0.28f;
         tmp.outlineColor = new Color32(10, 15, 25, 240);
         tmp.material = cachedAlwaysOnTopUIMat;
@@ -748,6 +754,8 @@ public class HexCreatureTileGuide : MonoBehaviour
         }
 
         // 4. Các Sprite thủ tục
+        if (cachedAmberPawSprite == null)
+            cachedAmberPawSprite = CreatePawIconSprite(DiscordAmber, 64);
         if (cachedGreenPawSprite == null)
             cachedGreenPawSprite = CreatePawIconSprite(new Color(0.25f, 0.98f, 0.52f, 1f), 64);
         if (cachedRedPawSprite == null)

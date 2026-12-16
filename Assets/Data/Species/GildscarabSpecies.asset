@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: gildscarab
   speciesName: Gildscarab
+  ecologicalTemperament: 1
   description: "B\u1ECD c\xE1nh c\u1EE9ng ho\xE0ng kim l\u1EA5p l\xE1nh nh\u01B0
     b\u1EA3o v\u1EADt c\u1ED5 \u0111\u1EA1i, l\u01A1 l\u1EEDng tr\xEAn c\xE1t n\xF3ng
     v\u1EDBi vi\xEAn h\u1ED5 ph\xE1ch ph\xE1t quang."

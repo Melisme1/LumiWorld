@@ -26,6 +26,7 @@ namespace LumiWorld.Acs.Islands
         public IslandCatalog Catalog => catalog;
         public event Action<string> ActiveIslandChanged;
         public event Action<string> AccessChanged;
+        public event Action AccessReady;
 
         private void Awake()
         {
@@ -44,6 +45,7 @@ namespace LumiWorld.Acs.Islands
             access.Changed += OnAccessChanged;
             if (cameraController != null) cameraController.FocusFinished += OnFocusFinished;
             ready = true;
+            AccessReady?.Invoke();
         }
 
         private void OnDestroy()

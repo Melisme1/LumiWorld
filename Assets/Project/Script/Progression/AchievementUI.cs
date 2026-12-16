@@ -20,7 +20,7 @@ public class AchievementUI : MonoBehaviour
     public static AchievementUI Instance { get; private set; }
 
     private const float ModalWidth = 1120f;
-    private const float ModalHeight = 676f;
+    private const float ModalHeight = 684f;
     private const float InnerPadX = 26f;
     private const float InnerWidth = ModalWidth - InnerPadX * 2f; // 1068
 
@@ -30,9 +30,12 @@ public class AchievementUI : MonoBehaviour
     private static readonly Color ColReadyBg = new Color(0.953f, 0.976f, 0.937f, 1f);       // #F3F9EF
     private static readonly Color ColClaimedBg = new Color(0.902f, 0.882f, 0.847f, 1f);     // #E6E1D8
     private static readonly Color ColClaimedPill = new Color(0.867f, 0.843f, 0.800f, 1f);   // #DDD7CC
-    private static readonly Color ColChipBg = new Color(0.941f, 0.925f, 0.894f, 1f);        // #F0ECE4
-    private static readonly Color ColChipDimBg = new Color(0.875f, 0.851f, 0.808f, 1f);     // #DFD9CE
-    private static readonly Color ColBonusChipBg = new Color(0.929f, 0.961f, 0.910f, 1f);   // #EDF5E8
+    private static readonly Color ColChipBg = new Color(0.922f, 0.902f, 0.867f, 1f);        // #EBE6DD
+    private static readonly Color ColReadyChipBg = new Color(0.890f, 0.933f, 0.867f, 1f);   // #E3EEDD
+    private static readonly Color ColChipDimBg = new Color(0.867f, 0.843f, 0.800f, 1f);     // #DDD7CC
+    private static readonly Color ColBonusChipBg = new Color(0.910f, 0.953f, 0.890f, 1f);   // #E8F3E3
+    private static readonly Color ColScrollTrack = new Color(0.835f, 0.808f, 0.765f, 1f);   // #D5CEC3
+    private static readonly Color ColScrollHandle = new Color(0.659f, 0.620f, 0.569f, 1f);  // #A89E91
     private static readonly Color ColEdge = new Color(0.839f, 0.812f, 0.773f, 1f);          // #D6CFC5
     private static readonly Color ColText = new Color(0.208f, 0.161f, 0.122f, 1f);          // #35291F
     private static readonly Color ColMuted = new Color(0.459f, 0.420f, 0.376f, 1f);         // #756B60
@@ -326,7 +329,7 @@ public class AchievementUI : MonoBehaviour
             return;
 
         RectTransform canvasRt = _canvas.GetComponent<RectTransform>();
-        float fit = LumiWorldUITheme.ComputeResponsiveModalScale(canvasRt, ModalWidth, ModalHeight, marginX: 44f, marginY: 44f);
+        float fit = LumiWorldUITheme.ComputeResponsiveModalScale(canvasRt, ModalWidth, ModalHeight, marginX: 48f, marginY: 64f);
         if (!Mathf.Approximately(fit, _lastAppliedScale))
         {
             _lastAppliedScale = fit;
@@ -388,7 +391,7 @@ public class AchievementUI : MonoBehaviour
         TextMeshProUGUI title = CreateText(
             _windowRect, "Title", "Achievements", 27f, ColText,
             LumiWorldUITheme.Display, TextAlignmentOptions.MidlineLeft);
-        LumiWorldUITheme.PlaceTopLeft(title.rectTransform, InnerPadX, 17f, 190f, 40f);
+        LumiWorldUITheme.PlaceTopLeft(title.rectTransform, InnerPadX, 13f, 190f, 40f);
 
         // 2. Island Chapter Segmented Switcher (Starter | Wet | Ember Dune [Locked])
         const float swW = 398f;
@@ -397,7 +400,7 @@ public class AchievementUI : MonoBehaviour
             _windowRect, "ChapterSwitcher",
             ColWell, ColEdge, radius: 19f, fullCapsule: true, borderWidth: 1.2f,
             shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: false);
-        LumiWorldUITheme.PlaceTopLeft(swTrack.rectTransform, 218f, 19f, swW, swH);
+        LumiWorldUITheme.PlaceTopLeft(swTrack.rectTransform, 218f, 15f, swW, swH);
 
         float cursorX = 4f;
         for (int i = 0; i < Chapters.Length; i++)
@@ -503,7 +506,7 @@ public class AchievementUI : MonoBehaviour
             _windowRect, "CloseBtn",
             ColSurface, ColEdge, radius: 18f, fullCapsule: true, borderWidth: 1.3f,
             shadowAlpha: 0.10f, shadowDepth: 2f, shadowBlur: 4f, raycastTarget: true);
-        LumiWorldUITheme.PlaceTopRight(closeBg.rectTransform, InnerPadX, 20f, 36f, 36f);
+        LumiWorldUITheme.PlaceTopRight(closeBg.rectTransform, InnerPadX, 16f, 36f, 36f);
 
         Button closeBtn = closeBg.gameObject.AddComponent<Button>();
         closeBtn.targetGraphic = closeBg;
@@ -536,7 +539,7 @@ public class AchievementUI : MonoBehaviour
             _windowRect, "HarmonyPill",
             ColSurface, ColEdge, radius: 18f, fullCapsule: true, borderWidth: 1.3f,
             shadowAlpha: 0.10f, shadowDepth: 2f, shadowBlur: 4f, raycastTarget: false);
-        LumiWorldUITheme.PlaceTopRight(harmPill.rectTransform, InnerPadX + 46f, 20f, 96f, 36f);
+        LumiWorldUITheme.PlaceTopRight(harmPill.rectTransform, InnerPadX + 46f, 16f, 96f, 36f);
 
         Sprite harmSp = ResolveHarmonySprite();
         if (harmSp != null)
@@ -563,7 +566,7 @@ public class AchievementUI : MonoBehaviour
             _windowRect, "ClaimAllBtn",
             ColSage, ColSageBorder, radius: 18f, fullCapsule: true, borderWidth: 1.2f,
             shadowAlpha: 0.18f, shadowDepth: 2.5f, shadowBlur: 5f, raycastTarget: true);
-        LumiWorldUITheme.PlaceTopRight(_claimAllBg.rectTransform, InnerPadX + 152f, 20f, 144f, 36f);
+        LumiWorldUITheme.PlaceTopRight(_claimAllBg.rectTransform, InnerPadX + 152f, 16f, 144f, 36f);
 
         _claimAllBtn = _claimAllBg.gameObject.AddComponent<Button>();
         _claimAllBtn.targetGraphic = _claimAllBg;
@@ -577,30 +580,30 @@ public class AchievementUI : MonoBehaviour
 
     private void BuildProgressAndCategoryStrip()
     {
-        const float stripY = 68f;
+        const float stripY = 62f;
 
-        // Left: Chapter Progress Card (518 x 44)
+        // Left: Chapter Progress Card (518 x 42)
         RoundedCapsuleGraphic progCard = CreateVectorBox(
             _windowRect, "ChapterProgressCard",
             ColSurface, ColEdge, radius: 14f, fullCapsule: false, borderWidth: 1.2f,
             shadowAlpha: 0.08f, shadowDepth: 2f, shadowBlur: 4f, raycastTarget: false);
-        LumiWorldUITheme.PlaceTopLeft(progCard.rectTransform, InnerPadX, stripY, 518f, 44f);
+        LumiWorldUITheme.PlaceTopLeft(progCard.rectTransform, InnerPadX, stripY, 518f, 42f);
 
         _chapterProgressTitle = CreateText(
             progCard.transform, "ProgTitle", "Starter Island Progress", 12.5f, ColText,
             LumiWorldUITheme.Heading, TextAlignmentOptions.MidlineLeft);
-        LumiWorldUITheme.PlaceTopLeft(_chapterProgressTitle.rectTransform, 15f, 5f, 200f, 18f);
+        LumiWorldUITheme.PlaceTopLeft(_chapterProgressTitle.rectTransform, 15f, 4f, 200f, 18f);
 
         _chapterProgressSummary = CreateText(
             progCard.transform, "ProgSummary", "0 / 11 Completed", 11.5f, ColSage,
             LumiWorldUITheme.Heading, TextAlignmentOptions.MidlineRight);
-        LumiWorldUITheme.PlaceTopRight(_chapterProgressSummary.rectTransform, 15f, 5f, 280f, 18f);
+        LumiWorldUITheme.PlaceTopRight(_chapterProgressSummary.rectTransform, 15f, 4f, 280f, 18f);
 
         RoundedCapsuleGraphic barTrack = CreateVectorBox(
             progCard.transform, "ProgTrack",
             ColWell, Color.clear, radius: 4.5f, fullCapsule: true, borderWidth: 0f,
             shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: false);
-        LumiWorldUITheme.PlaceTopLeft(barTrack.rectTransform, 15f, 27f, 488f, 9f);
+        LumiWorldUITheme.PlaceTopLeft(barTrack.rectTransform, 15f, 26f, 488f, 9f);
 
         _chapterProgressFillGraphic = CreateVectorBox(
             barTrack.transform, "ProgFill",
@@ -645,11 +648,11 @@ public class AchievementUI : MonoBehaviour
 
     private void BuildMilestonesSection()
     {
-        // Header row (y = 124)
+        // Header row (y = 114)
         GameObject hdrGo = new GameObject("MilestonesHeader", typeof(RectTransform));
         _milestonesHeaderRect = (RectTransform)hdrGo.transform;
         _milestonesHeaderRect.SetParent(_windowRect, false);
-        LumiWorldUITheme.PlaceTopLeft(_milestonesHeaderRect, InnerPadX, 124f, InnerWidth, 18f);
+        LumiWorldUITheme.PlaceTopLeft(_milestonesHeaderRect, InnerPadX, 114f, InnerWidth, 18f);
 
         _milestonesHeaderLeft = CreateText(
             _milestonesHeaderRect, "Left", "ISLAND MILESTONES (4)", 11.5f, ColMuted,
@@ -661,13 +664,13 @@ public class AchievementUI : MonoBehaviour
             LumiWorldUITheme.Body, TextAlignmentOptions.MidlineRight);
         LumiWorldUITheme.PlaceTopRight(_milestonesHeaderRight.rectTransform, 2f, 0f, 400f, 18f);
 
-        // Recessed Warm Well (y = 146, h = 172)
+        // Recessed Warm Well (y = 135, h = 160 -> cards 140px tall)
         RoundedCapsuleGraphic well = CreateVectorBox(
             _windowRect, "MilestonesWell",
             ColWell, ColEdge, radius: 18f, fullCapsule: false, borderWidth: 1.2f,
             shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: false);
         _milestonesWellRect = well.rectTransform;
-        LumiWorldUITheme.PlaceTopLeft(_milestonesWellRect, InnerPadX, 146f, InnerWidth, 172f);
+        LumiWorldUITheme.PlaceTopLeft(_milestonesWellRect, InnerPadX, 135f, InnerWidth, 160f);
 
         GameObject rowGo = new GameObject("MilestonesRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         _milestonesRowContent = (RectTransform)rowGo.transform;
@@ -686,11 +689,11 @@ public class AchievementUI : MonoBehaviour
 
     private void BuildAchievementsSection()
     {
-        // Header row (y = 330)
+        // Header row (y = 305)
         GameObject hdrGo = new GameObject("AchievementsHeader", typeof(RectTransform));
         _achievementsHeaderRect = (RectTransform)hdrGo.transform;
         _achievementsHeaderRect.SetParent(_windowRect, false);
-        LumiWorldUITheme.PlaceTopLeft(_achievementsHeaderRect, InnerPadX, 330f, InnerWidth, 18f);
+        LumiWorldUITheme.PlaceTopLeft(_achievementsHeaderRect, InnerPadX, 305f, InnerWidth, 18f);
 
         _achievementsHeaderLeft = CreateText(
             _achievementsHeaderRect, "Left", "ACHIEVEMENTS (7)", 11.5f, ColMuted,
@@ -702,18 +705,21 @@ public class AchievementUI : MonoBehaviour
             LumiWorldUITheme.Body, TextAlignmentOptions.MidlineRight);
         LumiWorldUITheme.PlaceTopRight(hdrRight.rectTransform, 2f, 0f, 440f, 18f);
 
-        // Recessed Warm Well with 2-Column Scroll Grid (y = 352, h = 302)
+        // Recessed Warm Well with 2-Column Scroll Grid (y = 326, h = 338 -> fits 3 full rows cleanly with zero clipping!)
         RoundedCapsuleGraphic well = CreateVectorBox(
             _windowRect, "AchievementsWell",
             ColWell, ColEdge, radius: 18f, fullCapsule: false, borderWidth: 1.2f,
             shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: true);
         _achievementsWellRect = well.rectTransform;
-        LumiWorldUITheme.PlaceTopLeft(_achievementsWellRect, InnerPadX, 352f, InnerWidth, 302f);
+        LumiWorldUITheme.PlaceTopLeft(_achievementsWellRect, InnerPadX, 326f, InnerWidth, 338f);
 
         GameObject vpGo = new GameObject("ScrollViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
         vpGo.transform.SetParent(_achievementsWellRect, false);
         RectTransform vpRt = (RectTransform)vpGo.transform;
-        LumiWorldUITheme.Stretch(vpRt, 4f);
+        vpRt.anchorMin = Vector2.zero;
+        vpRt.anchorMax = Vector2.one;
+        vpRt.offsetMin = new Vector2(4f, 4f);
+        vpRt.offsetMax = new Vector2(-16f, -4f);
         vpGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.001f);
 
         GameObject gridGo = new GameObject("GridContent", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
@@ -725,12 +731,13 @@ public class AchievementUI : MonoBehaviour
         _achievementsGridContent.anchoredPosition = Vector2.zero;
         _achievementsGridContent.sizeDelta = Vector2.zero;
 
+        // 1048px viewport width -> pad 8+8 + 2*510 + gap 12 = 1048 exact; 3 rows = 8 + 96*3 + 10*2 + 8 = 324 <= 330 viewport!
         GridLayoutGroup glg = gridGo.GetComponent<GridLayoutGroup>();
-        glg.padding = new RectOffset(10, 10, 8, 10);
+        glg.padding = new RectOffset(8, 8, 8, 8);
         glg.spacing = new Vector2(12f, 10f);
         glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         glg.constraintCount = 2;
-        glg.cellSize = new Vector2(514f, 96f);
+        glg.cellSize = new Vector2(510f, 96f);
         glg.startCorner = GridLayoutGroup.Corner.UpperLeft;
         glg.startAxis = GridLayoutGroup.Axis.Horizontal;
         glg.childAlignment = TextAnchor.UpperLeft;
@@ -739,9 +746,39 @@ public class AchievementUI : MonoBehaviour
         csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
+        // Crisp vector vertical scrollbar on right inner edge
+        RoundedCapsuleGraphic sbTrack = CreateVectorBox(
+            _achievementsWellRect, "Scrollbar",
+            ColScrollTrack, Color.clear, radius: 3f, fullCapsule: true, borderWidth: 0f,
+            shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: true);
+        RectTransform sbRt = sbTrack.rectTransform;
+        sbRt.anchorMin = new Vector2(1f, 0f);
+        sbRt.anchorMax = new Vector2(1f, 1f);
+        sbRt.pivot = new Vector2(1f, 0.5f);
+        sbRt.anchoredPosition = new Vector2(-7f, 0f);
+        sbRt.sizeDelta = new Vector2(6f, -24f);
+
+        GameObject slideArea = new GameObject("SlidingArea", typeof(RectTransform));
+        slideArea.transform.SetParent(sbRt, false);
+        LumiWorldUITheme.Stretch((RectTransform)slideArea.transform);
+
+        RoundedCapsuleGraphic handleBg = CreateVectorBox(
+            slideArea.transform, "Handle",
+            ColScrollHandle, Color.clear, radius: 3f, fullCapsule: true, borderWidth: 0f,
+            shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: true);
+        LumiWorldUITheme.Stretch(handleBg.rectTransform);
+
+        Scrollbar scrollbar = sbTrack.gameObject.AddComponent<Scrollbar>();
+        scrollbar.direction = Scrollbar.Direction.BottomToTop;
+        scrollbar.handleRect = handleBg.rectTransform;
+        scrollbar.targetGraphic = handleBg;
+        scrollbar.transition = Selectable.Transition.None;
+
         _achievementsScroll = vpGo.GetComponent<ScrollRect>();
         _achievementsScroll.viewport = vpRt;
         _achievementsScroll.content = _achievementsGridContent;
+        _achievementsScroll.verticalScrollbar = scrollbar;
+        _achievementsScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         _achievementsScroll.horizontal = false;
         _achievementsScroll.vertical = true;
         _achievementsScroll.movementType = ScrollRect.MovementType.Clamped;
@@ -1056,13 +1093,13 @@ public class AchievementUI : MonoBehaviour
 
         if (hasMilestones)
         {
-            LumiWorldUITheme.PlaceTopLeft(_achievementsHeaderRect, InnerPadX, 330f, InnerWidth, 18f);
-            LumiWorldUITheme.PlaceTopLeft(_achievementsWellRect, InnerPadX, 352f, InnerWidth, 302f);
+            LumiWorldUITheme.PlaceTopLeft(_achievementsHeaderRect, InnerPadX, 305f, InnerWidth, 18f);
+            LumiWorldUITheme.PlaceTopLeft(_achievementsWellRect, InnerPadX, 326f, InnerWidth, 338f);
         }
         else
         {
-            LumiWorldUITheme.PlaceTopLeft(_achievementsHeaderRect, InnerPadX, 124f, InnerWidth, 18f);
-            LumiWorldUITheme.PlaceTopLeft(_achievementsWellRect, InnerPadX, 146f, InnerWidth, 508f);
+            LumiWorldUITheme.PlaceTopLeft(_achievementsHeaderRect, InnerPadX, 114f, InnerWidth, 18f);
+            LumiWorldUITheme.PlaceTopLeft(_achievementsWellRect, InnerPadX, 135f, InnerWidth, 529f);
         }
     }
 
@@ -1101,62 +1138,62 @@ public class AchievementUI : MonoBehaviour
 
             RectTransform rt = card.rectTransform;
 
-            // Hand-painted hex badge (58x58)
-            CreateBadgeImage(rt, e.BadgeId, 11f, 12f, 58f, isClaimed ? 0.56f : 1f);
+            // Hand-painted hex badge (54x54)
+            CreateBadgeImage(rt, e.BadgeId, 11f, 10f, 54f, isClaimed ? 0.56f : 1f);
 
             // Title + short clear description
             TextMeshProUGUI titleTxt = CreateText(
                 rt, "Title", e.Title, 14.5f, isClaimed ? ColDimText : ColText,
                 LumiWorldUITheme.Heading, TextAlignmentOptions.TopLeft);
-            LumiWorldUITheme.PlaceTopLeft(titleTxt.rectTransform, 77f, 13f, cardWidth - 87f, 22f);
+            LumiWorldUITheme.PlaceTopLeft(titleTxt.rectTransform, 73f, 10f, cardWidth - 83f, 21f);
 
             TextMeshProUGUI descTxt = CreateText(
-                rt, "Desc", e.Description, 11.2f, isClaimed ? ColDimSub : ColMuted,
+                rt, "Desc", e.Description, 11f, isClaimed ? ColDimSub : ColMuted,
                 LumiWorldUITheme.Body, TextAlignmentOptions.TopLeft, wrap: true);
-            LumiWorldUITheme.PlaceTopLeft(descTxt.rectTransform, 77f, 35f, cardWidth - 87f, 36f);
+            LumiWorldUITheme.PlaceTopLeft(descTxt.rectTransform, 73f, 32f, cardWidth - 83f, 34f);
 
-            // Reward Chips Row (y = 82)
-            BuildRewardChipsRow(rt, 11f, 82f, e, isClaimed, compact: true);
+            // Reward Chips Row (y = 74)
+            BuildRewardChipsRow(rt, 11f, 74f, e, isClaimed, compact: true);
 
-            // Bottom Action / Progress Bar (y = 112..142)
+            // Bottom Action / Progress Bar (y = 102..131)
             if (isReady)
             {
                 string key = e.Key;
                 RoundedCapsuleGraphic claimBg = CreateVectorBox(
                     rt, "ClaimBtn",
-                    ColSage, ColSageBorder, radius: 15f, fullCapsule: true, borderWidth: 1.1f,
+                    ColSage, ColSageBorder, radius: 14.5f, fullCapsule: true, borderWidth: 1.1f,
                     shadowAlpha: 0.16f, shadowDepth: 2f, shadowBlur: 4f, raycastTarget: true);
-                LumiWorldUITheme.PlaceTopLeft(claimBg.rectTransform, 11f, 111f, cardWidth - 22f, 30f);
+                LumiWorldUITheme.PlaceTopLeft(claimBg.rectTransform, 11f, 102f, cardWidth - 22f, 29f);
 
                 Button btn = claimBg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = claimBg;
                 ConfigureGreenHoverTint(btn);
                 btn.onClick.AddListener(() => ExecuteClaimEntry(key));
 
-                TextMeshProUGUI btnTxt = CreateText(claimBg.transform, "Lbl", "Claim Reward", 12.2f, Color.white, LumiWorldUITheme.Heading, TextAlignmentOptions.Center);
+                TextMeshProUGUI btnTxt = CreateText(claimBg.transform, "Lbl", "Claim Reward", 12f, Color.white, LumiWorldUITheme.Heading, TextAlignmentOptions.Center);
                 LumiWorldUITheme.Stretch(btnTxt.rectTransform);
             }
             else if (isClaimed)
             {
                 RoundedCapsuleGraphic claimedBg = CreateVectorBox(
                     rt, "ClaimedStamp",
-                    ColClaimedPill, Color.clear, radius: 15f, fullCapsule: true, borderWidth: 0f,
+                    ColClaimedPill, Color.clear, radius: 14.5f, fullCapsule: true, borderWidth: 0f,
                     shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: false);
-                LumiWorldUITheme.PlaceTopLeft(claimedBg.rectTransform, 11f, 111f, cardWidth - 22f, 30f);
+                LumiWorldUITheme.PlaceTopLeft(claimedBg.rectTransform, 11f, 102f, cardWidth - 22f, 29f);
 
-                TextMeshProUGUI lbl = CreateText(claimedBg.transform, "Lbl", "Claimed", 12f, ColClaimedInk, LumiWorldUITheme.Heading, TextAlignmentOptions.Center);
+                TextMeshProUGUI lbl = CreateText(claimedBg.transform, "Lbl", "Claimed", 11.8f, ColClaimedInk, LumiWorldUITheme.Heading, TextAlignmentOptions.Center);
                 LumiWorldUITheme.Stretch(lbl.rectTransform);
             }
             else
             {
                 TextMeshProUGUI pLbl = CreateText(rt, "ProgLbl", "Progress", 10.5f, ColMuted, LumiWorldUITheme.Heading, TextAlignmentOptions.MidlineLeft);
-                LumiWorldUITheme.PlaceTopLeft(pLbl.rectTransform, 13f, 108f, 80f, 16f);
+                LumiWorldUITheme.PlaceTopLeft(pLbl.rectTransform, 13f, 100f, 80f, 16f);
 
                 int pctInt = Mathf.RoundToInt(Mathf.Clamp01(e.ProgressFraction) * 100f);
                 TextMeshProUGUI pVal = CreateText(rt, "ProgVal", $"{pctInt}%", 10.5f, ColText, LumiWorldUITheme.Heading, TextAlignmentOptions.MidlineRight);
-                LumiWorldUITheme.PlaceTopRight(pVal.rectTransform, 13f, 108f, 80f, 16f);
+                LumiWorldUITheme.PlaceTopRight(pVal.rectTransform, 13f, 100f, 80f, 16f);
 
-                CreateMiniProgressBar(rt, 13f, 128f, cardWidth - 26f, 9f, e.ProgressFraction);
+                CreateMiniProgressBar(rt, 13f, 119f, cardWidth - 26f, 9f, e.ProgressFraction);
             }
         }
     }
@@ -1186,51 +1223,61 @@ public class AchievementUI : MonoBehaviour
             // Left: Hand-painted hexagonal badge (62x62)
             CreateBadgeImage(rt, e.BadgeId, 12f, 17f, 62f, isClaimed ? 0.54f : 1f);
 
-            // Title + snug Category Tag pill (auto-sized HorizontalLayoutGroup -> zero awkward gap!)
+            // Title + snug Category Tag pill (childControlHeight=true fixes the 100px vertical stretch bug!)
             GameObject titleRow = new GameObject("TitleRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             RectTransform trRt = (RectTransform)titleRow.transform;
             trRt.SetParent(rt, false);
-            LumiWorldUITheme.PlaceTopLeft(trRt, 84f, 11f, 316f, 22f);
+            LumiWorldUITheme.PlaceTopLeft(trRt, 84f, 11f, 314f, 22f);
             HorizontalLayoutGroup trHlg = titleRow.GetComponent<HorizontalLayoutGroup>();
             trHlg.spacing = 8f;
             trHlg.childAlignment = TextAnchor.MiddleLeft;
             trHlg.childControlWidth = true;
-            trHlg.childControlHeight = false;
+            trHlg.childControlHeight = true;
             trHlg.childForceExpandWidth = false;
             trHlg.childForceExpandHeight = false;
 
             TextMeshProUGUI titleTxt = CreateText(
                 trRt, "Title", e.Title, 14.5f, isClaimed ? ColDimText : ColText,
                 LumiWorldUITheme.Heading, TextAlignmentOptions.MidlineLeft);
+            titleTxt.rectTransform.sizeDelta = new Vector2(180f, 22f);
+            titleTxt.overflowMode = TextOverflowModes.Ellipsis;
             LayoutElement titleLe = titleTxt.gameObject.AddComponent<LayoutElement>();
+            titleLe.minHeight = 22f;
             titleLe.preferredHeight = 22f;
 
+            Color catFill = isClaimed ? ColClaimedPill : (isReady ? ColReadyChipBg : ColChipBg);
             RoundedCapsuleGraphic catBg = CreateVectorBox(
                 trRt, "CatTag",
-                isClaimed ? ColClaimedPill : ColChipBg, Color.clear, radius: 9.5f, fullCapsule: true, borderWidth: 0f,
+                catFill, Color.clear, radius: 9.5f, fullCapsule: true, borderWidth: 0f,
                 shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: false);
+            catBg.rectTransform.sizeDelta = new Vector2(72f, 19f);
             LayoutElement catLe = catBg.gameObject.AddComponent<LayoutElement>();
-            catLe.minWidth = 64f;
-            catLe.preferredWidth = 68f;
+            catLe.minWidth = 66f;
+            catLe.preferredWidth = 72f;
+            catLe.minHeight = 19f;
             catLe.preferredHeight = 19f;
 
             TextMeshProUGUI catTxt = CreateText(catBg.transform, "Lbl", e.CategoryLabel, 10f, isClaimed ? ColDimSub : ColMuted, LumiWorldUITheme.Heading, TextAlignmentOptions.Center);
             LumiWorldUITheme.Stretch(catTxt.rectTransform, 4f);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(trRt);
 
-            // Clear 1-line Description
+            // Clear 1-line Description (auto-sizes down gently from 11.2 -> 9.8 so full text fits without ellipsis)
             TextMeshProUGUI descTxt = CreateText(
-                rt, "Desc", e.Description, 11.3f, isClaimed ? ColDimSub : ColMuted,
+                rt, "Desc", e.Description, 11.2f, isClaimed ? ColDimSub : ColMuted,
                 LumiWorldUITheme.Body, TextAlignmentOptions.MidlineLeft);
+            descTxt.enableAutoSizing = true;
+            descTxt.fontSizeMin = 9.6f;
+            descTxt.fontSizeMax = 11.2f;
             descTxt.overflowMode = TextOverflowModes.Ellipsis;
-            LumiWorldUITheme.PlaceTopLeft(descTxt.rectTransform, 84f, 35f, 316f, 18f);
+            LumiWorldUITheme.PlaceTopLeft(descTxt.rectTransform, 84f, 35f, 314f, 18f);
 
             // Bottom Row: Icon Reward Chips + compact Progress bar (if In Progress)
             BuildRewardChipsRow(rt, 84f, 62f, e, isClaimed, compact: false);
 
             if (!isReady && !isClaimed)
             {
-                const float barX = 258f;
-                const float barW = 136f;
+                const float barX = 254f;
+                const float barW = 138f;
                 TextMeshProUGUI cntTxt = CreateText(rt, "Count", $"{e.Current} / {e.Target}", 10.5f, ColMuted, LumiWorldUITheme.Heading, TextAlignmentOptions.MidlineRight);
                 LumiWorldUITheme.PlaceTopLeft(cntTxt.rectTransform, barX + barW - 56f, 52f, 56f, 14f);
                 CreateMiniProgressBar(rt, barX, 68f, barW, 8f, e.ProgressFraction);

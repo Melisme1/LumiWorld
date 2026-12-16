@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: sparkrunner
   speciesName: Sparkrunner
+  ecologicalTemperament: 1
   description: "Chim ch\u1EA1y \u0111\u1EA5t sa m\u1EA1c mang m\xE0o tia ch\u1EDBp
     \u0111i\u1EC7n lam-v\xE0ng, b\u0103ng qua c\u1ED3n c\xE1t v\u1EDBi t\u1ED1c \u0111\u1ED9
     ch\u1EDBp nho\xE1ng."

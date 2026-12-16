@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: vapormel
   speciesName: Vapormel
+  ecologicalTemperament: 1
   description: "L\u1EA1c \u0111\xE0 \u1ED1c \u0111\u1EA3o hi\u1EC1n l\xE0nh mang
     hai b\u1EA7u n\u01B0\u1EDBc ng\u1ECDc lam b\u1ED1c h\u01A1i m\xE1t d\u1ECBu tr\xEAn
     l\u01B0ng."

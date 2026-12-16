@@ -231,19 +231,22 @@ namespace LumiWorld.Acs
             return BiomeBuffCalculator.EvaluateRiverBuffForCluster(habHexes, h => riverMgr.HasRiver(h), null) != RiverBuffTier.None;
         }
 
+        private EcologicalTemperament ResolveResidentTemperament(string speciesId) =>
+            EcologicalHarmonyRules.ResolveTemperament(speciesId, habitatManager.Catalog);
+
         private List<ProductionSlotRate> ApplyDisasterProductivity(HabitatState habitat, List<ProductionSlotRate> rates)
         {
             if (rates == null || habitat == null) return rates;
 
-            // 1. Khóa hoàn toàn sản xuất nếu habitat đang bị đàn thú hoang chiếm giữ
+            var harmony = EcologicalHarmonyRules.EvaluateHabitat(habitat, ResolveResidentTemperament);
             var wildMgr = WildMgr();
-            if (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId))
+            if (harmony.isDiscord || (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId)))
             {
                 foreach (ProductionSlotRate rate in rates)
                 {
                     if (rate == null) continue;
                     rate.unitsPerMinute = 0;
-                    rate.reason = "Occupied by a wild pack!";
+                    rate.reason = harmony.isDiscord ? harmony.statusReason : "Occupied by a wild pack!";
                 }
                 return rates;
             }
@@ -316,6 +319,8 @@ namespace LumiWorld.Acs
             {
                 if (habitat == null || habitat.members == null) continue;
                 fingerprint.Append(habitat.habitatId).Append(':');
+                if (EcologicalHarmonyRules.EvaluateHabitat(habitat, ResolveResidentTemperament).isDiscord)
+                    fingerprint.Append("D=1;");
                 if (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId))
                 {
                     fingerprint.Append("W=1;");

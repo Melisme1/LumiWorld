@@ -21,6 +21,7 @@ MonoBehaviour:
     secondaryAffinity: 3
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: bramblet
     displayName: Bramblet
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000007, type: 2}
@@ -29,6 +30,7 @@ MonoBehaviour:
     secondaryAffinity: 3
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: frondle
     displayName: Frondle
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000004, type: 2}
@@ -37,6 +39,7 @@ MonoBehaviour:
     secondaryAffinity: 2
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: petaluff
     displayName: Petaluff
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000012, type: 2}
@@ -45,6 +48,7 @@ MonoBehaviour:
     secondaryAffinity: 1
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: dandrift
     displayName: Dandrift
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000010, type: 2}
@@ -53,6 +57,7 @@ MonoBehaviour:
     secondaryAffinity: 3
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: galume
     displayName: Galume
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000002, type: 2}
@@ -61,6 +66,7 @@ MonoBehaviour:
     secondaryAffinity: 2
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: heathorn
     displayName: Heathorn
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000006, type: 2}
@@ -69,6 +75,7 @@ MonoBehaviour:
     secondaryAffinity: 2
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: lotelle
     displayName: Lotelle
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000023, type: 2}
@@ -77,6 +84,7 @@ MonoBehaviour:
     secondaryAffinity: 4
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: craggle
     displayName: Craggle
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000022, type: 2}
@@ -85,6 +93,7 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: reedle
     displayName: Reedle
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000021, type: 2}
@@ -93,6 +102,7 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: iriwing
     displayName: Iriwing
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000003, type: 2}
@@ -101,6 +111,7 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: rivlet
     displayName: Rivlet
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000016, type: 2}
@@ -109,6 +120,7 @@ MonoBehaviour:
     secondaryAffinity: 5
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: pebbara
     displayName: Pebbara
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000014, type: 2}
@@ -117,6 +129,7 @@ MonoBehaviour:
     secondaryAffinity: 4
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: fernkin
     displayName: Fernkin
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000009, type: 2}
@@ -125,6 +138,7 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: puddleaf
     displayName: Puddleaf
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000013, type: 2}
@@ -133,6 +147,7 @@ MonoBehaviour:
     secondaryAffinity: 4
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: heliko
     displayName: Heliko
     species: {fileID: 11400000, guid: a1b2c3d4e5f600010001000000000001, type: 2}
@@ -141,6 +156,7 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: florawisp
     displayName: Florawisp
     species: {fileID: 11400000, guid: c77bcbc8125edb04ca441a57dbfa4ea3, type: 2}
@@ -149,6 +165,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: breezehorn
     displayName: Breezehorn
     species: {fileID: 11400000, guid: 94b2ab7c42fd0e34998a097187e1a957, type: 2}
@@ -157,6 +174,7 @@ MonoBehaviour:
     secondaryAffinity: 3
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: silenepuff
     displayName: Silenepuff
     species: {fileID: 11400000, guid: 06e12ca2a0948be41b075e7809323927, type: 2}
@@ -165,6 +183,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: prismagale
     displayName: Prismagale
     species: {fileID: 11400000, guid: 9099a018e5f934d42b06fda7bc42b788, type: 2}
@@ -173,6 +192,7 @@ MonoBehaviour:
     secondaryAffinity: 2
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: pinepang
     displayName: Pinepang
     species: {fileID: 11400000, guid: 4574d8f747f3dad4182e76e252fc8f14, type: 2}
@@ -181,6 +201,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: sylvaegis
     displayName: Sylvaegis
     species: {fileID: 11400000, guid: 643352792b3c9c7409d25b1cf48ee214, type: 2}
@@ -189,6 +210,7 @@ MonoBehaviour:
     secondaryAffinity: 3
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: rilljay
     displayName: Rilljay
     species: {fileID: 11400000, guid: aec458e0dec171a45a45133e7d07cb4f, type: 2}
@@ -197,6 +219,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: karstshell
     displayName: Karstshell
     species: {fileID: 11400000, guid: 56894b13f8f973d43ab24215a9e624cd, type: 2}
@@ -205,6 +228,7 @@ MonoBehaviour:
     secondaryAffinity: 4
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: koipetal
     displayName: Koipetal
     species: {fileID: 11400000, guid: cb67d9912c5d1b84d91d4c89a3dabe9d, type: 2}
@@ -213,6 +237,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: seraphin
     displayName: Seraphin
     species: {fileID: 11400000, guid: ae39d684091dd0848a2ad0f9c8917572, type: 2}
@@ -221,6 +246,7 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: quetzalcroak
     displayName: Quetzalcroak
     species: {fileID: 11400000, guid: ca30304ce7e349a49a3655c7de1a4e38, type: 2}
@@ -229,6 +255,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: tropiflora
     displayName: Tropiflora
     species: {fileID: 11400000, guid: a85f516019d1459488bc60fb7b1c239b, type: 2}
@@ -237,6 +264,7 @@ MonoBehaviour:
     secondaryAffinity: 6
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 0
   - gddKey: sparkrunner
     displayName: Sparkrunner
     species: {fileID: 11400000, guid: f7b8a70e3855f1f4081e4e4419222828, type: 2}
@@ -245,6 +273,7 @@ MonoBehaviour:
     secondaryAffinity: 9
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: gildscarab
     displayName: Gildscarab
     species: {fileID: 11400000, guid: cde147014b56fe64eacc834803e0fa34, type: 2}
@@ -253,6 +282,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: agavethorn
     displayName: Agavethorn
     species: {fileID: 11400000, guid: 0d8500161c9f5154f89b8529ba849235, type: 2}
@@ -261,6 +291,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2
   - gddKey: ambersting
     displayName: Ambersting
     species: {fileID: 11400000, guid: 2c543b3be21a2c04bb6c84de817edfc1, type: 2}
@@ -269,6 +300,7 @@ MonoBehaviour:
     secondaryAffinity: 11
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2
   - gddKey: mesamoth
     displayName: Mesamoth
     species: {fileID: 11400000, guid: dec1dbfbf9fd67b4eb985fbce6dee34b, type: 2}
@@ -277,6 +309,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: pyrosable
     displayName: Pyrosable
     species: {fileID: 11400000, guid: 1d0053bcb056bd94abde3088e17a9f29, type: 2}
@@ -285,6 +318,7 @@ MonoBehaviour:
     secondaryAffinity: 11
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: sunquill
     displayName: Sunquill
     species: {fileID: 11400000, guid: 42634f8005fc3594fa8510fcf60cc796, type: 2}
@@ -293,6 +327,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2
   - gddKey: floradiloph
     displayName: Floradiloph
     species: {fileID: 11400000, guid: 7985c807f8bafb34097a70b5ee050097, type: 2}
@@ -301,6 +336,7 @@ MonoBehaviour:
     secondaryAffinity: 10
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2
   - gddKey: prismfin
     displayName: Prismfin
     species: {fileID: 11400000, guid: 2df15a6233f185e4bb4e55a4abecc29c, type: 2}
@@ -309,6 +345,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: vapormel
     displayName: Vapormel
     species: {fileID: 11400000, guid: 768bc9dfc3b089d4a98711abbf659403, type: 2}
@@ -317,6 +354,7 @@ MonoBehaviour:
     secondaryAffinity: 8
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: miraray
     displayName: Miraray
     species: {fileID: 11400000, guid: b376c1d3417f2bf4283d13de12b61863, type: 2}
@@ -325,6 +363,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2
   - gddKey: miragelynx
     displayName: Miragelynx
     species: {fileID: 11400000, guid: 706a4bbc8a7e36348a3da8abe6d1ffc8, type: 2}
@@ -333,6 +372,7 @@ MonoBehaviour:
     secondaryAffinity: 8
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2
   - gddKey: cinderlotl
     displayName: Cinderlotl
     species: {fileID: 11400000, guid: 8eb0288e9c514c849a6e333b65b47750, type: 2}
@@ -341,6 +381,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: ashplume
     displayName: Ashplume
     species: {fileID: 11400000, guid: d1f4d9c32e6f8a34681f568a012dcf69, type: 2}
@@ -349,6 +390,7 @@ MonoBehaviour:
     secondaryAffinity: 10
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 1
   - gddKey: calderoise
     displayName: Calderoise
     species: {fileID: 11400000, guid: 9a7913f6c98803c41889286ed0474536, type: 2}
@@ -357,6 +399,7 @@ MonoBehaviour:
     secondaryAffinity: 0
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2
   - gddKey: pyrohawk
     displayName: Pyrohawk
     species: {fileID: 11400000, guid: d528e8774d5f223498509e66ae603b91, type: 2}
@@ -365,3 +408,4 @@ MonoBehaviour:
     secondaryAffinity: 9
     tertiaryAffinity: 0
     integrationStatus: 0
+    ecologicalTemperament: 2

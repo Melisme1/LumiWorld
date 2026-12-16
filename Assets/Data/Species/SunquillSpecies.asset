@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: sunquill
   speciesName: Sunquill
+  ecologicalTemperament: 2
   description: "Chim th\u01B0 k\xFD \u0111\u1ED9i v\u01B0\u01A1ng mi\u1EC7n l\xF4ng
     pha l\xEA v\xE0ng cam ki\xEAu h\xE3nh, r\u1EA3o nh\u1EEFng b\u01B0\u1EDBc ch\xE2n
     d\xE0i s\u0103n m\u1ED3i tr\xEAn \u0111\u1ED3ng c\u1ECF."

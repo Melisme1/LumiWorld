@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: calderoise
   speciesName: Calderoise
+  ecologicalTemperament: 2
   description: "R\xF9a dung nham kho\xE1c l\u1EDBp mai bazan n\u1EE9t r\u1EF1c d\xF2ng
     magma \u0111\u1ECF cam, v\u1EEFng ch\xE3i nh\u01B0 ph\xE1o \u0111\xE0i di \u0111\u1ED9ng."
   locomotionType: 0

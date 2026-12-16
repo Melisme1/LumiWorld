@@ -40,7 +40,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     // Panel 1 (P-05): Biome / Residents / Production (4 slots: T1#1, T1#2, T2#1, T2#2)
     private const float P05PanelWidth = 416f;
     private const float P05PanelBaseHeight = 582f;
-    private const float P05WildAlertHeight = 52f;
+    private const float P05AlertHeight = 52f;
     private const float P05ResidentsBaseHeight = 134f;
     private const float P05ResidentsExtraRowHeight = 114f;
     private const float P05ResidentsWidth = 384f;
@@ -53,7 +53,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private Image footprintGlyphImg;
     private TextMeshProUGUI footprintCountText;
     private RectTransform wildPackAlertRect;
-    private TextMeshProUGUI wildPackAlertSubtitle;
+    private RectTransform harmonyDiscordRect;
     private RectTransform residentsHeaderRect;
     private TextMeshProUGUI residentsHeaderText;
     private RectTransform creatureGridRoot;
@@ -503,54 +503,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         // Close [x] button
         CreateCloseButton(panelListRect, new Vector2(-14f, -14f), () => PlayCloseWithAnimation(panelListRect, ClosePanels), 30f);
 
-        // --- WILD PACK DISRUPTION BANNER (Hidden unless active Wild Pack occupies this biome) ---
-        GameObject wpObj = new GameObject("WildPackAlertBanner", typeof(RectTransform), typeof(Image));
-        wpObj.transform.SetParent(panelListRect, false);
-        wildPackAlertRect = wpObj.GetComponent<RectTransform>();
-        SetTopLeft(wildPackAlertRect, new Vector2(16f, -76f), new Vector2(P05ResidentsWidth, 44f));
-
-        Image wpBg = wpObj.GetComponent<Image>();
-        wpBg.sprite = LumiWorldUITheme.GetBorderedSurfaceSprite(
-            "P05_WildAlert_R14",
-            new Color(0.99f, 0.92f, 0.90f, 1f),
-            new Color(0.79f, 0.30f, 0.24f, 1f),
-            14,
-            1.4f);
-        wpBg.type = Image.Type.Sliced;
-        wpBg.color = Color.white;
-        LumiWorldUITheme.AddSoftElevation(wpObj, 2f, 0.12f);
-
-        GameObject wpIcObj = new GameObject("WarnIcon", typeof(RectTransform), typeof(Image));
-        wpIcObj.transform.SetParent(wildPackAlertRect, false);
-        RectTransform wpIcRect = wpIcObj.GetComponent<RectTransform>();
-        wpIcRect.anchorMin = wpIcRect.anchorMax = wpIcRect.pivot = new Vector2(0f, 0.5f);
-        wpIcRect.anchoredPosition = new Vector2(10f, 0f);
-        wpIcRect.sizeDelta = new Vector2(22f, 22f);
-        Image wpIcImg = wpIcObj.GetComponent<Image>();
-        wpIcImg.sprite = LumiWorldUITheme.StatusLowSprite;
-        wpIcImg.preserveAspect = true;
-        wpIcImg.color = Color.white;
-        wpIcImg.raycastTarget = false;
-
-        TextMeshProUGUI wpTitle = CreateLabel(
-            wildPackAlertRect,
-            "Title",
-            "Wild Pack disruption (-100%)",
-            12.5f,
-            new Color(0.56f, 0.14f, 0.10f, 1f),
-            true,
-            TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(wpTitle.rectTransform, new Vector2(38f, -4f), new Vector2(252f, 19f));
-
-        wildPackAlertSubtitle = CreateLabel(
-            wildPackAlertRect,
-            "Subtitle",
-            "Calm the Alpha creature to resume",
-            11f,
-            new Color(0.46f, 0.24f, 0.20f, 1f),
-            false,
-            TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(wildPackAlertSubtitle.rectTransform, new Vector2(38f, -22f), new Vector2(252f, 17f));
+        wildPackAlertRect = CreateProductionAlert("WildPackAlertBanner", "Wild Pack disruption (-100%)",
+            "Calm the Alpha creature to resume", 252f);
+        harmonyDiscordRect = CreateProductionAlert("HarmonyDiscordBanner", "Ecological Discord (-100%)",
+            "Separate Passive and Aggressive creatures to resume", P05ResidentsWidth - 48f);
 
         Button wpLocateBtn = LumiWorldUITheme.CreatePillButton(
             wildPackAlertRect,
@@ -575,7 +531,6 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         wpBtnRect.anchoredPosition = new Vector2(-8f, 0f);
         wpBtnRect.sizeDelta = new Vector2(74f, 26f);
         wpLocateBtn.gameObject.AddComponent<DialogButtonJuice>();
-        wpObj.SetActive(false);
 
         // --- 2. RESIDENTS SECTION ---
         residentsHeaderText = CreateLabel(panelListRect, "ResidentsHeader", "Residents (0/2)", 15f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
@@ -677,9 +632,64 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         harvestAllButtonText.rectTransform.offsetMin = new Vector2(18f, 0f);
     }
 
-    private void UpdatePanel1DynamicLayout(int residentCount, bool isDisrupted = false, float auraSectionHeight = 0f)
+    private RectTransform CreateProductionAlert(string name, string title, string subtitle, float labelWidth)
     {
-        float alertY = isDisrupted ? P05WildAlertHeight : 0f;
+        GameObject banner = new GameObject(name, typeof(RectTransform), typeof(Image));
+        banner.transform.SetParent(panelListRect, false);
+        var rect = banner.GetComponent<RectTransform>();
+        SetTopLeft(rect, new Vector2(16f, -76f), new Vector2(P05ResidentsWidth, 44f));
+
+        Image background = banner.GetComponent<Image>();
+        background.sprite = LumiWorldUITheme.GetBorderedSurfaceSprite(
+            "P05_WildAlert_R14",
+            new Color(0.99f, 0.92f, 0.90f, 1f),
+            new Color(0.79f, 0.30f, 0.24f, 1f),
+            14,
+            1.4f);
+        background.type = Image.Type.Sliced;
+        background.color = Color.white;
+        LumiWorldUITheme.AddSoftElevation(banner, 2f, 0.12f);
+
+        GameObject iconObj = new GameObject("WarnIcon", typeof(RectTransform), typeof(Image));
+        iconObj.transform.SetParent(rect, false);
+        RectTransform iconRect = iconObj.GetComponent<RectTransform>();
+        iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = new Vector2(0f, 0.5f);
+        iconRect.anchoredPosition = new Vector2(10f, 0f);
+        iconRect.sizeDelta = new Vector2(22f, 22f);
+        Image iconImg = iconObj.GetComponent<Image>();
+        iconImg.sprite = LumiWorldUITheme.StatusLowSprite;
+        iconImg.preserveAspect = true;
+        iconImg.color = Color.white;
+        iconImg.raycastTarget = false;
+
+        TextMeshProUGUI titleLabel = CreateLabel(
+            rect,
+            "Title",
+            title,
+            12.5f,
+            new Color(0.56f, 0.14f, 0.10f, 1f),
+            true,
+            TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(titleLabel.rectTransform, new Vector2(38f, -4f), new Vector2(labelWidth, 19f));
+
+        var subtitleLabel = CreateLabel(
+            rect,
+            "Subtitle",
+            subtitle,
+            11f,
+            new Color(0.46f, 0.24f, 0.20f, 1f),
+            false,
+            TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(subtitleLabel.rectTransform, new Vector2(38f, -22f), new Vector2(labelWidth, 17f));
+        banner.SetActive(false);
+        return rect;
+    }
+
+    private void UpdatePanel1DynamicLayout(int residentCount, bool isDisrupted, bool discord, float auraSectionHeight)
+    {
+        if (harmonyDiscordRect != null)
+            harmonyDiscordRect.gameObject.SetActive(discord && !isDisrupted);
+        float alertY = isDisrupted || discord ? P05AlertHeight : 0f;
         float extraY = residentCount >= 4 ? P05ResidentsExtraRowHeight : 0f;
         float auraDelta = auraSectionHeight > 0.5f ? auraSectionHeight + 10f : 0f;
 
@@ -2110,7 +2120,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         bool isDisrupted = WildPackIncidentManager.Instance != null &&
                            WildPackIncidentManager.Instance.IsHabitatDisrupted(currentHabitat.habitatId);
         float auraSectionHeight = RefreshHybridAuraSection();
-        UpdatePanel1DynamicLayout(currentResidents, isDisrupted, auraSectionHeight);
+        bool discord = HabitatRuntimeManager.TryGetActive(out var manager) &&
+            EcologicalHarmonyRules.EvaluateHabitat(currentHabitat,
+                id => EcologicalHarmonyRules.ResolveTemperament(id, manager.Catalog)).isDiscord;
+        UpdatePanel1DynamicLayout(currentResidents, isDisrupted, discord, auraSectionHeight);
 
         foreach (var old in spawnedSlotButtons)
         {

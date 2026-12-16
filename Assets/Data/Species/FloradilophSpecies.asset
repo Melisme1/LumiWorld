@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: floradiloph
   speciesName: Floradiloph
+  ecologicalTemperament: 2
   description: "Kh\u1EE7ng long di\u1EC1m hoa nhi\u1EC7t \u0111\u1EDBi r\u1EF1c r\u1EE1
     s\u1EAFc h\u1ED3ng-l\u1EE5c, x\xF2e v\xF2ng c\u1ED5 c\xE1nh hoa m\u1ED7i khi
     c\u1EA3nh gi\xE1c."

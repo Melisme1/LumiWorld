@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: cinderlotl
   speciesName: Cinderlotl
+  ecologicalTemperament: 1
   description: "K\u1EF3 nh\xF4ng dung nham hi\u1EC1n h\xF2a v\u1EDBi \u0111\xF4i
     mang r\u1EF1c s\xE1ng v\xE0 chi\u1EBFc \u0111u\xF4i l\u1EEDa u\u1ED1n cong \u1EA5m
     \xE1p."

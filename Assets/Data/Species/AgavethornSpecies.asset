@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: agavethorn
   speciesName: Agavethorn
+  ecologicalTemperament: 2
   description: "Th\u1EB1n l\u1EB1n gai x\u01B0\u01A1ng r\u1ED3ng n\u1EDF \u0111\xF3a
     hoa n\u1EAFng tr\xEAn l\u01B0ng, s\u0103n m\u1ED3i ki\xEAn nh\u1EABn gi\u1EEFa
     c\u1ED3n c\xE1t kh\xF4 c\u1EB1n."

@@ -13,158 +13,646 @@ MonoBehaviour:
   m_Name: Ember
   m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
   biomeId: ember_001
-  dryCorridorWidth: 0.28
-  sizingVersion: 1
+  designNotes: 'Matches Ember geothermal sanctuary expansion study: charred tree + sulfur crystal seed on 1-2 hex basalt; glowing Geothermal Hot Spring backed by Tall Hex Basalt Columns + obsidian/sulfur crystals on 3 hex; tiered basalt ridge + twin charred trees on 6 hex; dual terraced hot springs + grand volcanic basalt amphitheater on 10 hex.'
+  waterMask1Hex: {fileID: 0}
+  waterMask3Hex: {fileID: 0}
+  waterMask6Hex: {fileID: 0}
+  waterMask10Hex: {fileID: 0}
+  surfaceSettings:
+    tileHeight: 0
+    outerBevelWidth: 0
+    outerBevelDrop: 0
+    dryInteriorSeamDepth: 0
+    dryInteriorSeamWidth: 0
+    shoreStartMask: 0
+    waterThresholdMask: 0
+    maxBasinDepth: 0
+    waterSurfaceDrop: 0
+    streamSlopeDrop: 0
+    streamSlopeDir: {x: 0, y: 0}
+    radialSubdivisions: 0
+  lagoonGroundMaterial: {fileID: 0}
+  lagoonWaterMaterial: {fileID: 0}
+  lagoonMinHexCount: 3
+  tileSurfacePrefabs:
+  - {fileID: 7083926583255957305, guid: 22d8ff50cd08d7e4c885a31fd1056938, type: 3}
+  - {fileID: 3334243754778974311, guid: 48ba8b4227be07a419322af4f1672943, type: 3}
+  - {fileID: 377122749080779350, guid: 8f10c5916df32c04e99d5486b230e4a3, type: 3}
+  tileSurfaceMaterialOverride: {fileID: 0}
+  minSwimWaterDepthMeters: 0.06
+  walkableSampleSpacing: 0.65
+  swimmableSampleSpacing: 0.48
+  creatureAgentRadius: 0.34
   layers:
-  - roleId: Landmark
+  - roleId: GeothermalHotSpring
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
     guides:
     - u: 0.54
-      v: 0.62
-    spread: 0.10
-    ground: 0
-    spacing: 0.42
-    obstacleRadius: 0.10
-    allowedVisualOverlap: 0.23
-    solidFootprintFraction: 0.38
+      v: 0.48
+    - u: 0.78
+      v: 0.4
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.12
+    spacing: 1.45
+    obstacleRadius: 0.18
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.22
+    solidFootprintFraction: 0.4
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
     useTierPresets: 1
     hex1:
-      enabled: 1
-      count: 1
-      assets:
-      - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
-      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
+      enabled: 0
+      count: 0
+      assets: []
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
+        targetMin: 1.25
+        targetMax: 1.5
+        minHeight: 0.45
+        maxHeight: 1.1
+        minFootprint: 1.15
+        maxFootprint: 1.78
     hex3:
       enabled: 1
       count: 1
       assets:
       - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
-      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
+        targetMin: 1.38
+        targetMax: 1.62
+        minHeight: 0.45
+        maxHeight: 1.1
+        minFootprint: 1.15
+        maxFootprint: 1.78
     hex6:
       enabled: 1
       count: 1
       assets:
       - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
-      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
+        targetMin: 1.44
+        targetMax: 1.68
+        minHeight: 0.45
+        maxHeight: 1.1
+        minFootprint: 1.15
+        maxFootprint: 1.78
     hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.38
+        targetMax: 1.68
+        minHeight: 0.45
+        maxHeight: 1.1
+        minFootprint: 1.15
+        maxFootprint: 1.78
+  - roleId: BasaltSpireTall
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.5
+      v: 0.78
+    - u: 0.28
+      v: 0.72
+    - u: 0.68
+      v: 0.74
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.14
+    spacing: 1.0
+    obstacleRadius: 0.16
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.32
+    solidFootprintFraction: 0.42
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 1.05
+        targetMax: 1.32
+        minHeight: 1.1
+        maxHeight: 2.35
+        minFootprint: 0.9
+        maxFootprint: 1.5
+    hex3:
       enabled: 1
       count: 1
       assets:
-      - {fileID: 3280423414657590105, guid: bca22914675e84443b9cdbe0df6a92c2, type: 3}
       - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.38
-        targetMax: 0.64
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.64
-  - roleId: GroundCover
-    guides:
-    - u: 0.21
-      v: 0.31
-    - u: 0.75
-      v: 0.34
-    - u: 0.31
-      v: 0.74
-    - u: 0.72
-      v: 0.75
-    spread: 0.28
+        targetMin: 1.14
+        targetMax: 1.38
+        minHeight: 1.1
+        maxHeight: 2.35
+        minFootprint: 0.9
+        maxFootprint: 1.5
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.16
+        targetMax: 1.42
+        minHeight: 1.1
+        maxHeight: 2.35
+        minFootprint: 0.9
+        maxFootprint: 1.5
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 99342584860917970, guid: 1b0952bec7046574faae89dc95a00569, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.12
+        targetMax: 1.44
+        minHeight: 1.1
+        maxHeight: 2.35
+        minFootprint: 0.9
+        maxFootprint: 1.5
+  - roleId: BasaltColumnsLow
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
     ground: 0
-    spacing: 0.42
-    obstacleRadius: 0.10
-    allowedVisualOverlap: 0.23
-    solidFootprintFraction: 0.38
+    guides:
+    - u: 0.7
+      v: 0.6
+    - u: 0.24
+      v: 0.52
+    - u: 0.56
+      v: 0.56
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.85
+    obstacleRadius: 0.14
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.34
+    solidFootprintFraction: 0.44
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
     useTierPresets: 1
     hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.82
+        targetMax: 1.06
+        minHeight: 0.55
+        maxHeight: 1.3
+        minFootprint: 0.7
+        maxFootprint: 1.2
+    hex3:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.82
+        targetMax: 1.06
+        minHeight: 0.55
+        maxHeight: 1.3
+        minFootprint: 0.7
+        maxFootprint: 1.2
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.86
+        targetMax: 1.1
+        minHeight: 0.55
+        maxHeight: 1.3
+        minFootprint: 0.7
+        maxFootprint: 1.2
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.86
+        targetMax: 1.12
+        minHeight: 0.55
+        maxHeight: 1.3
+        minFootprint: 0.7
+        maxFootprint: 1.2
+  - roleId: CharredTrees
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.24
+      v: 0.56
+    - u: 0.78
+      v: 0.52
+    - u: 0.64
+      v: 0.68
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.92
+    obstacleRadius: 0.13
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.34
+    solidFootprintFraction: 0.24
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.84
+        targetMax: 1.06
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.28
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.16
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.28
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.94
+        targetMax: 1.18
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.28
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.2
+        minHeight: 0.65
+        maxHeight: 1.5
+        minFootprint: 0.72
+        maxFootprint: 1.28
+  - roleId: ObsidianCrystals
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides: []
+    clusterAroundParentRole:
+    - GeothermalHotSpring
+    - BasaltSpireTall
+    - BasaltColumnsLow
+    radiusMin: 0.42
+    radiusMax: 1.05
+    spread: 0.14
+    spacing: 0.42
+    obstacleRadius: 0.1
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.34
+    solidFootprintFraction: 0.42
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.5
+        targetMax: 0.7
+        minHeight: 0.45
+        maxHeight: 1.05
+        minFootprint: 0.4
+        maxFootprint: 0.84
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.54
+        targetMax: 0.74
+        minHeight: 0.45
+        maxHeight: 1.05
+        minFootprint: 0.4
+        maxFootprint: 0.84
+    hex6:
       enabled: 1
       count: 3
       assets:
       - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
-      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
-      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
-      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
-      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
-    hex3:
-      enabled: 1
-      count: 7
-      assets:
-      - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
-      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
-      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
-      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
-      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
-      size:
-        primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
-    hex6:
-      enabled: 1
-      count: 13
-      assets:
-      - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
-      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
-      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
-      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
-      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
-      size:
-        primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
+        targetMin: 0.54
+        targetMax: 0.76
+        minHeight: 0.45
+        maxHeight: 1.05
+        minFootprint: 0.4
+        maxFootprint: 0.84
     hex10:
       enabled: 1
-      count: 20
+      count: 4
       assets:
       - {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
-      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
-      - {fileID: 2689874084279465622, guid: 6f3f98ad146488a4aab6a660d0d97c5c, type: 3}
-      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
-      - {fileID: 4276677904413958144, guid: 01e5ee1e295aec647abfe362b6a19885, type: 3}
       size:
         primaryAxis: 1
-        targetMin: 0.19
-        targetMax: 0.5
-        minHeight: 0.045
-        maxHeight: 2.2
-        minFootprint: 0.09
-        maxFootprint: 0.5
+        targetMin: 0.54
+        targetMax: 0.78
+        minHeight: 0.45
+        maxHeight: 1.05
+        minFootprint: 0.4
+        maxFootprint: 0.84
+  - roleId: SulfurCrystals
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.76
+      v: 0.46
+    - u: 0.22
+      v: 0.3
+    - u: 0.62
+      v: 0.56
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.48
+    obstacleRadius: 0.1
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.34
+    solidFootprintFraction: 0.42
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.48
+        targetMax: 0.64
+        minHeight: 0.25
+        maxHeight: 0.75
+        minFootprint: 0.38
+        maxFootprint: 0.82
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.56
+        targetMax: 0.74
+        minHeight: 0.25
+        maxHeight: 0.75
+        minFootprint: 0.38
+        maxFootprint: 0.82
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.56
+        targetMax: 0.76
+        minHeight: 0.25
+        maxHeight: 0.75
+        minFootprint: 0.38
+        maxFootprint: 0.82
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 6683287454065278556, guid: 8ce169e23cabc19439fabb3565787fbd, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.56
+        targetMax: 0.76
+        minHeight: 0.25
+        maxHeight: 0.75
+        minFootprint: 0.38
+        maxFootprint: 0.82
+  - roleId: AshSucculents
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.3
+      v: 0.38
+    - u: 0.74
+      v: 0.32
+    - u: 0.52
+      v: 0.24
+    - u: 0.26
+      v: 0.64
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.38
+    obstacleRadius: 0
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.38
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.4
+        targetMax: 0.54
+        minHeight: 0.12
+        maxHeight: 0.42
+        minFootprint: 0.3
+        maxFootprint: 0.68
+    hex3:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.42
+        targetMax: 0.58
+        minHeight: 0.12
+        maxHeight: 0.42
+        minFootprint: 0.3
+        maxFootprint: 0.68
+    hex6:
+      enabled: 1
+      count: 6
+      assets:
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.42
+        targetMax: 0.6
+        minHeight: 0.12
+        maxHeight: 0.42
+        minFootprint: 0.3
+        maxFootprint: 0.68
+    hex10:
+      enabled: 1
+      count: 9
+      assets:
+      - {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.42
+        targetMax: 0.6
+        minHeight: 0.12
+        maxHeight: 0.42
+        minFootprint: 0.3
+        maxFootprint: 0.68
+  dryCorridorWidth: 0.5
+  tileCoverRole: AshSucculents
+  minimumTileCoverage: 0.28
+  sizingVersion: 1
