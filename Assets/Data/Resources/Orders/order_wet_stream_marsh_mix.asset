@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7b7652ee60c4d19a56e9a81cc64e26d, type: 3}
+  m_Name: order_wet_stream_marsh_mix
+  m_EditorClassIdentifier: Assembly-CSharp::OrderTemplate
+  templateId: order_wet_stream_marsh_mix
+  customerName: Wetland Artisan
+  portrait: {fileID: 0}
+  portraitColor: {r: 0.24, g: 0.46, b: 0.58, a: 1}
+  requirements:
+  - resource: {fileID: 11400000, guid: 7042066e6467ed94eb5c4860b2dca82e, type: 2}
+    minAmount: 5
+    maxAmount: 8
+  - resource: {fileID: 11400000, guid: 43e73bdce3b851d4d9a8536753406fd4, type: 2}
+    minAmount: 5
+    maxAmount: 8
+  - resource: {fileID: 11400000, guid: 4c28db6257958ea4fbc233b5e2f1ee37, type: 2}
+    minAmount: 8
+    maxAmount: 12
+  rewardMultiplier: 1.85
+  isBaseline: 0
+  minScoreRequired: 75
+  isVipOrder: 0

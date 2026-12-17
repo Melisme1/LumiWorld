@@ -35,6 +35,7 @@ public class AchievementGoal
     public int harmonyPoints;
     // Gem thưởng do server cộng (bảng gem_reward_sources, mặc định 1 mỗi thành tựu); ở đây chỉ để hiển thị
     public int rewardGems = 1;
+    public bool rewardGachaCard = false;
     public bool isClaimed;
 
     public bool IsCompleted => currentCount >= targetCount;
@@ -110,6 +111,7 @@ public class AchievementManager : MonoBehaviour
     public event Action OnAchievementsUpdated;
     public event Action OnMilestonesChanged;
     public event Action<CardData> OnNatureCardRewarded;
+    public event Action<CardData> OnGachaCardRewarded;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -430,7 +432,8 @@ public class AchievementManager : MonoBehaviour
             targetCount = 6,
             currentCount = 0,
             rewardCoins = 50,
-            harmonyPoints = 25
+            harmonyPoints = 25,
+            rewardGachaCard = true
         });
 
         achievements.Add(new AchievementGoal
@@ -452,7 +455,8 @@ public class AchievementManager : MonoBehaviour
             targetCount = 1,
             currentCount = 0,
             rewardCoins = 35,
-            harmonyPoints = 20
+            harmonyPoints = 20,
+            rewardGachaCard = true
         });
 
         achievements.Add(new AchievementGoal
@@ -463,7 +467,8 @@ public class AchievementManager : MonoBehaviour
             targetCount = 1,
             currentCount = 0,
             rewardCoins = 30,
-            harmonyPoints = 15
+            harmonyPoints = 15,
+            rewardGachaCard = true
         });
 
         achievements.Add(new AchievementGoal
@@ -652,34 +657,146 @@ public class AchievementManager : MonoBehaviour
         }
 
         // 3. Cấp thẻ bài / Quà tặng thưởng vào tay người chơi (nếu có CardDeskController)
-        TryGrantMilestoneCardReward(index);
+        CardData milestoneGacha = TryGrantMilestoneCardReward(index);
 
         SaveProgressNow();
 
         // 4. Gem: server cộng (mỗi cột mốc một lần cho tài khoản), gửi lại khi mất mạng
         if (m.rewardGems > 0) GemWallet.SyncAchievementRewards();
 
+        string gachaNote = milestoneGacha != null ? $" & Gacha Card ({milestoneGacha.cardName})" : "";
         rewardInfo = $"+{m.rewardCoins} Coins & +{m.rewardHarmony} Harmony" +
             (m.rewardGems > 0 ? $" & +{m.rewardGems} Gem" : "") +
-            (string.IsNullOrEmpty(m.rewardBonusInfo) ? "!" : $" & {m.rewardBonusInfo}!");
+            (string.IsNullOrEmpty(m.rewardBonusInfo) ? gachaNote : $" & {m.rewardBonusInfo}{gachaNote}") + "!";
         OnMilestonesChanged?.Invoke();
         OnAchievementsUpdated?.Invoke();
         return true;
     }
 
-    private void TryGrantMilestoneCardReward(int index)
+    private CardData TryGrantMilestoneCardReward(int index)
     {
-        if (CardDeskController.Instance == null) return;
+        if (CardDeskController.Instance == null) return null;
 
-        if (index % 4 != 1 || !HabitatRuntimeManager.TryGetActive(out var habitats)) return;
-        var island = milestones[index].islandId == "wet" ? HabitatIsland.Wet : HabitatIsland.Starter;
-        foreach (var habitat in habitats.Catalog.habitats)
-            if (habitat != null && habitat.island == island && habitat.natureCard != null)
+        int slot = index % 4;
+        string chapterIsland = milestones[index].islandId == "wet" ? "wet" : "starter";
+
+        if (slot == 1 && HabitatRuntimeManager.TryGetActive(out var habitats))
+        {
+            var island = chapterIsland == "wet" ? HabitatIsland.Wet : HabitatIsland.Starter;
+            foreach (var habitat in habitats.Catalog.habitats)
+                if (habitat != null && habitat.island == island && habitat.natureCard != null)
+                {
+                    CardDeskController.Instance.AddCardsWithoutSaving(habitat.natureCard, 1);
+                    OnNatureCardRewarded?.Invoke(habitat.natureCard);
+                    break;
+                }
+            return TryGrantNonDuplicateGachaCreatureCard(chapterIsland);
+        }
+
+        if (slot == 3)
+        {
+            return TryGrantNonDuplicateGachaCreatureCard(chapterIsland);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Thưởng 1 thẻ sinh vật Gacha không trùng (ưu tiên Hybrid hoặc thẻ chưa từng sở hữu
+    /// theo đúng tiến trình đảo đã mở khóa).
+    /// </summary>
+    private CardData TryGrantNonDuplicateGachaCreatureCard(string preferredIslandId = null)
+    {
+        if (CardDeskController.Instance == null) return null;
+
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        var saveSystem = EconomySaveSystem.Instance;
+        var byId = new Dictionary<string, CardData>(StringComparer.OrdinalIgnoreCase);
+
+        void Collect(IEnumerable<CardData> source)
+        {
+            if (source == null) return;
+            foreach (var c in source)
             {
-                CardDeskController.Instance.AddCardsWithoutSaving(habitat.natureCard, 1);
-                OnNatureCardRewarded?.Invoke(habitat.natureCard);
-                return;
+                if (c == null || c.cardType != CardType.Creature) continue;
+                string id = c.EffectiveCardId;
+                if (string.IsNullOrEmpty(id) || byId.ContainsKey(id)) continue;
+                string isl = string.IsNullOrEmpty(c.islandId) ? "starter" : c.islandId;
+                if (isl != "starter" && (islands == null || !islands.IsUnlocked(isl))) continue;
+                byId[id] = c;
             }
+        }
+
+        if (CardCatalog.Instance != null) Collect(CardCatalog.Instance.AllCards);
+        Collect(Resources.LoadAll<CardData>(""));
+
+        if (byId.Count == 0) return null;
+
+        var unownedHybrids = new List<CardData>();
+        var unownedBasics = new List<CardData>();
+        var fallbackHybrids = new List<CardData>();
+        var fallbackAll = new List<CardData>();
+
+        foreach (var kvp in byId)
+        {
+            CardData card = kvp.Value;
+            string id = kvp.Key;
+            bool isHybrid = BreedingManager.IsNewHybridKey(id);
+            bool discovered = saveSystem != null && saveSystem.IsCreatureDiscovered(id);
+            bool held = CardDeskController.Instance.GetHeldCount(id) > 0;
+
+            fallbackAll.Add(card);
+            if (isHybrid) fallbackHybrids.Add(card);
+
+            if (!discovered && !held)
+            {
+                if (isHybrid) unownedHybrids.Add(card);
+                else unownedBasics.Add(card);
+            }
+        }
+
+        CardData chosen = null;
+        if (unownedHybrids.Count > 0 && unownedBasics.Count > 0)
+        {
+            bool pickHybrid = UnityEngine.Random.value < 0.4f;
+            var pool = pickHybrid ? unownedHybrids : unownedBasics;
+            chosen = PickPreferredIslandCard(pool, preferredIslandId);
+        }
+        else if (unownedHybrids.Count > 0)
+        {
+            chosen = PickPreferredIslandCard(unownedHybrids, preferredIslandId);
+        }
+        else if (unownedBasics.Count > 0)
+        {
+            chosen = PickPreferredIslandCard(unownedBasics, preferredIslandId);
+        }
+        else if (fallbackHybrids.Count > 0)
+        {
+            chosen = PickPreferredIslandCard(fallbackHybrids, preferredIslandId);
+        }
+        else
+        {
+            chosen = PickPreferredIslandCard(fallbackAll, preferredIslandId);
+        }
+
+        if (chosen == null) return null;
+        CardDeskController.Instance.AddCardsWithoutSaving(chosen, 1);
+        OnGachaCardRewarded?.Invoke(chosen);
+        Debug.Log($"[LumiWorld Gacha] Thưởng thẻ không trùng: {chosen.cardName} ({chosen.EffectiveCardId})");
+        return chosen;
+    }
+
+    private static CardData PickPreferredIslandCard(List<CardData> pool, string preferredIslandId)
+    {
+        if (pool == null || pool.Count == 0) return null;
+        if (!string.IsNullOrEmpty(preferredIslandId))
+        {
+            var matching = pool.FindAll(c =>
+                string.Equals(string.IsNullOrEmpty(c.islandId) ? "starter" : c.islandId, preferredIslandId, StringComparison.OrdinalIgnoreCase));
+            if (matching.Count > 0)
+                return matching[UnityEngine.Random.Range(0, matching.Count)];
+        }
+        return pool[UnityEngine.Random.Range(0, pool.Count)];
     }
 
     // Ghi bản lưu kinh tế ngay sau khi trao thưởng (id đã nhận, Coins, Harmony cùng một lần ghi)
@@ -808,14 +925,20 @@ public class AchievementManager : MonoBehaviour
             AddHarmony(goal.harmonyPoints);
         }
 
+        // 4. Thưởng thẻ Gacha không trùng (nếu thành tựu có bật)
+        CardData gachaCard = goal.rewardGachaCard
+            ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId)
+            : null;
+
         SaveProgressNow();
 
-        // 4. Gem: server cộng (mỗi thành tựu một lần); mất mạng thì GemWallet gửi lại sau
+        // 5. Gem: server cộng (mỗi thành tựu một lần); mất mạng thì GemWallet gửi lại sau
         if (goal.rewardGems > 0) GemWallet.SyncAchievementRewards();
 
+        string gachaText = gachaCard != null ? $", +1 Gacha ({gachaCard.cardName})" : "";
         rewardInfo = goal.rewardGems > 0
-            ? $"+{goal.rewardCoins} Coins, +{goal.harmonyPoints} Harmony & +{goal.rewardGems} Gem!"
-            : $"+{goal.rewardCoins} Coins & +{goal.harmonyPoints} Harmony!";
+            ? $"+{goal.rewardCoins} Coins, +{goal.harmonyPoints} Harmony & +{goal.rewardGems} Gem{gachaText}!"
+            : $"+{goal.rewardCoins} Coins & +{goal.harmonyPoints} Harmony{gachaText}!";
         OnAchievementsUpdated?.Invoke();
         return true;
     }

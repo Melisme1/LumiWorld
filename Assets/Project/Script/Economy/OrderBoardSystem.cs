@@ -514,11 +514,16 @@ public class OrderBoardSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// Người chơi giao được mẫu đơn này: mọi loại trong đơn đều đang làm ra được,
+    /// Người chơi giao được mẫu đơn này: đảo tương ứng đã mở, mọi loại trong đơn đều đang làm ra được,
     /// hoặc kho đã đủ cho số lượng cao nhất mẫu có thể đòi.
     /// </summary>
     private static bool CanMake(OrderTemplate template, HashSet<string> producing)
     {
+        if (!IsTemplateUnlockedForIslands(template))
+        {
+            return false;
+        }
+
         if (template.minScoreRequired > 0 && ScoreManager.Instance != null &&
             ScoreManager.Instance.CurrentScore < template.minScoreRequired)
         {
@@ -535,6 +540,49 @@ public class OrderBoardSystem : MonoBehaviour
             if (inventory.GetAmount(resourceId) < GetMaxAmount(template, resourceId)) return false;
         }
         return true;
+    }
+
+    private static bool IsTemplateUnlockedForIslands(OrderTemplate template)
+    {
+        if (template == null || template.requirements == null) return false;
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (islands == null) return true;
+
+        foreach (OrderRequirement requirement in template.requirements)
+        {
+            if (requirement == null || requirement.resource == null) continue;
+            string requiredIsland = GetRequiredIslandForResource(requirement.resource.resourceID);
+            if (!string.IsNullOrEmpty(requiredIsland) && requiredIsland != "starter" && !islands.IsUnlocked(requiredIsland))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static string GetRequiredIslandForResource(string resourceId)
+    {
+        string biome = ExtractResourceBiome(resourceId);
+        if (string.IsNullOrEmpty(biome)) return string.Empty;
+        switch (biome.ToLowerInvariant())
+        {
+            case "lilywater":
+            case "reedmarsh":
+            case "rainleaf":
+            case "streamstone":
+                return "wet";
+            case "ember":
+            case "oasis":
+            case "savannah":
+            case "sundunes":
+                return "desert";
+            case "leafwood":
+            case "bloomfield":
+            case "windheath":
+                return "starter";
+            default:
+                return string.Empty;
+        }
     }
 
     private static int GetMaxAmount(OrderTemplate template, string resourceId)

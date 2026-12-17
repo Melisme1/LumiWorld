@@ -28,7 +28,7 @@ MonoBehaviour:
   isRestoreCard: 0
   baseScore: 2
   alwaysBaseScore: 0
-  shopPrice: 50
+  shopPrice: 320
   shopGemPrice: 0
   gemPrice: 0
   isBreedingCatalyst: 0

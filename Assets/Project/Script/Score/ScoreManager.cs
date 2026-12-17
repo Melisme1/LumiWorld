@@ -33,7 +33,7 @@ public class ScoreManager : MonoBehaviour
 
     [Header("Endless / Repeatable Rewards")]
     [Tooltip("Khi vượt qua mốc điểm cao nhất trong danh sách, cứ sau mỗi bao nhiêu điểm sẽ tự động thưởng thêm 1 đợt bài?")]
-    [SerializeField] private int endlessInterval = 30;
+    [SerializeField] private int endlessInterval = 70;
 
     [Tooltip("Thẻ Rain dùng để cấp định kỳ trong chế độ Endless")]
     [SerializeField] private CardData endlessRainCard;
@@ -67,7 +67,12 @@ public class ScoreManager : MonoBehaviour
         nextRewardScore =
             scorePerReward;
 
-        // Đảm bảo các mốc thưởng Milestone và Endless không bao giờ chứa hoặc cấp thẻ thú (Creature Cards)
+        if (endlessInterval < 60)
+        {
+            endlessInterval = 70;
+        }
+
+        // Chỉ giữ lại thẻ thường / Basic Creature (Common, không phải Hybrid) trong các mốc thưởng Harmony
         FilterOutCreatureCards();
     }
 
@@ -76,9 +81,15 @@ public class ScoreManager : MonoBehaviour
         FilterOutCreatureCards();
     }
 
+    public static bool IsAllowedHarmonyRewardCard(CardData card)
+    {
+        if (card == null) return false;
+        if (card.cardType != CardType.Creature) return true;
+        return card.rarity == CardRarity.Common && !BreedingManager.IsNewHybridKey(card.EffectiveCardId);
+    }
+
     /// <summary>
-    /// Loại bỏ toàn bộ thẻ sinh vật (Creature Cards) khỏi các mốc thưởng Milestone và bể Endless.
-    /// Sinh vật chỉ có thể nhận được thông qua cơ chế thuần hóa Thú Hoang (Wild Incident) hoặc tương tác gameplay.
+    /// Loại bỏ các thẻ thú Hybrid / Epic / Legend khỏi mốc thưởng Harmony; chỉ cho phép thẻ Basic Creature (Common) và thẻ địa hình/hỗ trợ.
     /// </summary>
     public void FilterOutCreatureCards()
     {
@@ -88,14 +99,14 @@ public class ScoreManager : MonoBehaviour
             {
                 if (m != null && m.rewardCards != null)
                 {
-                    m.rewardCards.RemoveAll(c => c == null || c.cardType == CardType.Creature);
+                    m.rewardCards.RemoveAll(c => !IsAllowedHarmonyRewardCard(c));
                 }
             }
         }
 
         if (endlessRewardPool != null)
         {
-            endlessRewardPool.RemoveAll(c => c == null || c.cardType == CardType.Creature);
+            endlessRewardPool.RemoveAll(c => !IsAllowedHarmonyRewardCard(c));
         }
     }
 
@@ -263,7 +274,7 @@ public class ScoreManager : MonoBehaviour
             {
                 foreach (CardData rewardCard in milestone.rewardCards)
                 {
-                    if (rewardCard != null && rewardCard.cardType != CardType.Creature)
+                    if (IsAllowedHarmonyRewardCard(rewardCard))
                     {
                         GiveCardReward(rewardCard, milestone.scoreThreshold);
                     }
@@ -308,22 +319,26 @@ public class ScoreManager : MonoBehaviour
                 granted.Add(endlessRainCard);
             }
 
-            // 2. Thưởng 2 thẻ ngẫu nhiên từ bể Endless (loại bỏ toàn bộ thẻ thú)
+            // 2. Thưởng 1 thẻ ngẫu nhiên từ bể Endless (hợp lệ theo Harmony) + 1 Basic Creature card theo đảo đã mở
             if (endlessRewardPool != null && endlessRewardPool.Count > 0)
             {
-                List<CardData> validPool = endlessRewardPool.FindAll(c => c != null && c.cardType != CardType.Creature);
+                List<CardData> validPool = endlessRewardPool.FindAll(IsAllowedHarmonyRewardCard);
                 if (validPool.Count > 0)
                 {
-                    for (int i = 0; i < 2; i++)
+                    CardData randomCard = validPool[UnityEngine.Random.Range(0, validPool.Count)];
+                    if (randomCard != null)
                     {
-                        CardData randomCard = validPool[UnityEngine.Random.Range(0, validPool.Count)];
-                        if (randomCard != null)
-                        {
-                            GiveCardReward(randomCard, nextEndlessThreshold);
-                            granted.Add(randomCard);
-                        }
+                        GiveCardReward(randomCard, nextEndlessThreshold);
+                        granted.Add(randomCard);
                     }
                 }
+            }
+
+            CardData basicCreature = PickRandomBasicCreatureForUnlockedIslands();
+            if (basicCreature != null)
+            {
+                GiveCardReward(basicCreature, nextEndlessThreshold);
+                granted.Add(basicCreature);
             }
 
             // 3. Thưởng 1 lượt mở rộng đất ở chế độ Endless
@@ -335,6 +350,33 @@ public class ScoreManager : MonoBehaviour
             OnEndlessRewardGranted?.Invoke(nextEndlessThreshold, granted);
             nextEndlessThreshold += endlessInterval;
         }
+    }
+
+    private static CardData PickRandomBasicCreatureForUnlockedIslands()
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        var basicPool = new List<CardData>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void Collect(IEnumerable<CardData> source)
+        {
+            if (source == null) return;
+            foreach (CardData c in source)
+            {
+                if (c == null || c.cardType != CardType.Creature) continue;
+                if (c.rarity != CardRarity.Common || BreedingManager.IsNewHybridKey(c.EffectiveCardId)) continue;
+                string id = c.EffectiveCardId;
+                if (string.IsNullOrEmpty(id) || !seen.Add(id)) continue;
+                string isl = string.IsNullOrEmpty(c.islandId) ? "starter" : c.islandId;
+                if (isl != "starter" && (islands == null || !islands.IsUnlocked(isl))) continue;
+                basicPool.Add(c);
+            }
+        }
+
+        if (CardCatalog.Instance != null) Collect(CardCatalog.Instance.AllCards);
+        Collect(Resources.LoadAll<CardData>(""));
+
+        return basicPool.Count > 0 ? basicPool[UnityEngine.Random.Range(0, basicPool.Count)] : null;
     }
 
     // =========================================

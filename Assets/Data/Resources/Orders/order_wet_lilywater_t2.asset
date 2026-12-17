@@ -10,16 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7b7652ee60c4d19a56e9a81cc64e26d, type: 3}
-  m_Name: order_flower_basic
+  m_Name: order_wet_lilywater_t2
   m_EditorClassIdentifier: Assembly-CSharp::OrderTemplate
-  templateId: order_flower_basic
-  customerName: Flower Shop
+  templateId: order_wet_lilywater_t2
+  customerName: Herbal Tea Master
   portrait: {fileID: 0}
-  portraitColor: {r: 0.8, g: 0.36, b: 0.55, a: 1}
+  portraitColor: {r: 0.22, g: 0.64, b: 0.56, a: 1}
   requirements:
-  - resource: {fileID: 11400000, guid: 8ff138557c3b5fb448fbe2d6fd94f51f, type: 2}
+  - resource: {fileID: 11400000, guid: 7ac053b0d91e61c4197b95b409b2544b, type: 2}
     minAmount: 5
     maxAmount: 8
-  rewardMultiplier: 1.5
-  isBaseline: 1
-  minScoreRequired: 0
+  - resource: {fileID: 11400000, guid: 816c92796038a6d4db9f1cc5561e5c20, type: 2}
+    minAmount: 8
+    maxAmount: 12
+  rewardMultiplier: 1.75
+  isBaseline: 0
+  minScoreRequired: 55
+  isVipOrder: 0

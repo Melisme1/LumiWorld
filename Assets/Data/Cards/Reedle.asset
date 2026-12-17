@@ -19,7 +19,7 @@ MonoBehaviour:
   islandId: wet
   baseScore: 2
   alwaysBaseScore: 0
-  shopPrice: 50
+  shopPrice: 320
   placementFee: 10
   prefabToPlace: {fileID: 4801271642401556094, guid: 10e21e0abb026c640a6de79ef471afe3, type: 3}
   placementOffset: {x: 0, y: 0, z: 0}

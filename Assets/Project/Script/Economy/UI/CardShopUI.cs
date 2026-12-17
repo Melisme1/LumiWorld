@@ -641,17 +641,20 @@ public class CardShopUI : MonoBehaviour
             totalPriceText.text = FormatNumber(totalGems) + " gems";
             totalPriceText.color = (gemsOffline || affordable) ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
 
+            bool undiscoveredCreature = selectedCard.cardType == CardType.Creature && !CardShop.HasEverOwnedCreature(selectedCard);
             buyButton.interactable = canBuy;
             buyBtnBg.color = canBuy ? GemAccentColor : LumiWorldUITheme.Disabled;
             buyBtnIcon.color = canBuy ? Color.white : LumiWorldUITheme.Text;
             buyBtnLabel.color = canBuy ? Color.white : LumiWorldUITheme.Text;
             buyBtnLabel.text = pendingGemPurchase
                 ? "Buying..."
-                : (cappedOnePerIsland
-                    ? "1 per island"
-                    : (affordable
-                        ? "Buy with Gems"
-                        : (gemsOffline ? "Gems offline" : "Need " + FormatNumber(totalGems))));
+                : (undiscoveredCreature
+                    ? "Discover first"
+                    : (cappedOnePerIsland
+                        ? "1 per island"
+                        : (affordable
+                            ? "Buy with Gems"
+                            : (gemsOffline ? "Gems offline" : "Need " + FormatNumber(totalGems)))));
         }
         else
         {
@@ -668,11 +671,14 @@ public class CardShopUI : MonoBehaviour
             totalPriceText.text = FormatNumber(totalCost) + " coins";
             totalPriceText.color = affordable ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
 
+            bool undiscoveredCreature = selectedCard.cardType == CardType.Creature && !CardShop.HasEverOwnedCreature(selectedCard);
             buyButton.interactable = canBuy;
             buyBtnBg.color = canBuy ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled;
             buyBtnIcon.color = canBuy ? Color.white : LumiWorldUITheme.Text;
             buyBtnLabel.color = canBuy ? Color.white : LumiWorldUITheme.Text;
-            buyBtnLabel.text = cappedOnePerIsland ? "1 per island" : (affordable ? "Buy card" : "Need " + FormatNumber(required));
+            buyBtnLabel.text = undiscoveredCreature
+                ? "Discover first"
+                : (cappedOnePerIsland ? "1 per island" : (affordable ? "Buy card" : "Need " + FormatNumber(required)));
         }
     }
 

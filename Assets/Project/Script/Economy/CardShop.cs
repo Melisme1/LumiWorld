@@ -119,9 +119,23 @@ public static class CardShop
         return card != null ? GetGemPrice(card) * quantity : 0;
     }
 
+    public static bool HasEverOwnedCreature(CardData card)
+    {
+        if (card == null || card.cardType != CardType.Creature) return true;
+        string id = card.EffectiveCardId;
+        if (string.IsNullOrEmpty(id)) return false;
+
+        if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.IsCreatureDiscovered(id))
+            return true;
+
+        return CardDeskController.Instance != null && CardDeskController.Instance.GetHeldCount(id) > 0;
+    }
+
     private static bool CanPurchaseCardBase(CardData card, int quantity)
     {
         if (!IsAvailable(card) || CardDeskController.Instance == null)
+            return false;
+        if (card.cardType == CardType.Creature && !HasEverOwnedCreature(card))
             return false;
         if (card.reusable && !(quantity == 1 && CardDeskController.Instance.GetHeldCount(card.cardID) == 0))
             return false;

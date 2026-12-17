@@ -18,7 +18,7 @@ MonoBehaviour:
   cardType: 0
   baseScore: 2
   alwaysBaseScore: 0
-  shopPrice: 50
+  shopPrice: 250
   placementFee: 10
   prefabToPlace: {fileID: 7181911848354186262, guid: c8429846cd809bd4baa1bcdf3118bd18, type: 3}
   placementOffset: {x: 0, y: 0, z: 0}

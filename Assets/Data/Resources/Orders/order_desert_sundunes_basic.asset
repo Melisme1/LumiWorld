@@ -10,16 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7b7652ee60c4d19a56e9a81cc64e26d, type: 3}
-  m_Name: order_herb_basic
+  m_Name: order_desert_sundunes_basic
   m_EditorClassIdentifier: Assembly-CSharp::OrderTemplate
-  templateId: order_herb_basic
-  customerName: Windheath Weaver
+  templateId: order_desert_sundunes_basic
+  customerName: Dune Glassmaker
   portrait: {fileID: 0}
-  portraitColor: {r: 0.16, g: 0.55, b: 0.47, a: 1}
+  portraitColor: {r: 0.82, g: 0.62, b: 0.24, a: 1}
   requirements:
-  - resource: {fileID: 11400000, guid: 44cd3852b312539408415a9df8147dc2, type: 2}
-    minAmount: 6
-    maxAmount: 9
+  - resource: {fileID: 11400000, guid: e3000002000000000000000000000001, type: 2}
+    minAmount: 10
+    maxAmount: 14
   rewardMultiplier: 1.5
   isBaseline: 1
   minScoreRequired: 0
+  isVipOrder: 0

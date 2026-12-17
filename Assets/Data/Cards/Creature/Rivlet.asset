@@ -28,7 +28,7 @@ MonoBehaviour:
   isRestoreCard: 0
   baseScore: 2
   alwaysBaseScore: 0
-  shopPrice: 75
+  shopPrice: 320
   placementFee: 15
   prefabToPlace: {fileID: 7281603018243129610, guid: 0d833fcc247355e459037b30ff32e074, type: 3}
   useEffectPrefab: {fileID: 0}

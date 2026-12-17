@@ -10,16 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7b7652ee60c4d19a56e9a81cc64e26d, type: 3}
-  m_Name: order_wood_basic
+  m_Name: order_desert_savannah_basic
   m_EditorClassIdentifier: Assembly-CSharp::OrderTemplate
-  templateId: order_wood_basic
-  customerName: Village Carpenter
+  templateId: order_desert_savannah_basic
+  customerName: Savannah Gatherer
   portrait: {fileID: 0}
-  portraitColor: {r: 0.78, g: 0.5, b: 0.16, a: 1}
+  portraitColor: {r: 0.76, g: 0.48, b: 0.22, a: 1}
   requirements:
-  - resource: {fileID: 11400000, guid: 2fdc25031f4d2f54eaced46ba7d85239, type: 2}
-    minAmount: 5
-    maxAmount: 8
+  - resource: {fileID: 11400000, guid: e3000002000000000000000000000007, type: 2}
+    minAmount: 10
+    maxAmount: 14
   rewardMultiplier: 1.5
   isBaseline: 1
   minScoreRequired: 0
+  isVipOrder: 0
