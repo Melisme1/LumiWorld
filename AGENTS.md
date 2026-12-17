@@ -25,3 +25,7 @@ Các quy tắc dưới đây do chủ dự án yêu cầu ngày 10/10/2026.
 - Khi cần tra quyết định hoặc đối chiếu tài liệu với code LumiWorld, dùng `lumiworld-context`. Bản nguồn: `D:/Dev/LumiWorld/docs/codex-skills/lumiworld-context/SKILL.md`; chỉ đọc các nguồn liên quan theo bản đồ trong skill.
 - Khi dựng hoặc chỉnh demo 3D tương tác trên trình duyệt để thử hex, bố cục Nature hoặc môi trường, dùng `lumiworld-3d-lab`. Bản nguồn: `D:/Dev/LumiWorld/docs/codex-skills/lumiworld-3d-lab/SKILL.md`. Các demo không tự xác nhận art cuối cùng hoặc cho phép triển khai gameplay.
 - Khi sửa, debug hoặc review code Unity và tích hợp scene/Inspector, dùng `lumiworld-unity-workflow`. Bản nguồn: `D:/Dev/LumiWorld/docs/codex-skills/lumiworld-unity-workflow/SKILL.md`; chọn kiểm tra theo phần thay đổi và báo riêng kết quả compile, managed checks, Play Mode và hiển thị.
+
+## Quy tắc Ảnh & Asset Chất lượng Gốc (17/12/2026)
+
+- Tuân thủ đầy đủ Mục 4 trong `D:/Dev/LumiWorld/AGENTS.md` (dùng chung cho cả OpenAI Codex và Google Antigravity): **tuyệt đối không dùng ảnh người dùng copy/dán/chụp màn hình trong chat làm file nguồn** để chỉnh sửa, cắt ghép, làm anchor/reference hay xuất vào Unity. Luôn truy ngược và lấy **file gốc chất lượng cao nhất (lossless RGBA PNG / master gốc)** trực tiếp từ các bản bàn giao trên ổ đĩa (`Assets/...`, `docs/art/...`, `.scratch/...` hoặc theo `touched_files` trong `lumiworld-ai-sync`), chỉ ngoại lệ khi đó là asset hoàn toàn mới chưa từng tồn tại trên ổ đĩa.
