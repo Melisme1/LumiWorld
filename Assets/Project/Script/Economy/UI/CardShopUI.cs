@@ -659,8 +659,8 @@ public class CardShopUI : MonoBehaviour
         else
         {
             int unitPrice = CardShop.GetPrice(selectedCard);
-            int totalCost = unitPrice * selectedQuantity;
-            int required = CardShop.GetRequiredCoins(selectedCard, selectedQuantity);
+            int totalCost = CardShop.GetRequiredCoins(selectedCard, selectedQuantity);
+            int required = totalCost;
             bool affordable = wallet != null && wallet.CanAfford(required);
             bool canBuy = CardShop.CanBuy(selectedCard, selectedQuantity);
 

@@ -523,6 +523,33 @@ public class EconomySaveSystem : MonoBehaviour
         return data.discoveredCreatureIds.Contains(cardId);
     }
 
+    public int GetShopPurchaseCount(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return 0;
+        EnsureLoaded();
+        if (data.shopPurchaseCounts == null) return 0;
+        var rec = data.shopPurchaseCounts.Find(r => r != null && string.Equals(r.cardId, cardId, StringComparison.Ordinal));
+        return rec != null ? Mathf.Max(0, rec.count) : 0;
+    }
+
+    public void RecordShopPurchase(string cardId, int quantity = 1)
+    {
+        if (string.IsNullOrEmpty(cardId) || quantity <= 0 || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return;
+        EnsureLoaded();
+        if (data.shopPurchaseCounts == null) data.shopPurchaseCounts = new List<ShopPurchaseCountRecord>();
+        var rec = data.shopPurchaseCounts.Find(r => r != null && string.Equals(r.cardId, cardId, StringComparison.Ordinal));
+        if (rec == null)
+        {
+            data.shopPurchaseCounts.Add(new ShopPurchaseCountRecord { cardId = cardId, count = quantity });
+        }
+        else
+        {
+            rec.count = Mathf.Max(0, rec.count) + quantity;
+        }
+        MarkDirty();
+        SaveNow();
+    }
+
     public bool MarkCreatureDiscovered(string cardId)
     {
         if (string.IsNullOrEmpty(cardId) || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return false;

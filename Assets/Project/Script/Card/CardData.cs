@@ -68,6 +68,9 @@ public class CardData : ScriptableObject
     [Min(0)]
     public int gemPrice = 0;
 
+    [Tooltip("Mở mua sẵn trong Shop cho sinh vật mà không cần sở hữu trước (Phương án 3: 3 loài biome đầu của Starter).")]
+    public bool unlockInShopByDefault = false;
+
     [Tooltip("Đánh dấu thẻ Xúc Tác Lai Tạo (không đặt lên bản đồ, chỉ dùng trong Creation Lab).")]
     public bool isBreedingCatalyst = false;
 

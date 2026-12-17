@@ -60,6 +60,9 @@ public class EconomySaveData
     // Danh sách cardID sinh vật đã từng xuất hiện (trên tay hoặc trên đảo) để giữ trạng thái đã mở khóa trong Collection.
     public List<string> discoveredCreatureIds = new List<string>();
 
+    // Số lần đã mua từng thẻ trong Shop để tính giá lũy tiến chống spam up sao.
+    public List<ShopPurchaseCountRecord> shopPurchaseCounts = new List<ShopPurchaseCountRecord>();
+
     // Hàng chờ chế biến (CraftingQueueSystem). Nguyên liệu đã trừ khỏi kho lúc bắt đầu mẻ,
     // nên mẻ phải nằm cùng file với kho. Mẻ đã nhận thành phẩm bị xóa khỏi danh sách.
     public List<CraftingJobRecord> craftingJobs = new List<CraftingJobRecord>();
@@ -234,4 +237,11 @@ public class BreedingChamberSaveRecord
     public float totalSeconds;
     public float elapsedSeconds;
     public string completeAtUtc;        // ISO 8601 UTC
+}
+
+[Serializable]
+public class ShopPurchaseCountRecord
+{
+    public string cardId;
+    public int count;
 }

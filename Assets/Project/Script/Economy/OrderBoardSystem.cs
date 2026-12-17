@@ -64,6 +64,9 @@ public class OrderBoardSystem : MonoBehaviour
     private readonly List<OrderTemplate> templates = new List<OrderTemplate>();
     private readonly Dictionary<string, OrderTemplate> templatesById = new Dictionary<string, OrderTemplate>();
     private readonly HashSet<int> slotsWaitingForResources = new HashSet<int>();
+    private readonly List<string> recentTemplateIds = new List<string>();
+    private readonly HashSet<string> lastOrderResourceIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private const int RecentTemplateHistoryLimit = 4;
     private List<ActiveOrder> orders;
     private List<OrderSlotRefill> refills;
     private GameTimeRuntime timeRuntime;
@@ -243,6 +246,7 @@ public class OrderBoardSystem : MonoBehaviour
 
         CurrencyWallet.Instance.Add(totalReward, CoinReason.OrderReward);
 
+        RecordRecentOrder(order);
         orders.Remove(order);
         if (bonusCoins > 0)
         {
@@ -268,6 +272,7 @@ public class OrderBoardSystem : MonoBehaviour
         ActiveOrder order = GetOrder(slot);
         if (order == null) return false;
 
+        RecordRecentOrder(order);
         orders.Remove(order);
         SetRefillWait(slot);
         Debug.Log($"<color=#38BDF8>📋 [LumiWorld Đơn hàng] Đã bỏ đơn {Describe(order)} của {CustomerName(order)}. Ô {slot + 1} có đơn mới sau {refillSeconds:0} giây.</color>");
@@ -391,59 +396,178 @@ public class OrderBoardSystem : MonoBehaviour
         return true;
     }
 
+    private void RecordRecentOrder(ActiveOrder order)
+    {
+        if (order == null) return;
+        if (!string.IsNullOrEmpty(order.templateId))
+        {
+            recentTemplateIds.Remove(order.templateId);
+            recentTemplateIds.Add(order.templateId);
+            if (recentTemplateIds.Count > RecentTemplateHistoryLimit)
+            {
+                recentTemplateIds.RemoveAt(0);
+            }
+        }
+        lastOrderResourceIds.Clear();
+        if (order.requirements != null)
+        {
+            foreach (var req in order.requirements)
+            {
+                if (req != null && !string.IsNullOrEmpty(req.resourceId))
+                    lastOrderResourceIds.Add(req.resourceId);
+            }
+        }
+    }
+
     private OrderTemplate PickTemplate(int slot, HashSet<string> producing)
     {
+        bool isBaselineSlot = slot == BaselineSlot;
         List<OrderTemplate> candidates = new List<OrderTemplate>();
         List<OrderTemplate> notOnBoard = new List<OrderTemplate>();
-        List<OrderTemplate> diverseBiome = new List<OrderTemplate>();
         HashSet<string> usedBiomes = GetActivePrimaryBiomes(slot);
+        HashSet<string> activeResources = GetActiveBoardResources(slot);
 
         foreach (OrderTemplate template in templates)
         {
-            if (slot == BaselineSlot && !template.isBaseline) continue;
-            if (!CanMake(template, producing)) continue;
+            if (isBaselineSlot && !template.isBaseline) continue;
+            if (!CanMake(template, producing, requireAllProducing: isBaselineSlot)) continue;
 
             candidates.Add(template);
             if (!IsOnBoard(template.templateId))
             {
                 notOnBoard.Add(template);
-                string biome = GetPrimaryBiome(template);
-                if (string.IsNullOrEmpty(biome) || !usedBiomes.Contains(biome))
-                {
-                    diverseBiome.Add(template);
-                }
             }
         }
 
-        // Ưu tiên mẫu thuộc biome chưa xuất hiện trên bảng, sau đó tới mẫu khác nhau, cuối cùng mới lặp lại
-        List<OrderTemplate> pool = diverseBiome.Count > 0
-            ? diverseBiome
-            : (notOnBoard.Count > 0 ? notOnBoard : candidates);
+        List<OrderTemplate> pool = notOnBoard.Count > 0 ? notOnBoard : candidates;
         if (pool.Count == 0) return null;
 
         float vipWeightBonus = 0f;
-        if (slot != BaselineSlot && LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var aura))
+        if (!isBaselineSlot && LumiWorld.Acs.HybridAuraResolver.TryGetActive(out var aura))
         {
             aura.GetActiveOrderBonuses(out vipWeightBonus, out _, out _);
         }
 
-        if (vipWeightBonus > 0f)
+        // Bảng tỉ lệ bậc độ khó theo tiến trình Harmony (Ô 1 Baseline luôn là Easy)
+        OrderDifficulty targetDifficulty = isBaselineSlot
+            ? OrderDifficulty.Easy
+            : RollTargetDifficulty(pool, vipWeightBonus);
+
+        List<OrderTemplate> diffPool = pool.FindAll(t => t.EffectiveDifficulty == targetDifficulty);
+        if (diffPool.Count > 0)
         {
-            float totalWeight = 0f;
-            for (int i = 0; i < pool.Count; i++)
-            {
-                totalWeight += pool[i].isVipOrder ? (1f + vipWeightBonus * 2f) : 1f;
-            }
-            float roll = UnityEngine.Random.Range(0f, totalWeight);
-            float cursor = 0f;
-            for (int i = 0; i < pool.Count; i++)
-            {
-                cursor += pool[i].isVipOrder ? (1f + vipWeightBonus * 2f) : 1f;
-                if (roll <= cursor) return pool[i];
-            }
+            pool = diffPool;
         }
 
-        return pool[UnityEngine.Random.Range(0, pool.Count)];
+        // Chống lặp 2 lớp + đa dạng biome
+        float totalWeight = 0f;
+        float[] weights = new float[pool.Count];
+        for (int i = 0; i < pool.Count; i++)
+        {
+            OrderTemplate t = pool[i];
+            float w = 1f;
+
+            if (recentTemplateIds.Contains(t.templateId))
+            {
+                w *= 0.1f;
+            }
+
+            string biome = GetPrimaryBiome(t);
+            if (!string.IsNullOrEmpty(biome) && !usedBiomes.Contains(biome))
+            {
+                w *= 1.8f;
+            }
+
+            if (t.requirements != null)
+            {
+                foreach (var req in t.requirements)
+                {
+                    string rid = req?.resource?.resourceID;
+                    if (string.IsNullOrEmpty(rid)) continue;
+                    if (activeResources.Contains(rid) || lastOrderResourceIds.Contains(rid))
+                    {
+                        w *= 0.25f;
+                    }
+                }
+            }
+
+            if (t.EffectiveDifficulty == OrderDifficulty.Vip && vipWeightBonus > 0f)
+            {
+                w *= (1f + vipWeightBonus * 2f);
+            }
+
+            weights[i] = Mathf.Max(0.01f, w);
+            totalWeight += weights[i];
+        }
+
+        float roll = UnityEngine.Random.Range(0f, totalWeight);
+        float cursor = 0f;
+        for (int i = 0; i < pool.Count; i++)
+        {
+            cursor += weights[i];
+            if (roll <= cursor) return pool[i];
+        }
+
+        return pool[pool.Count - 1];
+    }
+
+    private static OrderDifficulty RollTargetDifficulty(List<OrderTemplate> availablePool, float vipWeightBonus)
+    {
+        int score = ScoreManager.Instance != null ? ScoreManager.Instance.CurrentScore : 0;
+        float wEasy, wMed, wHard, wVip;
+        if (score < 45)
+        {
+            wEasy = 0.55f; wMed = 0.35f; wHard = 0.10f; wVip = 0f;
+        }
+        else if (score <= 110)
+        {
+            wEasy = 0.25f; wMed = 0.45f; wHard = 0.25f; wVip = 0.05f;
+        }
+        else
+        {
+            wEasy = 0.15f; wMed = 0.35f; wHard = 0.35f; wVip = 0.15f;
+        }
+
+        if (vipWeightBonus > 0f && wVip > 0f)
+        {
+            wVip *= (1f + vipWeightBonus);
+        }
+
+        bool hasEasy = availablePool.Exists(t => t.EffectiveDifficulty == OrderDifficulty.Easy);
+        bool hasMed = availablePool.Exists(t => t.EffectiveDifficulty == OrderDifficulty.Medium);
+        bool hasHard = availablePool.Exists(t => t.EffectiveDifficulty == OrderDifficulty.Hard);
+        bool hasVip = availablePool.Exists(t => t.EffectiveDifficulty == OrderDifficulty.Vip);
+
+        if (!hasEasy) wEasy = 0f;
+        if (!hasMed) wMed = 0f;
+        if (!hasHard) wHard = 0f;
+        if (!hasVip) wVip = 0f;
+
+        float sum = wEasy + wMed + wHard + wVip;
+        if (sum <= 0f) return availablePool[0].EffectiveDifficulty;
+
+        float roll = UnityEngine.Random.Range(0f, sum);
+        if (roll < wEasy) return OrderDifficulty.Easy;
+        roll -= wEasy;
+        if (roll < wMed) return OrderDifficulty.Medium;
+        roll -= wMed;
+        if (roll < wHard) return OrderDifficulty.Hard;
+        return OrderDifficulty.Vip;
+    }
+
+    private HashSet<string> GetActiveBoardResources(int excludeSlot)
+    {
+        var res = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ActiveOrder order in orders)
+        {
+            if (order == null || order.slot == excludeSlot || order.requirements == null) continue;
+            foreach (var req in order.requirements)
+            {
+                if (req != null && !string.IsNullOrEmpty(req.resourceId))
+                    res.Add(req.resourceId);
+            }
+        }
+        return res;
     }
 
     private static bool ContainsStarterOrderResource(OrderTemplate template)
@@ -514,10 +638,11 @@ public class OrderBoardSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// Người chơi giao được mẫu đơn này: đảo tương ứng đã mở, mọi loại trong đơn đều đang làm ra được,
-    /// hoặc kho đã đủ cho số lượng cao nhất mẫu có thể đòi.
+    /// Ô Baseline (requireAllProducing = true): mọi loại trong đơn phải đang làm ra hoặc đủ trong kho.
+    /// Ô thường (requireAllProducing = false): chỉ cần thuộc đảo đã mở và có ít nhất 1 món đang làm ra/có sẵn,
+    /// giúp đơn đa dạng hơn và tạo động lực kéo cho người chơi.
     /// </summary>
-    private static bool CanMake(OrderTemplate template, HashSet<string> producing)
+    private static bool CanMake(OrderTemplate template, HashSet<string> producing, bool requireAllProducing = true)
     {
         if (!IsTemplateUnlockedForIslands(template))
         {
@@ -531,15 +656,24 @@ public class OrderBoardSystem : MonoBehaviour
         }
 
         ResourceInventory inventory = ResourceInventory.Instance;
+        bool anyReady = false;
         foreach (OrderRequirement requirement in template.requirements)
         {
             if (requirement == null || requirement.resource == null) continue;
 
             string resourceId = requirement.resource.resourceID;
-            if (producing.Contains(resourceId)) continue;
-            if (inventory.GetAmount(resourceId) < GetMaxAmount(template, resourceId)) return false;
+            bool ready = producing.Contains(resourceId) ||
+                (inventory != null && inventory.GetAmount(resourceId) >= GetMaxAmount(template, resourceId));
+            if (ready)
+            {
+                anyReady = true;
+            }
+            else if (requireAllProducing)
+            {
+                return false;
+            }
         }
-        return true;
+        return requireAllProducing || anyReady || template.EffectiveDifficulty == OrderDifficulty.Easy;
     }
 
     private static bool IsTemplateUnlockedForIslands(OrderTemplate template)

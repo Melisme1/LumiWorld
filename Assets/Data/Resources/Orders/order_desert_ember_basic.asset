@@ -24,3 +24,4 @@ MonoBehaviour:
   isBaseline: 1
   minScoreRequired: 0
   isVipOrder: 0
+  difficulty: 0

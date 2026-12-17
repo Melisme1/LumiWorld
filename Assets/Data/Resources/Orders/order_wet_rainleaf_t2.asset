@@ -27,3 +27,4 @@ MonoBehaviour:
   isBaseline: 0
   minScoreRequired: 65
   isVipOrder: 0
+  difficulty: 1

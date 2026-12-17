@@ -36,6 +36,7 @@ public class AchievementGoal
     // Gem thưởng do server cộng (bảng gem_reward_sources, mặc định 1 mỗi thành tựu); ở đây chỉ để hiển thị
     public int rewardGems = 1;
     public bool rewardGachaCard = false;
+    public bool rewardEpicOrLegendGacha = false;
     public bool isClaimed;
 
     public bool IsCompleted => currentCount >= targetCount;
@@ -308,6 +309,32 @@ public class AchievementManager : MonoBehaviour
                 copy.isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(copy.id);
                 achievements.Add(copy);
             }
+        EnsureCapstone19HexAchievements();
+    }
+
+    private void EnsureCapstone19HexAchievements()
+    {
+        foreach (string isl in new[] { "starter", "wet", "desert" })
+        {
+            string key = GoalKey(isl, "ACH_CAPSTONE_19HEX");
+            if (achievements.Exists(g => g.id == key)) continue;
+            string islName = isl == "starter" ? "Starter Island" : (isl == "wet" ? "Wet Island" : "Ember Dune");
+            var goal = new AchievementGoal
+            {
+                islandId = isl,
+                id = key,
+                title = $"{islName} Master",
+                description = $"Place the final 19-hex cluster to complete {islName}",
+                targetCount = 1,
+                currentCount = SavedProgress?.achievementProgress.Find(r => r.id == key)?.count ?? 0,
+                rewardCoins = 150,
+                harmonyPoints = 40,
+                rewardGems = 5,
+                rewardEpicOrLegendGacha = true,
+                isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(key)
+            };
+            achievements.Add(goal);
+        }
     }
 
     private void UpdateObservedGoal(string island, string id, int count)
@@ -499,6 +526,7 @@ public class AchievementManager : MonoBehaviour
             if (!CanEvaluateWorld()) return;
 
         InitializeIslandChapters();
+        EvaluateIsland19HexCapstones();
         if (!HabitatRuntimeManager.TryGetActive(out var habitatMgr)) return;
         foreach (string chapter in new[] { "starter", "wet" })
         {
@@ -690,22 +718,48 @@ public class AchievementManager : MonoBehaviour
                     OnNatureCardRewarded?.Invoke(habitat.natureCard);
                     break;
                 }
-            return TryGrantNonDuplicateGachaCreatureCard(chapterIsland);
+            return TryGrantNonDuplicateGachaCreatureCard(chapterIsland, epicOrLegendOnly: false);
         }
 
         if (slot == 3)
         {
-            return TryGrantNonDuplicateGachaCreatureCard(chapterIsland);
+            return TryGrantNonDuplicateGachaCreatureCard(chapterIsland, epicOrLegendOnly: false);
         }
 
         return null;
     }
 
+    private void EvaluateIsland19HexCapstones()
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (islands == null || islands.Catalog == null || islands.Catalog.islands == null) return;
+        var worldGen = FindAnyObjectByType<HexWorldGenerator>();
+        if (worldGen == null || worldGen.MapTiles == null) return;
+
+        foreach (var def in islands.Catalog.islands)
+        {
+            if (def == null || string.IsNullOrEmpty(def.id) || !islands.IsUnlocked(def.id)) continue;
+            var boundary = def.CreateBoundary();
+            int total = 0;
+            int placed = 0;
+            foreach (var hex in boundary.LandHexes)
+            {
+                total++;
+                if (worldGen.MapTiles.ContainsKey(hex)) placed++;
+            }
+            if (total > 0 && placed >= total)
+            {
+                UpdateObservedGoal(def.id, "ACH_CAPSTONE_19HEX", 1);
+            }
+        }
+    }
+
     /// <summary>
-    /// Thưởng 1 thẻ sinh vật Gacha không trùng (ưu tiên Hybrid hoặc thẻ chưa từng sở hữu
-    /// theo đúng tiến trình đảo đã mở khóa).
+    /// Thưởng 1 thẻ sinh vật Gacha không trùng:
+    /// - epicOrLegendOnly = false: chỉ ra Basic Common chưa từng sở hữu theo đảo đã mở.
+    /// - epicOrLegendOnly = true: chỉ ra Epic / Legendary chưa từng sở hữu (dùng cho Capstone hoàn thiện 19-hex đảo).
     /// </summary>
-    private CardData TryGrantNonDuplicateGachaCreatureCard(string preferredIslandId = null)
+    private CardData TryGrantNonDuplicateGachaCreatureCard(string preferredIslandId = null, bool epicOrLegendOnly = false)
     {
         if (CardDeskController.Instance == null) return null;
 
@@ -732,57 +786,37 @@ public class AchievementManager : MonoBehaviour
 
         if (byId.Count == 0) return null;
 
-        var unownedHybrids = new List<CardData>();
-        var unownedBasics = new List<CardData>();
-        var fallbackHybrids = new List<CardData>();
-        var fallbackAll = new List<CardData>();
+        var unownedTarget = new List<CardData>();
+        var fallbackTarget = new List<CardData>();
 
         foreach (var kvp in byId)
         {
             CardData card = kvp.Value;
             string id = kvp.Key;
-            bool isHybrid = BreedingManager.IsNewHybridKey(id);
+            bool isEpicOrLegend = card.rarity == CardRarity.Epic || card.rarity == CardRarity.Legend;
+            bool isBasicCommon = card.rarity == CardRarity.Common && !BreedingManager.IsNewHybridKey(id);
+
+            if (epicOrLegendOnly ? !isEpicOrLegend : !isBasicCommon)
+                continue;
+
             bool discovered = saveSystem != null && saveSystem.IsCreatureDiscovered(id);
             bool held = CardDeskController.Instance.GetHeldCount(id) > 0;
 
-            fallbackAll.Add(card);
-            if (isHybrid) fallbackHybrids.Add(card);
-
+            fallbackTarget.Add(card);
             if (!discovered && !held)
             {
-                if (isHybrid) unownedHybrids.Add(card);
-                else unownedBasics.Add(card);
+                unownedTarget.Add(card);
             }
         }
 
-        CardData chosen = null;
-        if (unownedHybrids.Count > 0 && unownedBasics.Count > 0)
-        {
-            bool pickHybrid = UnityEngine.Random.value < 0.4f;
-            var pool = pickHybrid ? unownedHybrids : unownedBasics;
-            chosen = PickPreferredIslandCard(pool, preferredIslandId);
-        }
-        else if (unownedHybrids.Count > 0)
-        {
-            chosen = PickPreferredIslandCard(unownedHybrids, preferredIslandId);
-        }
-        else if (unownedBasics.Count > 0)
-        {
-            chosen = PickPreferredIslandCard(unownedBasics, preferredIslandId);
-        }
-        else if (fallbackHybrids.Count > 0)
-        {
-            chosen = PickPreferredIslandCard(fallbackHybrids, preferredIslandId);
-        }
-        else
-        {
-            chosen = PickPreferredIslandCard(fallbackAll, preferredIslandId);
-        }
+        CardData chosen = unownedTarget.Count > 0
+            ? PickPreferredIslandCard(unownedTarget, preferredIslandId)
+            : PickPreferredIslandCard(fallbackTarget, preferredIslandId);
 
         if (chosen == null) return null;
         CardDeskController.Instance.AddCardsWithoutSaving(chosen, 1);
         OnGachaCardRewarded?.Invoke(chosen);
-        Debug.Log($"[LumiWorld Gacha] Thưởng thẻ không trùng: {chosen.cardName} ({chosen.EffectiveCardId})");
+        Debug.Log($"[LumiWorld Gacha] Thưởng thẻ ({(epicOrLegendOnly ? "Capstone Epic/Legend" : "Basic Common")}): {chosen.cardName} ({chosen.EffectiveCardId})");
         return chosen;
     }
 
@@ -925,10 +959,12 @@ public class AchievementManager : MonoBehaviour
             AddHarmony(goal.harmonyPoints);
         }
 
-        // 4. Thưởng thẻ Gacha không trùng (nếu thành tựu có bật)
-        CardData gachaCard = goal.rewardGachaCard
-            ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId)
-            : null;
+        // 4. Thưởng thẻ Gacha không trùng (Capstone 19-hex thưởng Epic/Legend; Achievement thường chỉ thưởng Basic Common)
+        CardData gachaCard = goal.rewardEpicOrLegendGacha
+            ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId, epicOrLegendOnly: true)
+            : (goal.rewardGachaCard
+                ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId, epicOrLegendOnly: false)
+                : null);
 
         SaveProgressNow();
 

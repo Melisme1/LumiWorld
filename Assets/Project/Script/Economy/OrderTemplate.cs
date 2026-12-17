@@ -2,6 +2,14 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum OrderDifficulty
+{
+    Easy = 0,
+    Medium = 1,
+    Hard = 2,
+    Vip = 3
+}
+
 /// <summary>
 /// Mẫu đơn hàng của một khách NPC (ví dụ Thợ mộc làng cần 8 đến 12 Gỗ).
 /// Bảng Đơn Hàng chọn ngẫu nhiên một mẫu rồi chốt số lượng trong khoảng min-max của từng dòng.
@@ -44,6 +52,23 @@ public class OrderTemplate : ScriptableObject
 
     [Tooltip("Đánh dấu đơn hàng VIP / Hiếm (được tăng tỉ lệ xuất hiện khi Epic Breezehorn/Karstshell hoạt động).")]
     public bool isVipOrder = false;
+
+    [Tooltip("Bậc độ khó của đơn hàng (Dễ / Trung bình / Khó / VIP).")]
+    public OrderDifficulty difficulty = OrderDifficulty.Easy;
+
+    public OrderDifficulty EffectiveDifficulty
+    {
+        get
+        {
+            if (isVipOrder || difficulty == OrderDifficulty.Vip) return OrderDifficulty.Vip;
+            if (difficulty != OrderDifficulty.Easy) return difficulty;
+            if (isBaseline) return OrderDifficulty.Easy;
+            int reqCount = requirements != null ? requirements.Count : 0;
+            if (reqCount >= 3 || minScoreRequired >= 100) return OrderDifficulty.Hard;
+            if (reqCount == 2 || minScoreRequired >= 25) return OrderDifficulty.Medium;
+            return OrderDifficulty.Easy;
+        }
+    }
 
     private void OnValidate()
     {
