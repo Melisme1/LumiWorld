@@ -34,6 +34,9 @@ namespace LumiWorld.Acs.Islands
         public GameObject centerLandmark;
         public GameObject[] reclamationObstacles;
         public CardData[] startingNature;
+        [Tooltip("Nếu có: mở đảo luôn tặng các Nature này (mỗi loại 3 thẻ) kèm 1 thẻ thú thường ngẫu nhiên sống chính ở môi trường đó, " +
+                 "thay cho 1 Nature ngẫu nhiên trong startingNature. Nature đầu tiên quyết định độ cao đất trung tâm.")]
+        public CardData[] startingKitNature;
         public CardData rainCard;
         public int startingRain = 6;
         public GameObject[] dryTiles;

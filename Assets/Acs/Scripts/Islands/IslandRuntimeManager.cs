@@ -187,13 +187,17 @@ namespace LumiWorld.Acs.Islands
             var save = EconomySaveSystem.Instance;
             var record = save.Progress.islandAccess.Find(r => r.islandId == island.id);
             if (record == null) return;
+            var kitNature = island.startingKitNature?.Where(c => c != null).ToList();
+            bool hasKit = kitNature != null && kitNature.Count > 0 && !island.grantAllStartingNature;
             if (string.IsNullOrEmpty(record.startingNatureId))
             {
-                record.startingNatureId = island.startingNature[UnityEngine.Random.Range(0, island.startingNature.Length)].cardID;
+                record.startingNatureId = hasKit ? kitNature[0].cardID
+                    : island.startingNature[UnityEngine.Random.Range(0, island.startingNature.Length)].cardID;
                 save.MarkDirty();
                 if (!save.SaveNow()) { record.startingNatureId = null; save.MarkDirty(); return; }
             }
-            var nature = island.startingNature.FirstOrDefault(c => c != null && c.cardID == record.startingNatureId);
+            var nature = island.startingNature.Concat(hasKit ? kitNature : Enumerable.Empty<CardData>())
+                .FirstOrDefault(c => c != null && c.cardID == record.startingNatureId);
             if (nature == null) return;
             if (!record.initialLandCreated)
             {
@@ -245,20 +249,56 @@ namespace LumiWorld.Acs.Islands
                 }
                 return;
             }
-            int oldNature = hand.GetHeldCount(nature.cardID);
-            bool grantRain = island.allowsRain && island.rainCard != null && island.startingRain > 0;
-            int oldRain = grantRain ? hand.GetHeldCount(island.rainCard.cardID) : 0;
-            hand.AddCardsWithoutSaving(nature, 3);
-            if (grantRain) hand.AddCardsWithoutSaving(island.rainCard, island.startingRain);
-            record.initialHandGranted = hand.GetHeldCount(nature.cardID) == oldNature + 3 &&
-                (!grantRain || hand.GetHeldCount(island.rainCard.cardID) == oldRain + island.startingRain);
+            // Bộ quà mở đảo: 1 Nature ngẫu nhiên (cũ), hoặc các Nature cố định kèm 1 thú cho mỗi môi trường (startingKitNature).
+            var kit = new List<(CardData card, int count)>();
+            if (hasKit)
+            {
+                foreach (var kitCard in kitNature)
+                {
+                    kit.Add((kitCard, 3));
+                    var resident = PickResidentCreature(kitCard);
+                    if (resident != null) kit.Add((resident, 1));
+                    else Debug.LogWarning($"[LumiWorld Islands] Không tìm thấy thú thường sống chính ở {kitCard.cardID} để tặng khi mở {island.id}.");
+                }
+            }
+            else kit.Add((nature, 3));
+            if (island.allowsRain && island.rainCard != null && island.startingRain > 0) kit.Add((island.rainCard, island.startingRain));
+
+            var heldBefore = new Dictionary<string, int>();
+            foreach (var gift in kit)
+            {
+                string key = CardDeskController.GetCardKey(gift.card);
+                if (!heldBefore.ContainsKey(key)) heldBefore[key] = hand.GetHeldCount(key);
+            }
+            bool granted = true;
+            foreach (var gift in kit) granted &= hand.AddCardsWithoutSaving(gift.card, gift.count);
+            record.initialHandGranted = granted;
             save.MarkDirty();
             if (!record.initialHandGranted || !save.SaveNow())
             {
                 record.initialHandGranted = false;
-                hand.TakeCardsWithoutSaving(nature.cardID, hand.GetHeldCount(nature.cardID) - oldNature);
-                if (grantRain) hand.TakeCardsWithoutSaving(island.rainCard.cardID, hand.GetHeldCount(island.rainCard.cardID) - oldRain);
+                foreach (var pair in heldBefore)
+                {
+                    int added = hand.GetHeldCount(pair.Key) - pair.Value;
+                    if (added > 0) hand.TakeCardsWithoutSaving(pair.Key, added);
+                }
+                save.MarkDirty();
             }
+        }
+
+        /// <summary>Thú thường (không phải thú lai) ngẫu nhiên có môi trường chính là Nature này.</summary>
+        private CardData PickResidentCreature(CardData natureCard)
+        {
+            var productionCatalog = habitats != null ? habitats.Catalog : null;
+            if (natureCard == null || productionCatalog == null || productionCatalog.speciesRegistry == null ||
+                !productionCatalog.TryGetHabitat(natureCard.cardID, out var definition)) return null;
+            var candidates = productionCatalog.speciesRegistry.entries
+                .Where(e => e != null && e.IsActive && e.creatureCard != null && e.primaryAffinity == definition.affinity &&
+                            !BreedingManager.IsKnownHybridCard(e.creatureCard))
+                .Select(e => e.creatureCard)
+                .Distinct()
+                .ToList();
+            return candidates.Count > 0 ? candidates[UnityEngine.Random.Range(0, candidates.Count)] : null;
         }
     }
 }
