@@ -111,4 +111,21 @@ public class CardCatalog : ScriptableObject
 
     /// <summary>All cards in the catalog (read-only). Used for listing/filtering in UI.</summary>
     public System.Collections.Generic.IReadOnlyList<CardData> AllCards => cards;
+
+    private static CardCatalog sharedCatalog;
+
+    /// <summary>
+    /// Danh mục thẻ đang dùng: của WorldSaveSystem trong màn chơi, ngoài ra là bản chung trong Resources/CardCatalog.
+    /// Có thể null nếu thiếu cả hai (người gọi phải kiểm tra).
+    /// </summary>
+    public static CardCatalog Instance
+    {
+        get
+        {
+            if (WorldSaveSystem.Instance != null && WorldSaveSystem.Instance.Cards != null)
+                return WorldSaveSystem.Instance.Cards;
+            if (sharedCatalog == null) sharedCatalog = Resources.Load<CardCatalog>("CardCatalog");
+            return sharedCatalog;
+        }
+    }
 }
