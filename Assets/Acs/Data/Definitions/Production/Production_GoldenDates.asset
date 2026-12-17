@@ -17,9 +17,6 @@ MonoBehaviour:
   affinity: 10
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: v
-    role: a
-    minimumCount: 1
-  - gddSpeciesKey: 1
-    role: 
+  - gddSpeciesKey: vapormel
+    role: 1
     minimumCount: 1

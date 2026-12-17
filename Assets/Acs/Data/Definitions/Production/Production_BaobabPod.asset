@@ -17,9 +17,6 @@ MonoBehaviour:
   affinity: 9
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: m
-    role: e
-    minimumCount: 1
-  - gddSpeciesKey: 1
-    role: 
+  - gddSpeciesKey: mesamoth
+    role: 1
     minimumCount: 1

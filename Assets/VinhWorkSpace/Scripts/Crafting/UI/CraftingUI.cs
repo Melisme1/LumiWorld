@@ -502,7 +502,10 @@ namespace LumiWorld.Economy.Crafting
             CraftingRecipeData subRecipe = CraftingCatalog.FindByOutput(resourceId);
             BiomeAffinity? sourceAffinity = ResolveBiomeAffinity(resourceId);
             string biomeName = sourceAffinity.HasValue ? sourceAffinity.Value.ToString() : "Leafwood";
-            string sourceLabel = subRecipe != null ? "Crafting recipe" : $"{biomeName} harvest";
+            // Tài nguyên hiếm không khai thác được: chỉ rơi khi thu hoạch biome có thú lai Epic/Legend tương ứng.
+            bool isRareDrop = subRecipe == null && resourceId.IndexOf(".rare.", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            string sourceLabel = subRecipe != null ? "Crafting recipe"
+                : isRareDrop ? "Rare drop · Epic/Legend hybrid" : $"{biomeName} harvest";
             Sprite sourceIcon = subRecipe != null ? LumiWorldUITheme.Glyph("G-02") : LumiWorldUITheme.BiomeEmblem(biomeName);
 
             RectTransform overlay = EconomyHUD.CreateRect("IngredientPopoverOverlay", ui.panel);
@@ -657,7 +660,14 @@ namespace LumiWorld.Economy.Crafting
         private static BiomeAffinity? ResolveBiomeAffinity(string resourceId)
         {
             if (string.IsNullOrEmpty(resourceId)) return null;
+            // Ưu tiên dữ liệu khai thác thật (ResourceProductionCatalog): đúng cho mọi đảo, kể cả Ember Dune.
+            if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitats) && habitats.Catalog != null)
+            {
+                var definition = LumiWorld.Acs.HabitatEligibilityService.FindDefinition(habitats.Catalog, resourceId);
+                if (definition != null && definition.affinity != BiomeAffinity.None) return definition.affinity;
+            }
             string lower = resourceId.ToLowerInvariant();
+            if (lower.Contains(".rare.")) return null;
             if (lower.Contains("leafwood") || lower.Contains("oak") || lower.Contains("bark") || lower.Contains("sticks") || lower.Contains("tender_leaves") || lower.Contains("raspberries") || lower.Contains("acorns"))
                 return BiomeAffinity.Leafwood;
             if (lower.Contains("bloomfield") || lower.Contains("daisies") || lower.Contains("dandelion") || lower.Contains("nectar") || lower.Contains("lavender") || lower.Contains("wheat") || lower.Contains("wheet"))
@@ -668,6 +678,10 @@ namespace LumiWorld.Economy.Crafting
             if (lower.Contains("lilywater")) return BiomeAffinity.Lilywater;
             if (lower.Contains("streamstone")) return BiomeAffinity.Streamstone;
             if (lower.Contains("rainleaf")) return BiomeAffinity.Rainleaf;
+            if (lower.Contains("sundunes")) return BiomeAffinity.Sundunes;
+            if (lower.Contains("savannah")) return BiomeAffinity.Savannah;
+            if (lower.Contains("oasis")) return BiomeAffinity.Oasis;
+            if (lower.Contains("ember")) return BiomeAffinity.Ember;
             return BiomeAffinity.Leafwood;
         }
 

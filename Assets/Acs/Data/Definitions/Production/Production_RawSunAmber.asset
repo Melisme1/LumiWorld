@@ -17,9 +17,6 @@ MonoBehaviour:
   affinity: 8
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: a
-    role: m
-    minimumCount: 1
-  - gddSpeciesKey: 1
-    role: 
+  - gddSpeciesKey: ambersting
+    role: 1
     minimumCount: 1

@@ -17,9 +17,6 @@ MonoBehaviour:
   affinity: 8
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: s
-    role: p
-    minimumCount: 1
-  - gddSpeciesKey: 1
-    role: 
+  - gddSpeciesKey: sparkrunner
+    role: 1
     minimumCount: 1

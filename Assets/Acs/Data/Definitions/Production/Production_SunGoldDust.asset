@@ -17,9 +17,6 @@ MonoBehaviour:
   affinity: 8
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: g
-    role: i
-    minimumCount: 1
-  - gddSpeciesKey: 1
-    role: 
+  - gddSpeciesKey: gildscarab
+    role: 1
     minimumCount: 1

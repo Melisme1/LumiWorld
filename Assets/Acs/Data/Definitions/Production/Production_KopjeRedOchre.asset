@@ -17,9 +17,6 @@ MonoBehaviour:
   affinity: 9
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: p
-    role: y
-    minimumCount: 1
-  - gddSpeciesKey: 1
-    role: 
+  - gddSpeciesKey: pyrosable
+    role: 1
     minimumCount: 1

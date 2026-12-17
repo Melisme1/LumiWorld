@@ -17,9 +17,6 @@ MonoBehaviour:
   affinity: 9
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: s
-    role: u
-    minimumCount: 1
-  - gddSpeciesKey: 1
-    role: 
+  - gddSpeciesKey: sunquill
+    role: 1
     minimumCount: 1
