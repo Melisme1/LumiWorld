@@ -23,7 +23,16 @@ public sealed class FpsMonitor : MonoBehaviour
 
     private static FpsMonitor instance;
 
-    private readonly List<float> frameTimesMs = new List<float>(65536);
+    // Thời gian khung hình gom theo ô 0,1 ms (0–1000 ms). Không giữ danh sách mọi khung hình:
+    // bản trước chép và sắp xếp cả danh sách đó mỗi lần vẽ bảng (2 lần mỗi khung), nên càng đo lâu game càng chậm.
+    private const int BucketsPerMs = 10;
+    private const int BucketCount = 1000 * BucketsPerMs + 1;
+    private readonly int[] frameBuckets = new int[BucketCount];
+    private readonly double[] frameBucketSumsMs = new double[BucketCount];
+    private int frameCount;
+    private float worstFrameMs;
+    private Summary cachedSummary;
+    private float nextSummaryTime;
     private readonly List<float> perSecondFps = new List<float>(4096);
     private bool visible = true;
     private float windowTime;
@@ -57,7 +66,12 @@ public sealed class FpsMonitor : MonoBehaviour
         float dt = Time.unscaledDeltaTime;
         if (dt <= 0f) return;
 
-        frameTimesMs.Add(dt * 1000f);
+        float frameMs = dt * 1000f;
+        int bucket = Mathf.Min(BucketCount - 1, (int)(frameMs * BucketsPerMs));
+        frameBuckets[bucket]++;
+        frameBucketSumsMs[bucket] += frameMs;
+        frameCount++;
+        if (frameMs > worstFrameMs) worstFrameMs = frameMs;
         measuredSeconds += dt;
 
         windowTime += dt;
@@ -81,7 +95,11 @@ public sealed class FpsMonitor : MonoBehaviour
 
     private void ResetMeasurement()
     {
-        frameTimesMs.Clear();
+        Array.Clear(frameBuckets, 0, frameBuckets.Length);
+        Array.Clear(frameBucketSumsMs, 0, frameBucketSumsMs.Length);
+        frameCount = 0;
+        worstFrameMs = 0f;
+        nextSummaryTime = 0f;
         perSecondFps.Clear();
         measuredSeconds = 0f;
         windowTime = secondTime = 0f;
@@ -98,17 +116,15 @@ public sealed class FpsMonitor : MonoBehaviour
 
     private Summary Summarize()
     {
-        var s = new Summary { frames = frameTimesMs.Count, seconds = measuredSeconds };
+        var s = new Summary { frames = frameCount, seconds = measuredSeconds };
         if (s.frames == 0) return s;
 
         s.avgFps = s.frames / Mathf.Max(0.0001f, measuredSeconds);
         s.avgMs = measuredSeconds * 1000f / s.frames;
 
-        var sorted = new List<float>(frameTimesMs);
-        sorted.Sort();                         // tăng dần: khung chậm nhất ở cuối
-        s.worstMs = sorted[sorted.Count - 1];
-        s.low1Fps = 1000f / AverageOfSlowest(sorted, 0.01f);
-        s.low01Fps = 1000f / AverageOfSlowest(sorted, 0.001f);
+        s.worstMs = worstFrameMs;
+        s.low1Fps = 1000f / AverageOfSlowest(0.01f);
+        s.low01Fps = 1000f / AverageOfSlowest(0.001f);
 
         if (perSecondFps.Count > 0)
         {
@@ -130,17 +146,26 @@ public sealed class FpsMonitor : MonoBehaviour
         return s;
     }
 
-    private static float AverageOfSlowest(List<float> sortedAscendingMs, float fraction)
+    /// <summary>Thời gian trung bình (ms) của phần khung chậm nhất, đọc từ các ô từ chậm xuống nhanh.</summary>
+    private float AverageOfSlowest(float fraction)
     {
-        int count = Mathf.Max(1, Mathf.CeilToInt(sortedAscendingMs.Count * fraction));
+        int wanted = Mathf.Max(1, Mathf.CeilToInt(frameCount * fraction));
+        int taken = 0;
         double sum = 0;
-        for (int i = sortedAscendingMs.Count - count; i < sortedAscendingMs.Count; i++) sum += sortedAscendingMs[i];
-        return (float)(sum / count);
+        for (int b = BucketCount - 1; b >= 0 && taken < wanted; b--)
+        {
+            int inBucket = frameBuckets[b];
+            if (inBucket == 0) continue;
+            int use = Mathf.Min(inBucket, wanted - taken);
+            sum += frameBucketSumsMs[b] / inBucket * use;
+            taken += use;
+        }
+        return taken > 0 ? (float)(sum / taken) : 0f;
     }
 
     private void SaveReport()
     {
-        if (frameTimesMs.Count == 0) return;
+        if (frameCount == 0) return;
         Summary s = Summarize();
         var inv = CultureInfo.InvariantCulture;
         var sb = new StringBuilder();
@@ -198,7 +223,13 @@ public sealed class FpsMonitor : MonoBehaviour
             style.padding = new RectOffset(8, 8, 6, 6);
         }
 
-        Summary s = Summarize();
+        // Tính lại tóm tắt tối đa mỗi giây một lần, không phải mỗi lần vẽ.
+        if (Time.unscaledTime >= nextSummaryTime)
+        {
+            cachedSummary = Summarize();
+            nextSummaryTime = Time.unscaledTime + 1f;
+        }
+        Summary s = cachedSummary;
         string color = currentFps >= TargetFps - 0.5f ? "#7CFC7C" : currentFps >= 30f ? "#FFD25A" : "#FF6B6B";
         string text =
             $"<b><color={color}>{currentFps:0} FPS</color></b>  ({(currentFps > 0 ? 1000f / currentFps : 0f):0.0} ms)\n" +
