@@ -770,11 +770,19 @@ public class AchievementManager : MonoBehaviour
         void Collect(IEnumerable<CardData> source)
         {
             if (source == null) return;
+            HabitatRuntimeManager.TryGetActive(out var habMgr);
+            var registry = habMgr != null && habMgr.Catalog != null ? habMgr.Catalog.speciesRegistry : null;
             foreach (var c in source)
             {
                 if (c == null || c.cardType != CardType.Creature) continue;
                 string id = c.EffectiveCardId;
                 if (string.IsNullOrEmpty(id) || byId.ContainsKey(id)) continue;
+                if (string.Equals(id, "cow_1", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(id, "creature_fox", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(id, "creature_craggle", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (c.animalSpeciesData == null) continue;
+                if (registry != null && !registry.TryGetActiveBySpeciesId(c.animalSpeciesData.speciesID, out _)) continue;
                 string isl = string.IsNullOrEmpty(c.islandId) ? "starter" : c.islandId;
                 if (isl != "starter" && (islands == null || !islands.IsUnlocked(isl))) continue;
                 byId[id] = c;

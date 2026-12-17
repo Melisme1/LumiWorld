@@ -45,10 +45,12 @@ public class OrderBoardUI : MonoBehaviour
     {
         public int slot;
         public RectTransform rect;
+        public Image cardBg;
         public Image selectionBorder;
         public GameObject activeContent;
         public Image portrait;
         public TextMeshProUGUI customerName;
+        public Image tagBg;
         public TextMeshProUGUI tagText;
         public readonly List<ReqPillView> reqRows = new List<ReqPillView>();
         public TextMeshProUGUI rewardText;
@@ -67,6 +69,7 @@ public class OrderBoardUI : MonoBehaviour
 
     private class ReqPillView
     {
+        public string resourceId;
         public GameObject root;
         public Image icon;
         public TextMeshProUGUI name;
@@ -360,6 +363,7 @@ public class OrderBoardUI : MonoBehaviour
 
             if (order == null)
             {
+                if (row.cardBg != null) row.cardBg.color = LumiWorldUITheme.Slot;
                 UpdateEmptyOrderRow(row);
                 continue;
             }
@@ -370,12 +374,15 @@ public class OrderBoardUI : MonoBehaviour
             row.portrait.sprite = ResolvePortraitSprite(tpl, order.templateId, customer);
 
             bool baseline = row.slot == OrderBoardSystem.BaselineSlot;
-            row.tagText.text = baseline ? "Basic order" : (order.requirements.Count > 1 ? "Mixed order" : "Regular order");
-            row.tagText.color = baseline ? LumiWorldUITheme.Warning : LumiWorldUITheme.Muted;
+            GetDifficultyStyle(tpl, baseline, out string badgeLabel, out _, out Color badgeBgCol, out Color badgeTxtCol, out Color cardTint);
+            row.tagText.text = badgeLabel;
+            row.tagText.color = badgeTxtCol;
+            if (row.tagBg != null) row.tagBg.color = badgeBgCol;
+            if (row.cardBg != null) row.cardBg.color = cardTint;
 
             if (row.skipButton != null)
             {
-                row.skipButton.gameObject.SetActive(true);
+                row.skipButton.gameObject.SetActive(!baseline);
                 if (row.skipButtonLabel != null)
                 {
                     row.skipButtonLabel.text = "Cancel";
@@ -417,7 +424,7 @@ public class OrderBoardUI : MonoBehaviour
         if (detailRewardValue != null && detailRewardValue.transform.parent != null)
             detailRewardValue.transform.parent.gameObject.SetActive(hasOrder);
         deliverButton.gameObject.SetActive(hasOrder);
-        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder);
+        if (discardButton != null) discardButton.gameObject.SetActive(hasOrder && selectedOrderSlot != OrderBoardSystem.BaselineSlot);
 
         if (!hasOrder)
         {
@@ -431,9 +438,10 @@ public class OrderBoardUI : MonoBehaviour
         OrderTemplate tpl = board.FindTemplate(order.templateId);
         string customer = tpl != null && !string.IsNullOrEmpty(tpl.customerName) ? tpl.customerName : "Customer";
         detailCustomerName.text = customer;
-        detailOrderTag.text = selectedOrderSlot == OrderBoardSystem.BaselineSlot
-            ? "Basic order"
-            : (order.requirements.Count > 1 ? "Mixed order" : "Regular order");
+        bool detailBaseline = selectedOrderSlot == OrderBoardSystem.BaselineSlot;
+        GetDifficultyStyle(tpl, detailBaseline, out _, out string detailLabel, out _, out Color detailTagColor, out _);
+        detailOrderTag.text = detailLabel;
+        detailOrderTag.color = detailTagColor;
         detailPortrait.sprite = ResolvePortraitSprite(tpl, order.templateId, customer);
 
         if (order.requirements.Count > 0)
@@ -459,9 +467,14 @@ public class OrderBoardUI : MonoBehaviour
             int have = inventory != null ? inventory.GetAmount(need.resourceId) : 0;
             bool ok = have >= need.amount;
 
+            req.resourceId = need.resourceId;
             req.icon.sprite = ResourceIconUtility.GetResourceSprite(res);
             req.name.text = ResourceInventoryUIPresentation.LocalizeResourceName(need.resourceId, res != null ? res.resourceName : need.resourceId);
             ApplyReqFractionPill(req, have, need.amount, ok);
+            if (req.owned != null && !ok)
+            {
+                req.owned.text = $"Owned: {FormatNumber(have)} · Tap for guide";
+            }
         }
 
         detailRewardValue.text = FormatNumber(order.rewardCoins) + " coins";
@@ -529,10 +542,75 @@ public class OrderBoardUI : MonoBehaviour
 
     private void OnDiscardSlot(int slot)
     {
-        if (board.Discard(slot))
+        if (board == null || slot == OrderBoardSystem.BaselineSlot) return;
+        ActiveOrder order = board.GetOrder(slot);
+        if (order == null) return;
+
+        OrderTemplate tpl = board.FindTemplate(order.templateId);
+        string customer = tpl != null && !string.IsNullOrEmpty(tpl.customerName) ? tpl.customerName : "this customer";
+        int mins = Mathf.Max(1, Mathf.RoundToInt(board.RefillSeconds / 60f));
+        string msg = $"Cancel {customer}'s order?\nA new order will arrive in {mins} min.";
+
+        GameDialogUI.ShowConfirm(msg, () =>
         {
-            OrderRowView row = orderRows.Find(r => r.slot == slot);
-            if (row != null) Punch(ref row.punch, row.rect, 0.96f);
+            if (board != null && board.Discard(slot))
+            {
+                OrderRowView row = orderRows.Find(r => r.slot == slot);
+                if (row != null) Punch(ref row.punch, row.rect, 0.96f);
+            }
+        }, title: "CANCEL ORDER");
+    }
+
+    private static void GetDifficultyStyle(
+        OrderTemplate tpl,
+        bool baseline,
+        out string badgeLabel,
+        out string detailLabel,
+        out Color badgeBg,
+        out Color badgeText,
+        out Color cardTint)
+    {
+        if (baseline)
+        {
+            badgeLabel = "BASIC";
+            detailLabel = "Basic order · Always available";
+            badgeBg = new Color(0.89f, 0.96f, 0.90f, 1f);
+            badgeText = new Color(0.18f, 0.49f, 0.20f, 1f);
+            cardTint = LumiWorldUITheme.Slot;
+            return;
+        }
+
+        OrderDifficulty diff = tpl != null ? tpl.EffectiveDifficulty : OrderDifficulty.Easy;
+        switch (diff)
+        {
+            case OrderDifficulty.Vip:
+                badgeLabel = "★ VIP";
+                detailLabel = "VIP Order · High Reward";
+                badgeBg = new Color(0.95f, 0.90f, 1.00f, 1f);
+                badgeText = new Color(0.45f, 0.16f, 0.68f, 1f);
+                cardTint = new Color(0.985f, 0.965f, 1.00f, 1f);
+                break;
+            case OrderDifficulty.Hard:
+                badgeLabel = "HARD";
+                detailLabel = "Hard Order · Multi-item";
+                badgeBg = new Color(0.99f, 0.91f, 0.90f, 1f);
+                badgeText = new Color(0.72f, 0.14f, 0.14f, 1f);
+                cardTint = new Color(1.00f, 0.975f, 0.97f, 1f);
+                break;
+            case OrderDifficulty.Medium:
+                badgeLabel = "MEDIUM";
+                detailLabel = "Medium Order";
+                badgeBg = new Color(1.00f, 0.95f, 0.85f, 1f);
+                badgeText = new Color(0.71f, 0.36f, 0.04f, 1f);
+                cardTint = new Color(1.00f, 0.99f, 0.96f, 1f);
+                break;
+            default:
+                badgeLabel = "EASY";
+                detailLabel = "Easy Order";
+                badgeBg = new Color(0.90f, 0.96f, 0.91f, 1f);
+                badgeText = new Color(0.18f, 0.49f, 0.20f, 1f);
+                cardTint = LumiWorldUITheme.Slot;
+                break;
         }
     }
 
@@ -955,6 +1033,7 @@ public class OrderBoardUI : MonoBehaviour
         OrderRowView row = new OrderRowView { slot = slot };
         Image cardBg = LumiWorldUITheme.CreateRoundedSurface(parent, "OrderSlot_" + slot, LumiWorldUITheme.Slot, new Color(0.88f, 0.85f, 0.80f, 1f), 16, 1.2f, 2.5f, 0.13f, true);
         row.rect = cardBg.rectTransform;
+        row.cardBg = cardBg;
         LumiWorldUITheme.PlaceTopLeft(row.rect, 12f, y, width, height);
 
         Button selectBtn = cardBg.gameObject.AddComponent<Button>();
@@ -980,8 +1059,10 @@ public class OrderBoardUI : MonoBehaviour
         row.customerName = LumiWorldUITheme.CreateLabel(activeObj.transform, "Customer", "Customer", 15f, LumiWorldUITheme.Text, true);
         LumiWorldUITheme.PlaceTopLeft(row.customerName.rectTransform, 90f, 10f, 240f, 24f);
 
-        row.tagText = LumiWorldUITheme.CreateLabel(activeObj.transform, "Tag", "Basic order", 11f, LumiWorldUITheme.Muted, false);
-        LumiWorldUITheme.PlaceTopLeft(row.tagText.rectTransform, 90f, 88f, 180f, 18f);
+        row.tagBg = LumiWorldUITheme.CreateRoundedSurface(activeObj.transform, "TagPill", new Color(0.90f, 0.96f, 0.91f, 1f), Color.clear, 10, 0f, 0f, 0f);
+        LumiWorldUITheme.PlaceTopLeft(row.tagBg.rectTransform, 12f, 84f, 68f, 22f);
+        row.tagText = LumiWorldUITheme.CreateLabel(row.tagBg.transform, "Tag", "BASIC", 10f, new Color(0.18f, 0.49f, 0.20f, 1f), true, TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(row.tagText.rectTransform, 0f);
 
         // Requirements inside row (art + name + min(have, req)/req pill)
         for (int i = 0; i < 3; i++)
@@ -1130,7 +1211,11 @@ public class OrderBoardUI : MonoBehaviour
         rowBg.sprite = LumiWorldUITheme.GetCapsuleSprite(32);
         rowBg.type = Image.Type.Sliced;
         rowBg.color = LumiWorldUITheme.Window;
-        rowBg.raycastTarget = false;
+        rowBg.raycastTarget = true;
+
+        Button rowBtn = root.AddComponent<Button>();
+        rowBtn.targetGraphic = rowBg;
+        LumiWorldUITheme.ApplyButtonDisabledNeutral(rowBtn);
 
         GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
         icObj.transform.SetParent(root.transform, false);
@@ -1155,7 +1240,130 @@ public class OrderBoardUI : MonoBehaviour
         TextMeshProUGUI countTxt = LumiWorldUITheme.CreateLabel(pillObj.transform, "Count", "0 / 10", 12f, LumiWorldUITheme.Success, true, TextAlignmentOptions.Center);
         LumiWorldUITheme.Stretch(countTxt.rectTransform);
 
-        return new ReqPillView { root = root, icon = ic, name = nameTxt, owned = ownedTxt, pillBg = pillBg, count = countTxt };
+        var view = new ReqPillView { root = root, icon = ic, name = nameTxt, owned = ownedTxt, pillBg = pillBg, count = countTxt };
+        rowBtn.onClick.AddListener(() => ShowResourceGuide(view.resourceId));
+        return view;
+    }
+
+    private void ShowResourceGuide(string resourceId)
+    {
+        if (string.IsNullOrEmpty(resourceId)) return;
+        ResourceData res = ResourceCatalog.Find(resourceId);
+        string displayName = ResourceInventoryUIPresentation.LocalizeResourceName(
+            resourceId,
+            res != null ? res.resourceName : resourceId);
+
+        string guide = BuildResourceAcquisitionGuide(resourceId, displayName);
+        GameDialogUI.ShowNotice(guide, title: $"HOW TO GET: {displayName.ToUpperInvariant()}");
+    }
+
+    private string BuildResourceAcquisitionGuide(string resourceId, string displayName)
+    {
+        var sb = new System.Text.StringBuilder();
+
+        // 1. Habitat Production resource (T1 / T2 / T3)
+        if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habMgr) && habMgr.Catalog != null)
+        {
+            var prodDef = habMgr.Catalog.FindResource(resourceId);
+            if (prodDef != null)
+            {
+                string biomeName = prodDef.affinity.ToString();
+                var island = LumiWorld.Acs.HabitatDataRules.GetIsland(prodDef.affinity);
+                string islandName = island == LumiWorld.Acs.HabitatIsland.Starter ? "Starter Island"
+                    : (island == LumiWorld.Acs.HabitatIsland.Wet ? "Wet Island" : "Ember Dune");
+                int minHex = prodDef.tier == LumiWorld.Acs.ResourceTier.Tier1 ? 3
+                    : (prodDef.tier == LumiWorld.Acs.ResourceTier.Tier2 ? 6 : 10);
+
+                sb.AppendLine($"• Source: {biomeName} Habitat ({islandName})");
+                sb.AppendLine($"• Cluster size: {minHex}+ connected {biomeName} hexes ({prodDef.tier})");
+
+                if (prodDef.requirements != null && prodDef.requirements.Count > 0)
+                {
+                    var names = new List<string>();
+                    foreach (var req in prodDef.requirements)
+                    {
+                        if (req == null || string.IsNullOrEmpty(req.gddSpeciesKey)) continue;
+                        string spName = req.gddSpeciesKey;
+                        if (habMgr.Catalog.speciesRegistry != null &&
+                            habMgr.Catalog.speciesRegistry.TryGetByGddKey(req.gddSpeciesKey, out var map) &&
+                            !string.IsNullOrEmpty(map.displayName))
+                        {
+                            spName = map.displayName;
+                        }
+                        names.Add(spName);
+                    }
+                    if (names.Count > 0)
+                    {
+                        sb.AppendLine($"• Required creatures: {string.Join(" + ", names)}");
+                    }
+                }
+
+                // Live tip based on player's current clusters
+                int bestHex = 0;
+                if (habMgr.Habitats != null)
+                {
+                    foreach (var h in habMgr.Habitats)
+                    {
+                        if (h != null && h.affinity == prodDef.affinity && h.HexCount > bestHex)
+                            bestHex = h.HexCount;
+                    }
+                }
+
+                sb.AppendLine();
+                if (bestHex == 0)
+                {
+                    sb.Append($"Tip: Place {minHex} connected {biomeName} tiles, settle the required creature(s), then assign {displayName} in Production.");
+                }
+                else if (bestHex < minHex)
+                {
+                    sb.Append($"Tip: Expand your {biomeName} cluster ({bestHex}/{minHex} hexes) to unlock {prodDef.tier} production, then assign {displayName}.");
+                }
+                else
+                {
+                    sb.Append($"Tip: Tap your {biomeName} cluster ({bestHex} hexes) -> Production -> Assign {displayName}.");
+                }
+
+                return sb.ToString();
+            }
+        }
+
+        // 2. Crafted item (Processing / Crafting recipes)
+        var recipes = Resources.LoadAll<LumiWorld.Economy.Crafting.CraftingRecipeData>("Crafting");
+        if (recipes != null)
+        {
+            foreach (var r in recipes)
+            {
+                if (r == null || r.outputResource == null) continue;
+                if (!string.Equals(r.outputResource.resourceID, resourceId, StringComparison.OrdinalIgnoreCase)) continue;
+
+                sb.AppendLine($"• Source: Crafting ({r.category})");
+                sb.AppendLine($"• Recipe: {r.recipeName}");
+                if (r.inputs != null && r.inputs.Count > 0)
+                {
+                    sb.AppendLine("• Ingredients:");
+                    foreach (var inp in r.inputs)
+                    {
+                        if (inp == null || string.IsNullOrEmpty(inp.resourceId)) continue;
+                        var inRes = ResourceCatalog.Find(inp.resourceId);
+                        string inName = ResourceInventoryUIPresentation.LocalizeResourceName(
+                            inp.resourceId,
+                            inRes != null ? inRes.resourceName : inp.resourceId);
+                        int owned = inventory != null ? inventory.GetAmount(inp.resourceId) : 0;
+                        sb.AppendLine($"  - {inName} ({owned}/{inp.amount})");
+                    }
+                }
+                sb.Append("\nTip: Open the Crafting menu to produce this item.");
+                return sb.ToString();
+            }
+        }
+
+        // 3. Rare Hybrid drop
+        if (resourceId.StartsWith("resource.rare.", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"• Source: Rare Drop from Epic / Legendary Hybrid creatures.\n\nTip: Breed Epic or Legendary Hybrids in the Creation Lab and settle them in a matching Habitat to collect {displayName}.";
+        }
+
+        return $"Gather or craft {displayName} from your unlocked islands and habitats.";
     }
 
     private void BuildSellPane()
