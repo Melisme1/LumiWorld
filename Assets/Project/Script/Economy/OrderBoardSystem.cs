@@ -77,6 +77,7 @@ public class OrderBoardSystem : MonoBehaviour
     public bool IsSlot4Unlocked => saveSystem != null && saveSystem.Progress != null && saveSystem.Progress.unlockedOrderSlot4;
     public int SlotCount => IsSlot4Unlocked ? Mathf.Max(slotCount, 4) : slotCount;
     public int MaxSlotCount => Mathf.Max(slotCount, 4);
+    public float RefillSeconds => refillSeconds;
 
     /// <summary>
     /// Bắn ra mỗi khi bảng đổi: có đơn mới, vừa giao đơn hoặc vừa bỏ đơn.
@@ -267,7 +268,7 @@ public class OrderBoardSystem : MonoBehaviour
     /// </summary>
     public bool Discard(int slot)
     {
-        if (timeRuntime.IsPaused) return false;
+        if (timeRuntime.IsPaused || slot == BaselineSlot) return false;
 
         ActiveOrder order = GetOrder(slot);
         if (order == null) return false;
@@ -422,6 +423,7 @@ public class OrderBoardSystem : MonoBehaviour
     private OrderTemplate PickTemplate(int slot, HashSet<string> producing)
     {
         bool isBaselineSlot = slot == BaselineSlot;
+        bool requireAllProducing = isBaselineSlot || !HasDoableOrderOnBoard(producing, slot);
         List<OrderTemplate> candidates = new List<OrderTemplate>();
         List<OrderTemplate> notOnBoard = new List<OrderTemplate>();
         HashSet<string> usedBiomes = GetActivePrimaryBiomes(slot);
@@ -430,12 +432,37 @@ public class OrderBoardSystem : MonoBehaviour
         foreach (OrderTemplate template in templates)
         {
             if (isBaselineSlot && !template.isBaseline) continue;
-            if (!CanMake(template, producing, requireAllProducing: isBaselineSlot)) continue;
+            if (!CanMake(template, producing, requireAllProducing)) continue;
 
             candidates.Add(template);
             if (!IsOnBoard(template.templateId))
             {
                 notOnBoard.Add(template);
+            }
+        }
+
+        // Nếu Slot 1 không tìm được mẫu isBaseline khớp producing, fallback sang bất kỳ mẫu Easy nào 100% làm được
+        if (candidates.Count == 0 && isBaselineSlot)
+        {
+            foreach (OrderTemplate template in templates)
+            {
+                if (template.EffectiveDifficulty != OrderDifficulty.Easy) continue;
+                if (!CanMake(template, producing, requireAllProducing: true)) continue;
+                candidates.Add(template);
+                if (!IsOnBoard(template.templateId)) notOnBoard.Add(template);
+            }
+        }
+
+        // Nếu đã có ít nhất 1 đơn đảm bảo trên bảng, không để Ô 2/3/4 bị lặp lại đúng mẫu đang có trên bảng
+        // chỉ vì người chơi mới sản xuất 1 loại tài nguyên: mở rộng sang các mẫu khác cùng đảo đã mở.
+        if (!requireAllProducing && notOnBoard.Count == 0 && producing != null && producing.Count > 0)
+        {
+            foreach (OrderTemplate template in templates)
+            {
+                if (IsOnBoard(template.templateId)) continue;
+                if (!CanMake(template, producing, requireAllProducing: false, allowStretchWithoutReady: true)) continue;
+                notOnBoard.Add(template);
+                candidates.Add(template);
             }
         }
 
@@ -638,11 +665,39 @@ public class OrderBoardSystem : MonoBehaviour
     }
 
     /// <summary>
-    /// Ô Baseline (requireAllProducing = true): mọi loại trong đơn phải đang làm ra hoặc đủ trong kho.
-    /// Ô thường (requireAllProducing = false): chỉ cần thuộc đảo đã mở và có ít nhất 1 món đang làm ra/có sẵn,
-    /// giúp đơn đa dạng hơn và tạo động lực kéo cho người chơi.
+    /// Kiểm tra xem trên bảng (ngoại trừ excludeSlot) đã có ít nhất 1 đơn hàng mà
+    /// 100% nguyên liệu đều đang được sản xuất hoặc đã đủ trong kho hay chưa.
     /// </summary>
-    private static bool CanMake(OrderTemplate template, HashSet<string> producing, bool requireAllProducing = true)
+    private bool HasDoableOrderOnBoard(HashSet<string> producing, int excludeSlot)
+    {
+        ResourceInventory inventory = ResourceInventory.Instance;
+        foreach (ActiveOrder order in orders)
+        {
+            if (order == null || order.slot == excludeSlot || order.requirements == null || order.requirements.Count == 0)
+                continue;
+
+            bool allReady = true;
+            foreach (ResourceStack req in order.requirements)
+            {
+                if (req == null || string.IsNullOrEmpty(req.resourceId)) continue;
+                bool inProd = producing != null && producing.Contains(req.resourceId);
+                bool inInv = inventory != null && inventory.GetAmount(req.resourceId) >= req.amount;
+                if (!inProd && !inInv)
+                {
+                    allReady = false;
+                    break;
+                }
+            }
+            if (allReady) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Ô đảm bảo (requireAllProducing = true): mọi loại trong đơn phải đang làm ra hoặc đủ trong kho.
+    /// Ô mở rộng (requireAllProducing = false): chỉ cần thuộc đảo đã mở và có ít nhất 1 món đang làm ra/có sẵn.
+    /// </summary>
+    private static bool CanMake(OrderTemplate template, HashSet<string> producing, bool requireAllProducing = true, bool allowStretchWithoutReady = false)
     {
         if (!IsTemplateUnlockedForIslands(template))
         {
@@ -662,7 +717,7 @@ public class OrderBoardSystem : MonoBehaviour
             if (requirement == null || requirement.resource == null) continue;
 
             string resourceId = requirement.resource.resourceID;
-            bool ready = producing.Contains(resourceId) ||
+            bool ready = (producing != null && producing.Contains(resourceId)) ||
                 (inventory != null && inventory.GetAmount(resourceId) >= GetMaxAmount(template, resourceId));
             if (ready)
             {
@@ -673,7 +728,7 @@ public class OrderBoardSystem : MonoBehaviour
                 return false;
             }
         }
-        return requireAllProducing || anyReady || template.EffectiveDifficulty == OrderDifficulty.Easy;
+        return requireAllProducing ? anyReady : (anyReady || allowStretchWithoutReady);
     }
 
     private static bool IsTemplateUnlockedForIslands(OrderTemplate template)

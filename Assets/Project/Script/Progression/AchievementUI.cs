@@ -1390,7 +1390,7 @@ public class AchievementUI : MonoBehaviour
             RoundedCapsuleGraphic chip = CreateVectorBox(parent, "ChipGem", chipFill, Color.clear, 10.5f, true, 0f, 0f, 0f, 0f, false);
             LumiWorldUITheme.PlaceTopLeft(chip.rectTransform, cx, y, w, h);
 
-            GemDiamondGraphic gemIc = new GameObject("Ic", typeof(RectTransform), typeof(GemDiamondGraphic)).GetComponent<GemDiamondGraphic>();
+            GemDiamondGraphic gemIc = new GameObject("Ic", typeof(RectTransform), typeof(CanvasRenderer), typeof(GemDiamondGraphic)).GetComponent<GemDiamondGraphic>();
             gemIc.transform.SetParent(chip.transform, false);
             LumiWorldUITheme.PlaceTopLeft(gemIc.rectTransform, 5f, 4.5f, 12f, 12f);
             gemIc.dimmed = dimmed;

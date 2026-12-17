@@ -666,15 +666,16 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         biomeHealthValueText = CreateLabel(biomeHealthRowRect, "HealthValue", "100% · Healthy", 11.5f, new Color(0.24f, 0.56f, 0.28f, 1f), true, TextAlignmentOptions.MidlineRight);
         SetTopLeft(biomeHealthValueText.rectTransform, new Vector2(132f, 0f), new Vector2(P05ResidentsWidth - 134f, 16f));
 
-        var trackObj = new GameObject("HealthTrack", typeof(RectTransform), typeof(Image));
+        var trackObj = new GameObject("HealthTrack", typeof(RectTransform), typeof(Image), typeof(Mask));
         trackObj.transform.SetParent(biomeHealthRowRect, false);
         var trackRect = trackObj.GetComponent<RectTransform>();
-        SetTopLeft(trackRect, new Vector2(2f, -19f), new Vector2(P05ResidentsWidth - 4f, 7f));
+        SetTopLeft(trackRect, new Vector2(2f, -18f), new Vector2(P05ResidentsWidth - 4f, 8f));
         var trackImg = trackObj.GetComponent<Image>();
-        trackImg.sprite = LumiWorldUITheme.SurfaceSprite;
+        trackImg.sprite = LumiWorldUITheme.GetBorderedSurfaceSprite("BiomeHealthPill4", Color.white, Color.clear, radius: 4, borderThickness: 0f);
         trackImg.type = Image.Type.Sliced;
         trackImg.color = new Color(0.86f, 0.84f, 0.80f, 1f);
         trackImg.raycastTarget = false;
+        trackObj.GetComponent<Mask>().showMaskGraphic = true;
 
         var fillObj = new GameObject("HealthFill", typeof(RectTransform), typeof(Image));
         fillObj.transform.SetParent(trackRect, false);
@@ -684,8 +685,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         biomeHealthFillRect.offsetMin = Vector2.zero;
         biomeHealthFillRect.offsetMax = Vector2.zero;
         biomeHealthFillImg = fillObj.GetComponent<Image>();
-        biomeHealthFillImg.sprite = LumiWorldUITheme.SurfaceSprite;
-        biomeHealthFillImg.type = Image.Type.Sliced;
+        biomeHealthFillImg.sprite = null;
+        biomeHealthFillImg.type = Image.Type.Simple;
         biomeHealthFillImg.color = new Color(0.30f, 0.67f, 0.34f, 1f);
         biomeHealthFillImg.raycastTarget = false;
     }

@@ -79,11 +79,12 @@ public static class CardShop
     }
 
     public const int CoinsPerGemRate = 6;
-    public const float EscalatingStepRate = 0.5f;
-    public const float MaxCoinPriceMultiplier = 5f;
-    public const float MaxGemPriceMultiplier = 4f;
-    public const int DefaultEpicGemPrice = 100;
-    public const int DefaultLegendGemPrice = 220;
+    public const float CoinEscalatingStepRate = 0.20f;
+    public const float GemEscalatingStepRate = 0.25f;
+    public const float MaxCoinPriceMultiplier = 3f;
+    public const float MaxGemPriceMultiplier = 2.5f;
+    public const int DefaultEpicGemPrice = 50;
+    public const int DefaultLegendGemPrice = 110;
 
     public static bool IsGemCard(CardData card)
     {
@@ -122,27 +123,27 @@ public static class CardShop
         return coinPrice > 0 ? Mathf.Max(1, Mathf.CeilToInt(coinPrice / (float)CoinsPerGemRate)) : 0;
     }
 
-    private static int ScaleEscalatingPrice(int basePrice, int purchaseIndex, float maxMultiplier)
+    private static int ScaleEscalatingPrice(int basePrice, int purchaseIndex, float stepRate, float maxMultiplier)
     {
         if (basePrice <= 0) return 0;
-        float mult = Mathf.Min(maxMultiplier, 1f + EscalatingStepRate * Mathf.Max(0, purchaseIndex));
+        float mult = Mathf.Min(maxMultiplier, 1f + stepRate * Mathf.Max(0, purchaseIndex));
         return Mathf.Max(1, Mathf.RoundToInt(basePrice * mult));
     }
 
     public static int GetPrice(CardData card)
     {
         if (card == null || IsGemCard(card)) return 0;
-        return ScaleEscalatingPrice(GetBaseCoinPrice(card), GetPurchaseCount(card), MaxCoinPriceMultiplier);
+        return ScaleEscalatingPrice(GetBaseCoinPrice(card), GetPurchaseCount(card), CoinEscalatingStepRate, MaxCoinPriceMultiplier);
     }
 
     public static int GetGemPrice(CardData card)
     {
         if (card == null) return 0;
-        return ScaleEscalatingPrice(GetBaseGemPrice(card), GetPurchaseCount(card), MaxGemPriceMultiplier);
+        return ScaleEscalatingPrice(GetBaseGemPrice(card), GetPurchaseCount(card), GemEscalatingStepRate, MaxGemPriceMultiplier);
     }
 
     /// <summary>
-    /// Số Coins cần để mua thẻ (lũy tiến theo số lần đã mua trước đó).
+    /// Số Coins cần để mua thẻ (lũy tiến +20%/lần, trần 3x).
     /// </summary>
     public static int GetRequiredCoins(CardData card, int quantity = 1)
     {
@@ -153,12 +154,12 @@ public static class CardShop
         int start = GetPurchaseCount(card);
         int total = 0;
         for (int i = 0; i < quantity; i++)
-            total += ScaleEscalatingPrice(basePrice, start + i, MaxCoinPriceMultiplier);
+            total += ScaleEscalatingPrice(basePrice, start + i, CoinEscalatingStepRate, MaxCoinPriceMultiplier);
         return total;
     }
 
     /// <summary>
-    /// Số Gems cần để mua thẻ (lũy tiến theo số lần đã mua trước đó).
+    /// Số Gems cần để mua thẻ (lũy tiến +25%/lần, trần 2.5x).
     /// </summary>
     public static int GetRequiredGems(CardData card, int quantity = 1)
     {
@@ -169,7 +170,7 @@ public static class CardShop
         int start = GetPurchaseCount(card);
         int total = 0;
         for (int i = 0; i < quantity; i++)
-            total += ScaleEscalatingPrice(baseGems, start + i, MaxGemPriceMultiplier);
+            total += ScaleEscalatingPrice(baseGems, start + i, GemEscalatingStepRate, MaxGemPriceMultiplier);
         return total;
     }
 

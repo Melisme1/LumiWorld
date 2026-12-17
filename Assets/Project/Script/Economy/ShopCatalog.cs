@@ -28,7 +28,7 @@ public class ShopCatalog : ScriptableObject
     public List<CardTypePrice> defaultPrices = new List<CardTypePrice>
     {
         new CardTypePrice { cardType = CardType.Terrain, shopPrice = 20, placementFee = 5 },
-        new CardTypePrice { cardType = CardType.Creature, shopPrice = 300, placementFee = 10 },
+        new CardTypePrice { cardType = CardType.Creature, shopPrice = 160, placementFee = 10 },
         new CardTypePrice { cardType = CardType.Building, shopPrice = 80, placementFee = 10 },
         new CardTypePrice { cardType = CardType.Special, shopPrice = 30, placementFee = 5 },
     };
