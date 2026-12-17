@@ -42,9 +42,9 @@ public class TerraformToolController : MonoBehaviour
         }
     }
 
-    private static readonly Color RaiseSelectedColor = new Color(0.28f, 0.86f, 0.44f, 0.56f);
-    private static readonly Color LowerSelectedColor = new Color(0.22f, 0.68f, 0.96f, 0.56f);
-    private static readonly Color HoverInvalidColor  = new Color(0.92f, 0.24f, 0.24f, 0.50f);
+    private static readonly Color RaiseSelectedColor = new Color(0.48f, 0.84f, 0.62f, 0.22f);
+    private static readonly Color LowerSelectedColor = new Color(0.46f, 0.78f, 0.92f, 0.22f);
+    private static readonly Color HoverInvalidColor  = new Color(0.88f, 0.46f, 0.42f, 0.25f);
     private static readonly int BaseColorProp = Shader.PropertyToID("_BaseColor");
     private static readonly int LegacyColorProp = Shader.PropertyToID("_Color");
 
@@ -76,6 +76,7 @@ public class TerraformToolController : MonoBehaviour
     private Camera mainCamera;
     private Material highlightMaterial;
     private MaterialPropertyBlock propBlock;
+    private readonly List<Renderer> shellRenderers = new List<Renderer>();
 
     // Floating Warm-Stone HUD Bar (vector-mesh capsules — zero stretched-sprite scratching)
     private Canvas hudCanvas;
@@ -108,7 +109,6 @@ public class TerraformToolController : MonoBehaviour
     private void OnDestroy()
     {
         ClearAllVisuals();
-        if (highlightMaterial != null) Destroy(highlightMaterial);
         if (hudCanvas != null) Destroy(hudCanvas.gameObject);
         if (instance == this) instance = null;
     }
@@ -385,7 +385,7 @@ public class TerraformToolController : MonoBehaviour
 
         selectedHexes.Add(hex);
         Color color = activeDirection > 0 ? RaiseSelectedColor : LowerSelectedColor;
-        selectedShells[hex] = CreateTileShell(tileObj, color, 0.048f, "TerraformSelected_" + hex.Q + "_" + hex.R);
+        selectedShells[hex] = CreateTileShell(tileObj, color, "TerraformSelected_" + hex.Q + "_" + hex.R);
         ClearHoverVisual();
 
         RefreshDirectionConstraints();
@@ -432,12 +432,8 @@ public class TerraformToolController : MonoBehaviour
             ClearHoverVisual();
             if (!selectedHexes.Contains(hex))
             {
-                Color c;
-                if (!validForDir) c = HoverInvalidColor;
-                else if (selectedHexes.Count == 0 && emptyElev >= 2) c = LowerSelectedColor;
-                else if (selectedHexes.Count == 0 && emptyElev <= 0) c = RaiseSelectedColor;
-                else c = activeDirection > 0 ? RaiseSelectedColor : LowerSelectedColor;
-                hoverShell = CreateTileShell(tileObj, c, 0.042f, "TerraformHover_" + hex.Q + "_" + hex.R);
+                Color c = HoverColor(validForDir, nextEmptyElev);
+                hoverShell = CreateTileShell(tileObj, c, "TerraformHover_" + hex.Q + "_" + hex.R);
             }
             hoverHex = hex;
             hoverValid = validForDir;
@@ -527,6 +523,17 @@ public class TerraformToolController : MonoBehaviour
         HexPlacementPreviewHUD.ShowFeedbackToast(message);
     }
 
+    private Color HoverColor(bool valid, int elevation)
+    {
+        if (!valid) return HoverInvalidColor;
+        // The first click at an elevation limit selects the only possible direction.
+        bool raise = selectedHexes.Count == 0 && (elevation == 0 || elevation == 2)
+            ? elevation == 0 : activeDirection > 0;
+        Color color = raise ? RaiseSelectedColor : LowerSelectedColor;
+        color.a = 0.15f;
+        return color;
+    }
+
     private void RebuildSelectedShellColors()
     {
         Color c = activeDirection > 0 ? RaiseSelectedColor : LowerSelectedColor;
@@ -537,39 +544,58 @@ public class TerraformToolController : MonoBehaviour
         if (hoverShell != null && hoverHex.HasValue && worldGenerator != null && worldGenerator.MapTiles.TryGetValue(hoverHex.Value, out var t))
         {
             bool valid = IslandPlacementRules.CanTerraformTile(activeCardData, hoverHex.Value, t, activeDirection, out _);
-            TintShell(hoverShell, valid ? c : HoverInvalidColor);
+            TintShell(hoverShell, HoverColor(valid, hoverEmptyElev));
             hoverValid = valid;
         }
     }
 
     private void AnimateShells()
     {
-        float pulse = 0.50f + 0.14f * Mathf.Sin(Time.unscaledTime * 4.2f);
+        float wave = Mathf.Sin(Time.unscaledTime * 2.6f);
         Color selColor = activeDirection > 0 ? RaiseSelectedColor : LowerSelectedColor;
-        selColor.a = pulse;
+        selColor.a = 0.22f + 0.04f * wave;
         foreach (var kv in selectedShells)
         {
             if (kv.Value != null) TintShell(kv.Value, selColor);
         }
         if (hoverShell != null)
         {
-            Color hc = hoverValid
-                ? new Color(selColor.r, selColor.g, selColor.b, 0.36f + 0.12f * Mathf.Sin(Time.unscaledTime * 5f))
-                : HoverInvalidColor;
+            Color hc = HoverColor(hoverValid, hoverEmptyElev);
+            hc.a += 0.03f * wave;
             TintShell(hoverShell, hc);
         }
     }
 
-    private GameObject CreateTileShell(GameObject tileObj, Color color, float yOffset, string shellName)
+    private GameObject CreateTileShell(GameObject tileObj, Color color, string shellName)
     {
-        EnsureHighlightMaterial();
         var shell = new GameObject(shellName);
-        shell.transform.position = tileObj.transform.position + new Vector3(0f, yOffset, 0f);
+        // Keep the hover marker alive even on a headless server (IsDragHoveringValidTile).
+        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return shell;
+        EnsureHighlightMaterial();
+        if (highlightMaterial == null) return shell;
+        shell.transform.position = tileObj.transform.position + Vector3.up * 0.009f;
         shell.transform.rotation = tileObj.transform.rotation;
-        shell.transform.localScale = Vector3.Scale(tileObj.transform.lossyScale, new Vector3(1.028f, 1.045f, 1.028f));
+        shell.transform.localScale = Vector3.Scale(tileObj.transform.lossyScale, new Vector3(1.005f, 1f, 1.005f));
 
         HexHighlightShellUtility.PopulateMeshHierarchy(tileObj.transform, shell.transform, highlightMaterial, skipPlacedProps: true);
 
+        var rim = shell.AddComponent<LineRenderer>();
+        rim.sharedMaterial = highlightMaterial;
+        rim.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        rim.receiveShadows = false;
+        rim.useWorldSpace = true;
+        rim.loop = true;
+        rim.widthMultiplier = 0.027f;
+        rim.numCornerVertices = 3;
+        rim.positionCount = 6;
+        var center = tileObj.transform.position;
+        center.y = HexBiomeClusterConnector.GetTileHeightLevels(tileObj).topY + 0.03f;
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = i * Mathf.PI / 3f;
+            Vector3 corner = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            rim.SetPosition(i, center + corner * (HexMetrics.OuterRadius * 0.977f));
+        }
         TintShell(shell, color);
         return shell;
     }
@@ -578,13 +604,21 @@ public class TerraformToolController : MonoBehaviour
     {
         if (shell == null) return;
         if (propBlock == null) propBlock = new MaterialPropertyBlock();
-        foreach (var r in shell.GetComponentsInChildren<MeshRenderer>(true))
+        shell.GetComponentsInChildren(true, shellRenderers);
+        foreach (var r in shellRenderers)
         {
+            Color tint = c;
+            if (r is LineRenderer)
+            {
+                tint = Color.Lerp(c, Color.white, 0.24f);
+                tint.a = Mathf.Lerp(0.62f, 0.78f, Mathf.InverseLerp(0.12f, 0.28f, c.a));
+            }
             r.GetPropertyBlock(propBlock);
-            propBlock.SetColor(BaseColorProp, c);
-            propBlock.SetColor(LegacyColorProp, c);
+            propBlock.SetColor(BaseColorProp, tint);
+            propBlock.SetColor(LegacyColorProp, tint);
             r.SetPropertyBlock(propBlock);
         }
+        shellRenderers.Clear();
     }
 
     private void EnsureHighlightMaterial()
@@ -592,7 +626,7 @@ public class TerraformToolController : MonoBehaviour
         if (highlightMaterial != null) return;
         Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null) shader = Shader.Find("Sprites/Default");
-        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) return;
         highlightMaterial = new Material(shader);
         highlightMaterial.SetFloat("_Surface", 1f);
         highlightMaterial.SetFloat("_Blend", 0f);
@@ -618,6 +652,8 @@ public class TerraformToolController : MonoBehaviour
             if (kv.Value != null) Destroy(kv.Value);
         }
         selectedShells.Clear();
+        if (highlightMaterial != null) Destroy(highlightMaterial);
+        highlightMaterial = null;
     }
 
     private bool IsPointerOverHudOrUI(Vector2 mousePos)
