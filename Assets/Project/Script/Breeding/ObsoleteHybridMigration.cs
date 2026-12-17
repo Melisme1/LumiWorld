@@ -24,6 +24,10 @@ public static class ObsoleteHybridMigration
 
     private const string CreaturePrefix = "creature_";
 
+    // Thẻ "Lower Land" cũ: thẻ "Raise / Lower Land" đã đổi được cả hai hướng, nên gộp chồng Lower vào chồng Raise.
+    private const string LowerLandCardId = "terraform.lower";
+    private const string RaiseLowerCardId = "terraform.raise";
+
     public static bool IsObsolete(string cardOrSpeciesId) => TryRemap(cardOrSpeciesId, out _);
 
     /// <summary>Đổi "creature_bloomhorn" -> "creature_florawisp", "bloomhorn" -> "florawisp". Trả về false nếu không phải thú đã xoá.</summary>
@@ -57,6 +61,11 @@ public static class ObsoleteHybridMigration
                 if (TryRemap(stack.cardId, out string id))
                 {
                     stack.cardId = id;
+                    changed = true;
+                }
+                if (string.Equals(stack.cardId, LowerLandCardId, StringComparison.OrdinalIgnoreCase))
+                {
+                    stack.cardId = RaiseLowerCardId;
                     changed = true;
                 }
                 if (!string.IsNullOrEmpty(stack.cardId) && byId.TryGetValue(stack.cardId, out HandCardStack existing))

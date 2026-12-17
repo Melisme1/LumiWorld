@@ -187,11 +187,14 @@ namespace LumiWorld.Acs
             if (source == null) return result;
             foreach (var h in source)
             {
+                // confirmedFormation phải được chép: biome đảo Wet chỉ mở ô khai thác khi đã ghép (IsFormedBiome).
+                // Thiếu cờ này thì mọi ô của đảo Wet báo "Slot is locked by hex count." và không sản xuất.
                 var copy = new HabitatState { habitatId = h.habitatId, islandId = h.islandId,
-                    natureCardId = h.natureCardId, affinity = h.affinity, island = h.island };
+                    natureCardId = h.natureCardId, affinity = h.affinity, island = h.island,
+                    confirmedFormation = h.confirmedFormation };
                 foreach (var m in h.members) copy.members.Add(new HabitatHexMember { placementId = m.placementId,
                     hex = m.hex, islandId = m.islandId, natureCardId = m.natureCardId, affinity = m.affinity,
-                    island = m.island, connectionClusterId = m.connectionClusterId });
+                    island = m.island, connectionClusterId = m.connectionClusterId, elevationLevel = m.elevationLevel });
                 foreach (var r in h.residents) copy.residents.Add(new HabitatResident { individualId = r.individualId,
                     speciesId = r.speciesId, homeHex = r.homeHex, role = r.role, qualityRank = r.qualityRank });
                 foreach (var s in h.slots) copy.slots.Add(new HabitatResourceSlot { tier = s.tier, index = s.index, selectedResourceId = s.selectedResourceId });
