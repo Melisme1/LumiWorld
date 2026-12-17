@@ -128,6 +128,7 @@ public class OrderBoardUI : MonoBehaviour
     private TextMeshProUGUI deliverLabel;
     private Button discardButton;
     private TextMeshProUGUI orderDetailEmptyLabel;
+    private RectTransform resourceSourcePopover;
 
     // P-11 Sell Resources Pane
     private GameObject sellPane;
@@ -1245,125 +1246,176 @@ public class OrderBoardUI : MonoBehaviour
         return view;
     }
 
-    private void ShowResourceGuide(string resourceId)
+    private void CloseResourceSourcePopover()
     {
-        if (string.IsNullOrEmpty(resourceId)) return;
-        ResourceData res = ResourceCatalog.Find(resourceId);
-        string displayName = ResourceInventoryUIPresentation.LocalizeResourceName(
-            resourceId,
-            res != null ? res.resourceName : resourceId);
-
-        string guide = BuildResourceAcquisitionGuide(resourceId, displayName);
-        GameDialogUI.ShowNotice(guide, title: $"HOW TO GET: {displayName.ToUpperInvariant()}");
+        if (resourceSourcePopover != null)
+        {
+            Destroy(resourceSourcePopover.gameObject);
+            resourceSourcePopover = null;
+        }
     }
 
-    private string BuildResourceAcquisitionGuide(string resourceId, string displayName)
+    private void ShowResourceGuide(string resourceId)
     {
-        var sb = new System.Text.StringBuilder();
+        if (string.IsNullOrEmpty(resourceId) || panel == null) return;
+        CloseResourceSourcePopover();
 
-        // 1. Habitat Production resource (T1 / T2 / T3)
+        ResourceData res = ResourceCatalog.Find(resourceId);
+        string rawName = res != null && !string.IsNullOrEmpty(res.resourceName) ? res.resourceName : resourceId;
+        string displayName = ResourceInventoryUIPresentation.LocalizeResourceName(resourceId, rawName);
+        int owned = inventory != null ? inventory.GetAmount(resourceId) : 0;
+
+        var subRecipe = LumiWorld.Economy.Crafting.CraftingCatalog.FindByOutput(resourceId);
+        LumiWorld.Acs.BiomeAffinity? sourceAffinity = null;
         if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habMgr) && habMgr.Catalog != null)
         {
             var prodDef = habMgr.Catalog.FindResource(resourceId);
-            if (prodDef != null)
-            {
-                string biomeName = prodDef.affinity.ToString();
-                var island = LumiWorld.Acs.HabitatDataRules.GetIsland(prodDef.affinity);
-                string islandName = island == LumiWorld.Acs.HabitatIsland.Starter ? "Starter Island"
-                    : (island == LumiWorld.Acs.HabitatIsland.Wet ? "Wet Island" : "Ember Dune");
-                int minHex = prodDef.tier == LumiWorld.Acs.ResourceTier.Tier1 ? 3
-                    : (prodDef.tier == LumiWorld.Acs.ResourceTier.Tier2 ? 6 : 10);
-
-                sb.AppendLine($"• Source: {biomeName} Habitat ({islandName})");
-                sb.AppendLine($"• Cluster size: {minHex}+ connected {biomeName} hexes ({prodDef.tier})");
-
-                if (prodDef.requirements != null && prodDef.requirements.Count > 0)
-                {
-                    var names = new List<string>();
-                    foreach (var req in prodDef.requirements)
-                    {
-                        if (req == null || string.IsNullOrEmpty(req.gddSpeciesKey)) continue;
-                        string spName = req.gddSpeciesKey;
-                        if (habMgr.Catalog.speciesRegistry != null &&
-                            habMgr.Catalog.speciesRegistry.TryGetByGddKey(req.gddSpeciesKey, out var map) &&
-                            !string.IsNullOrEmpty(map.displayName))
-                        {
-                            spName = map.displayName;
-                        }
-                        names.Add(spName);
-                    }
-                    if (names.Count > 0)
-                    {
-                        sb.AppendLine($"• Required creatures: {string.Join(" + ", names)}");
-                    }
-                }
-
-                // Live tip based on player's current clusters
-                int bestHex = 0;
-                if (habMgr.Habitats != null)
-                {
-                    foreach (var h in habMgr.Habitats)
-                    {
-                        if (h != null && h.affinity == prodDef.affinity && h.HexCount > bestHex)
-                            bestHex = h.HexCount;
-                    }
-                }
-
-                sb.AppendLine();
-                if (bestHex == 0)
-                {
-                    sb.Append($"Tip: Place {minHex} connected {biomeName} tiles, settle the required creature(s), then assign {displayName} in Production.");
-                }
-                else if (bestHex < minHex)
-                {
-                    sb.Append($"Tip: Expand your {biomeName} cluster ({bestHex}/{minHex} hexes) to unlock {prodDef.tier} production, then assign {displayName}.");
-                }
-                else
-                {
-                    sb.Append($"Tip: Tap your {biomeName} cluster ({bestHex} hexes) -> Production -> Assign {displayName}.");
-                }
-
-                return sb.ToString();
-            }
+            if (prodDef != null) sourceAffinity = prodDef.affinity;
         }
 
-        // 2. Crafted item (Processing / Crafting recipes)
-        var recipes = Resources.LoadAll<LumiWorld.Economy.Crafting.CraftingRecipeData>("Crafting");
-        if (recipes != null)
+        string biomeName = sourceAffinity.HasValue ? sourceAffinity.Value.ToString() : "Habitat";
+        string sourceLabel = subRecipe != null
+            ? "Crafting recipe"
+            : (resourceId.StartsWith("resource.rare.", StringComparison.OrdinalIgnoreCase)
+                ? "Hybrid rare drop"
+                : $"{biomeName} harvest");
+        Sprite sourceIcon = subRecipe != null
+            ? LumiWorldUITheme.Glyph("G-02")
+            : LumiWorldUITheme.BiomeEmblem(biomeName);
+
+        RectTransform overlay = EconomyHUD.CreateRect("OrderResourcePopoverOverlay", panel);
+        EconomyHUD.Stretch(overlay);
+        resourceSourcePopover = overlay;
+
+        Image dismissImg = overlay.gameObject.AddComponent<Image>();
+        dismissImg.color = new Color(0.14f, 0.12f, 0.10f, 0.18f);
+        dismissImg.raycastTarget = true;
+        Button dismissBtn = overlay.gameObject.AddComponent<Button>();
+        dismissBtn.transition = Selectable.Transition.None;
+        dismissBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        dismissBtn.onClick.AddListener(CloseResourceSourcePopover);
+
+        RectTransform card = EconomyHUD.CreateRect("PopoverCard", overlay);
+        card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
+        card.anchoredPosition = new Vector2(120f, -10f);
+        card.sizeDelta = new Vector2(316f, 240f);
+        Image cardBg = EconomyHUD.CreateBorderedPanel(card, LumiWorldUITheme.Surface, LumiWorldUITheme.Edge);
+        cardBg.raycastTarget = true;
+        LumiWorldUITheme.AddSoftElevation(card.gameObject, 5f, 0.22f);
+
+        Button cardBlocker = card.gameObject.AddComponent<Button>();
+        cardBlocker.transition = Selectable.Transition.None;
+        cardBlocker.navigation = new Navigation { mode = Navigation.Mode.None };
+
+        Sprite itemIcon = ResourceIconUtility.GetResourceSprite(res);
+        Image ic = EconomyHUD.CreateIcon("ItemIcon", card, itemIcon != null ? itemIcon : EconomyHUD.CircleSprite, 54f, 18f);
+        ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 1f);
+        ic.rectTransform.pivot = new Vector2(0f, 1f);
+        ic.rectTransform.anchoredPosition = new Vector2(18f, -18f);
+
+        TextMeshProUGUI title = EconomyHUD.CreateText("Title", card, 19f, LumiWorldUITheme.Text, TextAlignmentOptions.MidlineLeft);
+        if (LumiWorldUITheme.Heading != null) title.font = LumiWorldUITheme.Heading;
+        title.rectTransform.anchorMin = new Vector2(0f, 1f);
+        title.rectTransform.anchorMax = new Vector2(1f, 1f);
+        title.rectTransform.pivot = new Vector2(0f, 1f);
+        title.rectTransform.offsetMin = new Vector2(82f, -46f);
+        title.rectTransform.offsetMax = new Vector2(-54f, -16f);
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 14f;
+        title.fontSizeMax = 19f;
+        title.text = displayName;
+
+        TextMeshProUGUI ownedTxt = EconomyHUD.CreateText("Owned", card, 14f, LumiWorldUITheme.Muted, TextAlignmentOptions.MidlineLeft);
+        ownedTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+        ownedTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+        ownedTxt.rectTransform.pivot = new Vector2(0f, 1f);
+        ownedTxt.rectTransform.offsetMin = new Vector2(82f, -70f);
+        ownedTxt.rectTransform.offsetMax = new Vector2(-20f, -46f);
+        ownedTxt.text = $"Owned: {owned}";
+
+        RectTransform closeRect = EconomyHUD.CreateRect("ClosePopover", card);
+        closeRect.anchorMin = closeRect.anchorMax = new Vector2(1f, 1f);
+        closeRect.pivot = new Vector2(1f, 1f);
+        closeRect.anchoredPosition = new Vector2(-14f, -14f);
+        closeRect.sizeDelta = new Vector2(32f, 32f);
+        Button closeBtn = EconomyHUD.AddButton(closeRect, LumiWorldUITheme.Inset);
+        closeBtn.onClick.AddListener(CloseResourceSourcePopover);
+        Sprite closeSp = LumiWorldUITheme.Glyph("Close");
+        if (closeSp != null)
         {
-            foreach (var r in recipes)
-            {
-                if (r == null || r.outputResource == null) continue;
-                if (!string.Equals(r.outputResource.resourceID, resourceId, StringComparison.OrdinalIgnoreCase)) continue;
-
-                sb.AppendLine($"• Source: Crafting ({r.category})");
-                sb.AppendLine($"• Recipe: {r.recipeName}");
-                if (r.inputs != null && r.inputs.Count > 0)
-                {
-                    sb.AppendLine("• Ingredients:");
-                    foreach (var inp in r.inputs)
-                    {
-                        if (inp == null || string.IsNullOrEmpty(inp.resourceId)) continue;
-                        var inRes = ResourceCatalog.Find(inp.resourceId);
-                        string inName = ResourceInventoryUIPresentation.LocalizeResourceName(
-                            inp.resourceId,
-                            inRes != null ? inRes.resourceName : inp.resourceId);
-                        int owned = inventory != null ? inventory.GetAmount(inp.resourceId) : 0;
-                        sb.AppendLine($"  - {inName} ({owned}/{inp.amount})");
-                    }
-                }
-                sb.Append("\nTip: Open the Crafting menu to produce this item.");
-                return sb.ToString();
-            }
+            Image xIc = EconomyHUD.CreateIcon("X", closeRect, closeSp, 16f, 8f);
+            xIc.color = LumiWorldUITheme.Text;
         }
 
-        // 3. Rare Hybrid drop
-        if (resourceId.StartsWith("resource.rare.", StringComparison.OrdinalIgnoreCase))
+        RectTransform div = EconomyHUD.CreateRect("Div", card);
+        div.anchorMin = new Vector2(0f, 1f);
+        div.anchorMax = new Vector2(1f, 1f);
+        div.pivot = new Vector2(0.5f, 1f);
+        div.anchoredPosition = new Vector2(0f, -82f);
+        div.sizeDelta = new Vector2(-36f, 1.5f);
+        div.gameObject.AddComponent<Image>().color = LumiWorldUITheme.Inset;
+
+        TextMeshProUGUI srcHead = EconomyHUD.CreateText("SourceHeading", card, 13.5f, LumiWorldUITheme.Muted, TextAlignmentOptions.MidlineLeft);
+        srcHead.rectTransform.anchorMin = new Vector2(0f, 1f);
+        srcHead.rectTransform.anchorMax = new Vector2(1f, 1f);
+        srcHead.rectTransform.pivot = new Vector2(0f, 1f);
+        srcHead.rectTransform.offsetMin = new Vector2(18f, -112f);
+        srcHead.rectTransform.offsetMax = new Vector2(-18f, -90f);
+        srcHead.text = "Source";
+
+        RectTransform srcPill = EconomyHUD.CreateRect("SourcePill", card);
+        srcPill.anchorMin = new Vector2(0f, 1f);
+        srcPill.anchorMax = new Vector2(1f, 1f);
+        srcPill.pivot = new Vector2(0.5f, 1f);
+        srcPill.anchoredPosition = new Vector2(0f, -116f);
+        srcPill.sizeDelta = new Vector2(-36f, 48f);
+        EconomyHUD.CreatePanel(srcPill, LumiWorldUITheme.Window);
+
+        if (sourceIcon != null)
         {
-            return $"• Source: Rare Drop from Epic / Legendary Hybrid creatures.\n\nTip: Breed Epic or Legendary Hybrids in the Creation Lab and settle them in a matching Habitat to collect {displayName}.";
+            Image srcIc = EconomyHUD.CreateIcon("BiomeIcon", srcPill, sourceIcon, 36f, 10f);
+            srcIc.color = subRecipe != null ? LumiWorldUITheme.Text : Color.white;
         }
 
-        return $"Gather or craft {displayName} from your unlocked islands and habitats.";
+        TextMeshProUGUI srcTxt = EconomyHUD.CreateText("SourceText", srcPill, 15f, LumiWorldUITheme.Text, TextAlignmentOptions.MidlineLeft);
+        if (LumiWorldUITheme.Heading != null) srcTxt.font = LumiWorldUITheme.Heading;
+        EconomyHUD.Stretch(srcTxt.rectTransform);
+        srcTxt.rectTransform.offsetMin = new Vector2(54f, 0f);
+        srcTxt.rectTransform.offsetMax = new Vector2(-12f, 0f);
+        srcTxt.text = sourceLabel;
+
+        RectTransform viewBtnRect = EconomyHUD.CreateRect("ViewSourceBtn", card);
+        viewBtnRect.anchorMin = new Vector2(0f, 0f);
+        viewBtnRect.anchorMax = new Vector2(1f, 0f);
+        viewBtnRect.pivot = new Vector2(0.5f, 0f);
+        viewBtnRect.anchoredPosition = new Vector2(0f, 16f);
+        viewBtnRect.sizeDelta = new Vector2(-36f, 44f);
+
+        Button viewBtn = EconomyHUD.AddButton(viewBtnRect, LumiWorldUITheme.Primary);
+        LumiWorldUITheme.AddSoftElevation(viewBtnRect.gameObject, 2.5f, 0.16f);
+        TextMeshProUGUI viewLbl = EconomyHUD.CreateText("Lbl", viewBtnRect, 15.5f, Color.white, TextAlignmentOptions.Center);
+        if (LumiWorldUITheme.Heading != null) viewLbl.font = LumiWorldUITheme.Heading;
+        EconomyHUD.Stretch(viewLbl.rectTransform);
+        viewLbl.text = "View source";
+
+        viewBtn.onClick.AddListener(() =>
+        {
+            CloseResourceSourcePopover();
+            Close();
+            if (subRecipe != null)
+            {
+                var craftingUI = FindAnyObjectByType<LumiWorld.Economy.Crafting.CraftingUI>(FindObjectsInactive.Include);
+                if (craftingUI != null) craftingUI.OpenRecipe(subRecipe);
+                return;
+            }
+
+            var invCtrl = LumiWorld.Acs.ResourceInventoryUIController.Instance;
+            if (invCtrl != null)
+            {
+                if (!sourceAffinity.HasValue || !invCtrl.SelectFirstHabitatOfBiome(sourceAffinity.Value))
+                    invCtrl.OpenWarehouseForResource(resourceId);
+            }
+        });
     }
 
     private void BuildSellPane()
