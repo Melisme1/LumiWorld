@@ -20,7 +20,16 @@ $runId=[guid]::NewGuid().ToString('N')
 $env:VERCEL_TELEMETRY_DISABLED='1'
 function Report([string]$text) {
     $line=(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')+' '+$text
-    Add-Content -LiteralPath $log -Value $line -Encoding UTF8
+    # Logging must never stop the tunnel monitor or interrupt recovery.
+    for($attempt=0;$attempt -lt 3;$attempt++){
+        try{
+            [IO.File]::AppendAllText($log, $line + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+            break
+        }catch{
+            if($attempt -eq 2){Write-Warning "Cannot append server-status.log. See start.log." -WarningAction Continue}
+            else{Start-Sleep -Milliseconds 100}
+        }
+    }
     Write-Host $line
 }
 function Get-LumiLock {
@@ -59,9 +68,18 @@ function Test-LumiHealth([string]$url) {
     }catch{return $false}
 }
 function Wait-LumiHealth([string]$url) {
-    for($i=0;$i -lt 12;$i++){
+    # A new Quick Tunnel name may still be negatively cached after registration.
+    $remote=$url -ne $local
+    $seconds=if($remote){150}else{30}
+    $deadline=[DateTime]::UtcNow.AddSeconds($seconds)
+    $nextNotice=[DateTime]::UtcNow.AddSeconds(20)
+    while([DateTime]::UtcNow -lt $deadline){
         if((Test-Path $stopFile) -or $server.HasExited -or ($tunnel -and $tunnel.HasExited)){break}
         if(Test-LumiHealth $url){return $true}
+        if($remote -and [DateTime]::UtcNow -ge $nextNotice){
+            Report 'Waiting for tunnel DNS and verified API health.'
+            $nextNotice=[DateTime]::UtcNow.AddSeconds(30)
+        }
         Start-Sleep -Seconds 2
     }
     return $false
@@ -147,8 +165,80 @@ function Stop-LumiChild($p) {
 function Get-LumiOrigin {
     $path="$root\tunnel.log"
     if(Test-Path $path){
-        $match=Select-String -Path $path -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
+        $match=Select-String -LiteralPath $path -ErrorAction SilentlyContinue -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
         if($match){return $match.Matches[0].Value}
+    }
+}
+function Watch-LumiTunnel([string]$origin) {
+    $apiOk=$false
+    $webOk=$false
+    $ready=$false
+    $misses=0
+    $retryAt=[DateTime]::MinValue
+    while(!$server.HasExited -and !$tunnel.HasExited -and !(Test-Path $stopFile)){
+        if([DateTime]::UtcNow -ge $retryAt){
+            # A working tunnel alone does not guarantee that Vercel left maintenance.
+            if(!$apiOk -or !(Test-LumiHealth 'https://lumiworld-api-tanh.vercel.app')){
+                $apiOk=Set-LumiStatus 'api' $origin
+            }
+            if((Test-Path $stopFile) -or $server.HasExited -or $tunnel.HasExited){return}
+            if(!$webOk -or !(Test-LumiHealth $site)){
+                $webOk=Set-LumiStatus 'web' $origin
+            }
+            if($apiOk -and $webOk -and !$ready){Report "READY $site"}
+            $ready=$apiOk -and $webOk
+            $retryAt=[DateTime]::UtcNow.AddMinutes(2)
+        }
+        for($i=0;$i -lt 15 -and !$tunnel.HasExited -and !$server.HasExited -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
+        if((Test-Path $stopFile) -or $server.HasExited -or $tunnel.HasExited){return}
+        # Probe the verified instance, independent of log rotation or file locks.
+        if(!(Test-LumiHealth $origin)){
+            $misses++
+            if($misses -ge 3){return}
+            continue
+        }
+        $misses=0
+        Confirm-LumiAdmin
+    }
+}
+function Invoke-LumiTunnelLoop {
+    $retries=0
+    while(!$server.HasExited -and !(Test-Path $stopFile)){
+        try {
+            if(!$tunnel){
+                $tunnelLog="$root\tunnel.log"
+                [IO.File]::WriteAllText($tunnelLog,'')
+                $script:tunnel=Start-Process $cloud -WindowStyle Hidden -PassThru -ArgumentList "tunnel --url $local --no-autoupdate --logfile $tunnelLog"
+                Save-LumiState
+            }
+            $origin=$null
+            for($i=0;$i -lt 45 -and !$tunnel.HasExited -and !(Test-Path $stopFile);$i++){
+                $origin=Get-LumiOrigin
+                if($origin){break}
+                Start-Sleep 1
+            }
+            if($origin -and (Wait-LumiHealth $origin)){
+                Report "Tunnel verified. PID $($tunnel.Id)"
+                $retries=0
+                Watch-LumiTunnel $origin
+            }
+        }catch{
+            Report "Tunnel error ($($_.Exception.GetType().Name)). Retrying."
+        }
+        if((Test-Path $stopFile) -or $server.HasExited){break}
+        Report 'Tunnel interrupted. Switching dynamic routes to maintenance.'
+        $null=Set-LumiOffline
+        try{
+            Stop-LumiChild $tunnel
+            $script:tunnel=$null
+            Save-LumiState
+        }catch{
+            Report 'Could not finish tunnel cleanup. Will retry without starting a duplicate.'
+        }
+        $retries++
+        $delay=[math]::Min(60,3*$retries)
+        Report "Retrying tunnel in $delay seconds."
+        for($i=0;$i -lt $delay -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
     }
 }
 $lock=Get-LumiLock
@@ -191,52 +281,7 @@ try{
         Report "API ready. PID $($server.Id)"
         Confirm-LumiAdmin
         Report 'Admin requires separate encrypted relay and Vercel Authentication.'
-        $retries=0
-        while(!$server.HasExited -and !(Test-Path $stopFile)){
-            if(!$tunnel){
-                $tunnelLog="$root\tunnel.log"
-                if(Test-Path $tunnelLog){[IO.File]::WriteAllText($tunnelLog,'')}
-                $tunnel=Start-Process $cloud -WindowStyle Hidden -PassThru -ArgumentList "tunnel --url $local --no-autoupdate --logfile $tunnelLog"
-                Save-LumiState
-            }
-            $origin=$null
-            for($i=0;$i -lt 45 -and !$tunnel.HasExited -and !(Test-Path $stopFile);$i++){
-                $origin=Get-LumiOrigin
-                if($origin){break}
-                Start-Sleep 1
-            }
-            if(Test-Path $stopFile){break}
-            if($origin -and (Wait-LumiHealth $origin)){
-                Report "Tunnel verified. PID $($tunnel.Id)"
-                $apiOk=Set-LumiStatus 'api' $origin
-                $webOk=Set-LumiStatus 'web' $origin
-                if($webOk){Report "READY $site"}else{Report 'Web ERROR. Check rules before retry.'}
-                $retries=0
-                $misses=0
-                $retryAt=[DateTime]::UtcNow.AddMinutes(2)
-                while(!$server.HasExited -and !$tunnel.HasExited -and !(Test-Path $stopFile)){
-                    for($i=0;$i -lt 15 -and !$tunnel.HasExited -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
-                    if((Test-Path $stopFile) -or $tunnel.HasExited){break}
-                    if(!(Test-LumiHealth $origin) -or (Get-LumiOrigin) -ne $origin){$misses++;if($misses -ge 3){break};continue}
-                    $misses=0
-                    Confirm-LumiAdmin
-                    if([DateTime]::UtcNow -ge $retryAt){
-                        if(!$apiOk){$apiOk=Set-LumiStatus 'api' $origin}
-                        if(!$webOk){$webOk=Set-LumiStatus 'web' $origin;if($webOk){Report "READY $site"}}
-                        $retryAt=[DateTime]::UtcNow.AddMinutes(2)
-                    }
-                }
-            }
-            if((Test-Path $stopFile) -or $server.HasExited){break}
-            Report 'Tunnel interrupted. Switching dynamic routes to maintenance.'
-            $null=Set-LumiOffline
-            Stop-LumiChild $tunnel
-            $tunnel=$null
-            Save-LumiState
-            $retries++
-            $delay=[math]::Min(60,3*$retries)
-            for($i=0;$i -lt $delay -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
-        }
+        Invoke-LumiTunnelLoop
     }
 }finally{
     try{

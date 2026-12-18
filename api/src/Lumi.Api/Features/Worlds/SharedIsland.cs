@@ -40,10 +40,10 @@ internal static class SharedIsland
         await using var current = await lookup.ExecuteReaderAsync(ct);
         if (!await current.ReadAsync(ct)) return "private";
         int score = Math.Max(0, Int(body, "islandScore", current.GetInt32(0)));
-        string region = current.IsDBNull(1) ? "starter" : current.GetString(1);
+        string region = current.IsDBNull(1) ? "starter" : WorldEndpoints.NormalizeRegion(current.GetString(1)) ?? "starter";
         await current.CloseAsync();
         if (Field(body,"islandRegion") is { ValueKind: JsonValueKind.String } zone &&
-            zone.GetString() is { Length: >0 and <=64 } name) region = name;
+            WorldEndpoints.NormalizeRegion(zone.GetString()) is { } name) region = name;
 
         var burned = new List<object>();
         var disasterTiles = new List<object>();

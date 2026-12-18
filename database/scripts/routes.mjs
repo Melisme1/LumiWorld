@@ -54,9 +54,14 @@ async function verify(origin,run){
 export async function switchSite(s,origin,run,vc=command,probe=verify){
   const routes=(...args)=>vc(s,"routes",...args,"--project",s.project);
   const target=origin?origin+"/$1":null;
-  const current=validate(s,routes("list","--json"));
+  const state=routes("list","--json");
+  // Accept the exact pre-regions player rule only as the source of this upgrade.
+  // The staged diff must always match the new allowlist.
+  const previous=playerPattern.replace("map|regions|search|","map|search|");
+  const upgrading=s===sites.api&&state.routes[1]?.route?.src===previous;
+  const current=validate(upgrading?{...s,pattern:previous}:s,state);
   if(origin)await probe(origin,run);
-  if((current.dest??null)!==target){
+  if(current.src!==s.pattern||(current.dest??null)!==target){
     const route={src:s.pattern,headers:{"Cache-Control":"private, no-store"},...(target?{dest:target}:{status:503})};
     const update=vc(s,"api","/v1/projects/"+s.project+"/routes/"+s.id+"?teamId="+team,
       "-X","PATCH","--input","-",{body:{route:{name:s.rule,enabled:true,srcSyntax:"regex",route}}});

@@ -11,6 +11,7 @@ const TICKET_RULE = /^[A-Za-z0-9_-]{20,100}$/;
 
 const status = $("adStatus");
 const startButton = $("adStart");
+const skipButton = $("adSkip");
 let busy = false;
 
 function setStatus(text, kind) {
@@ -45,13 +46,13 @@ const TICKET_ERRORS = {
 function failTicket(error) {
   const text = TICKET_ERRORS[error.code] || error.message;
   setStatus(text, "error");
-  startButton.hidden = true;
+  startButton.hidden = skipButton.hidden = true;
   if (error.code !== "ADS_DISABLED") sessionStorage.removeItem(TICKET_KEY);
 }
 
 function showDone() {
   sessionStorage.removeItem(TICKET_KEY);
-  startButton.hidden = true;
+  startButton.hidden = skipButton.hidden = true;
   $("adSponsor").hidden = true;
   $("adProgress").hidden = false;
   $("adCountdown").textContent = "Hoàn tất ✓";
@@ -103,26 +104,56 @@ function countdown(total, remaining) {
   });
 }
 
-async function start() {
+// Reserve the tab inside the user's click. The API supplies the actual URL after validating the ticket.
+function openSponsorTab() {
+  const tab = window.open("about:blank", "_blank");
+  if (tab) {
+    tab.opener = null;
+    tab.document.title = "LumiWorld · Quảng cáo";
+    tab.document.body.textContent = "Đang lấy liên kết quảng cáo từ LumiWorld…";
+    const meta = tab.document.createElement("meta");
+    meta.name = "referrer";
+    meta.content = "no-referrer";
+    tab.document.head.append(meta);
+  }
+  return tab;
+}
+
+async function start(withSponsor) {
   if (busy || !ticket) return;
   busy = true;
-  startButton.disabled = true;
-
+  startButton.disabled = skipButton.disabled = true;
+  let tab;
   try {
+    if (withSponsor) tab = openSponsorTab();
+    setStatus("Đang xác nhận lượt tăng tốc…", null);
     const info = await api("/api/v1/ads/tickets/start", { method: "POST", auth: false, body: { ticket } });
     if (info.status === "Completed") { showDone(); return; }
 
-    // The timer is independent of the optional sponsor link.
-    const sponsor = $("adSponsor");
-    if (info.adUrl && /^https:\/\//i.test(info.adUrl)) {
+    startButton.hidden = skipButton.hidden = true;
+    if (withSponsor && info.adUrl && /^https:\/\//i.test(info.adUrl)) {
+      const sponsor = $("adSponsor");
       sponsor.href = info.adUrl;
       sponsor.hidden = false;
+      if (tab && !tab.closed) {
+        const link = tab.document.createElement("a");
+        link.href = info.adUrl;
+        link.rel = "sponsored noopener noreferrer";
+        link.textContent = "Mở quảng cáo";
+        tab.document.body.replaceChildren(link);
+        link.click();
+        tab = null;
+        setStatus("Giữ trang này mở trong khi xem quảng cáo ở tab mới.", null);
+      } else {
+        setStatus("Tab quảng cáo chưa mở. Bấm liên kết bên dưới để mở lại. Bộ đếm vẫn chạy.", null);
+      }
     } else {
-      $("adPromo").hidden = false;
+      tab?.close();
+      tab = null;
+      $("adPromo").hidden = !withSponsor;
+      setStatus(withSponsor ? "Hiện chưa có quảng cáo. Giữ trang này mở đến khi hết giờ." :
+        "Giữ trang này mở đến khi hết giờ.", null);
     }
-    setStatus("Giữ trang này mở đến khi hết thời gian. Bạn không cần nhấp quảng cáo để nhận tăng tốc.", null);
-    startButton.hidden = true;
-
     await countdown(info.watchSeconds, info.remainingSeconds);
     setStatus("Đang xác nhận với máy chủ...", null);
     await complete();
@@ -130,9 +161,11 @@ async function start() {
     if (TICKET_ERRORS[error.code]) failTicket(error);
     else {
       setStatus(error.message, "error");
-      startButton.disabled = false;
+      startButton.disabled = skipButton.disabled = false;
+      startButton.hidden = skipButton.hidden = false;
     }
   } finally {
+    tab?.close();
     busy = false;
   }
 }
@@ -140,7 +173,8 @@ async function start() {
 if (!ticket) {
   setStatus(TICKET_ERRORS.AD_TICKET_NOT_FOUND, "error");
 } else {
-  setStatus("Bắt đầu đếm giờ rồi quay lại game khi có xác nhận. Mở quảng cáo là tùy chọn.", null);
-  startButton.hidden = false;
-  startButton.addEventListener("click", start);
+  setStatus("Bấm Xem quảng cáo để mở tab mới và bắt đầu đếm giờ. Giữ trang này mở đến khi có xác nhận.", null);
+  startButton.hidden = skipButton.hidden = false;
+  startButton.addEventListener("click", () => start(true));
+  skipButton.addEventListener("click", () => start(false));
 }

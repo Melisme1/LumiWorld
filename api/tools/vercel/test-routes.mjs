@@ -41,12 +41,33 @@ for(const s of Object.values(sites)){
   console.log('PASS expired CLI / instance mismatch / unexpected diff never publish',s.name);
   await switchSite(s,target,'qa',fake,probe);
   assert.equal(promotions,1);
+  if(s===sites.api){
+    const legacy=s.pattern.replace('map|regions|search|','map|search|');
+    assert.notEqual(legacy,s.pattern);
+    const existing=(src,staged=s.pattern)=>(...args)=>{
+      const result=fake(...args);
+      if(result.routes){
+        const route=result.routes[1].route;
+        delete route.status;
+        route.dest=target+'/$1';
+        route.src=args.includes('--diff')?staged:src;
+      }
+      return result;
+    };
+    await assert.rejects(switchSite(s,target,'qa',existing(legacy+'|.*'),probe),/RULE_CHANGED/);
+    await assert.rejects(switchSite(s,target,'qa',existing(legacy,legacy),probe),/RULE_CHANGED/);
+    assert.equal(promotions,1);
+    await switchSite(s,target,'qa',existing(legacy),probe);
+    await switchSite(s,target,'qa',existing(s.pattern),probe);
+    assert.equal(promotions,2);
+    console.log('PASS upgrade only known player rule / unchanged target / strict staged diff');
+  }
   const changes=[];
   await assert.rejects(reconcile(s,target,'qa',async(_,to)=>changes.push(to),async(_,to)=>{if(to)throw Error('health failed')}));
   assert.deepEqual(changes,[target,null]);
   console.log('PASS verified snapshot only / failure returns to 503',s.name);
 }
 const pattern=new RegExp(sites.api.pattern);
-for(const path of ['admin','swagger','api/v1/admin/me','api/v1/auth/admin-transfer','topup/pay','api/v1/inbox/dev-item','api/v1/payments/anything','api/v1/worlds/../admin','api/v1/site/info/extra'])assert(!pattern.test('/'+path));
-for(const path of ['health','api/v1/auth/launcher/ticket','api/v1/auth/launcher/exchange','api/v1/saves/me','api/v1/worlds/','api/v1/worlds/map','api/v1/trades/'+version.id+'/cancel'])assert(pattern.test('/'+path));
+for(const path of ['admin','swagger','api/v1/admin/me','api/v1/auth/admin-transfer','topup/pay','api/v1/inbox/dev-item','api/v1/payments/anything','api/v1/worlds/../admin','api/v1/worlds/regions/extra','api/v1/site/info/extra'])assert(!pattern.test('/'+path));
+for(const path of ['health','api/v1/auth/launcher/ticket','api/v1/auth/launcher/exchange','api/v1/saves/me','api/v1/worlds/','api/v1/worlds/map','api/v1/worlds/regions','api/v1/trades/'+version.id+'/cancel'])assert(pattern.test('/'+path));
 console.log('PASS player path allowlist');

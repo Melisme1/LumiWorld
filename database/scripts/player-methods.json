@@ -5,7 +5,7 @@
   ],
   [
     "GET",
-    "site/info|config|auth/(?:me|sessions|game/status)|gems/(?:me|packages)|payments/providers|rivers/me|settlements/me|leaderboard|leaderboards(?:/[A-Za-z0-9_-]+(?:/public)?)?|worlds(?:/(?:map|search|:id))?|ads/tickets/:id|trades/(?:incoming|outgoing)|inbox|market/listings/mine|payments/orders/:id(?:/checkout)?"
+    "site/info|config|auth/(?:me|sessions|game/status)|gems/(?:me|packages)|payments/providers|rivers/me|settlements/me|leaderboard|leaderboards(?:/[A-Za-z0-9_-]+(?:/public)?)?|worlds(?:/(?:map|regions|search|:id))?|ads/tickets/:id|trades/(?:incoming|outgoing)|inbox|market/listings/mine|payments/orders/:id(?:/checkout)?"
   ],
   [
     "GET PUT",

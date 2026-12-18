@@ -10,7 +10,11 @@ delete process.env.LUMI_ADMIN_DB;
 const team="team_QuJ6plOY7uC4BIHRG9FlfJaE",project="prj_Qadz2Yac8fUv8bCTQuLaK327aBZf";
 const cli=join(process.env.APPDATA,"npm/node_modules/vercel/dist/vc.js");
 const children=new Set();
-const log=msg=>appendFileSync(dir+"/status.log",new Date().toISOString()+" "+msg+"\n");
+const log=msg=>{
+ const line=new Date().toISOString()+" "+msg+"\n";
+ try{appendFileSync(dir+"/status.log",line)}
+ catch{process.stderr.write(line)}
+};
 const status=state=>writeFileSync(dir+"/state.json",JSON.stringify({state,instance,at:Date.now(),pid:process.pid}));
 const key=()=>randomBytes(32).toString("base64");
 const active=()=>!existsSync(root+"/stop.request")&&!existsSync(dir+"/disabled")&&JSON.parse(readFileSync(root+"/player-session.json")).instance===instance;
@@ -88,7 +92,9 @@ async function lifecycle(){
  requireValid(c.target);
  stage="handshake";
  let ok=false;
- for(let i=0;i<12&&children.size===3;i++){
+ // Quick Tunnel DNS can take longer than the first few encrypted handshakes.
+ const handshakeDeadline=Date.now()+150000;
+ while(Date.now()<handshakeDeadline&&children.size===3&&active()){
   try{await check(c);ok=true;break}catch{await wait(2200)}
  }
  requireValid(ok&&active());
