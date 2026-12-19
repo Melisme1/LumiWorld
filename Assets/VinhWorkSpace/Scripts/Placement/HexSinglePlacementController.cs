@@ -479,6 +479,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool swept = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var windManager) &&
                 windManager.TrySweep(currentHoverHex, targetTileObj, placementFee);
+            if (swept) GameAudioManager.Instance?.PlayWindSweep();
             CancelPreview();
             return swept;
         }
@@ -487,6 +488,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool revived = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager) &&
                 revivalManager.TryReviveTile(currentHoverHex, targetTileObj, placementFee);
+            if (revived) GameAudioManager.Instance?.PlayDivineRevival();
             CancelPreview();
             return revived;
         }
@@ -500,12 +502,15 @@ public class HexSinglePlacementController : MonoBehaviour
         // Phải chạy trước các nhánh River / Transform / Habitat bên dưới.
         if (cardData != null && cardData.IsRestoreCard())
         {
-            return ConfirmRestorePlacement(cardData, targetTileObj, placementFee);
+            bool restored = ConfirmRestorePlacement(cardData, targetTileObj, placementFee);
+            if (restored) GameAudioManager.Instance?.PlayCardReturn();
+            return restored;
         }
 
         if (cardData != null && cardData.elevationChange != 0)
         {
             bool changed = LumiWorld.Acs.Islands.IslandPlacementRules.TryTerraform(cardData, currentHoverHex, worldGenerator);
+            if (changed) GameAudioManager.Instance?.PlayTerraform(cardData.elevationChange);
             CancelPreview();
             return changed;
         }
@@ -834,6 +839,14 @@ public class HexSinglePlacementController : MonoBehaviour
             if (cardData.cardType == CardType.Creature && placedCardInstance != null)
             {
                 GameAudioManager.Instance?.PlayCreaturePlace(cardData.cardID, cardData.cardName);
+            }
+            else if (cardData.IsRiverCard())
+            {
+                GameAudioManager.Instance?.PlayRiverPlace();
+            }
+            else if (cardData.IsSettlementCard() || cardData.cardType == CardType.Building)
+            {
+                GameAudioManager.Instance?.PlayBuildingPlace();
             }
 
             // Đặt thành công: trừ phí đặt thẻ (đã kiểm tra đủ Coins ở trên)
@@ -1217,7 +1230,7 @@ public class HexSinglePlacementController : MonoBehaviour
             {
                 rainManager.RegisterRainCardUse();
             }
-            GameAudioManager.Instance?.PlayRainShower();
+            GameAudioManager.Instance?.PlayPouringRainShower();
             WorldSaveSystem.MarkDirty();
         }
 

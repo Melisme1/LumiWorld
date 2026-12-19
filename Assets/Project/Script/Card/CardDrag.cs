@@ -328,11 +328,23 @@ public class CardDrag : MonoBehaviour,
 
         if (placedSuccessfully)
         {
-            if (draggedCard != null && draggedCard.cardType == CardType.Terrain && !draggedCard.IsTileTransformCard())
+            bool hasDedicatedPlacementSfx = draggedCard != null && (
+                draggedCard.cardType == CardType.Creature ||
+                draggedCard.cardType == CardType.Building ||
+                draggedCard.IsSettlementCard() ||
+                draggedCard.IsRiverCard() ||
+                draggedCard.IsRainCard() ||
+                draggedCard.IsWindSweep() ||
+                draggedCard.IsDivineRevival() ||
+                draggedCard.IsRestoreCard() ||
+                draggedCard.IsTerraformTool() ||
+                draggedCard.IsTileTransformCard());
+
+            if (draggedCard != null && draggedCard.cardType == CardType.Terrain && !hasDedicatedPlacementSfx)
             {
                 GameAudioManager.Instance?.PlayPlace();
             }
-            else if (draggedCard == null || (draggedCard.cardType != CardType.Creature && !draggedCard.IsTileTransformCard()))
+            else if (!hasDedicatedPlacementSfx)
             {
                 GameAudioManager.Instance?.PlayCard();
             }
