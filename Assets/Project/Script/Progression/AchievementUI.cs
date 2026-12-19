@@ -71,9 +71,9 @@ public class AchievementUI : MonoBehaviour
 
     private static readonly ChapterTabDef[] Chapters =
     {
-        new ChapterTabDef { IslandId = "starter", Label = "Starter",    DisplayName = "Starter Island", GlyphId = "I-01", IsUnlocked = true,  Width = 122f },
-        new ChapterTabDef { IslandId = "wet",     Label = "Wet",        DisplayName = "Wet Island",     GlyphId = "I-02", IsUnlocked = true,  Width = 104f },
-        new ChapterTabDef { IslandId = "desert",  Label = "Ember Dune", DisplayName = "Ember Dune",     GlyphId = "I-03", IsUnlocked = false, Width = 148f }
+        new ChapterTabDef { IslandId = "starter", Label = "Starter",    DisplayName = "Starter Island", GlyphId = "I-01", IsUnlocked = true, Width = 122f },
+        new ChapterTabDef { IslandId = "wet",     Label = "Wet",        DisplayName = "Wet Island",     GlyphId = "I-02", IsUnlocked = true, Width = 104f },
+        new ChapterTabDef { IslandId = "desert",  Label = "Ember Dune", DisplayName = "Ember Dune",     GlyphId = "I-03", IsUnlocked = true, Width = 138f }
     };
 
     private sealed class ChapterTabView
@@ -393,8 +393,8 @@ public class AchievementUI : MonoBehaviour
             LumiWorldUITheme.Display, TextAlignmentOptions.MidlineLeft);
         LumiWorldUITheme.PlaceTopLeft(title.rectTransform, InnerPadX, 13f, 190f, 40f);
 
-        // 2. Island Chapter Segmented Switcher (Starter | Wet | Ember Dune [Locked])
-        const float swW = 398f;
+        // 2. Island Chapter Segmented Switcher (Starter | Wet | Ember Dune)
+        const float swW = 372f;
         const float swH = 38f;
         RoundedCapsuleGraphic swTrack = CreateVectorBox(
             _windowRect, "ChapterSwitcher",

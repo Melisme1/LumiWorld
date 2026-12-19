@@ -24,14 +24,8 @@ namespace LumiWorld.Acs
     {
         public static bool AllowsElevation(BiomeAffinity affinity, int elevation)
         {
-            switch (affinity)
-            {
-                case BiomeAffinity.Lilywater:
-                case BiomeAffinity.Reedmarsh: return elevation == 0;
-                case BiomeAffinity.Rainleaf: return elevation == 1 || elevation == 2;
-                case BiomeAffinity.Streamstone: return elevation == 2;
-                default: return false;
-            }
+            return HabitatDataRules.GetIsland(affinity) == HabitatIsland.Wet &&
+                   BiomeElevationRules.AllowsElevation(affinity, elevation);
         }
 
         public static List<BiomeFormationCandidate> FindCandidates(IEnumerable<HabitatHexMember> source,

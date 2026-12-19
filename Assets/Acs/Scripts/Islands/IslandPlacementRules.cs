@@ -9,7 +9,7 @@ namespace LumiWorld.Acs.Islands
         {
             if (card == null || card.cardType != CardType.Terrain) return false;
             var definition = IslandRuntimeManager.Instance?.Catalog.Find(card.islandId);
-            return definition != null ? definition.allowsTerraform : card.islandId == "wet";
+            return definition != null ? definition.allowsTerraform : (card.islandId == "wet" || card.islandId == "frost");
         }
 
         public static bool CanCardBelongToIsland(CardData card, string islandId)
@@ -122,7 +122,21 @@ namespace LumiWorld.Acs.Islands
         {
             reason = string.Empty;
             var islands = IslandRuntimeManager.Instance;
-            if (card == null || islands == null) return true;
+            if (card == null) return true;
+            var info = tile != null ? tile.GetComponent<HexTileInfo>() : null;
+            if (islands == null)
+            {
+                if (card.cardType == CardType.Terrain && info != null &&
+                    HabitatRuntimeManager.TryGetActive(out var standaloneHabitat) &&
+                    standaloneHabitat.Catalog.TryGetHabitat(card.cardID, out var standaloneDef) &&
+                    BiomeElevationRules.HasElevationRule(standaloneDef.affinity) &&
+                    !BiomeElevationRules.AllowsElevation(standaloneDef.affinity, info.ElevationLevel))
+                {
+                    reason = BiomeElevationRules.DescribeRequirement(standaloneDef.affinity);
+                    return false;
+                }
+                return true;
+            }
             string region = islands.IslandAt(hex);
             if (region == null || !islands.IsUnlocked(region))
             { reason = "Use this card on an unlocked island."; return false; }
@@ -149,18 +163,25 @@ namespace LumiWorld.Acs.Islands
             if (!burnedOrClearableByAnyTool && !card.IsWindSweep() && !card.IsDivineRevival() && region == "desert" &&
                 (DisasterRuntimeManager.IsReclamation(state) || (state != null && state.IsArid && !state.HasAnyDisaster && !state.isBurned)))
             { reason = "Use Wind Sweep to reclaim this tile."; return false; }
-            var info = tile.GetComponent<HexTileInfo>();
             if (card.IsTerraformTool() && card.elevationChange != 0)
             {
                 if (!CanTerraformTile(card, hex, tile, card.elevationChange, out reason)) return false;
             }
-            if (UsesPreparedNaturePlacement(card) && HabitatRuntimeManager.TryGetActive(out var habitat) && habitat.Catalog.TryGetHabitat(card.cardID, out var definition))
+            if (card.cardType == CardType.Terrain && HabitatRuntimeManager.TryGetActive(out var habitat) &&
+                habitat.Catalog.TryGetHabitat(card.cardID, out var definition))
             {
-                bool requiresWatering = islands.Catalog == null || islands.Catalog.AllowsRain(region);
-                if (requiresWatering && (info == null || !info.hasLushEnvironment))
-                { reason = "Use Rain to prepare this tile first."; return false; }
-                if (definition.island == HabitatIsland.Wet && !WetBiomeFormation.AllowsElevation(definition.affinity, info.ElevationLevel))
-                { reason = "This Nature needs a different elevation."; return false; }
+                if (UsesPreparedNaturePlacement(card))
+                {
+                    bool requiresWatering = islands.Catalog == null || islands.Catalog.AllowsRain(region);
+                    if (requiresWatering && (info == null || !info.hasLushEnvironment))
+                    { reason = "Use Rain to prepare this tile first."; return false; }
+                }
+                if (BiomeElevationRules.HasElevationRule(definition.affinity) &&
+                    (info == null || !BiomeElevationRules.AllowsElevation(definition.affinity, info.ElevationLevel)))
+                {
+                    reason = BiomeElevationRules.DescribeRequirement(definition.affinity);
+                    return false;
+                }
             }
             return true;
         }

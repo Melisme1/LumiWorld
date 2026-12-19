@@ -347,6 +347,10 @@ public static class HabitatCreaturePanelStyle
             case BiomeAffinity.Savannah: return "Savannah";
             case BiomeAffinity.Oasis: return "Oasis";
             case BiomeAffinity.Ember: return "Ember";
+            case BiomeAffinity.Crystalglade: return "Crystalglade";
+            case BiomeAffinity.Frostspire: return "Frostspire";
+            case BiomeAffinity.Driftfloe: return "Driftfloe";
+            case BiomeAffinity.Aurorafield: return "Aurorafield";
             default: return "Leafwood";
         }
     }

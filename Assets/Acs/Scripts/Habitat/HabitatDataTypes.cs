@@ -13,10 +13,14 @@ namespace LumiWorld.Acs
         Sundunes = 8,
         Savannah = 9,
         Oasis = 10,
-        Ember = 11
+        Ember = 11,
+        Crystalglade = 12,
+        Frostspire = 13,
+        Driftfloe = 14,
+        Aurorafield = 15
     }
 
-    public enum HabitatIsland { None = 0, Starter = 1, Wet = 2, Arid = 3 }
+    public enum HabitatIsland { None = 0, Starter = 1, Wet = 2, Arid = 3, Frost = 4 }
     public enum AffinityRole { None = 0, Primary = 1, Secondary = 2 }
     public enum SpeciesIntegrationStatus { Active = 0, PendingData = 1, PendingModel = 2 }
     public enum ResourceTier { Tier1 = 1, Tier2 = 2 }
@@ -41,6 +45,11 @@ namespace LumiWorld.Acs
                 case BiomeAffinity.Oasis:
                 case BiomeAffinity.Ember:
                     return HabitatIsland.Arid;
+                case BiomeAffinity.Crystalglade:
+                case BiomeAffinity.Frostspire:
+                case BiomeAffinity.Driftfloe:
+                case BiomeAffinity.Aurorafield:
+                    return HabitatIsland.Frost;
                 default:
                     return HabitatIsland.None;
             }

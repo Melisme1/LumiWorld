@@ -33,7 +33,7 @@ public class ScoreManager : MonoBehaviour
 
     [Header("Endless / Repeatable Rewards")]
     [Tooltip("Khi vượt qua mốc điểm cao nhất trong danh sách, cứ sau mỗi bao nhiêu điểm sẽ tự động thưởng thêm 1 đợt bài?")]
-    [SerializeField] private int endlessInterval = 70;
+    [SerializeField] private int endlessInterval = 45;
 
     [Tooltip("Thẻ Rain dùng để cấp định kỳ trong chế độ Endless")]
     [SerializeField] private CardData endlessRainCard;
@@ -67,9 +67,9 @@ public class ScoreManager : MonoBehaviour
         nextRewardScore =
             scorePerReward;
 
-        if (endlessInterval < 60)
+        if (endlessInterval < 40)
         {
-            endlessInterval = 70;
+            endlessInterval = 45;
         }
 
         // Chỉ giữ lại thẻ thường / Basic Creature (Common, không phải Hybrid) trong các mốc thưởng Harmony
@@ -81,11 +81,21 @@ public class ScoreManager : MonoBehaviour
         FilterOutCreatureCards();
     }
 
+    private static bool IsLegacyExcludedCreatureId(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return false;
+        return string.Equals(cardId, "cow_1", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(cardId, "creature_fox", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(cardId, "creature_craggle", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsAllowedHarmonyRewardCard(CardData card)
     {
         if (card == null) return false;
         if (card.cardType != CardType.Creature) return true;
-        return card.rarity == CardRarity.Common && !BreedingManager.IsNewHybridKey(card.EffectiveCardId);
+        string id = card.EffectiveCardId;
+        if (IsLegacyExcludedCreatureId(id)) return false;
+        return card.rarity == CardRarity.Common && !BreedingManager.IsNewHybridKey(id);
     }
 
     /// <summary>
@@ -369,9 +379,7 @@ public class ScoreManager : MonoBehaviour
                 if (c.rarity != CardRarity.Common || BreedingManager.IsNewHybridKey(c.EffectiveCardId)) continue;
                 string id = c.EffectiveCardId;
                 if (string.IsNullOrEmpty(id) || !seen.Add(id)) continue;
-                if (string.Equals(id, "cow_1", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(id, "creature_fox", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(id, "creature_craggle", StringComparison.OrdinalIgnoreCase))
+                if (IsLegacyExcludedCreatureId(id))
                     continue;
                 if (c.animalSpeciesData == null) continue;
                 if (registry != null && !registry.TryGetActiveBySpeciesId(c.animalSpeciesData.speciesID, out _)) continue;
@@ -402,8 +410,8 @@ public class ScoreManager : MonoBehaviour
             return;
         }
 
-        // Tuyệt đối không thưởng thẻ sinh vật (Creature) từ các mốc Milestone/Điểm số
-        if (cardData.cardType == CardType.Creature)
+        // Chỉ phát thẻ hợp lệ theo quy tắc Harmony (chặn Hybrid/Epic/Legend và thẻ test cũ cow_1/fox/craggle cũ)
+        if (!IsAllowedHarmonyRewardCard(cardData))
         {
             return;
         }

@@ -8,8 +8,8 @@ namespace LumiWorld.Acs
     {
         [Tooltip("Tắt để dừng tích lũy mới; hàng đã sinh vẫn được giữ.")]
         public bool productionEnabled = true;
-        [Min(0)] public float tier1UnitsPerInterval = 20f;
-        [Min(0)] public float tier1IntervalSeconds = 10f;
+        [Min(0)] public float tier1UnitsPerInterval = 10f;
+        [Min(0)] public float tier1IntervalSeconds = 15f;
         [Min(0)] public float tier2UnitsPerInterval = 5f;
         [Min(0)] public float tier2IntervalSeconds = 30f;
         [Min(0)] public float rankIContribution = 1f;

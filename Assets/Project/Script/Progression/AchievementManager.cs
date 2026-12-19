@@ -271,13 +271,30 @@ public class AchievementManager : MonoBehaviour
         }
     }
 
+    private static string ResolveChapterId(HabitatIsland island)
+    {
+        switch (island)
+        {
+            case HabitatIsland.Wet: return "wet";
+            case HabitatIsland.Arid: return "desert";
+            default: return "starter";
+        }
+    }
+
+    private static HabitatIsland ResolveHabitatIsland(string chapterId)
+    {
+        if (string.Equals(chapterId, "wet", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Wet;
+        if (string.Equals(chapterId, "desert", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Arid;
+        return HabitatIsland.Starter;
+    }
+
     private void HandleRankUpgraded(string creatureId, CreatureQualityRank rank)
     {
         if (WorldLaunch.IsVisit) return;
         string chapter = null;
         if (HabitatRuntimeManager.TryGetActive(out var manager))
             foreach (var h in manager.Habitats)
-                if (h.residents.Exists(r => r.individualId == creatureId)) chapter = h.island == HabitatIsland.Wet ? "wet" : "starter";
+                if (h.residents.Exists(r => r.individualId == creatureId)) chapter = ResolveChapterId(h.island);
         if (chapter == null) return;
         ReportProgress("ACH_FIRST_CARE", 1, chapter);
         if (chapter == "starter")
@@ -290,31 +307,52 @@ public class AchievementManager : MonoBehaviour
 
     private static string GoalKey(string island, string id) => island == "starter" ? id : island + ":" + id;
 
+    private static readonly string[] IslandChapterIds = { "starter", "wet", "desert" };
+
     private void InitializeIslandChapters()
     {
-        if (milestones.Count == 4)
-            for (int i = 0; i < 4; i++)
+        if (milestones.Count >= 4)
+        {
+            for (int c = 1; c < IslandChapterIds.Length; c++)
             {
-                var copy = JsonUtility.FromJson<IslandMilestone>(JsonUtility.ToJson(milestones[i]));
-                copy.index = i + 4; copy.islandId = "wet"; copy.id = "wet:" + copy.id;
-                copy.isClaimed = SavedProgress != null && SavedProgress.claimedMilestoneIds.Contains(copy.id);
-                copy.isCompleted = false; copy.currentProgress = 0;
-                milestones.Add(copy);
+                string chapter = IslandChapterIds[c];
+                if (milestones.Exists(m => m.islandId == chapter)) continue;
+                int baseIndex = milestones.Count;
+                for (int i = 0; i < 4; i++)
+                {
+                    var copy = JsonUtility.FromJson<IslandMilestone>(JsonUtility.ToJson(milestones[i]));
+                    copy.index = baseIndex + i; copy.islandId = chapter; copy.id = chapter + ":" + copy.id;
+                    copy.isClaimed = SavedProgress != null && SavedProgress.claimedMilestoneIds.Contains(copy.id);
+                    copy.isCompleted = false; copy.currentProgress = 0;
+                    milestones.Add(copy);
+                }
             }
-        if (!achievements.Exists(g => g.islandId == "wet"))
-            foreach (var goal in new List<AchievementGoal>(achievements))
+        }
+
+        var starterBaseGoals = achievements.FindAll(g =>
+            g != null && g.islandId == "starter" && !string.Equals(g.id, "ACH_CAPSTONE_19HEX", StringComparison.OrdinalIgnoreCase));
+        for (int c = 1; c < IslandChapterIds.Length; c++)
+        {
+            string chapter = IslandChapterIds[c];
+            if (achievements.Exists(g => g != null && g.islandId == chapter && !g.id.EndsWith("ACH_CAPSTONE_19HEX", StringComparison.OrdinalIgnoreCase)))
+                continue;
+            foreach (var goal in starterBaseGoals)
             {
                 var copy = JsonUtility.FromJson<AchievementGoal>(JsonUtility.ToJson(goal));
-                copy.islandId = "wet"; copy.id = "wet:" + copy.id; copy.currentCount = 0;
+                copy.islandId = chapter; copy.id = chapter + ":" + goal.id; copy.currentCount = 0;
                 copy.isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(copy.id);
                 achievements.Add(copy);
             }
+        }
         EnsureCapstone19HexAchievements();
     }
 
+    // Mốc Capstone mỗi đảo: mở rộng trọn Vòng 1 (1 cụm trung tâm + 6 cụm kề = 7 cụm = 133 hex) để nhận Gacha Epic/Legend.
+    private const int CapstoneTargetClusters = 7;
+
     private void EnsureCapstone19HexAchievements()
     {
-        foreach (string isl in new[] { "starter", "wet", "desert" })
+        foreach (string isl in IslandChapterIds)
         {
             string key = GoalKey(isl, "ACH_CAPSTONE_19HEX");
             if (achievements.Exists(g => g.id == key)) continue;
@@ -324,9 +362,9 @@ public class AchievementManager : MonoBehaviour
                 islandId = isl,
                 id = key,
                 title = $"{islName} Master",
-                description = $"Place the final 19-hex cluster to complete {islName}",
-                targetCount = 1,
-                currentCount = SavedProgress?.achievementProgress.Find(r => r.id == key)?.count ?? 0,
+                description = $"Expand all {CapstoneTargetClusters} Ring-1 clusters (133 hexes) on {islName} for an Epic/Legend Gacha",
+                targetCount = CapstoneTargetClusters,
+                currentCount = Mathf.Min(CapstoneTargetClusters, SavedProgress?.achievementProgress.Find(r => r.id == key)?.count ?? 0),
                 rewardCoins = 150,
                 harmonyPoints = 40,
                 rewardGems = 5,
@@ -528,9 +566,9 @@ public class AchievementManager : MonoBehaviour
         InitializeIslandChapters();
         EvaluateIsland19HexCapstones();
         if (!HabitatRuntimeManager.TryGetActive(out var habitatMgr)) return;
-        foreach (string chapter in new[] { "starter", "wet" })
+        foreach (string chapter in IslandChapterIds)
         {
-            var island = chapter == "starter" ? HabitatIsland.Starter : HabitatIsland.Wet;
+            var island = ResolveHabitatIsland(chapter);
             var groups = new List<HabitatState>();
             foreach (var h in habitatMgr.Habitats) if (h.island == island) groups.Add(h);
             int natureCount = 0, maxCluster = 0, creatures = 0, ranked = 0;
@@ -541,9 +579,11 @@ public class AchievementManager : MonoBehaviour
                 creatures += h.residents.Count;
                 foreach (var resident in h.residents) if (resident.qualityRank >= CreatureQualityRank.RankII) ranked++;
             }
-            int offset = chapter == "starter" ? 0 : 4;
+            int offset = chapter == "starter" ? 0 : (chapter == "wet" ? 4 : 8);
+            if (offset + 3 >= milestones.Count) continue;
+            var careGoal = achievements.Find(g => g.id == GoalKey(chapter, "ACH_FIRST_CARE"));
             bool care = ranked > 0 || (chapter == "starter" && hasRankedUpAnyCreature) ||
-                achievements.Find(g => g.id == GoalKey(chapter, "ACH_FIRST_CARE")).IsCompleted;
+                (careGoal != null && careGoal.IsCompleted);
             bool[] complete = { creatures > 0, creatures > 0, care, maxCluster >= 6 || creatures >= 3 };
             float[] ratios = { creatures > 0 ? 1 : natureCount > 0 ? .5f : 0, creatures > 0 ? 1 : 0,
                 care ? 1 : 0, Mathf.Max(maxCluster / 6f, creatures / 3f) };
@@ -706,11 +746,11 @@ public class AchievementManager : MonoBehaviour
         if (CardDeskController.Instance == null) return null;
 
         int slot = index % 4;
-        string chapterIsland = milestones[index].islandId == "wet" ? "wet" : "starter";
+        string chapterIsland = string.IsNullOrEmpty(milestones[index].islandId) ? "starter" : milestones[index].islandId;
 
         if (slot == 1 && HabitatRuntimeManager.TryGetActive(out var habitats))
         {
-            var island = chapterIsland == "wet" ? HabitatIsland.Wet : HabitatIsland.Starter;
+            var island = ResolveHabitatIsland(chapterIsland);
             foreach (var habitat in habitats.Catalog.habitats)
                 if (habitat != null && habitat.island == island && habitat.natureCard != null)
                 {
@@ -739,17 +779,23 @@ public class AchievementManager : MonoBehaviour
         foreach (var def in islands.Catalog.islands)
         {
             if (def == null || string.IsNullOrEmpty(def.id) || !islands.IsUnlocked(def.id)) continue;
-            var boundary = def.CreateBoundary();
-            int total = 0;
-            int placed = 0;
-            foreach (var hex in boundary.LandHexes)
+
+            // Đếm số cụm đã mở trong Vòng 1 (1 cụm trung tâm + 6 cụm kề = 7 cụm = 133 hex).
+            // Đổi từ kiểm tra toàn bộ boundary.LandHexes (703–1,159 hex) sang đúng 7 cụm Vòng 1 để Capstone khả thi (~40–60 phút/đảo).
+            int clustersPlaced = 0;
+            if (worldGen.MapTiles.ContainsKey(def.center)) clustersPlaced++;
+            var offsets = HexPlacementController.GetSuperHexOffsets(def.clusterRadius);
+            if (offsets != null)
             {
-                total++;
-                if (worldGen.MapTiles.ContainsKey(hex)) placed++;
+                for (int i = 0; i < offsets.Length; i++)
+                {
+                    if (worldGen.MapTiles.ContainsKey(def.center + offsets[i]))
+                        clustersPlaced++;
+                }
             }
-            if (total > 0 && placed >= total)
+            if (clustersPlaced > 0)
             {
-                UpdateObservedGoal(def.id, "ACH_CAPSTONE_19HEX", 1);
+                UpdateObservedGoal(def.id, "ACH_CAPSTONE_19HEX", clustersPlaced);
             }
         }
     }
@@ -904,8 +950,8 @@ public class AchievementManager : MonoBehaviour
             var resource = manager.Catalog.FindResource(item.ResourceId);
             if (resource == null) continue;
             var island = HabitatDataRules.GetIsland(resource.affinity);
-            if (island == HabitatIsland.Starter || island == HabitatIsland.Wet)
-                ReportProgress("ACH_HARVEST_10", 1, island == HabitatIsland.Wet ? "wet" : "starter");
+            if (island == HabitatIsland.Starter || island == HabitatIsland.Wet || island == HabitatIsland.Arid)
+                ReportProgress("ACH_HARVEST_10", 1, ResolveChapterId(island));
         }
     }
 

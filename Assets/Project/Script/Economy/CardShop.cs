@@ -79,9 +79,9 @@ public static class CardShop
     }
 
     public const int CoinsPerGemRate = 6;
-    public const float CoinEscalatingStepRate = 0.20f;
+    public const float CoinEscalatingStepRate = 0.15f;
     public const float GemEscalatingStepRate = 0.25f;
-    public const float MaxCoinPriceMultiplier = 3f;
+    public const float MaxCoinPriceMultiplier = 2f;
     public const float MaxGemPriceMultiplier = 2.5f;
     public const int DefaultEpicGemPrice = 50;
     public const int DefaultLegendGemPrice = 110;
@@ -143,7 +143,7 @@ public static class CardShop
     }
 
     /// <summary>
-    /// Số Coins cần để mua thẻ (lũy tiến +20%/lần, trần 3x).
+    /// Số Coins cần để mua thẻ (lũy tiến +15%/lần, trần 2x).
     /// </summary>
     public static int GetRequiredCoins(CardData card, int quantity = 1)
     {
@@ -184,7 +184,30 @@ public static class CardShop
         if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.IsCreatureDiscovered(id))
             return true;
 
-        return CardDeskController.Instance != null && CardDeskController.Instance.GetHeldCount(id) > 0;
+        if (CardDeskController.Instance != null && CardDeskController.Instance.GetHeldCount(id) > 0)
+            return true;
+
+        // Chống soft-lock mọi đảo (Starter / Wet / Ember Dune / Frost): thú Basic Common tự mở mua trong Shop
+        // ngay khi người chơi đã dựng được ít nhất 1 biome >= 3 hex đúng môi trường sống chính (primaryAffinity).
+        // Thú Hybrid / Epic / Legend vẫn khóa "Discover first" (mở qua lai tạo hoặc Gacha Capstone).
+        if (card.rarity == CardRarity.Common &&
+            !BreedingManager.IsNewHybridKey(id) &&
+            card.animalSpeciesData != null &&
+            LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habMgr) &&
+            habMgr.Catalog != null &&
+            habMgr.Catalog.speciesRegistry != null &&
+            habMgr.Catalog.speciesRegistry.TryGetActiveBySpeciesId(card.animalSpeciesData.speciesID, out var speciesEntry) &&
+            speciesEntry != null &&
+            speciesEntry.primaryAffinity != LumiWorld.Acs.BiomeAffinity.None)
+        {
+            foreach (var h in habMgr.Habitats)
+            {
+                if (h != null && h.affinity == speciesEntry.primaryAffinity && h.HexCount >= 3)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool CanPurchaseCardBase(CardData card, int quantity)

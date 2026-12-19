@@ -40,7 +40,8 @@ namespace LumiWorld.Acs.Editor
         {
             ("Starter Island", new[] { "Leafwood", "Bloomfield", "Windheath" }),
             ("Wet Island", new[] { "Reedmarsh", "Lilywater", "Streamstone", "Rainleaf" }),
-            ("Ember Dune", new[] { "Sundunes", "Savannah", "Oasis", "Ember" })
+            ("Ember Dune", new[] { "Sundunes", "Savannah", "Oasis", "Ember" }),
+            ("Frostveil", new[] { "Crystalglade", "Frostspire", "Driftfloe", "Aurorafield" })
         };
 
         public static readonly string[] AllAffinities =

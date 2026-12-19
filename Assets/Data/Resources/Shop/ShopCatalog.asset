@@ -120,7 +120,7 @@ MonoBehaviour:
   unpricedTestCardPrice: 50
   defaultPrices:
   - cardType: 1
-    shopPrice: 250
+    shopPrice: 35
     placementFee: 10
   - cardType: 0
     shopPrice: 130

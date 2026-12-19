@@ -636,6 +636,10 @@ public class HabitatDiamondBadge : MonoBehaviour
             BiomeAffinity.Oasis => new Color(.16f, .65f, .61f),
             BiomeAffinity.Ember => new Color(.81f, .34f, .20f),
             BiomeAffinity.Rainleaf => new Color(0.20f, 0.68f, 0.45f, 1f),      // Lá mưa xanh mướt
+            BiomeAffinity.Crystalglade => new Color(0.20f, 0.56f, 0.78f, 1f),  // Rừng pha lê lam sâu
+            BiomeAffinity.Frostspire => new Color(0.26f, 0.40f, 0.56f, 1f),    // Núi hang băng đá phiến
+            BiomeAffinity.Driftfloe => new Color(0.22f, 0.74f, 0.88f, 1f),     // Hồ băng ngọc lam
+            BiomeAffinity.Aurorafield => new Color(0.64f, 0.50f, 0.90f, 1f),   // Thánh địa cực quang
             _ => new Color(0.24f, 0.52f, 0.18f, 1f)
         };
     }
