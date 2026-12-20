@@ -31,6 +31,14 @@ Material:
         m_Texture: {fileID: 2800000, guid: 74c2d13d36405caaba47a20fbcdd1886, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _CrystalMask:
+        m_Texture: {fileID: 2800000, guid: ae38acc5248b50b28df08be25da2a253, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CrystalMatCap:
+        m_Texture: {fileID: 2800000, guid: 4dea35b6cb57bbd49aa57e0ebe0b358a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _EmissionMap:
         m_Texture: {fileID: 2800000, guid: cec3e1dd056858c1a0794e1c17a91f2a, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -39,12 +47,26 @@ Material:
         m_Texture: {fileID: 2800000, guid: 933be38c20a25e89a9a50b7ff05c2828, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _CrystalMask:
-        m_Texture: {fileID: 2800000, guid: ae38acc5248b50b28df08be25da2a253, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
-    m_Colors: []
+    m_Floats:
+    - _BumpScale: 1
+    - _ChromaMask: 0
+    - _FresnelIntensity: 1.15
+    - _FresnelPower: 3.2
+    - _InnerDepthStrength: 0.045
+    - _IridescenceStrength: 0.35
+    - _MatCapStrength: 0.36
+    - _SmoothnessOverride: 0.92
+    - _SparkleDensity: 34
+    - _SparkleIntensity: 1.65
+    - _SparkleSpeed: 0.45
+    - _SparkleThreshold: 0.955
+    - _SpecBoost: 0.75
+    - _SubsurfaceGlow: 0.65
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FresnelColor: {r: 1.35, g: 1.15, b: 1.55, a: 1}
+    - _InnerColor: {r: 1.15, g: 0.96, b: 1.08, a: 1}
+    - _SparkleColor: {r: 2.6, g: 2.35, b: 2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

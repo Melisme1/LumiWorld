@@ -1,0 +1,438 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31790e2e0ed856418ca2b0557e820c4, type: 3}
+  m_Name: Crystalglade
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
+  biomeId: crystalglade_001
+  designNotes: 'Island 4 Crystalglade (1B): pure faceted crystal canopy trees (CG-01/02)
+    + crystal snow-blossoms (CG-03/04) + ice-blue crystal shards over frosted deep-teal
+    hex ground, keeping 30% open central clearing.'
+  waterMask1Hex: {fileID: 0}
+  waterMask3Hex: {fileID: 0}
+  waterMask6Hex: {fileID: 0}
+  waterMask10Hex: {fileID: 0}
+  surfaceSettings:
+    tileHeight: 0
+    outerBevelWidth: 0
+    outerBevelDrop: 0
+    dryInteriorSeamDepth: 0
+    dryInteriorSeamWidth: 0
+    shoreStartMask: 0
+    waterThresholdMask: 0
+    maxBasinDepth: 0
+    waterSurfaceDrop: 0
+    streamSlopeDrop: 0
+    streamSlopeDir: {x: 0, y: 0}
+    radialSubdivisions: 0
+  lagoonGroundMaterial: {fileID: 0}
+  lagoonWaterMaterial: {fileID: 0}
+  lagoonMinHexCount: 3
+  tileSurfacePrefabs:
+  - {fileID: 4049104110742632045, guid: 7bae271f39f9d6949b9bc013ee934307, type: 3}
+  - {fileID: 1463593139279689794, guid: ca0fe0b7ca16ae547824d27858d72440, type: 3}
+  - {fileID: 5806338949678016294, guid: 40a123d4ad687024289a25001f283590, type: 3}
+  tileSurfaceMaterialOverride: {fileID: 2100000, guid: b0c0861fa8a075f4a9b21be48504872b, type: 2}
+  minSwimWaterDepthMeters: 0.06
+  walkableSampleSpacing: 0.65
+  swimmableSampleSpacing: 0.48
+  creatureAgentRadius: 0.34
+  layers:
+  - roleId: HeroCrystalTree
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.28
+      v: 0.74
+    - u: 0.72
+      v: 0.72
+    - u: 0.5
+      v: 0.84
+    - u: 0.18
+      v: 0.46
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 1.35
+    obstacleRadius: 0.16
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.34
+    solidFootprintFraction: 0.24
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 0
+        targetMin: 1.25
+        targetMax: 1.5
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 5300038023631310416, guid: b51b50ef649a6d247a6f45197e7337da, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 1.35
+        targetMax: 1.58
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 5300038023631310416, guid: b51b50ef649a6d247a6f45197e7337da, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 1.42
+        targetMax: 1.68
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 5300038023631310416, guid: b51b50ef649a6d247a6f45197e7337da, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 1.45
+        targetMax: 1.75
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  - roleId: CrystalSapling
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.52
+      v: 0.62
+    - u: 0.2
+      v: 0.56
+    - u: 0.8
+      v: 0.56
+    - u: 0.38
+      v: 0.78
+    - u: 0.68
+      v: 0.42
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.18
+    spacing: 0.95
+    obstacleRadius: 0.12
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.36
+    solidFootprintFraction: 0.24
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 4806893359144935437, guid: b23cf0b55c3e8bb41849fb8c7c72062d, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.88
+        targetMax: 1.08
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 4806893359144935437, guid: b23cf0b55c3e8bb41849fb8c7c72062d, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.95
+        targetMax: 1.18
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 4806893359144935437, guid: b23cf0b55c3e8bb41849fb8c7c72062d, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.98
+        targetMax: 1.24
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 5
+      assets:
+      - {fileID: 4806893359144935437, guid: b23cf0b55c3e8bb41849fb8c7c72062d, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.98
+        targetMax: 1.26
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  - roleId: CrystalBlossoms
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.32
+      v: 0.38
+    - u: 0.66
+      v: 0.34
+    - u: 0.24
+      v: 0.64
+    - u: 0.76
+      v: 0.62
+    - u: 0.5
+      v: 0.44
+    - u: 0.18
+      v: 0.32
+    - u: 0.82
+      v: 0.38
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.22
+    spacing: 0.55
+    obstacleRadius: 0
+    yOffset: -0.015
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.45
+    solidFootprintFraction: 0.15
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 272789231902887901, guid: fd66dbf6b2948074596852cac35601cf, type: 3}
+      - {fileID: 3151099873593706430, guid: 219c02d7eaf77894f9b7fe3da1ff66cc, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.28
+        targetMax: 0.4
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 272789231902887901, guid: fd66dbf6b2948074596852cac35601cf, type: 3}
+      - {fileID: 3151099873593706430, guid: 219c02d7eaf77894f9b7fe3da1ff66cc, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.3
+        targetMax: 0.44
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 5
+      assets:
+      - {fileID: 272789231902887901, guid: fd66dbf6b2948074596852cac35601cf, type: 3}
+      - {fileID: 3151099873593706430, guid: 219c02d7eaf77894f9b7fe3da1ff66cc, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.32
+        targetMax: 0.48
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 8
+      assets:
+      - {fileID: 272789231902887901, guid: fd66dbf6b2948074596852cac35601cf, type: 3}
+      - {fileID: 3151099873593706430, guid: 219c02d7eaf77894f9b7fe3da1ff66cc, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.32
+        targetMax: 0.5
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  - roleId: CrystalShards
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.16
+      v: 0.68
+    - u: 0.84
+      v: 0.68
+    - u: 0.46
+      v: 0.8
+    - u: 0.22
+      v: 0.28
+    - u: 0.78
+      v: 0.28
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.2
+    spacing: 0.65
+    obstacleRadius: 0.08
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.4
+    solidFootprintFraction: 0.3
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 2468485930919131824, guid: c5e1f090ca8155f409b01663c88f934b, type: 3}
+      - {fileID: 6965525514309470472, guid: 93bb32c805bb1dd40b65edba15c95129, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.34
+        targetMax: 0.48
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 2468485930919131824, guid: c5e1f090ca8155f409b01663c88f934b, type: 3}
+      - {fileID: 8277205191503829621, guid: fc34065e94a84924e820d14255c1c833, type: 3}
+      - {fileID: 6965525514309470472, guid: 93bb32c805bb1dd40b65edba15c95129, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.38
+        targetMax: 0.56
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 4
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 131313467895271729, guid: 17bd4fa22a00b1e4bbf6abd17e1266ec, type: 3}
+      - {fileID: 2468485930919131824, guid: c5e1f090ca8155f409b01663c88f934b, type: 3}
+      - {fileID: 8277205191503829621, guid: fc34065e94a84924e820d14255c1c833, type: 3}
+      - {fileID: 6965525514309470472, guid: 93bb32c805bb1dd40b65edba15c95129, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.42
+        targetMax: 0.64
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 6
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 131313467895271729, guid: 17bd4fa22a00b1e4bbf6abd17e1266ec, type: 3}
+      - {fileID: 2468485930919131824, guid: c5e1f090ca8155f409b01663c88f934b, type: 3}
+      - {fileID: 8277205191503829621, guid: fc34065e94a84924e820d14255c1c833, type: 3}
+      - {fileID: 6965525514309470472, guid: 93bb32c805bb1dd40b65edba15c95129, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.44
+        targetMax: 0.68
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  dryCorridorWidth: 0
+  tileCoverRole: 
+  minimumTileCoverage: 0
+  sizingVersion: 0

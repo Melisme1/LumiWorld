@@ -76,6 +76,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[3]'
       value: 
       objectReference: {fileID: -1881101361428871385, guid: 60a9020bba6c3314e8892d6fbcc5068e, type: 3}
+    - target: {fileID: -2081313070722925063, guid: 60a9020bba6c3314e8892d6fbcc5068e, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 04434dee5fecd144f98a007be0eedb7d, type: 2}
     - target: {fileID: 8771091787928289351, guid: 60a9020bba6c3314e8892d6fbcc5068e, type: 3}
       propertyPath: m_Name
       value: Miragelynx_anm

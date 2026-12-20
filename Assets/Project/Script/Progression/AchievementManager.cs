@@ -37,6 +37,8 @@ public class AchievementGoal
     public int rewardGems = 1;
     public bool rewardGachaCard = false;
     public bool rewardEpicOrLegendGacha = false;
+    public string rewardSpecificCardId;
+    public string rewardBonusLabel;
     public bool isClaimed;
 
     public bool IsCompleted => currentCount >= targetCount;
@@ -271,13 +273,32 @@ public class AchievementManager : MonoBehaviour
         }
     }
 
+    private static string ResolveChapterId(HabitatIsland island)
+    {
+        switch (island)
+        {
+            case HabitatIsland.Wet: return "wet";
+            case HabitatIsland.Arid: return "desert";
+            case HabitatIsland.Frost: return "frost";
+            default: return "starter";
+        }
+    }
+
+    private static HabitatIsland ResolveHabitatIsland(string chapterId)
+    {
+        if (string.Equals(chapterId, "wet", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Wet;
+        if (string.Equals(chapterId, "desert", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Arid;
+        if (string.Equals(chapterId, "frost", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Frost;
+        return HabitatIsland.Starter;
+    }
+
     private void HandleRankUpgraded(string creatureId, CreatureQualityRank rank)
     {
         if (WorldLaunch.IsVisit) return;
         string chapter = null;
         if (HabitatRuntimeManager.TryGetActive(out var manager))
             foreach (var h in manager.Habitats)
-                if (h.residents.Exists(r => r.individualId == creatureId)) chapter = h.island == HabitatIsland.Wet ? "wet" : "starter";
+                if (h.residents.Exists(r => r.individualId == creatureId)) chapter = ResolveChapterId(h.island);
         if (chapter == null) return;
         ReportProgress("ACH_FIRST_CARE", 1, chapter);
         if (chapter == "starter")
@@ -290,50 +311,116 @@ public class AchievementManager : MonoBehaviour
 
     private static string GoalKey(string island, string id) => island == "starter" ? id : island + ":" + id;
 
+    private static readonly string[] IslandChapterIds = { "starter", "wet", "desert", "frost" };
+
     private void InitializeIslandChapters()
     {
-        if (milestones.Count == 4)
-            for (int i = 0; i < 4; i++)
+        if (milestones.Count >= 4)
+        {
+            for (int c = 1; c < IslandChapterIds.Length; c++)
             {
-                var copy = JsonUtility.FromJson<IslandMilestone>(JsonUtility.ToJson(milestones[i]));
-                copy.index = i + 4; copy.islandId = "wet"; copy.id = "wet:" + copy.id;
-                copy.isClaimed = SavedProgress != null && SavedProgress.claimedMilestoneIds.Contains(copy.id);
-                copy.isCompleted = false; copy.currentProgress = 0;
-                milestones.Add(copy);
+                string chapter = IslandChapterIds[c];
+                if (milestones.Exists(m => m.islandId == chapter)) continue;
+                int baseIndex = milestones.Count;
+                for (int i = 0; i < 4; i++)
+                {
+                    var copy = JsonUtility.FromJson<IslandMilestone>(JsonUtility.ToJson(milestones[i]));
+                    copy.index = baseIndex + i; copy.islandId = chapter; copy.id = chapter + ":" + copy.id;
+                    copy.isClaimed = SavedProgress != null && SavedProgress.claimedMilestoneIds.Contains(copy.id);
+                    copy.isCompleted = false; copy.currentProgress = 0;
+                    milestones.Add(copy);
+                }
             }
-        if (!achievements.Exists(g => g.islandId == "wet"))
-            foreach (var goal in new List<AchievementGoal>(achievements))
+        }
+
+        var starterBaseGoals = achievements.FindAll(g =>
+            g != null && g.islandId == "starter" && !string.Equals(g.id, "ACH_CAPSTONE_19HEX", StringComparison.OrdinalIgnoreCase));
+        for (int c = 1; c < IslandChapterIds.Length; c++)
+        {
+            string chapter = IslandChapterIds[c];
+            if (achievements.Exists(g => g != null && g.id == GoalKey(chapter, "ACH_FIRST_NATURE")))
+                continue;
+            foreach (var goal in starterBaseGoals)
             {
                 var copy = JsonUtility.FromJson<AchievementGoal>(JsonUtility.ToJson(goal));
-                copy.islandId = "wet"; copy.id = "wet:" + copy.id; copy.currentCount = 0;
+                copy.islandId = chapter; copy.id = chapter + ":" + goal.id; copy.currentCount = 0;
                 copy.isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(copy.id);
                 achievements.Add(copy);
             }
+        }
         EnsureCapstone19HexAchievements();
+        EnsureFrostveilEpicAchievements();
     }
+
+    // Mốc Capstone mỗi đảo: mở rộng trọn Vòng 1 (1 cụm trung tâm + 6 cụm kề = 7 cụm = 133 hex) để nhận Gacha Epic/Legend.
+    private const int CapstoneTargetClusters = 7;
 
     private void EnsureCapstone19HexAchievements()
     {
-        foreach (string isl in new[] { "starter", "wet", "desert" })
+        foreach (string isl in IslandChapterIds)
         {
             string key = GoalKey(isl, "ACH_CAPSTONE_19HEX");
             if (achievements.Exists(g => g.id == key)) continue;
-            string islName = isl == "starter" ? "Starter Island" : (isl == "wet" ? "Wet Island" : "Ember Dune");
+            string islName = isl == "starter" ? "Starter Island" : (isl == "wet" ? "Wet Island" : (isl == "desert" ? "Ember Dune" : "Frostveil"));
             var goal = new AchievementGoal
             {
                 islandId = isl,
                 id = key,
                 title = $"{islName} Master",
-                description = $"Place the final 19-hex cluster to complete {islName}",
-                targetCount = 1,
-                currentCount = SavedProgress?.achievementProgress.Find(r => r.id == key)?.count ?? 0,
+                description = $"Expand all {CapstoneTargetClusters} Ring-1 clusters (133 hexes) on {islName} for an Epic/Legend Gacha",
+                targetCount = CapstoneTargetClusters,
+                currentCount = Mathf.Min(CapstoneTargetClusters, SavedProgress?.achievementProgress.Find(r => r.id == key)?.count ?? 0),
                 rewardCoins = 150,
                 harmonyPoints = 40,
                 rewardGems = 5,
                 rewardEpicOrLegendGacha = true,
+                rewardBonusLabel = "Epic Gacha",
                 isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(key)
             };
             achievements.Add(goal);
+        }
+    }
+
+    private void EnsureFrostveilEpicAchievements()
+    {
+        const string auroradonKey = "frost:ACH_FROST_EPIC_AURORADON";
+        if (!achievements.Exists(g => g.id == auroradonKey))
+        {
+            achievements.Add(new AchievementGoal
+            {
+                islandId = "frost",
+                id = auroradonKey,
+                title = "Aurora Sovereign",
+                description = "Establish all 3 main Frostveil Biomes (Crystalglade, Frostspire, Driftfloe, 3+ hex each) to unlock Epic Auroradon",
+                targetCount = 3,
+                currentCount = Mathf.Min(3, SavedProgress?.achievementProgress.Find(r => r.id == auroradonKey)?.count ?? 0),
+                rewardCoins = 120,
+                harmonyPoints = 35,
+                rewardGems = 3,
+                rewardSpecificCardId = "creature_auroradon",
+                rewardBonusLabel = "Auroradon",
+                isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(auroradonKey)
+            });
+        }
+
+        const string cresseluneKey = "frost:ACH_FROST_EPIC_CRESSELUNE";
+        if (!achievements.Exists(g => g.id == cresseluneKey))
+        {
+            achievements.Add(new AchievementGoal
+            {
+                islandId = "frost",
+                id = cresseluneKey,
+                title = "Lunar Sanctuary",
+                description = "Nurture 4 residents across Frostveil Biomes to awaken Epic Cresselune",
+                targetCount = 4,
+                currentCount = Mathf.Min(4, SavedProgress?.achievementProgress.Find(r => r.id == cresseluneKey)?.count ?? 0),
+                rewardCoins = 140,
+                harmonyPoints = 40,
+                rewardGems = 3,
+                rewardSpecificCardId = "creature_cresselune",
+                rewardBonusLabel = "Cresselune",
+                isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(cresseluneKey)
+            });
         }
     }
 
@@ -528,9 +615,9 @@ public class AchievementManager : MonoBehaviour
         InitializeIslandChapters();
         EvaluateIsland19HexCapstones();
         if (!HabitatRuntimeManager.TryGetActive(out var habitatMgr)) return;
-        foreach (string chapter in new[] { "starter", "wet" })
+        foreach (string chapter in IslandChapterIds)
         {
-            var island = chapter == "starter" ? HabitatIsland.Starter : HabitatIsland.Wet;
+            var island = ResolveHabitatIsland(chapter);
             var groups = new List<HabitatState>();
             foreach (var h in habitatMgr.Habitats) if (h.island == island) groups.Add(h);
             int natureCount = 0, maxCluster = 0, creatures = 0, ranked = 0;
@@ -541,9 +628,12 @@ public class AchievementManager : MonoBehaviour
                 creatures += h.residents.Count;
                 foreach (var resident in h.residents) if (resident.qualityRank >= CreatureQualityRank.RankII) ranked++;
             }
-            int offset = chapter == "starter" ? 0 : 4;
+            int chapterIdx = Array.IndexOf(IslandChapterIds, chapter);
+            int offset = chapterIdx >= 0 ? chapterIdx * 4 : 0;
+            if (offset + 3 >= milestones.Count) continue;
+            var careGoal = achievements.Find(g => g.id == GoalKey(chapter, "ACH_FIRST_CARE"));
             bool care = ranked > 0 || (chapter == "starter" && hasRankedUpAnyCreature) ||
-                achievements.Find(g => g.id == GoalKey(chapter, "ACH_FIRST_CARE")).IsCompleted;
+                (careGoal != null && careGoal.IsCompleted);
             bool[] complete = { creatures > 0, creatures > 0, care, maxCluster >= 6 || creatures >= 3 };
             float[] ratios = { creatures > 0 ? 1 : natureCount > 0 ? .5f : 0, creatures > 0 ? 1 : 0,
                 care ? 1 : 0, Mathf.Max(maxCluster / 6f, creatures / 3f) };
@@ -563,6 +653,15 @@ public class AchievementManager : MonoBehaviour
                     groups.Exists(h => h.affinity == BiomeAffinity.Bloomfield && h.HexCount >= 3) &&
                     groups.Exists(h => h.affinity == BiomeAffinity.Windheath && h.HexCount >= 3);
                 condition3_CreaturesMet = creatures >= 3;
+            }
+            else if (chapter == "frost")
+            {
+                int mainBiomesFormed = 0;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.Crystalglade && h.HexCount >= 3)) mainBiomesFormed++;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.Frostspire && h.HexCount >= 3)) mainBiomesFormed++;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.Driftfloe && h.HexCount >= 3)) mainBiomesFormed++;
+                UpdateObservedGoal("frost", "ACH_FROST_EPIC_AURORADON", mainBiomesFormed);
+                UpdateObservedGoal("frost", "ACH_FROST_EPIC_CRESSELUNE", creatures);
             }
         }
 
@@ -706,11 +805,11 @@ public class AchievementManager : MonoBehaviour
         if (CardDeskController.Instance == null) return null;
 
         int slot = index % 4;
-        string chapterIsland = milestones[index].islandId == "wet" ? "wet" : "starter";
+        string chapterIsland = string.IsNullOrEmpty(milestones[index].islandId) ? "starter" : milestones[index].islandId;
 
         if (slot == 1 && HabitatRuntimeManager.TryGetActive(out var habitats))
         {
-            var island = chapterIsland == "wet" ? HabitatIsland.Wet : HabitatIsland.Starter;
+            var island = ResolveHabitatIsland(chapterIsland);
             foreach (var habitat in habitats.Catalog.habitats)
                 if (habitat != null && habitat.island == island && habitat.natureCard != null)
                 {
@@ -739,17 +838,23 @@ public class AchievementManager : MonoBehaviour
         foreach (var def in islands.Catalog.islands)
         {
             if (def == null || string.IsNullOrEmpty(def.id) || !islands.IsUnlocked(def.id)) continue;
-            var boundary = def.CreateBoundary();
-            int total = 0;
-            int placed = 0;
-            foreach (var hex in boundary.LandHexes)
+
+            // Đếm số cụm đã mở trong Vòng 1 (1 cụm trung tâm + 6 cụm kề = 7 cụm = 133 hex).
+            // Đổi từ kiểm tra toàn bộ boundary.LandHexes (703–1,159 hex) sang đúng 7 cụm Vòng 1 để Capstone khả thi (~40–60 phút/đảo).
+            int clustersPlaced = 0;
+            if (worldGen.MapTiles.ContainsKey(def.center)) clustersPlaced++;
+            var offsets = HexPlacementController.GetSuperHexOffsets(def.clusterRadius);
+            if (offsets != null)
             {
-                total++;
-                if (worldGen.MapTiles.ContainsKey(hex)) placed++;
+                for (int i = 0; i < offsets.Length; i++)
+                {
+                    if (worldGen.MapTiles.ContainsKey(def.center + offsets[i]))
+                        clustersPlaced++;
+                }
             }
-            if (total > 0 && placed >= total)
+            if (clustersPlaced > 0)
             {
-                UpdateObservedGoal(def.id, "ACH_CAPSTONE_19HEX", 1);
+                UpdateObservedGoal(def.id, "ACH_CAPSTONE_19HEX", clustersPlaced);
             }
         }
     }
@@ -809,6 +914,13 @@ public class AchievementManager : MonoBehaviour
 
             bool discovered = saveSystem != null && saveSystem.IsCreatureDiscovered(id);
             bool held = CardDeskController.Instance.GetHeldCount(id) > 0;
+
+            // Keep achievement-exclusive creatures (e.g., Auroradon & Cresselune) gated behind their dedicated achievements until first unlocked.
+            bool isAchievementExclusive = achievements.Exists(a =>
+                a != null && !string.IsNullOrEmpty(a.rewardSpecificCardId) &&
+                string.Equals(a.rewardSpecificCardId, id, StringComparison.OrdinalIgnoreCase));
+            if (isAchievementExclusive && !discovered && !held)
+                continue;
 
             fallbackTarget.Add(card);
             if (!discovered && !held)
@@ -904,8 +1016,8 @@ public class AchievementManager : MonoBehaviour
             var resource = manager.Catalog.FindResource(item.ResourceId);
             if (resource == null) continue;
             var island = HabitatDataRules.GetIsland(resource.affinity);
-            if (island == HabitatIsland.Starter || island == HabitatIsland.Wet)
-                ReportProgress("ACH_HARVEST_10", 1, island == HabitatIsland.Wet ? "wet" : "starter");
+            if (island == HabitatIsland.Starter || island == HabitatIsland.Wet || island == HabitatIsland.Arid || island == HabitatIsland.Frost)
+                ReportProgress("ACH_HARVEST_10", 1, ResolveChapterId(island));
         }
     }
 
@@ -967,23 +1079,68 @@ public class AchievementManager : MonoBehaviour
             AddHarmony(goal.harmonyPoints);
         }
 
-        // 4. Thưởng thẻ Gacha không trùng (Capstone 19-hex thưởng Epic/Legend; Achievement thường chỉ thưởng Basic Common)
-        CardData gachaCard = goal.rewardEpicOrLegendGacha
-            ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId, epicOrLegendOnly: true)
-            : (goal.rewardGachaCard
-                ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId, epicOrLegendOnly: false)
-                : null);
+        // 4. Thưởng thẻ bài: ưu tiên thẻ chỉ định (ví dụ Epic Auroradon/Cresselune), sau đó tới Gacha không trùng
+        CardData gachaCard = !string.IsNullOrEmpty(goal.rewardSpecificCardId)
+            ? TryGrantSpecificRewardCard(goal.rewardSpecificCardId)
+            : (goal.rewardEpicOrLegendGacha
+                ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId, epicOrLegendOnly: true)
+                : (goal.rewardGachaCard
+                    ? TryGrantNonDuplicateGachaCreatureCard(goal.islandId, epicOrLegendOnly: false)
+                    : null));
 
         SaveProgressNow();
 
         // 5. Gem: server cộng (mỗi thành tựu một lần); mất mạng thì GemWallet gửi lại sau
         if (goal.rewardGems > 0) GemWallet.SyncAchievementRewards();
 
-        string gachaText = gachaCard != null ? $", +1 Gacha ({gachaCard.cardName})" : "";
+        string gachaText = gachaCard != null
+            ? (!string.IsNullOrEmpty(goal.rewardSpecificCardId) ? $", +1 {gachaCard.cardName} (Epic)" : $", +1 Gacha ({gachaCard.cardName})")
+            : "";
         rewardInfo = goal.rewardGems > 0
             ? $"+{goal.rewardCoins} Coins, +{goal.harmonyPoints} Harmony & +{goal.rewardGems} Gem{gachaText}!"
             : $"+{goal.rewardCoins} Coins & +{goal.harmonyPoints} Harmony{gachaText}!";
         OnAchievementsUpdated?.Invoke();
         return true;
+    }
+
+    private CardData TryGrantSpecificRewardCard(string targetCardId)
+    {
+        if (string.IsNullOrEmpty(targetCardId) || CardDeskController.Instance == null) return null;
+
+        CardData found = null;
+        if (CardCatalog.Instance != null && CardCatalog.Instance.AllCards != null)
+        {
+            foreach (var c in CardCatalog.Instance.AllCards)
+            {
+                if (c != null && string.Equals(c.EffectiveCardId, targetCardId, StringComparison.OrdinalIgnoreCase))
+                {
+                    found = c;
+                    break;
+                }
+            }
+        }
+        if (found == null)
+        {
+            foreach (var c in Resources.LoadAll<CardData>(""))
+            {
+                if (c != null && string.Equals(c.EffectiveCardId, targetCardId, StringComparison.OrdinalIgnoreCase))
+                {
+                    found = c;
+                    break;
+                }
+            }
+        }
+        if (found == null)
+        {
+            Debug.LogWarning($"[LumiWorld Achievement] Could not find specific reward CardData '{targetCardId}'.");
+            return null;
+        }
+
+        CardDeskController.Instance.AddCardsWithoutSaving(found, 1);
+        if (found.cardType == CardType.Creature)
+            EconomySaveSystem.Instance?.MarkCreatureDiscovered(found.EffectiveCardId);
+        OnGachaCardRewarded?.Invoke(found);
+        Debug.Log($"[LumiWorld Achievement] Granted specific reward card '{found.cardName}' ({found.EffectiveCardId}) and unlocked Shop discovery.");
+        return found;
     }
 }

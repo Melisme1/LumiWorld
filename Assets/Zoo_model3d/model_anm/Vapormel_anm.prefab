@@ -76,6 +76,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[3]'
       value: 
       objectReference: {fileID: -1881101361428871385, guid: d4dbb3adc1cd4114f91b964ea859aff9, type: 3}
+    - target: {fileID: 1847543354766460786, guid: d4dbb3adc1cd4114f91b964ea859aff9, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2b16f53da5a7f174d892204077f6d115, type: 2}
     - target: {fileID: 8771091787928289351, guid: d4dbb3adc1cd4114f91b964ea859aff9, type: 3}
       propertyPath: m_Name
       value: Vapormel_anm

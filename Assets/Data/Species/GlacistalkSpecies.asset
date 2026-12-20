@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
+  m_Name: GlacistalkSpecies
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
+  speciesID: glacistalk
+  speciesName: Glacistalk
+  ecologicalTemperament: 0
+  description: "Raptor-drake b\u0103ng thanh tho\xE1t ph\u1EE7 v\u1EA3y tinh th\u1EC3
+    lam trong su\u1ED1t v\xE0 c\u1EB7p s\u1EEBng b\u0103ng nh\u1ECDn lao \u0111i
+    \u0111\u1EA7y nhanh nh\u1EB9n."
+  locomotionType: 0
+  baseWalkSpeed: 0.62
+  baseRunSpeed: 1.3
+  flightAltitude: 0.6
+  personalRadius: 0.36
+  yOffset: 0
+  baseResourceAmount: 1
+  baseProductionInterval: 25
+  weight1Star: 50
+  weight2Star: 28
+  weight3Star: 14
+  weight4Star: 6
+  weight5Star: 2
+  traitPool: 000000000100000002000000030000000400000005000000

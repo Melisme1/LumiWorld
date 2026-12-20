@@ -211,6 +211,9 @@ public class CardData : ScriptableObject
 
     public bool IsWindSweep() => cardID == "WindSweep";
 
+    public bool IsThermalWarmth() =>
+        string.Equals(cardID, "ThermalWarmth", System.StringComparison.OrdinalIgnoreCase);
+
     public bool IsDivineRevival() =>
         string.Equals(cardID, "DivineRevival", System.StringComparison.OrdinalIgnoreCase);
 

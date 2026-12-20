@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: GlacierIceCube
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.crystalglade.glacier_ice_cube
+  resourceName: Glacier Ice Cube
+  description: Pure, slow-melting glacial ice cubes prized for chilled infusions
+    and optical craftsmanship.
+  icon: {fileID: 21300000, guid: 995ab1f85d1962522477cf3f7af13b88, type: 3}
+  resourceColor: {r: 0.54901963, g: 0.89411765, b: 1, a: 1}
+  hexColor: '#8CE4FF'
+  baseValue: 6
+  maxStackSize: 999

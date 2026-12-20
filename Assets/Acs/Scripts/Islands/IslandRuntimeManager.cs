@@ -197,13 +197,20 @@ namespace LumiWorld.Acs.Islands
                 if (!save.SaveNow()) { record.startingNatureId = null; save.MarkDirty(); return; }
             }
             var nature = island.startingNature.Concat(hasKit ? kitNature : Enumerable.Empty<CardData>())
-                .FirstOrDefault(c => c != null && c.cardID == record.startingNatureId);
+                .FirstOrDefault(c => c != null && c.cardID == record.startingNatureId)
+                ?? island.startingNature.FirstOrDefault(c => c != null);
             if (nature == null) return;
-            if (!record.initialLandCreated)
+            // Self-heal unlocked islands whose initial center tile was never saved (e.g. unlocked before TileCatalog had this island's tiles).
+            bool missingCenterTile = world != null && !world.MapTiles.ContainsKey(island.center);
+            if (!record.initialLandCreated || missingCenterTile)
             {
                 int elevation = 0;
                 if (habitats != null && habitats.Catalog.TryGetHabitat(nature.cardID, out var definition))
-                    elevation = definition.affinity == BiomeAffinity.Streamstone ? 2 : definition.affinity == BiomeAffinity.Rainleaf ? 1 : 0;
+                {
+                    elevation = (definition.affinity == BiomeAffinity.Streamstone || definition.affinity == BiomeAffinity.Frostspire)
+                        ? 2
+                        : ((definition.affinity == BiomeAffinity.Rainleaf || definition.affinity == BiomeAffinity.Crystalglade) ? 1 : 0);
+                }
                 world.CreateIslandCenter(island.center, island.clusterRadius, island.dryTiles, elevation, island.terrainZones?.Length > 0 ? island.TerrainAt : null, initialLush: !island.allowsRain);
                 HexPlacementController.Instance?.RegisterClusterCenter(island.center);
                 WorldSaveSystem.MarkDirty();

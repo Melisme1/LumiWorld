@@ -60,6 +60,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5231102905566893016, guid: 006025b1753c6484ea5498d173da9ba7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2abe9a9d098daa74fb5e8afdcfd22e1b, type: 2}
     - target: {fileID: 8771091787928289351, guid: 006025b1753c6484ea5498d173da9ba7, type: 3}
       propertyPath: m_Name
       value: Quetzalcroak_anm
@@ -195,10 +199,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e64c5713fc39394abcbc517af91b1f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimalVisualEnhancer
-  enableCanopyFade: 1
-  fadedCanopyAlpha: 0.35
-  fadeSpeed: 5
-  canopyCheckRadius: 1.8
   enableOverheadCrest: 0
   crestHeightOffset: 0.35
   crestScale: 0.1

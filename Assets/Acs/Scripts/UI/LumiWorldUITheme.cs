@@ -121,20 +121,33 @@ namespace LumiWorld.Acs
 
         public static Sprite IslandGlyph(string islandIdOrName)
         {
-            string key = IsEmberDuneName(islandIdOrName)
-                ? "I-03"
-                : (IsRainyMarshName(islandIdOrName) ? "I-02" : "I-01");
+            string key = IsFrostveilName(islandIdOrName)
+                ? "I-04"
+                : (IsEmberDuneName(islandIdOrName)
+                    ? "I-03"
+                    : (IsRainyMarshName(islandIdOrName) ? "I-02" : "I-01"));
             return Glyph(key) ?? Art(key);
         }
 
         public static string GetCardOriginIslandName(CardData card)
         {
             if (card == null) return "Starter plain";
+            if (string.Equals(card.islandId, "frost", StringComparison.OrdinalIgnoreCase)) return "Frostveil";
             if (string.Equals(card.islandId, "desert", StringComparison.OrdinalIgnoreCase)) return "Ember Dune";
             if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
             string probe = $"{card.islandId} {card.cardID} {card.cardName} {card.name}";
+            if (IsFrostveilName(probe)) return "Frostveil";
             if (IsEmberDuneName(probe)) return "Ember Dune";
             return IsRainyMarshName(probe) ? "Rainy marsh" : "Starter plain";
+        }
+
+        public static bool IsFrostveilName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            string lower = value.ToLowerInvariant();
+            return lower.Contains("frost") || lower.Contains("crystalglade") || lower.Contains("frostspire")
+                || lower.Contains("driftfloe") || lower.Contains("aurorafield") || lower.Contains("thermalwarmth")
+                || lower.Contains("thermal warmth") || lower.Contains("i-04");
         }
 
         public static bool IsEmberDuneName(string value)
@@ -1241,6 +1254,10 @@ namespace LumiWorld.Acs
             if (lower.Contains("savannah")) return Art("B-09");
             if (lower.Contains("oasis")) return Art("B-10");
             if (lower.Contains("ember")) return Art("B-11");
+            if (lower.Contains("crystalglade")) return Art("B-12");
+            if (lower.Contains("frostspire")) return Art("B-13");
+            if (lower.Contains("driftfloe")) return Art("B-14");
+            if (lower.Contains("aurorafield")) return Art("B-15");
             return Art("B-01");
         }
 

@@ -144,7 +144,36 @@ namespace LumiWorld.Economy.Crafting
             { "resource.herbal.desert_myrrh_incense", "Assets/Acs/Icons/Products/lumi_product_desert_myrrh_incense.png" },
             { "resource.food.royal_oasis_feast", "Assets/Acs/Icons/Products/lumi_product_royal_oasis_feast.png" },
             { "resource.craft.mirage_opal_mirror", "Assets/Acs/Icons/Products/lumi_product_mirage_opal_mirror.png" },
-            { "resource.craft.obsidian_magma_reliquary", "Assets/Acs/Icons/Products/lumi_product_obsidian_magma_reliquary.png" }
+            { "resource.craft.obsidian_magma_reliquary", "Assets/Acs/Icons/Products/lumi_product_obsidian_magma_reliquary.png" },
+
+            // --- 15 NGUYÊN LIỆU THÔ ISLAND 4 (FROSTVEIL) ---
+            { "resource.crystalglade.crystal_snow_blossom", "Assets/Acs/Icons/Crystalglade/lumi_t1_crystalglade_crystal_snow_blossom.png" },
+            { "resource.crystalglade.glacier_ice_cube", "Assets/Acs/Icons/Crystalglade/lumi_t1_crystalglade_glacier_ice_cube.png" },
+            { "resource.crystalglade.rime_ice_resin", "Assets/Acs/Icons/Crystalglade/lumi_t2_crystalglade_rime_ice_resin.png" },
+            { "resource.crystalglade.arctic_cloudberry", "Assets/Acs/Icons/Crystalglade/lumi_t2_crystalglade_arctic_cloudberry.png" },
+            { "resource.driftfloe.arctic_ice_pearl", "Assets/Acs/Icons/Driftfloe/lumi_t1_driftfloe_arctic_ice_pearl.png" },
+            { "resource.driftfloe.frost_lotus_root", "Assets/Acs/Icons/Driftfloe/lumi_t1_driftfloe_frost_lotus_root.png" },
+            { "resource.driftfloe.glacial_lotus_nectar", "Assets/Acs/Icons/Driftfloe/lumi_t2_driftfloe_glacial_lotus_nectar.png" },
+            { "resource.driftfloe.arctic_ice_kelp", "Assets/Acs/Icons/Driftfloe/lumi_t2_driftfloe_arctic_ice_kelp.png" },
+            { "resource.frostspire.powder_snowball", "Assets/Acs/Icons/Frostspire/lumi_t1_frostspire_powder_snowball.png" },
+            { "resource.frostspire.alpine_blue_slate", "Assets/Acs/Icons/Frostspire/lumi_t1_frostspire_alpine_blue_slate.png" },
+            { "resource.frostspire.solfrost_bell_herb", "Assets/Acs/Icons/Frostspire/lumi_t2_frostspire_solfrost_bell_herb.png" },
+            { "resource.frostspire.spire_ice_quartz", "Assets/Acs/Icons/Frostspire/lumi_t2_frostspire_spire_ice_quartz.png" },
+            { "resource.aurorafield.aurora_prism_shard", "Assets/Acs/Icons/Aurorafield/lumi_t1_aurorafield_aurora_prism_shard.png" },
+            { "resource.aurorafield.lunar_silver_frost_dust", "Assets/Acs/Icons/Aurorafield/lumi_t1_aurorafield_lunar_silver_frost_dust.png" },
+            { "resource.aurorafield.celestial_aurora_dew", "Assets/Acs/Icons/Aurorafield/lumi_t2_aurorafield_celestial_aurora_dew.png" },
+
+            // --- 10 THÀNH PHẨM LIÊN KẾT ĐẢO 4 (F1–F10) ---
+            { "resource.food.berry_snowball_gelato", "Assets/Acs/Icons/Products/lumi_product_berry_snowball_gelato.png" },
+            { "resource.food.iced_frost_lotus_cooler", "Assets/Acs/Icons/Products/lumi_product_iced_frost_lotus_cooler.png" },
+            { "resource.food.grand_aurora_cloudberry_parfait", "Assets/Acs/Icons/Products/lumi_product_grand_aurora_cloudberry_parfait.png" },
+            { "resource.refined.cryo_polished_lens", "Assets/Acs/Icons/Products/lumi_product_cryo_polished_lens.png" },
+            { "resource.refined.star_silver_filigree", "Assets/Acs/Icons/Products/lumi_product_star_silver_filigree.png" },
+            { "resource.herbal.hearth_bell_warming_tonic", "Assets/Acs/Icons/Products/lumi_product_hearth_bell_warming_tonic.png" },
+            { "resource.herbal.aurora_panacea_elixir", "Assets/Acs/Icons/Products/lumi_product_aurora_panacea_elixir.png" },
+            { "resource.craft.frost_blossom_windchime", "Assets/Acs/Icons/Products/lumi_product_frost_blossom_windchime.png" },
+            { "resource.craft.glacial_prism_astrolabe", "Assets/Acs/Icons/Products/lumi_product_glacial_prism_astrolabe.png" },
+            { "resource.craft.celestial_moon_reliquary", "Assets/Acs/Icons/Products/lumi_product_celestial_moon_reliquary.png" }
         };
 
         public static IReadOnlyList<CraftingRecipeData> All
@@ -332,7 +361,22 @@ namespace LumiWorld.Economy.Crafting
             { "resource.ember.hex_basalt", "Hex Basalt" },
             { "resource.ember.obsidian_shards", "Obsidian Shards" },
             { "resource.ember.ember_pepper", "Ember Pepper" },
-            { "resource.ember.magma_core", "Magma Core" }
+            { "resource.ember.magma_core", "Magma Core" },
+            { "resource.crystalglade.crystal_snow_blossom", "Crystal Snow-Blossom" },
+            { "resource.crystalglade.glacier_ice_cube", "Glacier Ice Cube" },
+            { "resource.crystalglade.rime_ice_resin", "Rime-Ice Resin" },
+            { "resource.crystalglade.arctic_cloudberry", "Arctic Cloudberry" },
+            { "resource.driftfloe.arctic_ice_pearl", "Arctic Ice-Pearl" },
+            { "resource.driftfloe.frost_lotus_root", "Frost-Lotus Root" },
+            { "resource.driftfloe.glacial_lotus_nectar", "Glacial Lotus-Nectar" },
+            { "resource.driftfloe.arctic_ice_kelp", "Arctic Ice-Kelp" },
+            { "resource.frostspire.powder_snowball", "Powder Snowball" },
+            { "resource.frostspire.alpine_blue_slate", "Alpine Blue-Slate" },
+            { "resource.frostspire.solfrost_bell_herb", "Solfrost Bell-Herb" },
+            { "resource.frostspire.spire_ice_quartz", "Spire Ice-Quartz" },
+            { "resource.aurorafield.aurora_prism_shard", "Aurora Prism Shard" },
+            { "resource.aurorafield.lunar_silver_frost_dust", "Lunar Silver-Frost Dust" },
+            { "resource.aurorafield.celestial_aurora_dew", "Celestial Aurora Dew" }
         };
 
         public static string GetFallbackRawName(string resourceId)

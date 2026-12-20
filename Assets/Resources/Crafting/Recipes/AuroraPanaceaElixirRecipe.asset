@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: AuroraPanaceaElixirRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.herbal.aurora_panacea_elixir
+  recipeName: Aurora Panacea Elixir
+  description: An iridescent celestial elixir uniting aurora dew and herbal essences
+    to restore any creature instantly.
+  category: 2
+  recipeIcon: {fileID: 21300000, guid: 248b9e852e18563f6086c2e6303deef2, type: 3}
+  outputResource: {fileID: 11400000, guid: 2d1a94be2b4f67d4d887debf30c7958d, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.aurorafield.celestial_aurora_dew
+    amount: 1
+  - resourceId: resource.crystalglade.crystal_snow_blossom
+    amount: 3
+  - resourceId: resource.frostspire.solfrost_bell_herb
+    amount: 2
+  - resourceId: resource.herbal.saffron_cactus_elixir
+    amount: 1
+  isEdible: 0
+  craftDurationSeconds: 28
+  feedingExpBonus: 0

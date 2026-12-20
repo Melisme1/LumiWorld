@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: GlacialPrismAstrolabeRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.paper.glacial_prism_astrolabe
+  recipeName: Glacial Prism Astrolabe
+  description: A precision celestial astrolabe pairing a cryo-polished lens with
+    mirage opal mirrors and blue-slate rings.
+  category: 3
+  recipeIcon: {fileID: 21300000, guid: e7c6346d3d4e6192720a313576d493b8, type: 3}
+  outputResource: {fileID: 11400000, guid: 019c0f9518df0f941ad5efc1fc21713d, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.refined.cryo_polished_lens
+    amount: 1
+  - resourceId: resource.frostspire.alpine_blue_slate
+    amount: 4
+  - resourceId: resource.driftfloe.arctic_ice_pearl
+    amount: 3
+  - resourceId: resource.craft.mirage_opal_mirror
+    amount: 1
+  isEdible: 0
+  craftDurationSeconds: 36
+  feedingExpBonus: 0

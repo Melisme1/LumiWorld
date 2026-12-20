@@ -64,6 +64,10 @@ PrefabInstance:
       propertyPath: m_WrapMode
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 3200065611533972909, guid: 12ad7a7d8c01679439ca8688bace0125, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 071c244f204375141924a2e91339c125, type: 2}
     - target: {fileID: 8771091787928289351, guid: 12ad7a7d8c01679439ca8688bace0125, type: 3}
       propertyPath: m_Name
       value: Pyrohawk_anm

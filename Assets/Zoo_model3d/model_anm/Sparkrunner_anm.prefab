@@ -76,6 +76,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[3]'
       value: 
       objectReference: {fileID: -1881101361428871385, guid: 27c874cab00d39545a7bba511a33346d, type: 3}
+    - target: {fileID: 5079982826514178132, guid: 27c874cab00d39545a7bba511a33346d, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 21d60200ffd1b3448a3e0c8bb580156b, type: 2}
     - target: {fileID: 8771091787928289351, guid: 27c874cab00d39545a7bba511a33346d, type: 3}
       propertyPath: m_Name
       value: Sparkrunner_anm

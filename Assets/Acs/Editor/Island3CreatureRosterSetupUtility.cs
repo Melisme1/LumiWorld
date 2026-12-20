@@ -414,6 +414,11 @@ namespace LumiWorld.Acs.Editor
                 ConfigureFarmAnimalAI(instance, spec);
                 ConfigureAnimalMovementAI(instance, spec);
                 ConfigureAnimalVisualEnhancer(instance);
+                CreatureMaterialStandardizerUtility.ApplyCleanMaterialToInstance(
+                    instance,
+                    $"{GlbFolder}/{spec.Name}_anm.glb",
+                    spec.Name,
+                    CreatureMaterialStandardizerUtility.OptionBMeshyDetailNormalScale);
 
                 Bounds b = MeasureAndConfigureRenderers(instance);
                 if (logBounds)

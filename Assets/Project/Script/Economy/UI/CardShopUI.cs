@@ -1655,6 +1655,7 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return "Starter plain";
         if (card.sharedAcrossUnlockedIslands) return "All islands";
+        if (string.Equals(card.islandId, "frost", StringComparison.OrdinalIgnoreCase)) return "Frostveil";
         if (card.islandId == "desert") return "Ember Dune";
         if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
         return LumiWorldUITheme.GetCardOriginIslandName(card);
@@ -1700,6 +1701,7 @@ public class CardShopUI : MonoBehaviour
             case HabitatIsland.Starter: return "Starter plain";
             case HabitatIsland.Wet: return "Rainy marsh";
             case HabitatIsland.Arid: return "Ember Dune";
+            case HabitatIsland.Frost: return "Frostveil";
             default: return "Starter plain";
         }
     }
@@ -1719,6 +1721,10 @@ public class CardShopUI : MonoBehaviour
             case BiomeAffinity.Savannah: return new Color(0.95f, 0.87f, 0.76f, 1f);
             case BiomeAffinity.Oasis: return new Color(0.79f, 0.93f, 0.92f, 1f);
             case BiomeAffinity.Ember: return new Color(0.95f, 0.83f, 0.80f, 1f);
+            case BiomeAffinity.Crystalglade: return new Color(0.80f, 0.90f, 0.96f, 1f);
+            case BiomeAffinity.Frostspire: return new Color(0.84f, 0.89f, 0.94f, 1f);
+            case BiomeAffinity.Driftfloe: return new Color(0.80f, 0.94f, 0.98f, 1f);
+            case BiomeAffinity.Aurorafield: return new Color(0.91f, 0.86f, 0.98f, 1f);
             default: return LumiWorldUITheme.Window;
         }
     }

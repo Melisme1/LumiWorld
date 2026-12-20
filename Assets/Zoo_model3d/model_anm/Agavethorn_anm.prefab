@@ -76,6 +76,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[3]'
       value: 
       objectReference: {fileID: -1881101361428871385, guid: e2b2681b479fcbc4f914f92281dd5542, type: 3}
+    - target: {fileID: 5208534370048292808, guid: e2b2681b479fcbc4f914f92281dd5542, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ddcf53d9f83da3b46b0530e0f5cdac99, type: 2}
     - target: {fileID: 8771091787928289351, guid: e2b2681b479fcbc4f914f92281dd5542, type: 3}
       propertyPath: m_Name
       value: Agavethorn_anm
