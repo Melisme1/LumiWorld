@@ -1655,6 +1655,7 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return "Starter plain";
         if (card.sharedAcrossUnlockedIslands) return "All islands";
+        if (string.Equals(card.islandId, "frost", StringComparison.OrdinalIgnoreCase)) return "Frostveil";
         if (card.islandId == "desert") return "Ember Dune";
         if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
         return LumiWorldUITheme.GetCardOriginIslandName(card);
@@ -1700,6 +1701,7 @@ public class CardShopUI : MonoBehaviour
             case HabitatIsland.Starter: return "Starter plain";
             case HabitatIsland.Wet: return "Rainy marsh";
             case HabitatIsland.Arid: return "Ember Dune";
+            case HabitatIsland.Frost: return "Frostveil";
             default: return "Starter plain";
         }
     }

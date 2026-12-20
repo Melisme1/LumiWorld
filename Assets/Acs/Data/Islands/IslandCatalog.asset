@@ -26,7 +26,15 @@ MonoBehaviour:
     discoveryBiomes: 
     discoveryCreatures: 3
     allowsRain: 1
+    allowsTerraform: 0
+    allowsSharedSettlements: 0
+    grantAllStartingNature: 0
+    startingTools: []
+    terrainZones: []
+    centerLandmark: {fileID: 0}
+    reclamationObstacles: []
     startingNature: []
+    startingKitNature: []
     rainCard: {fileID: 11400000, guid: fc950cc11030e0948967012ed6e031a1, type: 2}
     startingRain: 6
     dryTiles:
@@ -38,7 +46,6 @@ MonoBehaviour:
     - {fileID: 846643552139226012, guid: c10000048a144b6289b7996f34397104, type: 3}
     - {fileID: 1548687027083203766, guid: c10000068a144b6289b7996f34397106, type: 3}
   - id: wet
-    allowsTerraform: 1
     displayName: Wet Island
     habitatIsland: 2
     center:
@@ -51,6 +58,13 @@ MonoBehaviour:
     discoveryBiomes: 010000000200000003000000
     discoveryCreatures: 3
     allowsRain: 1
+    allowsTerraform: 1
+    allowsSharedSettlements: 0
+    grantAllStartingNature: 0
+    startingTools: []
+    terrainZones: []
+    centerLandmark: {fileID: 0}
+    reclamationObstacles: []
     startingNature:
     - {fileID: 11400000, guid: 30968363e4ee01e44969f52482d6a2ad, type: 2}
     - {fileID: 11400000, guid: 019f359a5517d6642800e7072f4b8e45, type: 2}
@@ -72,7 +86,9 @@ MonoBehaviour:
   - id: desert
     displayName: Ember Dune
     habitatIsland: 3
-    center: {q: 90, r: 0}
+    center:
+      q: 90
+      r: 0
     expansionRadius: 4
     clusterRadius: 2
     unlockCoins: 300
@@ -81,29 +97,11 @@ MonoBehaviour:
     discoveryCreatures: 0
     allowsRain: 0
     allowsTerraform: 1
-    grantAllStartingNature: 1
     allowsSharedSettlements: 1
-    startingRain: 6
-    startingNature:
-    - {fileID: 11400000, guid: 4cbd6e1ee6ab4e129a4683b473ccbd49, type: 2}
-    - {fileID: 11400000, guid: 8245a302684e4210bc9f5f85f1284f90, type: 2}
-    - {fileID: 11400000, guid: d7e6b824712c49cb91b6a18e4b8e3cd6, type: 2}
-    - {fileID: 11400000, guid: eafbfa522363428d81cc577ebe3af8bb, type: 2}
+    grantAllStartingNature: 1
     startingTools:
     - {fileID: 11400000, guid: ae6aa5d566d54856b365e07871196bc3, type: 2}
     - {fileID: 11400000, guid: 50825e7c01474c84585ac400c3b9a797, type: 2}
-    centerLandmark: {fileID: 4940283592293680668, guid: a153d77b091a3db40ae34f33bdbb24a9, type: 3}
-    reclamationObstacles:
-    - {fileID: 5231401099129207012, guid: 5eec6de2a200a5646b53de872e3b5238, type: 3}
-    - {fileID: 6045400933442274514, guid: ca0d75af4fab2784c9f1e5b19a6bd959, type: 3}
-    - {fileID: 686377313760248700, guid: 9c7f62582d149f34b9558ff7dd561efc, type: 3}
-    - {fileID: 2713468041769965307, guid: 75d6ac9127f25544d8709e1807b42e3c, type: 3}
-    - {fileID: 2926181245007318720, guid: 5bb3542da56a0cd4db6df921f63c473d, type: 3}
-    dryTiles:
-    - {fileID: 402714031820598369, guid: 4da6fffd27e410d4a819c493d67992a2, type: 3}
-    - {fileID: 9155414449659300954, guid: 3e7f8bb6a9cd2be4e81f2a19b15e6c11, type: 3}
-    - {fileID: 631488048245156189, guid: ba89e6003c13a73478277d3cb9693065, type: 3}
-    lushTiles: []
     terrainZones:
     - maxDistance: 1
       tiles:
@@ -120,6 +118,61 @@ MonoBehaviour:
       - {fileID: 402714031820598369, guid: 4da6fffd27e410d4a819c493d67992a2, type: 3}
       - {fileID: 9155414449659300954, guid: 3e7f8bb6a9cd2be4e81f2a19b15e6c11, type: 3}
       - {fileID: 631488048245156189, guid: ba89e6003c13a73478277d3cb9693065, type: 3}
+    centerLandmark: {fileID: 4940283592293680668, guid: a153d77b091a3db40ae34f33bdbb24a9, type: 3}
+    reclamationObstacles:
+    - {fileID: 5231401099129207012, guid: 5eec6de2a200a5646b53de872e3b5238, type: 3}
+    - {fileID: 6045400933442274514, guid: ca0d75af4fab2784c9f1e5b19a6bd959, type: 3}
+    - {fileID: 686377313760248700, guid: 9c7f62582d149f34b9558ff7dd561efc, type: 3}
+    - {fileID: 2713468041769965307, guid: 75d6ac9127f25544d8709e1807b42e3c, type: 3}
+    - {fileID: 2926181245007318720, guid: 5bb3542da56a0cd4db6df921f63c473d, type: 3}
+    startingNature:
+    - {fileID: 11400000, guid: 4cbd6e1ee6ab4e129a4683b473ccbd49, type: 2}
+    - {fileID: 11400000, guid: 8245a302684e4210bc9f5f85f1284f90, type: 2}
+    - {fileID: 11400000, guid: d7e6b824712c49cb91b6a18e4b8e3cd6, type: 2}
+    - {fileID: 11400000, guid: eafbfa522363428d81cc577ebe3af8bb, type: 2}
+    startingKitNature: []
+    rainCard: {fileID: 0}
+    startingRain: 6
+    dryTiles:
+    - {fileID: 402714031820598369, guid: 4da6fffd27e410d4a819c493d67992a2, type: 3}
+    - {fileID: 9155414449659300954, guid: 3e7f8bb6a9cd2be4e81f2a19b15e6c11, type: 3}
+    - {fileID: 631488048245156189, guid: ba89e6003c13a73478277d3cb9693065, type: 3}
+    lushTiles: []
+  - id: frost
+    displayName: Frostveil
+    habitatIsland: 4
+    center:
+      q: 135
+      r: 0
+    expansionRadius: 4
+    clusterRadius: 2
+    unlockCoins: 400
+    prerequisiteIsland: desert
+    discoveryBiomes: 08000000090000000a0000000b000000
+    discoveryCreatures: 0
+    allowsRain: 0
+    allowsTerraform: 1
+    allowsSharedSettlements: 1
+    grantAllStartingNature: 1
+    startingTools:
+    - {fileID: 11400000, guid: 50825e7c01474c84585ac400c3b9a797, type: 2}
+    - {fileID: 11400000, guid: 469808dfefaca5248b6b47ee8a17a392, type: 2}
+    - {fileID: 11400000, guid: eed22e312fb40db49989416df1111cd0, type: 2}
+    terrainZones: []
+    centerLandmark: {fileID: 0}
+    reclamationObstacles: []
+    startingNature:
+    - {fileID: 11400000, guid: 6d2ae2ee3d083a14a86a659d50d02794, type: 2}
+    - {fileID: 11400000, guid: d44495d4c65ec6c4090fcfda2269ab91, type: 2}
+    - {fileID: 11400000, guid: b31e2732a5585d642b36a5e120d0cabf, type: 2}
+    startingKitNature: []
+    rainCard: {fileID: 0}
+    startingRain: 6
+    dryTiles:
+    - {fileID: 4049104110742632045, guid: 7bae271f39f9d6949b9bc013ee934307, type: 3}
+    - {fileID: 1463593139279689794, guid: ca0fe0b7ca16ae547824d27858d72440, type: 3}
+    - {fileID: 5806338949678016294, guid: 40a123d4ad687024289a25001f283590, type: 3}
+    lushTiles: []
   biomeVisuals:
   - nature: {fileID: 11400000, guid: 30968363e4ee01e44969f52482d6a2ad, type: 2}
     single: {fileID: 4959696007203282830, guid: 43cf873c13c2a0d4fa9335d63f05ecb5, type: 3}

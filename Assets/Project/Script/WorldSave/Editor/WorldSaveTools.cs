@@ -51,6 +51,23 @@ public static class WorldSaveTools
             // TransformTile dùng prefabToPlace làm ô mới khi luật biến đổi không khớp
             if (card.IsTileTransformCard()) AddTile(tiles, card.prefabToPlace);
         }
+        // Đồng bộ mọi ô đất từ IslandCatalog (Starter / Wet / Ember Dune / Frostveil...) để không bao giờ mất khóa save
+        foreach (string guid in AssetDatabase.FindAssets("t:IslandCatalog"))
+        {
+            var islandCat = AssetDatabase.LoadAssetAtPath<LumiWorld.Acs.Islands.IslandCatalog>(AssetDatabase.GUIDToAssetPath(guid));
+            if (islandCat == null || islandCat.islands == null) continue;
+            foreach (var isl in islandCat.islands)
+            {
+                if (isl == null) continue;
+                if (isl.dryTiles != null) foreach (var p in isl.dryTiles) AddTile(tiles, p);
+                if (isl.lushTiles != null) foreach (var p in isl.lushTiles) AddTile(tiles, p);
+                if (isl.terrainZones != null)
+                {
+                    foreach (var z in isl.terrainZones)
+                        if (z?.tiles != null) foreach (var p in z.tiles) AddTile(tiles, p);
+                }
+            }
+        }
 
         var tileCatalog = LoadOrCreate<TileCatalog>(TileCatalogPath);
         tileCatalog.SetEntries(new List<TileCatalog.Entry>(tiles.Values));

@@ -1,0 +1,413 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31790e2e0ed856418ca2b0557e820c4, type: 3}
+  m_Name: Driftfloe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
+  biomeId: driftfloe_001
+  designNotes: 'Island 4 Driftfloe (3A-V2 Type A): seamless solid glacial ice shore
+    (45% walkable / 55% open lagoon), rear 140-170 deg ice semi-crown (DF-01/02/03
+    + AZ), front 180 deg open, plus floating DF-04 ice floe in lagoon.'
+  waterMask1Hex: {fileID: 0}
+  waterMask3Hex: {fileID: 2800000, guid: 87a1e37aad7b7434d9fb476c11c81629, type: 3}
+  waterMask6Hex: {fileID: 2800000, guid: a4c509d54c7f7504789a94595577f267, type: 3}
+  waterMask10Hex: {fileID: 2800000, guid: a60d2998e34d3e1419a5e4daeb139cc2, type: 3}
+  surfaceSettings:
+    tileHeight: 0
+    outerBevelWidth: 0
+    outerBevelDrop: 0
+    dryInteriorSeamDepth: 0
+    dryInteriorSeamWidth: 0
+    shoreStartMask: 0
+    waterThresholdMask: 0
+    maxBasinDepth: 0
+    waterSurfaceDrop: 0
+    streamSlopeDrop: 0
+    streamSlopeDir: {x: 0, y: 0}
+    radialSubdivisions: 0
+  lagoonGroundMaterial: {fileID: 2100000, guid: 6f550d5b8ea10b2409495e54891cfe84, type: 2}
+  lagoonWaterMaterial: {fileID: 2100000, guid: 52909bd0ebd02e54faeff5debe4f9468, type: 2}
+  lagoonMinHexCount: 3
+  tileSurfacePrefabs:
+  - {fileID: 4049104110742632045, guid: 7bae271f39f9d6949b9bc013ee934307, type: 3}
+  - {fileID: 1463593139279689794, guid: ca0fe0b7ca16ae547824d27858d72440, type: 3}
+  - {fileID: 5806338949678016294, guid: 40a123d4ad687024289a25001f283590, type: 3}
+  tileSurfaceMaterialOverride: {fileID: 2100000, guid: dc82c5dc84b31a7499ccc94b3730f092, type: 2}
+  minSwimWaterDepthMeters: 0.06
+  walkableSampleSpacing: 0.65
+  swimmableSampleSpacing: 0.48
+  creatureAgentRadius: 0.34
+  layers:
+  - roleId: RearIceSemiCrown
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.5
+      v: 0.84
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.12
+    spacing: 1.6
+    obstacleRadius: 0.16
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 1
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.32
+    solidFootprintFraction: 0.38
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 3993634890239754446, guid: 4723b327b6020dd40aa7c794e7378e6e, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.68
+        targetMax: 0.85
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 5173573914975449394, guid: b74c3e77a81e0f94db970b4c066b792a, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 1.15
+        targetMax: 1.38
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 5173573914975449394, guid: b74c3e77a81e0f94db970b4c066b792a, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 1.28
+        targetMax: 1.54
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 5173573914975449394, guid: b74c3e77a81e0f94db970b4c066b792a, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 1.38
+        targetMax: 1.66
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  - roleId: IceCrownWings
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.22
+      v: 0.74
+    - u: 0.78
+      v: 0.74
+    - u: 0.14
+      v: 0.56
+    - u: 0.86
+      v: 0.56
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.14
+    spacing: 0.95
+    obstacleRadius: 0.14
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 1
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.35
+    solidFootprintFraction: 0.36
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 0
+        targetMin: 0.75
+        targetMax: 0.95
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 1491708988219261448, guid: f0ee6daf94b4de64680ab86ca7ccf67e, type: 3}
+      - {fileID: 3993634890239754446, guid: 4723b327b6020dd40aa7c794e7378e6e, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.82
+        targetMax: 1.05
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 1491708988219261448, guid: f0ee6daf94b4de64680ab86ca7ccf67e, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.95
+        targetMax: 1.18
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 4
+      assets:
+      - {fileID: 1491708988219261448, guid: f0ee6daf94b4de64680ab86ca7ccf67e, type: 3}
+      - {fileID: 3993634890239754446, guid: 4723b327b6020dd40aa7c794e7378e6e, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.98
+        targetMax: 1.24
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  - roleId: FloatingIceFloe
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 2
+    guides:
+    - u: 0.42
+      v: 0.46
+    - u: 0.62
+      v: 0.38
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.14
+    spacing: 1.15
+    obstacleRadius: 0
+    yOffset: -0.01
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 1
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.3
+    solidFootprintFraction: 0.2
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 0
+        targetMin: 0.55
+        targetMax: 0.75
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 0
+        targetMin: 0.6
+        targetMax: 0.8
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 807784376199481541, guid: f7e6cb78ef5470c4a9ee0cf2157c2303, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.7
+        targetMax: 0.92
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 807784376199481541, guid: f7e6cb78ef5470c4a9ee0cf2157c2303, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.75
+        targetMax: 0.98
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  - roleId: ShoreIceCrystals
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.26
+      v: 0.68
+    - u: 0.74
+      v: 0.68
+    - u: 0.18
+      v: 0.44
+    - u: 0.82
+      v: 0.44
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.65
+    obstacleRadius: 0.08
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.4
+    solidFootprintFraction: 0.3
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 131313467895271729, guid: 17bd4fa22a00b1e4bbf6abd17e1266ec, type: 3}
+      - {fileID: 6965525514309470472, guid: 93bb32c805bb1dd40b65edba15c95129, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.36
+        targetMax: 0.5
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 131313467895271729, guid: 17bd4fa22a00b1e4bbf6abd17e1266ec, type: 3}
+      - {fileID: 8370456703076625432, guid: d5bbd2a10cf27f34fa6b9e35d06a9082, type: 3}
+      - {fileID: 6965525514309470472, guid: 93bb32c805bb1dd40b65edba15c95129, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.42
+        targetMax: 0.58
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex6:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 131313467895271729, guid: 17bd4fa22a00b1e4bbf6abd17e1266ec, type: 3}
+      - {fileID: 8370456703076625432, guid: d5bbd2a10cf27f34fa6b9e35d06a9082, type: 3}
+      - {fileID: 2568209738019005813, guid: 510d152737abb174f9ca15d046622484, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.45
+        targetMax: 0.66
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+    hex10:
+      enabled: 1
+      count: 5
+      assets:
+      - {fileID: 3163237463488569839, guid: ac3e55fc1d5fa0b44bb130ed4ea7a2f4, type: 3}
+      - {fileID: 131313467895271729, guid: 17bd4fa22a00b1e4bbf6abd17e1266ec, type: 3}
+      - {fileID: 8370456703076625432, guid: d5bbd2a10cf27f34fa6b9e35d06a9082, type: 3}
+      - {fileID: 6041401187435122032, guid: 42016fa3fbf69fb4b9ba724bd8d1461c, type: 3}
+      - {fileID: 2568209738019005813, guid: 510d152737abb174f9ca15d046622484, type: 3}
+      size:
+        primaryAxis: 0
+        targetMin: 0.48
+        targetMax: 0.7
+        minHeight: 0
+        maxHeight: 4
+        minFootprint: 0
+        maxFootprint: 4
+  dryCorridorWidth: 0
+  tileCoverRole: 
+  minimumTileCoverage: 0
+  sizingVersion: 0

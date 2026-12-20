@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: GrandAuroraCloudberryParfaitRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.food.grand_aurora_cloudberry_parfait
+  recipeName: Grand Aurora Cloudberry Parfait
+  description: A dazzling layered parfait uniting alpine snowballs, golden cloudberries,
+    tropical cacao, and aurora prism sugar.
+  category: 0
+  recipeIcon: {fileID: 21300000, guid: 067ce7858792290eaf818e40f1d3f8c3, type: 3}
+  outputResource: {fileID: 11400000, guid: 55193ebd6ef88fa429ceb8592805eb30, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.frostspire.powder_snowball
+    amount: 3
+  - resourceId: resource.crystalglade.arctic_cloudberry
+    amount: 2
+  - resourceId: resource.driftfloe.glacial_lotus_nectar
+    amount: 2
+  - resourceId: resource.food.tropical_cacao_bites
+    amount: 1
+  - resourceId: resource.aurorafield.aurora_prism_shard
+    amount: 1
+  isEdible: 1
+  craftDurationSeconds: 30
+  feedingExpBonus: 650

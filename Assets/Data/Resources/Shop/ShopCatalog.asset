@@ -66,6 +66,19 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 04db27ad1fdc66247a8bd3ddb5a65d0c, type: 2}
   - {fileID: 11400000, guid: 634056633d1f8f94bb88dccf1294daea, type: 2}
   - {fileID: 11400000, guid: a59a04eb4f9c7b74ba7f0da2a9804da2, type: 2}
+  - {fileID: 11400000, guid: 6d2ae2ee3d083a14a86a659d50d02794, type: 2}
+  - {fileID: 11400000, guid: d44495d4c65ec6c4090fcfda2269ab91, type: 2}
+  - {fileID: 11400000, guid: b31e2732a5585d642b36a5e120d0cabf, type: 2}
+  - {fileID: 11400000, guid: 32ea7df971352ff4190012aab980d78f, type: 2}
+  - {fileID: 11400000, guid: eed22e312fb40db49989416df1111cd0, type: 2}
+  - {fileID: 11400000, guid: 157f89040713a05419ad7318537d69ed, type: 2}
+  - {fileID: 11400000, guid: f9cc0641a31d6e144805229cccd3f78b, type: 2}
+  - {fileID: 11400000, guid: 57fbb5e40876cb044b6e79ca200d67b6, type: 2}
+  - {fileID: 11400000, guid: 9e83f58590d975b48b10b9a6c4f1f9d1, type: 2}
+  - {fileID: 11400000, guid: a028fcac95060c04882064bbce7ae29d, type: 2}
+  - {fileID: 11400000, guid: 7b17de0d3051ee040882bbee14e296ae, type: 2}
+  - {fileID: 11400000, guid: 0ab6f0eed4d08e442b41e3efc2ccde02, type: 2}
+  - {fileID: 11400000, guid: f176330ab28ed3b408258e22f0e66966, type: 2}
   useTestCardList: 0
   testCards:
   - {fileID: 11400000, guid: 92520ce0377b5f9439d278fd0632194f, type: 2}
@@ -117,6 +130,19 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 04db27ad1fdc66247a8bd3ddb5a65d0c, type: 2}
   - {fileID: 11400000, guid: 634056633d1f8f94bb88dccf1294daea, type: 2}
   - {fileID: 11400000, guid: a59a04eb4f9c7b74ba7f0da2a9804da2, type: 2}
+  - {fileID: 11400000, guid: 6d2ae2ee3d083a14a86a659d50d02794, type: 2}
+  - {fileID: 11400000, guid: d44495d4c65ec6c4090fcfda2269ab91, type: 2}
+  - {fileID: 11400000, guid: b31e2732a5585d642b36a5e120d0cabf, type: 2}
+  - {fileID: 11400000, guid: 32ea7df971352ff4190012aab980d78f, type: 2}
+  - {fileID: 11400000, guid: eed22e312fb40db49989416df1111cd0, type: 2}
+  - {fileID: 11400000, guid: 157f89040713a05419ad7318537d69ed, type: 2}
+  - {fileID: 11400000, guid: f9cc0641a31d6e144805229cccd3f78b, type: 2}
+  - {fileID: 11400000, guid: 57fbb5e40876cb044b6e79ca200d67b6, type: 2}
+  - {fileID: 11400000, guid: 9e83f58590d975b48b10b9a6c4f1f9d1, type: 2}
+  - {fileID: 11400000, guid: a028fcac95060c04882064bbce7ae29d, type: 2}
+  - {fileID: 11400000, guid: 7b17de0d3051ee040882bbee14e296ae, type: 2}
+  - {fileID: 11400000, guid: 0ab6f0eed4d08e442b41e3efc2ccde02, type: 2}
+  - {fileID: 11400000, guid: f176330ab28ed3b408258e22f0e66966, type: 2}
   unpricedTestCardPrice: 50
   defaultPrices:
   - cardType: 1

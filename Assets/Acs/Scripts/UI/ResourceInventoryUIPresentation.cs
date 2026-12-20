@@ -88,6 +88,35 @@ namespace LumiWorld.Acs
             if (lower.Contains("ember_pepper")) return "Ember Pepper";
             if (lower.Contains("magma_core")) return "Magma Core";
 
+            // 10 Thành phẩm chế biến liên kết Đảo 4 (Frostveil F1–F10)
+            if (lower.Contains("berry_snowball_gelato")) return "Berry Snowball Gelato";
+            if (lower.Contains("iced_frost_lotus_cooler")) return "Iced Frost-Lotus Cooler";
+            if (lower.Contains("grand_aurora_cloudberry_parfait")) return "Grand Aurora Cloudberry Parfait";
+            if (lower.Contains("cryo_polished_lens")) return "Cryo-Polished Lens";
+            if (lower.Contains("star_silver_filigree")) return "Star-Silver Filigree";
+            if (lower.Contains("hearth_bell_warming_tonic")) return "Hearth-Bell Warming Tonic";
+            if (lower.Contains("aurora_panacea_elixir")) return "Aurora Panacea Elixir";
+            if (lower.Contains("frost_blossom_windchime")) return "Frost-Blossom Windchime";
+            if (lower.Contains("glacial_prism_astrolabe")) return "Glacial Prism Astrolabe";
+            if (lower.Contains("celestial_moon_reliquary")) return "Celestial Moon Reliquary";
+
+            // 15 Tài nguyên thô Đảo 4 (Frostveil)
+            if (lower.Contains("crystal_snow_blossom")) return "Crystal Snow-Blossom";
+            if (lower.Contains("glacier_ice_cube")) return "Glacier Ice Cube";
+            if (lower.Contains("rime_ice_resin")) return "Rime-Ice Resin";
+            if (lower.Contains("arctic_cloudberry")) return "Arctic Cloudberry";
+            if (lower.Contains("arctic_ice_pearl")) return "Arctic Ice-Pearl";
+            if (lower.Contains("frost_lotus_root")) return "Frost-Lotus Root";
+            if (lower.Contains("glacial_lotus_nectar")) return "Glacial Lotus-Nectar";
+            if (lower.Contains("arctic_ice_kelp")) return "Arctic Ice-Kelp";
+            if (lower.Contains("powder_snowball")) return "Powder Snowball";
+            if (lower.Contains("alpine_blue_slate")) return "Alpine Blue-Slate";
+            if (lower.Contains("solfrost_bell_herb")) return "Solfrost Bell-Herb";
+            if (lower.Contains("spire_ice_quartz")) return "Spire Ice-Quartz";
+            if (lower.Contains("aurora_prism_shard")) return "Aurora Prism Shard";
+            if (lower.Contains("lunar_silver_frost_dust")) return "Lunar Silver-Frost Dust";
+            if (lower.Contains("celestial_aurora_dew")) return "Celestial Aurora Dew";
+
             // Nguyên liệu thô (Raw Materials)
             if (lower.Contains("oak_wood") || lower.Contains("go_soi") || lower.Contains("oak")) return "Oak Wood";
             if (lower.Contains("sticks") || lower.Contains("canh_cay")) return "Sticks";
@@ -158,6 +187,33 @@ namespace LumiWorld.Acs
             if (lower.Contains("prismatic_parchment")) return "A collector's handmade pressed-flower scroll sealed with a shimmering Prism Feather.";
             if (lower.Contains("aqua_quartz_cameo")) return "A finely polished aquamarine brooch inlaid with golden dried dandelion petals.";
 
+            // 10 Thành phẩm Đảo 4 (Frostveil F1–F10) & 15 Tài nguyên thô Đảo 4
+            if (lower.Contains("berry_snowball_gelato")) return "Chilled snowball gelato drizzled with sweet nectar essence and tangy dried forest raspberries.";
+            if (lower.Contains("iced_frost_lotus_cooler")) return "Refreshing glacial lotus-root infusion steeped over crystal glacier ice cubes and clear spring water.";
+            if (lower.Contains("grand_aurora_cloudberry_parfait")) return "A dazzling layered parfait uniting alpine snowballs, golden cloudberries, tropical cacao, and aurora prism sugar.";
+            if (lower.Contains("cryo_polished_lens")) return "A razor-clear optical lens ground from spire ice-quartz and desert crystal glass using glacial ice cooling.";
+            if (lower.Contains("star_silver_filigree")) return "Delicate lunar silver filigree forged over blue-slate molds with ember charcoal warmth.";
+            if (lower.Contains("hearth_bell_warming_tonic")) return "A soothing golden warming draught brewed from Solfrost Bell-Herb and ember pepper to dispel frost chill.";
+            if (lower.Contains("aurora_panacea_elixir")) return "An iridescent celestial elixir uniting aurora dew and herbal essences to restore any creature instantly.";
+            if (lower.Contains("frost_blossom_windchime")) return "A melodic chime of crystal snow-blossoms and arctic ice-pearls hung from artisan bark paper ribbons.";
+            if (lower.Contains("glacial_prism_astrolabe")) return "A precision celestial astrolabe pairing a cryo-polished lens with mirage opal mirrors and blue-slate rings.";
+            if (lower.Contains("celestial_moon_reliquary")) return "A masterwork crescent reliquary cradling celestial aurora dew atop gilded sun-amber filigree.";
+            if (lower.Contains("crystal_snow_blossom")) return "A six-petaled translucent crystal blossom gathered among Crystalglade's shimmering canopy.";
+            if (lower.Contains("glacier_ice_cube")) return "Pure, slow-melting glacial ice cubes prized for chilled infusions and optical craftsmanship.";
+            if (lower.Contains("rime_ice_resin")) return "Frozen aquamarine sap beads preserving delicate star-shaped frost crystals within.";
+            if (lower.Contains("arctic_cloudberry")) return "Sunlit honey-amber cloudberries nestled inside frost-rimmed boreal calyx leaves.";
+            if (lower.Contains("arctic_ice_pearl")) return "A lustrous pearlescent ice-pearl formed inside dark midnight-slate glacial shells.";
+            if (lower.Contains("frost_lotus_root")) return "Crisp chilled lotus rhizome revealing a symmetrical seven-hole frost-jade cross section.";
+            if (lower.Contains("glacial_lotus_nectar")) return "Silky iridescent lotus nectar shimmering with cool turquoise and pastel violet hues.";
+            if (lower.Contains("arctic_ice_kelp")) return "Broad deep-teal marine kelp ribbons fringed with sparkling frost-lace crystals.";
+            if (lower.Contains("powder_snowball")) return "Soft, freshly packed alpine snowballs gathered beneath Frostspire's fluttering snow spirits.";
+            if (lower.Contains("alpine_blue_slate")) return "Dense blue-charcoal alpine slate slabs cleaved cleanly with pale glacial frost edges.";
+            if (lower.Contains("solfrost_bell_herb")) return "A rare arched alpine herb bearing three frosted crystal bells that glow with gentle golden warmth.";
+            if (lower.Contains("spire_ice_quartz")) return "Towering cobalt-azure hexagonal ice-quartz prisms rooted in dark Frostspire slate.";
+            if (lower.Contains("aurora_prism_shard")) return "An iridescent diamond-cut aurora prism blade shed along Auroradon's celestial trail.";
+            if (lower.Contains("lunar_silver_frost_dust")) return "Fine platinum-silver starlight frost dust drifting in crescent curves beneath Cresselune.";
+            if (lower.Contains("celestial_aurora_dew")) return "A radiant faceted droplet of condensed northern lights formed in the sanctuary of Aurorafield.";
+
             // Nguyên liệu thô
             if (lower.Contains("oak_wood")) return "Sturdy oak timber harvested from ancient Leafwood trees.";
             if (lower.Contains("sticks")) return "Fallen branches gathered from the forest canopy, useful for crafting.";
@@ -194,6 +250,10 @@ namespace LumiWorld.Acs
             if (lower.Contains("savannah")) return "Savannah";
             if (lower.Contains("oasis")) return "Oasis";
             if (lower.Contains("ember")) return "Ember";
+            if (lower.Contains("crystalglade")) return "Crystalglade";
+            if (lower.Contains("frostspire")) return "Frostspire";
+            if (lower.Contains("driftfloe")) return "Driftfloe";
+            if (lower.Contains("aurorafield")) return "Aurorafield";
             if (lower.Contains("dong co") || lower.Contains("đồng cỏ") || lower.Contains("meadow") || lower.Contains("plain")) return "Meadows";
             if (lower.Contains("che bien") || lower.Contains("chế biến") || lower.Contains("craft") || lower.Contains("workshop")) return "Crafting";
             return biome;

@@ -71,9 +71,10 @@ public class AchievementUI : MonoBehaviour
 
     private static readonly ChapterTabDef[] Chapters =
     {
-        new ChapterTabDef { IslandId = "starter", Label = "Starter",    DisplayName = "Starter Island", GlyphId = "I-01", IsUnlocked = true, Width = 122f },
-        new ChapterTabDef { IslandId = "wet",     Label = "Wet",        DisplayName = "Wet Island",     GlyphId = "I-02", IsUnlocked = true, Width = 104f },
-        new ChapterTabDef { IslandId = "desert",  Label = "Ember Dune", DisplayName = "Ember Dune",     GlyphId = "I-03", IsUnlocked = true, Width = 138f }
+        new ChapterTabDef { IslandId = "starter", Label = "Starter",    DisplayName = "Starter Island", GlyphId = "I-01", IsUnlocked = true, Width = 108f },
+        new ChapterTabDef { IslandId = "wet",     Label = "Wet",        DisplayName = "Wet Island",     GlyphId = "I-02", IsUnlocked = true, Width = 92f },
+        new ChapterTabDef { IslandId = "desert",  Label = "Ember Dune", DisplayName = "Ember Dune",     GlyphId = "I-03", IsUnlocked = true, Width = 126f },
+        new ChapterTabDef { IslandId = "frost",   Label = "Frostveil",  DisplayName = "Frostveil",      GlyphId = "I-04", IsUnlocked = true, Width = 112f }
     };
 
     private sealed class ChapterTabView
@@ -124,7 +125,7 @@ public class AchievementUI : MonoBehaviour
     private RectTransform _windowRect;
 
     // Header
-    private readonly ChapterTabView[] _chapterTabs = new ChapterTabView[3];
+    private readonly ChapterTabView[] _chapterTabs = new ChapterTabView[Chapters.Length];
     private Button _claimAllBtn;
     private RoundedCapsuleGraphic _claimAllBg;
     private TextMeshProUGUI _claimAllLabel;
@@ -393,14 +394,14 @@ public class AchievementUI : MonoBehaviour
             LumiWorldUITheme.Display, TextAlignmentOptions.MidlineLeft);
         LumiWorldUITheme.PlaceTopLeft(title.rectTransform, InnerPadX, 13f, 190f, 40f);
 
-        // 2. Island Chapter Segmented Switcher (Starter | Wet | Ember Dune)
-        const float swW = 372f;
+        // 2. Island Chapter Segmented Switcher (Starter | Wet | Ember Dune | Frostveil)
+        const float swW = 458f;
         const float swH = 38f;
         RoundedCapsuleGraphic swTrack = CreateVectorBox(
             _windowRect, "ChapterSwitcher",
             ColWell, ColEdge, radius: 19f, fullCapsule: true, borderWidth: 1.2f,
             shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f, raycastTarget: false);
-        LumiWorldUITheme.PlaceTopLeft(swTrack.rectTransform, 218f, 15f, swW, swH);
+        LumiWorldUITheme.PlaceTopLeft(swTrack.rectTransform, 204f, 15f, swW, swH);
 
         float cursorX = 4f;
         for (int i = 0; i < Chapters.Length; i++)
@@ -930,7 +931,9 @@ public class AchievementUI : MonoBehaviour
                     RewardCoins = g.rewardCoins,
                     RewardHarmony = g.harmonyPoints,
                     RewardGems = g.rewardGems,
-                    RewardBonus = string.Empty,
+                    RewardBonus = !string.IsNullOrEmpty(g.rewardBonusLabel)
+                        ? g.rewardBonusLabel
+                        : (g.rewardEpicOrLegendGacha ? "Epic Gacha" : (g.rewardGachaCard ? "Gacha Card" : string.Empty)),
                     IsCompleted = g.IsCompleted,
                     IsClaimed = g.isClaimed
                 });
@@ -1619,6 +1622,8 @@ public class AchievementUI : MonoBehaviour
             case "ACH_FIRST_CREATURE":
             case "ACH_CONNECTION_DANCE":
             case "ACH_FIRST_CARE":
+            case "ACH_FROST_EPIC_AURORADON":
+            case "ACH_FROST_EPIC_CRESSELUNE":
                 return AchievementCategory.Creatures;
 
             case "M4_ISLAND_STORY":
@@ -1646,6 +1651,8 @@ public class AchievementUI : MonoBehaviour
             case "ACH_CONNECTION_DANCE": return "A-09";
             case "ACH_FIRST_CARE": return "A-10";
             case "ACH_HARVEST_10": return "A-11";
+            case "ACH_FROST_EPIC_AURORADON": return "A-02";
+            case "ACH_FROST_EPIC_CRESSELUNE": return "A-04";
             default:
                 int slot = isMilestone ? Mathf.Clamp(fallbackIndex + 1, 1, 4) : Mathf.Clamp(fallbackIndex + 5, 5, 11);
                 return $"A-{slot:00}";
