@@ -338,7 +338,8 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         btn.onClick.AddListener(() =>
         {
             GameAudioManager.Instance?.PlayClick();
-            if (gatedFeature.HasValue && FeatureUnlockRuntime.HasInstance && !FeatureUnlockRuntime.Instance.IsUnlocked(gatedFeature.Value))
+            // Chưa có FeatureUnlockRuntime thì tạo ra để kiểm tra, không coi là đã mở.
+            if (gatedFeature.HasValue && FeatureUnlockRuntime.Instance != null && !FeatureUnlockRuntime.Instance.IsUnlocked(gatedFeature.Value))
             {
                 HexPlacementPreviewHUD.ShowFeedbackToast(FeatureUnlockRuntime.GetLockedMessage(gatedFeature.Value));
                 return;
@@ -351,7 +352,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             GameFeatureId fId = gatedFeature.Value;
             AttachTooltipTrigger(btnRect, () =>
             {
-                bool isOpenFeature = !FeatureUnlockRuntime.HasInstance || FeatureUnlockRuntime.Instance.IsUnlocked(fId);
+                bool isOpenFeature = FeatureUnlockRuntime.Instance == null || FeatureUnlockRuntime.Instance.IsUnlocked(fId);
                 return isOpenFeature ? tooltipLabel : FeatureUnlockRuntime.GetLockTooltip(fId);
             });
 
@@ -1031,7 +1032,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
 
     public void RefreshFeatureLocks()
     {
-        var fur = FeatureUnlockRuntime.HasInstance ? FeatureUnlockRuntime.Instance : null;
+        var fur = FeatureUnlockRuntime.Instance;
         foreach (var kv in featureButtons)
         {
             var binding = kv.Value;

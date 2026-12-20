@@ -113,6 +113,8 @@ namespace LumiWorld.Acs
                         {
                             var record = renderer.GetComponentInParent<PlacedCard>();
                             if (record != null && record.CardType != CardType.Terrain) continue;
+                            // Hiệu ứng thiên tai (lốc, mưa, sét, lửa, khối vật cản) phải luôn hiện khi thiên tai còn chạy.
+                            if (renderer is ParticleSystemRenderer || DisasterVisualMarker.IsDisasterVisual(renderer)) continue;
                             if (!hiddenRenderers.ContainsKey(renderer)) hiddenRenderers.Add(renderer, renderer.enabled);
                             renderer.enabled = false;
                         }

@@ -1178,6 +1178,7 @@ namespace LumiWorld.Acs
 
             // Không để visual chặn raycast đặt thẻ.
             foreach (var collider in visual.GetComponentsInChildren<Collider>()) collider.enabled = false;
+            DisasterVisualMarker.Mark(visual);
 
             spawnedVisuals[instance.instanceId] = visual;
         }

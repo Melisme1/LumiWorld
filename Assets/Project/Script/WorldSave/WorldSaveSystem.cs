@@ -100,6 +100,10 @@ public class WorldSaveSystem : MonoBehaviour
 
     private void RestoreWorld()
     {
+        // Công trình và tính năng đã mở được giữ qua các scene (DontDestroyOnLoad): đặt lại trước khi nạp đảo,
+        // để đảo mới / tài khoản khác không mang trạng thái mở khóa của lần chơi trước (thanh menu mất khóa).
+        if (!WorldLaunch.IsVisit) ResetPersistentProgressRuntime();
+
         // Đảo người khác tải từ server (VisitSession) thì dựng từ snapshot, không đọc file trên máy
         WorldSaveData data = VisitSession.Active ? VisitSession.ToSaveData() : store.Load();
         if (data == null)
@@ -142,6 +146,19 @@ public class WorldSaveSystem : MonoBehaviour
         RestoreWildIncidents(data);
         RestoreBuildingConstruction(data);
         AccrueOfflineProduction(data);
+    }
+
+    private static void ResetPersistentProgressRuntime()
+    {
+        try
+        {
+            BuildingConstructionRuntime.Instance?.RestoreFromSave(new BuildingConstructionSaveData { saved = true });
+            FeatureUnlockRuntime.Instance?.RestoreFromSave(null, notifyNewUnlocks: false);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
     }
 
     private void RestoreBuildingConstruction(WorldSaveData data)

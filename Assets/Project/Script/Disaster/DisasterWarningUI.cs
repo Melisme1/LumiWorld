@@ -295,8 +295,9 @@ namespace LumiWorld.Acs
             {
                 if (pinObstacleHud)
                 {
+                    // Đặt dưới thanh menu trên cùng (cao ~100 px) để không bị che.
                     tagTargetPosition = new Vector2(0f, canvasRect.rect.height * 0.5f -
-                        worldTagHeight * 0.5f - obstacleHudTopPadding);
+                        worldTagHeight * 0.5f - Mathf.Max(obstacleHudTopPadding, 120f));
                     tagTargetWidth = worldTagWidth;
                     arrowRoot.gameObject.SetActive(false);
                     distanceText.gameObject.SetActive(false);
@@ -433,6 +434,9 @@ namespace LumiWorld.Acs
             shown.Clear();
             if (manager == null) manager = FindAnyObjectByType<DisasterRuntimeManager>();
             if (manager != null) shown.AddRange(manager.ActiveDisasters);
+            // Vật cản khai hoang (Reclamation_) là một phần của đảo mới (Ember Dune), không hết hạn và được dọn bằng Wind Sweep:
+            // không phải thiên tai đang diễn ra, nên không hiện thẻ cảnh báo (trước đây thẻ ghim mãi ở mép trên, kẹt sau thanh menu).
+            shown.RemoveAll(d => d == null || (d.instanceId != null && d.instanceId.StartsWith("Reclamation_", System.StringComparison.Ordinal)));
             if (shown.Count == 0)
             {
                 HideTag();

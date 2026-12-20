@@ -1275,12 +1275,14 @@ public class AchievementUI : MonoBehaviour
             LumiWorldUITheme.PlaceTopLeft(descTxt.rectTransform, 84f, 35f, 314f, 18f);
 
             // Bottom Row: Icon Reward Chips + compact Progress bar (if In Progress)
-            BuildRewardChipsRow(rt, 84f, 62f, e, isClaimed, compact: false);
+            float chipsEnd = BuildRewardChipsRow(rt, 84f, 62f, e, isClaimed, compact: false);
 
             if (!isReady && !isClaimed)
             {
-                const float barX = 254f;
-                const float barW = 138f;
+                // Thanh tiến độ bắt đầu sau chip cuối (chip "Gacha Card" từng bị thanh đè lên), cùng mép phải như cũ.
+                const float barRight = 392f;
+                float barX = Mathf.Max(254f, chipsEnd + 6f);
+                float barW = Mathf.Max(60f, barRight - barX);
                 TextMeshProUGUI cntTxt = CreateText(rt, "Count", $"{e.Current} / {e.Target}", 10.5f, ColMuted, LumiWorldUITheme.Heading, TextAlignmentOptions.MidlineRight);
                 LumiWorldUITheme.PlaceTopLeft(cntTxt.rectTransform, barX + barW - 56f, 52f, 56f, 14f);
                 CreateMiniProgressBar(rt, barX, 68f, barW, 8f, e.ProgressFraction);
@@ -1330,7 +1332,8 @@ public class AchievementUI : MonoBehaviour
         }
     }
 
-    private void BuildRewardChipsRow(RectTransform parent, float x, float y, AchievementEntry e, bool dimmed, bool compact)
+    /// <summary>Vẽ hàng chip phần thưởng; trả về toạ độ x ngay sau chip cuối cùng.</summary>
+    private float BuildRewardChipsRow(RectTransform parent, float x, float y, AchievementEntry e, bool dimmed, bool compact)
     {
         float cx = x;
         float h = 21f;
@@ -1413,7 +1416,9 @@ public class AchievementUI : MonoBehaviour
 
             TextMeshProUGUI txt = CreateText(chip.transform, "Val", e.RewardBonus, 9.8f, harmTxtCol, LumiWorldUITheme.Heading, TextAlignmentOptions.Center);
             LumiWorldUITheme.Stretch(txt.rectTransform, 3f);
+            cx += w + gap;
         }
+        return cx;
     }
 
     // =========================================================

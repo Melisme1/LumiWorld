@@ -277,6 +277,7 @@ namespace LumiWorld.Acs
 
             var go = Instantiate(prefab);
             go.name = fallbackName;
+            DisasterVisualMarker.Mark(go);
 
             // Neo vào tâm ô rồi nâng lên trên MẶT TRÊN thật của khối hex.
             // Mỗi tầng địa hình có mặt trên cao khác nhau (Thấp 1.00 / Trung 1.80 / Cao 2.60

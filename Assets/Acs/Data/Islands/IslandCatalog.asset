@@ -156,7 +156,6 @@ MonoBehaviour:
     grantAllStartingNature: 1
     startingTools:
     - {fileID: 11400000, guid: 50825e7c01474c84585ac400c3b9a797, type: 2}
-    - {fileID: 11400000, guid: 469808dfefaca5248b6b47ee8a17a392, type: 2}
     - {fileID: 11400000, guid: eed22e312fb40db49989416df1111cd0, type: 2}
     terrainZones: []
     centerLandmark: {fileID: 0}

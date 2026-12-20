@@ -1146,8 +1146,21 @@ public class CardDeskController : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Thẻ "Lower Land" cũ đã gộp vào "Raise / Lower Land" (đổi được cả hai hướng). Đảo mới hay quà nào còn phát Lower
+    /// thì đổi sang Raise / Lower, để tay bài không có 2 chồng thẻ giống hệt nhau.
+    /// </summary>
+    private static CardData RedirectMergedCard(CardData cardData)
+    {
+        if (cardData == null || !string.Equals(cardData.cardID, "terraform.lower", System.StringComparison.OrdinalIgnoreCase))
+            return cardData;
+        CardData raiseLower = CardCatalog.Instance != null ? CardCatalog.Instance.Find("terraform.raise") : null;
+        return raiseLower != null ? raiseLower : cardData;
+    }
+
     public bool AddCardsWithoutSaving(CardData cardData, int count)
     {
+        cardData = RedirectMergedCard(cardData);
         if (!HandReady || cardData == null || count <= 0) return false;
         string key = GetCardKey(cardData);
         int heldBefore = GetHeldCount(key);
@@ -1252,6 +1265,7 @@ public class CardDeskController : MonoBehaviour
 
     public void AddRewardCard(CardData cardData)
     {
+        cardData = RedirectMergedCard(cardData);
         if (cardData == null)
         {
             Debug.LogWarning("CardDeskController: Reward CardData is null.");
