@@ -64,6 +64,10 @@ PrefabInstance:
       propertyPath: m_WrapMode
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 3525108146904380970, guid: f5299a3261ebe794e90bd728d7ba3cc8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3efed3895d656054ca1be2ad766d4c20, type: 2}
     - target: {fileID: 8771091787928289351, guid: f5299a3261ebe794e90bd728d7ba3cc8, type: 3}
       propertyPath: m_Name
       value: Miraray_anm

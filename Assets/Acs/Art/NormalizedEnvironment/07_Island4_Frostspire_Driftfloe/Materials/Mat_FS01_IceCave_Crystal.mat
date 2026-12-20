@@ -35,6 +35,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 598eb25e6fa8e16408ae1243b321815e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _CrystalMatCap:
+        m_Texture: {fileID: 2800000, guid: 4dea35b6cb57bbd49aa57e0ebe0b358a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _EmissionMap:
         m_Texture: {fileID: 2800000, guid: b047853da447f1245b9ce3ee679f4e61, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -46,10 +50,12 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 1
+    - _ChromaMask: 0
     - _FresnelIntensity: 1.15
     - _FresnelPower: 3.2
     - _InnerDepthStrength: 0.045
     - _IridescenceStrength: 0.25
+    - _MatCapStrength: 0.36
     - _SmoothnessOverride: 0.92
     - _SparkleDensity: 34
     - _SparkleIntensity: 1.25

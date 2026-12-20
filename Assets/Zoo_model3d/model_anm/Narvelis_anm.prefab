@@ -72,6 +72,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[4]'
       value: 
       objectReference: {fileID: -1881101361428871385, guid: b5d3f9d9625219c4d8a91100ea88f3ca, type: 3}
+    - target: {fileID: -1429424791564988994, guid: b5d3f9d9625219c4d8a91100ea88f3ca, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f253214e985dd7e4dbceb9780e0f03a5, type: 2}
     - target: {fileID: 8771091787928289351, guid: b5d3f9d9625219c4d8a91100ea88f3ca, type: 3}
       propertyPath: m_Name
       value: Narvelis_anm

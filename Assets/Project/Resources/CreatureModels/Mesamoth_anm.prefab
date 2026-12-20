@@ -80,6 +80,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Mesamoth_anm
       objectReference: {fileID: 0}
+    - target: {fileID: 9123332743542923178, guid: 823ec1f720a867d4bac9b2d78784ba39, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c0ce28538e751994c99f775d1cac669e, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -64,6 +64,10 @@ PrefabInstance:
       propertyPath: m_WrapMode
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 1597521681986748736, guid: dce210a187307b1488f86ccdc0638775, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: cb7a432ee2d7a5647b1205fd053b5d38, type: 2}
     - target: {fileID: 8771091787928289351, guid: dce210a187307b1488f86ccdc0638775, type: 3}
       propertyPath: m_Name
       value: Rimechime_anm

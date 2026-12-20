@@ -76,6 +76,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[3]'
       value: 
       objectReference: {fileID: -1881101361428871385, guid: fe55c76d18beb2240a5130f44990a705, type: 3}
+    - target: {fileID: 803032052715551965, guid: fe55c76d18beb2240a5130f44990a705, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 53782b02870d19d458b140bee5463a8d, type: 2}
     - target: {fileID: 8771091787928289351, guid: fe55c76d18beb2240a5130f44990a705, type: 3}
       propertyPath: m_Name
       value: Glacistalk_anm

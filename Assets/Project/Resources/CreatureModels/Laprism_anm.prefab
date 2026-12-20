@@ -72,6 +72,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[2]'
       value: 
       objectReference: {fileID: 2113812383101728488, guid: 9e0686258fc8d4949a6a6af4919c8b35, type: 3}
+    - target: {fileID: 7431288938823883609, guid: 9e0686258fc8d4949a6a6af4919c8b35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: bda12bd88605b5c4199232761f852991, type: 2}
     - target: {fileID: 8771091787928289351, guid: 9e0686258fc8d4949a6a6af4919c8b35, type: 3}
       propertyPath: m_Name
       value: Laprism_anm

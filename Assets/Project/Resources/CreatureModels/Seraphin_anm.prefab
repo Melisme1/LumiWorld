@@ -60,6 +60,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3055938799610166693, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d40745aef0c2ae0479370c9ca7d1d7b8, type: 2}
     - target: {fileID: 8771091787928289351, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
       propertyPath: m_Name
       value: Seraphin_anm
@@ -195,10 +199,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e64c5713fc39394abcbc517af91b1f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimalVisualEnhancer
-  enableCanopyFade: 1
-  fadedCanopyAlpha: 0.35
-  fadeSpeed: 5
-  canopyCheckRadius: 1.8
   enableOverheadCrest: 0
   crestHeightOffset: 0.35
   crestScale: 0.1

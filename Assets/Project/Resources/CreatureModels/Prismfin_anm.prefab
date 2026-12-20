@@ -64,6 +64,10 @@ PrefabInstance:
       propertyPath: m_WrapMode
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: -1132370675046866444, guid: 14ccacbfd30569144b264039364d51e0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a56b2ff93e6bef042a7efe90e2de18d2, type: 2}
     - target: {fileID: 8771091787928289351, guid: 14ccacbfd30569144b264039364d51e0, type: 3}
       propertyPath: m_Name
       value: Prismfin_anm

@@ -662,13 +662,15 @@ namespace LumiWorld.Acs.Editor
                 $"{tex08}/AZ_AzureCrystalArray_IceBlue_Albedo.png", $"{tex08}/AZ_AzureCrystalArray_IceBlue_Normal.png",
                 $"{tex08}/AZ_AzureCrystalArray_IceBlue_MetallicSmoothness.png", $"{tex08}/AZ_AzureCrystalArray_IceBlue_CrystalMask.png",
                 $"{tex08}/AZ_AzureCrystalArray_IceBlue_Emission.png",
-                new Color(0.68f, 0.96f, 1.25f), new Color(0.86f, 1.14f, 1.42f), 0.32f, 1.45f, failures);
+                new Color(0.68f, 0.96f, 1.25f), new Color(0.86f, 1.14f, 1.42f), 0.32f, 1.15f, failures,
+                matCapStrength: 0.42f);
 
             Material matAzAurora = CreateOrUpdateCrystalMaterial($"{mat08}/Mat_AZ_Aurora4B_Optical.mat",
                 $"{tex08}/AZ_AzureCrystalArray_Aurora4B_Albedo.png", $"{tex08}/AZ_AzureCrystalArray_IceBlue_Normal.png",
                 $"{tex08}/AZ_AzureCrystalArray_IceBlue_MetallicSmoothness.png", $"{tex08}/AZ_AzureCrystalArray_IceBlue_CrystalMask.png",
                 $"{tex08}/AZ_AzureCrystalArray_Aurora4B_Emission.png",
-                new Color(1.05f, 0.92f, 1.26f), new Color(1.22f, 0.88f, 1.48f), 0.58f, 1.65f, failures);
+                new Color(1.05f, 0.92f, 1.26f), new Color(1.22f, 0.88f, 1.48f), 0.58f, 1.05f, failures,
+                matCapStrength: 0.48f);
 
             // Build Prefabs — 06 Crystalglade & Aurora
             prefabs["CG-01"] = BuildPropPrefab($"{CrystalAuroraRoot}/CG-01_Hero_Crystal_Tree.fbx", $"{pref06}/CG-01_Hero_Crystal_Tree.prefab", matCgHero, null, failures);
@@ -1306,6 +1308,12 @@ namespace LumiWorld.Acs.Editor
                 if (spec.HasOpticalMoonRelic)
                     ApplyCresseluneMoonRelicOpticalShader(instance);
 
+                CreatureMaterialStandardizerUtility.ApplyCleanMaterialToInstance(
+                    instance,
+                    $"{GlbFolder}/{spec.Name}_anm.glb",
+                    spec.Name,
+                    CreatureMaterialStandardizerUtility.OptionBMeshyDetailNormalScale);
+
                 Bounds b = MeasureAndConfigureRenderers(instance);
                 if (logBounds)
                 {
@@ -1380,15 +1388,18 @@ namespace LumiWorld.Acs.Editor
 
             optMat.SetColor("_BaseColor", Color.white);
             optMat.SetColor("_InnerColor", new Color(0.92f, 0.96f, 1.28f, 1f));
-            optMat.SetFloat("_InnerDepthStrength", 0.045f);
-            optMat.SetFloat("_SubsurfaceGlow", 0.72f);
+            optMat.SetFloat("_BumpScale", 0.55f);
+            optMat.SetFloat("_MatCapStrength", 0.46f);
+            optMat.SetFloat("_ChromaMask", 1f);
+            optMat.SetFloat("_SubsurfaceGlow", 0.45f);
             optMat.SetColor("_FresnelColor", new Color(1.25f, 0.95f, 1.50f, 1f));
             optMat.SetFloat("_FresnelPower", 3.0f);
-            optMat.SetFloat("_FresnelIntensity", 1.25f);
+            optMat.SetFloat("_FresnelIntensity", 0.85f);
             optMat.SetFloat("_IridescenceStrength", 0.55f);
             optMat.SetColor("_SparkleColor", new Color(2.4f, 2.25f, 2.55f, 1f));
-            optMat.SetFloat("_SparkleIntensity", 1.75f);
-            optMat.SetFloat("_SmoothnessOverride", 0.94f);
+            optMat.SetFloat("_SparkleIntensity", 0.95f);
+            optMat.SetFloat("_SmoothnessOverride", 0.78f);
+            optMat.SetFloat("_SpecBoost", 0.52f);
             EditorUtility.SetDirty(optMat);
 
             moonRenderer.sharedMaterial = optMat;
@@ -1889,7 +1900,8 @@ namespace LumiWorld.Acs.Editor
             Color fresnelColor,
             float iridescence,
             float sparkleIntensity,
-            List<string> failures)
+            List<string> failures,
+            float matCapStrength = 0.36f)
         {
             Shader crystalShader = Shader.Find("LumiWorld/Environment/StylizedCrystalOptical") ?? Shader.Find("Universal Render Pipeline/Lit");
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
@@ -1926,6 +1938,7 @@ namespace LumiWorld.Acs.Editor
             if (mat.HasProperty("_FresnelColor")) mat.SetColor("_FresnelColor", fresnelColor);
             if (mat.HasProperty("_IridescenceStrength")) mat.SetFloat("_IridescenceStrength", iridescence);
             if (mat.HasProperty("_SparkleIntensity")) mat.SetFloat("_SparkleIntensity", sparkleIntensity);
+            if (mat.HasProperty("_MatCapStrength")) mat.SetFloat("_MatCapStrength", matCapStrength);
             if (mat.HasProperty("_SmoothnessOverride")) mat.SetFloat("_SmoothnessOverride", 0.92f);
             EditorUtility.SetDirty(mat);
             return mat;

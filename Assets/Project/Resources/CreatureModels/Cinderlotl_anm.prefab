@@ -76,6 +76,10 @@ PrefabInstance:
       propertyPath: 'm_Animations.Array.data[3]'
       value: 
       objectReference: {fileID: -1881101361428871385, guid: 5af0805dd2f7bbd4f99aab79a2cbdbcf, type: 3}
+    - target: {fileID: 6724170831846882093, guid: 5af0805dd2f7bbd4f99aab79a2cbdbcf, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 540d205416b659b4aba91f5357b67de9, type: 2}
     - target: {fileID: 8771091787928289351, guid: 5af0805dd2f7bbd4f99aab79a2cbdbcf, type: 3}
       propertyPath: m_Name
       value: Cinderlotl_anm
