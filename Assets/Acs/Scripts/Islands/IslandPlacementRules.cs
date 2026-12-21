@@ -82,7 +82,7 @@ namespace LumiWorld.Acs.Islands
             }
 
             var disaster = tile.GetComponent<TileDisasterState>();
-            if ((disaster != null && (disaster.HasAnyDisaster || disaster.isBurned || disaster.hasObstacle)) ||
+            if ((disaster != null && (disaster.HasAnyDisaster || disaster.isBurned || disaster.isFrozenRuins || disaster.hasObstacle)) ||
                 (RiverNetworkManager.Instance != null && RiverNetworkManager.Instance.HasRiver(hex)))
             {
                 reason = "Clear the tile before changing its elevation.";
@@ -163,6 +163,22 @@ namespace LumiWorld.Acs.Islands
             if (!burnedOrClearableByAnyTool && !card.IsWindSweep() && !card.IsDivineRevival() && region == "desert" &&
                 (DisasterRuntimeManager.IsReclamation(state) || (state != null && state.IsArid && !state.HasAnyDisaster && !state.isBurned)))
             { reason = "Use Wind Sweep to reclaim this tile."; return false; }
+            if (!card.IsThermalWarmth() && !card.IsDivineRevival() && region == "frost" &&
+                DisasterRuntimeManager.IsFrostIceBlock(state))
+            { reason = "Use Thermal Warmth to melt this ice block first."; return false; }
+            if (state != null && DisasterRuntimeManager.HasActiveFrostDisaster(state))
+            {
+                if (!card.IsThermalWarmth() && !card.IsDivineRevival())
+                {
+                    reason = "Clear this cold disaster with Thermal Warmth first.";
+                    return false;
+                }
+            }
+            if (state != null && state.isFrozenRuins && !card.IsDivineRevival())
+            {
+                reason = "Use Divine Revival to restore this frozen ruin.";
+                return false;
+            }
             if (card.IsTerraformTool() && card.elevationChange != 0)
             {
                 if (!CanTerraformTile(card, hex, tile, card.elevationChange, out reason)) return false;
@@ -230,9 +246,16 @@ namespace LumiWorld.Acs.Islands
                 if (previous != null)
                 {
                     var state = TileDisasterState.Ensure(tile);
+                    state.coordinates = hex;
                     state.aridity = previous.aridity;
                     state.hasReceivedWater = previous.hasReceivedWater;
                     state.affinity = previous.affinity;
+                    state.isChilled = previous.isChilled;
+                    state.chillSourceCount = previous.chillSourceCount;
+                    state.chillIntensity = previous.chillIntensity;
+                    state.chillExposureSeconds = previous.chillExposureSeconds;
+                    state.warmthShieldRemainingSeconds = previous.warmthShieldRemainingSeconds;
+                    state.RefreshVisual();
                 }
                 foreach (var record in oldTile.GetComponentsInChildren<PlacedCard>(true))
                     record.transform.SetParent(tile.transform, false);

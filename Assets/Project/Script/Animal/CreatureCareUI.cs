@@ -263,7 +263,16 @@ public class CreatureCareUI : MonoBehaviour
 
         creatureNameText.text = $"★ {name} ★";
         rankBadgeText.text = $"GDD RANK: <color=#38BDF8>{currentRank}</color>";
-        statsText.text = $"{star}★ · Trait: {traitStr}";
+
+        var illness = ResourceProductionRuntime.Instance != null ? ResourceProductionRuntime.Instance.GetIllnessState(id) : null;
+        string healthSuffix = string.Empty;
+        if (illness != null && illness.IsIll)
+            healthSuffix = $"\n<color=#F87171>Ill: {CreatureIllnessSettings.GetIllnessDisplayName(illness.Kind, illness.Severity)}</color>";
+        else if (illness != null && illness.IsRecovering)
+            healthSuffix = $"\n<color=#34D399>Recovering ({Mathf.Max(1, Mathf.CeilToInt((float)illness.RecoverySecondsRemaining))}s)</color>";
+        else if (illness != null && illness.IsPermanentlyImmune)
+            healthSuffix = " · <color=#FACC15>Legend Immune</color>";
+        statsText.text = $"{star}★ · Trait: {traitStr}{healthSuffix}";
 
         int care = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(id) : 0;
         careSlider.value = care;

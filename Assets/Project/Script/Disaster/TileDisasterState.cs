@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LumiWorld.Acs.Thermal;
 using UnityEngine;
 
 namespace LumiWorld.Acs
@@ -27,6 +28,9 @@ namespace LumiWorld.Acs
         [Tooltip("Ô đã bị cháy rừng phá hủy môi trường. Chặn khai thác tới khi hồi phục.")]
         public bool isBurned;
 
+        [Tooltip("Ô bị Mưa Đá/Bão Tuyết Frostveil phá sập về 0% HP thành băng vỡ tối (chờ Divine Revival).")]
+        public bool isFrozenRuins;
+
         [Tooltip("Mức khô cằn 0..1. Ô chưa từng nhận nước nên mưa nhỏ không thấm.")]
         [Range(0f, 1f)] public float aridity;
 
@@ -36,13 +40,46 @@ namespace LumiWorld.Acs
         [Tooltip("Độ bền / sinh lực sinh thái của ô (0..100). Về 0% trong thiên tai có sức tàn phá sẽ làm ô bị phá hủy.")]
         [Range(0f, 100f)] public float health = 100f;
 
+        [Header("Trạng thái Nhiệt & Hàn Khí (Frostveil / Thermal Core)")]
+        [Tooltip("Ô đang chịu hàn khí từ Khối Băng kế cận và chưa được bảo vệ bởi Thermal Warmth.")]
+        public bool isChilled;
+        [Tooltip("Số nguồn băng/lạnh đang tác động trực tiếp lên ô này.")]
+        public int chillSourceCount;
+        [Tooltip("Cường độ hàn khí 0..1 dùng cho tint và VFX (0 khi có lá chắn ấm).")]
+        [Range(0f, 1f)] public float chillIntensity;
+        [Tooltip("Thời gian phơi lạnh tích lũy (giây chơi hợp lệ) — đầu vào cho hệ thống Bệnh 4 đảo.")]
+        [Min(0f)] public float chillExposureSeconds;
+        [Tooltip("Thời gian còn lại của lá chắn ấm Thermal Warmth (giây chơi hợp lệ).")]
+        [Min(0f)] public float warmthShieldRemainingSeconds;
+
         // Mỗi loại thiên tai có thể cùng phủ lên 1 ô (cháy + hạn). Ta lưu tập kind -> instanceId.
         private readonly Dictionary<DisasterKind, string> activeDisasters = new Dictionary<DisasterKind, string>();
 
         public IReadOnlyDictionary<DisasterKind, string> ActiveDisasters => activeDisasters;
         public bool HasAnyDisaster => activeDisasters.Count > 0;
         public bool IsArid => aridity >= 0.5f && !hasReceivedWater;
-        public bool IsDamaged => isBurned || health < 99.5f;
+        public bool IsDestroyed => isBurned || isFrozenRuins;
+        public bool IsDamaged => isBurned || isFrozenRuins || health < 99.5f;
+        public bool IsWarmthShielded => warmthShieldRemainingSeconds > 0f;
+        public bool IsChilled => isChilled && !IsWarmthShielded;
+
+        public void ApplyThermalSnapshot(TileThermalSnapshot snapshot)
+        {
+            chillSourceCount = snapshot.ColdSourceCount;
+            chillIntensity = snapshot.ChillIntensity;
+            chillExposureSeconds = snapshot.ExposureSeconds;
+            warmthShieldRemainingSeconds = snapshot.WarmthShieldRemainingSeconds;
+            isChilled = snapshot.IsChilled;
+        }
+
+        public void ClearThermalState()
+        {
+            isChilled = false;
+            chillSourceCount = 0;
+            chillIntensity = 0f;
+            chillExposureSeconds = 0f;
+            warmthShieldRemainingSeconds = 0f;
+        }
 
         /// <summary>
         /// Ô có môi trường để cháy: terrain Lush được lưu trực tiếp trên HexTileInfo,
@@ -64,7 +101,7 @@ namespace LumiWorld.Acs
         {
             get
             {
-                if (isBurned) return false;
+                if (isBurned || isFrozenRuins) return false;
                 return HasHabitatOnTile;
             }
         }
@@ -183,13 +220,16 @@ namespace LumiWorld.Acs
         /// </summary>
         public float HarvestSpeedMultiplier(DisasterBalance balance)
         {
-            if (hasObstacle || isBurned) return 0f;
+            if (hasObstacle || isBurned || isFrozenRuins) return 0f;
 
             float multiplier = 1f;
             if (balance == null) return multiplier;
 
             // Khô cằn dùng chung hệ số của rule BarrenLand (mặc định 0.5) — một nguồn số liệu duy nhất.
             if (IsArid) multiplier *= balance.ResolveHarvestMultiplier(DisasterKind.BarrenLand);
+
+            // Hàn khí từ Khối Băng kế cận làm chậm khai thác nhẹ (không dừng hẳn) tới khi sưởi ấm hoặc phá băng.
+            if (IsChilled) multiplier *= Mathf.Clamp01(balance.frostChillHarvestMultiplier);
 
             foreach (var kind in activeDisasters.Keys)
             {
@@ -200,7 +240,7 @@ namespace LumiWorld.Acs
 
         public bool BlocksHarvest(DisasterBalance balance)
         {
-            if (hasObstacle || isBurned) return true;
+            if (hasObstacle || isBurned || isFrozenRuins) return true;
 
             // Khô cằn làm CHẬM khai thác chứ không chặn hẳn, nên KHÔNG đưa IsArid vào đây.
             // (Tham số balance giữ nguyên trong chữ ký cho tương thích API đã ship.)

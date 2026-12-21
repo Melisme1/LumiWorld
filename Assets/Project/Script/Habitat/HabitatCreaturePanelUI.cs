@@ -154,13 +154,16 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private MissingFoodRecipePrompt.HoverTooltipController recipeTooltipController;
     private GameObject missingFoodRecipeModal;
 
-    // P-06 Herbal Treat Modal
+    // P-06 Herbal Treat / Cure Illness Modal
     private GameObject treatOverlay;
     private RectTransform treatPanelRect;
+    private TextMeshProUGUI treatTitleText;
     private TextMeshProUGUI treatSubText;
     private TextMeshProUGUI treatCareLabel;
     private Image treatCareFill;
     private TextMeshProUGUI treatRarityHintLabel;
+    private TextMeshProUGUI treatFooterTipText;
+    private string lastTreatModalSignature;
     private RectTransform treatListContainer;
 
     // P-06 FC-Online Style Rank Enhancement Modal (5 Fodder Slots)
@@ -2412,18 +2415,35 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         nameLbl.fontSizeMax = compact ? 12.5f : 13f;
         SetTopLeft(nameLbl.rectTransform, new Vector2(5f, nameY), new Vector2(cardW - 10f, 17f));
 
-        // Status ("Working · X%" / "Low · X%" / "Hungry · 0%")
+        // Status ("Working · X%" / "Low · X%" / "Hungry · 0%" / Illness / Recovering)
         var runtime = ResourceProductionRuntime.Instance;
         var hunger = runtime != null ? runtime.GetCareState(resident.individualId) : null;
+        var illness = runtime != null ? runtime.GetIllnessState(resident.individualId) : null;
         float feedThreshold = runtime != null ? runtime.FeedWarningThreshold : 20f;
         int satietyPct = hunger != null ? Mathf.Clamp(Mathf.RoundToInt((float)hunger.Satiety), 0, 100) : 100;
         bool isHungry = hunger != null && hunger.Status == CreatureHungerStatus.Hungry;
         bool isLow = hunger != null && !isHungry && hunger.Satiety <= feedThreshold + 1e-4;
+        bool isIll = illness != null && illness.IsIll;
+        bool isRecovering = illness != null && illness.IsRecovering;
 
         Color statusCol;
         string statusText;
         bool showAlertBadge;
-        if (isHungry)
+        if (isIll)
+        {
+            statusCol = GetIllnessAccentColor(illness.Kind, illness.Severity);
+            string shortIll = CreatureIllnessSettings.GetIllnessShortBadge(illness.Kind, illness.Severity);
+            statusText = compact ? shortIll : $"{shortIll} · {satietyPct}%";
+            showAlertBadge = true;
+        }
+        else if (isRecovering)
+        {
+            statusCol = new Color(0.12f, 0.54f, 0.46f, 1f);
+            int recSec = Mathf.Max(1, Mathf.CeilToInt((float)illness.RecoverySecondsRemaining));
+            statusText = $"Healing · {recSec}s";
+            showAlertBadge = false;
+        }
+        else if (isHungry)
         {
             statusCol = LumiWorldUITheme.Error;
             statusText = "Hungry · 0%";
@@ -2670,6 +2690,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         selectedFeedFoodId = null;
         lastRenderedFoodListSignature = null;
         lastBadgeFlowSignature = null;
+        lastTreatModalSignature = null;
         if (feedbackNotifyBg != null) feedbackNotifyBg.gameObject.SetActive(false);
         CloseFoodPickerModal();
         CloseTreatHerbalModal();
@@ -2793,6 +2814,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         int care = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(indId) : 100;
         var runtime = ResourceProductionRuntime.Instance;
         var hunger = runtime != null ? runtime.GetCareState(indId) : null;
+        var illness = runtime != null ? runtime.GetIllnessState(indId) : null;
         float feedThreshold = runtime != null ? runtime.FeedWarningThreshold : 20f;
         int thresholdPct = Mathf.Clamp(Mathf.RoundToInt(feedThreshold), 0, 99);
         double exactSatiety = hunger != null ? Math.Max(0d, Math.Min(100d, hunger.Satiety)) : 100d;
@@ -2848,6 +2870,17 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 hungerHintLabel.text = "Stopped working! Feed to resume";
                 hungerHintLabel.color = LumiWorldUITheme.Error;
             }
+            else if (illness != null && illness.IsIll)
+            {
+                hungerHintLabel.text = "Paused (Ill) — cure to resume";
+                hungerHintLabel.color = GetIllnessAccentColor(illness.Kind, illness.Severity);
+            }
+            else if (illness != null && illness.IsRecovering)
+            {
+                int recSec = Mathf.Max(1, Mathf.CeilToInt((float)illness.RecoverySecondsRemaining));
+                hungerHintLabel.text = $"Recovering ({recSec}s) — resumes soon";
+                hungerHintLabel.color = new Color(0.12f, 0.54f, 0.46f, 1f);
+            }
             else if (isLowFullness)
             {
                 hungerHintLabel.text = "Getting hungry — working";
@@ -2865,7 +2898,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             hungerTimerLabel.color = isLowFullness ? LumiWorldUITheme.Warning : LumiWorldUITheme.Muted;
         }
 
-        RefreshStatusAndTraitCards(hunger, feedThreshold);
+        RefreshStatusAndTraitCards(hunger, illness, feedThreshold);
 
         RefreshCreatureFoodSelector(hunger, feedThreshold);
 
@@ -2935,7 +2968,34 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         _ => "Natural creature temperament."
     };
 
-    private void RefreshStatusAndTraitCards(CreatureCareView hunger, float feedThreshold)
+    private static Color GetIllnessAccentColor(CreatureIllnessKind kind, CreatureIllnessSeverity severity)
+    {
+        switch (kind)
+        {
+            case CreatureIllnessKind.FrostCold:
+                return severity == CreatureIllnessSeverity.Severe
+                    ? new Color(0.76f, 0.16f, 0.34f, 1f)
+                    : new Color(0.16f, 0.45f, 0.72f, 1f);
+            case CreatureIllnessKind.HeatFever:
+                return new Color(0.82f, 0.27f, 0.12f, 1f);
+            default:
+                return LumiWorldUITheme.Error;
+        }
+    }
+
+    private static string FormatShortIllnessDuration(double seconds)
+    {
+        int sec = Mathf.Max(1, Mathf.CeilToInt((float)seconds));
+        if (sec >= 60)
+        {
+            int mins = sec / 60;
+            int rem = sec % 60;
+            return rem > 0 ? $"{mins}m{rem:00}s" : $"{mins}m";
+        }
+        return $"{sec}s";
+    }
+
+    private void RefreshStatusAndTraitCards(CreatureCareView hunger, CreatureIllnessView illness, float feedThreshold)
     {
         CreatureHungerStatus hungerStatus = hunger != null ? hunger.Status : CreatureHungerStatus.Healthy;
         double exactSatiety = hunger != null ? hunger.Satiety : 100d;
@@ -2943,13 +3003,52 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         int thresholdPct = Mathf.Clamp(Mathf.RoundToInt(feedThreshold), 0, 99);
         bool isHungry = hungerStatus == CreatureHungerStatus.Hungry;
         bool isLowFullness = !isHungry && exactSatiety <= feedThreshold + 1e-4;
+        bool isIll = illness != null && illness.IsIll;
+        bool isRecovering = illness != null && illness.IsRecovering;
 
-        // 1. Top-left Status Badge (Band 1, aligned opposite RankPill)
+        // 1. Top-left Status Badge (Band 1, directly below Creature Portrait Stage)
         if (statusBadgeGraphic != null && statusBadgeText != null)
         {
             string sText, sTipDesc;
             Color sFill, sBorder, sFg;
-            if (isHungry)
+            if (isIll)
+            {
+                string illName = CreatureIllnessSettings.GetIllnessDisplayName(illness.Kind, illness.Severity);
+                string medHint = CreatureIllnessSettings.GetRequiredMedicineHint(illness.Kind);
+                string spreadHint = illness.ContagionSecondsRemaining > 0.5
+                    ? $" Spreads in {FormatShortIllnessDuration(illness.ContagionSecondsRemaining)} if uncured."
+                    : string.Empty;
+                sText = $"{CreatureIllnessSettings.GetIllnessShortBadge(illness.Kind, illness.Severity)} · Stopped";
+                sTipDesc = $"{illName} — production paused (independent of fullness).{spreadHint} {medHint}";
+                if (illness.Kind == CreatureIllnessKind.FrostCold && illness.Severity != CreatureIllnessSeverity.Severe)
+                {
+                    sFill = new Color(0.88f, 0.94f, 0.99f, 1f);
+                    sBorder = new Color(0.24f, 0.54f, 0.80f, 1f);
+                    sFg = new Color(0.10f, 0.30f, 0.52f, 1f);
+                }
+                else if (illness.Kind == CreatureIllnessKind.HeatFever)
+                {
+                    sFill = new Color(0.99f, 0.91f, 0.86f, 1f);
+                    sBorder = new Color(0.84f, 0.36f, 0.16f, 1f);
+                    sFg = new Color(0.58f, 0.18f, 0.06f, 1f);
+                }
+                else
+                {
+                    sFill = new Color(0.99f, 0.88f, 0.91f, 1f);
+                    sBorder = new Color(0.76f, 0.22f, 0.36f, 1f);
+                    sFg = new Color(0.54f, 0.10f, 0.22f, 1f);
+                }
+            }
+            else if (isRecovering)
+            {
+                int recSec = Mathf.Max(1, Mathf.CeilToInt((float)illness.RecoverySecondsRemaining));
+                sText = $"Healing · {recSec}s";
+                sTipDesc = $"Medicine administered — recovers in {recSec}s and resumes working automatically.";
+                sFill = new Color(0.87f, 0.96f, 0.94f, 1f);
+                sBorder = new Color(0.20f, 0.62f, 0.54f, 1f);
+                sFg = new Color(0.08f, 0.36f, 0.30f, 1f);
+            }
+            else if (isHungry)
             {
                 sText = "Hungry · Stopped";
                 sTipDesc = "0% fullness — production paused! Feed to resume working.";
@@ -2976,7 +3075,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
             statusBadgeText.text = sText;
             statusBadgeText.color = sFg;
-            float sW = Mathf.Clamp(Mathf.Ceil(statusBadgeText.GetPreferredValues(sText).x) + 26f, 82f, 200f);
+            float sW = Mathf.Clamp(Mathf.Ceil(statusBadgeText.GetPreferredValues(sText).x) + 26f, 82f, 214f);
             statusBadgeGraphic.rectTransform.sizeDelta = new Vector2(sW, 28f);
             statusBadgeGraphic.SetStyleColors(sFill, sBorder, 1.3f);
 
@@ -2988,6 +3087,66 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         if (traitsFlowRoot == null) return;
 
         var specs = new List<CreatureBadgeSpec>();
+
+        // 1B. Illness / Immunity / Legend Protection Chips
+        if (isIll)
+        {
+            string spreadText = illness.ContagionSecondsRemaining > 0.5
+                ? $"Spreads · {FormatShortIllnessDuration(illness.ContagionSecondsRemaining)}"
+                : "Contagious";
+            specs.Add(new CreatureBadgeSpec
+            {
+                Key = "IllnessContagion",
+                Text = spreadText,
+                TooltipTitle = CreatureIllnessSettings.GetIllnessDisplayName(illness.Kind, illness.Severity),
+                TooltipDesc = $"Uncured illness spreads gradually to other creatures in this biome. {CreatureIllnessSettings.GetRequiredMedicineHint(illness.Kind)}",
+                Fill = new Color(0.99f, 0.90f, 0.90f, 1f),
+                Border = GetIllnessAccentColor(illness.Kind, illness.Severity),
+                TextColor = GetIllnessAccentColor(illness.Kind, illness.Severity)
+            });
+        }
+        else if (illness != null && illness.IsPermanentlyImmune)
+        {
+            specs.Add(new CreatureBadgeSpec
+            {
+                Key = "LegendImmune",
+                Text = "Legend · Immune",
+                TooltipTitle = "Legend Immunity",
+                TooltipDesc = "Legend creatures are permanently immune to all illnesses and biome contagion.",
+                Fill = new Color(0.98f, 0.95f, 0.85f, 1f),
+                Border = new Color(0.80f, 0.62f, 0.20f, 1f),
+                TextColor = new Color(0.48f, 0.33f, 0.04f, 1f)
+            });
+        }
+        else if (illness != null && illness.ImmunitySecondsRemaining > 1.0)
+        {
+            specs.Add(new CreatureBadgeSpec
+            {
+                Key = "PostCureImmune",
+                Text = $"Immune · {FormatShortIllnessDuration(illness.ImmunitySecondsRemaining)}",
+                TooltipTitle = "Post-Cure Immunity",
+                TooltipDesc = "Recently recovered — protected from falling ill or catching contagion during grace period.",
+                Fill = new Color(0.88f, 0.96f, 0.94f, 1f),
+                Border = new Color(0.24f, 0.62f, 0.54f, 1f),
+                TextColor = new Color(0.10f, 0.36f, 0.30f, 1f)
+            });
+        }
+
+        if (currentHabitat != null &&
+            ResourceProductionRuntime.Instance != null &&
+            ResourceProductionRuntime.Instance.IsHabitatDiseaseBlocked(currentHabitat.habitatId))
+        {
+            specs.Add(new CreatureBadgeSpec
+            {
+                Key = "SylvaegisWard",
+                Text = "Disease Ward",
+                TooltipTitle = "Emerald Sanctuary Aura",
+                TooltipDesc = "Sylvaegis protects this biome from illness onset and contagion.",
+                Fill = new Color(0.88f, 0.96f, 0.92f, 1f),
+                Border = new Color(0.18f, 0.58f, 0.48f, 1f),
+                TextColor = new Color(0.08f, 0.36f, 0.28f, 1f)
+            });
+        }
 
         // 2. Creature Trait Pill (when spawned/linked to AnimalIndividual)
         if (currentSelectedAnimal != null)
@@ -3439,7 +3598,26 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         }
         if (medicineButton != null)
         {
-            LumiWorldUITheme.SetVectorPillButtonColors(medicineButton, LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, LumiWorldUITheme.Text, 1.4f);
+            var ill = currentSelectedResident != null && ResourceProductionRuntime.Instance != null
+                ? ResourceProductionRuntime.Instance.GetIllnessState(currentSelectedResident.individualId)
+                : null;
+            if (ill != null && ill.IsIll)
+            {
+                Color accent = GetIllnessAccentColor(ill.Kind, ill.Severity);
+                if (medicineButtonText != null) medicineButtonText.text = "Cure";
+                LumiWorldUITheme.SetVectorPillButtonColors(medicineButton, accent, accent, Color.white, 1.4f);
+            }
+            else if (ill != null && ill.IsRecovering)
+            {
+                int recSec = Mathf.Max(1, Mathf.CeilToInt((float)ill.RecoverySecondsRemaining));
+                if (medicineButtonText != null) medicineButtonText.text = $"Healing {recSec}s";
+                LumiWorldUITheme.SetVectorPillButtonColors(medicineButton, new Color(0.88f, 0.96f, 0.94f, 1f), new Color(0.20f, 0.62f, 0.54f, 1f), new Color(0.08f, 0.36f, 0.30f, 1f), 1.4f);
+            }
+            else
+            {
+                if (medicineButtonText != null) medicineButtonText.text = "Treat";
+                LumiWorldUITheme.SetVectorPillButtonColors(medicineButton, LumiWorldUITheme.Surface, LumiWorldUITheme.Edge, LumiWorldUITheme.Text, 1.4f);
+            }
         }
     }
 
@@ -3596,8 +3774,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         treatPanelRect.sizeDelta = new Vector2(modalW, modalH);
         modalBg.gameObject.AddComponent<ResourceUIInputBlocker>();
 
-        TextMeshProUGUI titleTxt = LumiWorldUITheme.CreateLabel(treatPanelRect, "Title", "Herbal Treat", 21f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
-        SetTopLeft(titleTxt.rectTransform, new Vector2(24f, -12f), new Vector2(320f, 34f));
+        treatTitleText = LumiWorldUITheme.CreateLabel(treatPanelRect, "Title", "Herbal Treat", 21f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+        SetTopLeft(treatTitleText.rectTransform, new Vector2(24f, -12f), new Vector2(320f, 34f));
 
         treatSubText = LumiWorldUITheme.CreateLabel(treatPanelRect, "Subtitle", "Use herbal medicine to raise Care anytime", 12.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.MidlineLeft);
         SetTopLeft(treatSubText.rectTransform, new Vector2(24f, -44f), new Vector2(370f, 18f));
@@ -3649,10 +3827,10 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         treatListContainer = listObj.GetComponent<RectTransform>();
         SetTopLeft(treatListContainer, new Vector2(24f, -146f), new Vector2(modalW - 48f, 162f));
 
-        TextMeshProUGUI tipTxt = LumiWorldUITheme.CreateLabel(treatPanelRect, "FooterTip", "Tip: Feeding Favorite or Crafted Food also builds Care (+8 to +38).", 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.Center);
-        tipTxt.rectTransform.anchorMin = tipTxt.rectTransform.anchorMax = tipTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
-        tipTxt.rectTransform.anchoredPosition = new Vector2(0f, 16f);
-        tipTxt.rectTransform.sizeDelta = new Vector2(modalW - 44f, 22f);
+        treatFooterTipText = LumiWorldUITheme.CreateLabel(treatPanelRect, "FooterTip", "Tip: Feeding Favorite or Crafted Food also builds Care (+8 to +38).", 11.5f, LumiWorldUITheme.Muted, headingFont: false, align: TextAlignmentOptions.Center);
+        treatFooterTipText.rectTransform.anchorMin = treatFooterTipText.rectTransform.anchorMax = treatFooterTipText.rectTransform.pivot = new Vector2(0.5f, 0f);
+        treatFooterTipText.rectTransform.anchoredPosition = new Vector2(0f, 16f);
+        treatFooterTipText.rectTransform.sizeDelta = new Vector2(modalW - 44f, 22f);
 
         treatOverlay.SetActive(false);
     }
@@ -3666,6 +3844,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         CloseEnhanceRankModal();
         GameAudioManager.Instance?.PlayClick();
 
+        lastTreatModalSignature = null;
         RefreshTreatHerbalModal();
         treatOverlay.SetActive(true);
         treatOverlay.transform.SetAsLastSibling();
@@ -3685,6 +3864,160 @@ public class HabitatCreaturePanelUI : MonoBehaviour
 
         string speciesId = currentSelectedResident.speciesId;
         string indId = currentSelectedResident.individualId;
+        var runtime = ResourceProductionRuntime.Instance;
+        var illness = runtime != null ? runtime.GetIllnessState(indId) : null;
+        bool isIll = illness != null && illness.IsIll;
+        const float modalW = 456f;
+        const float rowW = 408f;
+
+        if (isIll)
+        {
+            string illName = CreatureIllnessSettings.GetIllnessDisplayName(illness.Kind, illness.Severity);
+            Color illCol = GetIllnessAccentColor(illness.Kind, illness.Severity);
+            var medicines = runtime.GetCureMedicinesForCreature(indId);
+            var inv = ResourceInventory.Instance;
+            var profile = runtime.IllnessSettings != null
+                ? runtime.IllnessSettings.GetProfile(illness.Kind, illness.Severity)
+                : new CreatureIllnessProfile(illness.Kind, illness.Severity, 5d, 90d, 240d);
+
+            if (treatTitleText != null) treatTitleText.text = "Cure Illness";
+            if (treatSubText != null && creatureNameText != null)
+                treatSubText.text = $"{creatureNameText.text} · Select matching medicine from Warehouse";
+
+            if (treatCareLabel != null)
+            {
+                treatCareLabel.text = $"Diagnosis: {illName}";
+                treatCareLabel.color = illCol;
+            }
+            if (treatRarityHintLabel != null)
+            {
+                treatRarityHintLabel.text = illness.ContagionSecondsRemaining > 0.5
+                    ? $"Spreads in {FormatShortIllnessDuration(illness.ContagionSecondsRemaining)}"
+                    : "Production Stopped";
+            }
+            if (treatCareFill != null)
+            {
+                float ratio = profile.ContagionIntervalSeconds > 0.1
+                    ? Mathf.Clamp01((float)(illness.ContagionSecondsRemaining / profile.ContagionIntervalSeconds))
+                    : 1f;
+                treatCareFill.fillAmount = ratio;
+                treatCareFill.color = illCol;
+            }
+            if (treatFooterTipText != null)
+                treatFooterTipText.text = CreatureIllnessSettings.GetRequiredMedicineHint(illness.Kind);
+
+            var sigSb = new System.Text.StringBuilder("CURE:");
+            sigSb.Append(indId).Append(':').Append((int)illness.Kind).Append(':').Append((int)illness.Severity).Append(':').Append(WorldLaunch.IsVisit);
+            for (int i = 0; i < medicines.Count; i++)
+                sigSb.Append('|').Append(medicines[i].ResourceId).Append('=').Append(inv != null ? inv.GetAmount(medicines[i].ResourceId) : 0);
+            string cureSig = sigSb.ToString();
+            if (string.Equals(cureSig, lastTreatModalSignature, StringComparison.Ordinal))
+                return;
+            lastTreatModalSignature = cureSig;
+
+            ResourceUIGraphics.Clear(treatListContainer);
+
+            float rowH = medicines.Count >= 4 ? 58f : 68f;
+            float rowGap = medicines.Count >= 4 ? 7f : 9f;
+            float listH = Mathf.Max(140f, medicines.Count * rowH + Mathf.Max(0, medicines.Count - 1) * rowGap);
+            SetTopLeft(treatListContainer, new Vector2(24f, -146f), new Vector2(rowW, listH));
+            if (treatPanelRect != null)
+                treatPanelRect.sizeDelta = new Vector2(modalW, Mathf.Clamp(194f + listH, 336f, 560f));
+
+            for (int i = 0; i < medicines.Count; i++)
+            {
+                var med = medicines[i];
+                int stock = inv != null ? inv.GetAmount(med.ResourceId) : 0;
+                bool canCure = stock > 0 && !WorldLaunch.IsVisit;
+
+                var rowBg = LumiWorldUITheme.CreateVectorSurface(
+                    treatListContainer,
+                    "CureMed_" + med.ResourceId,
+                    stock > 0 ? LumiWorldUITheme.Surface : LumiWorldUITheme.Inset,
+                    med.IsInstantCure ? new Color(0.24f, 0.68f, 0.62f, 1f) : LumiWorldUITheme.Edge,
+                    radius: 15f,
+                    borderThickness: med.IsInstantCure ? 1.5f : 1.2f,
+                    shadowDepth: 2f,
+                    shadowAlpha: 0.10f,
+                    fullCapsule: false,
+                    raycastTarget: true);
+                SetTopLeft(rowBg.rectTransform, new Vector2(0f, -i * (rowH + rowGap)), new Vector2(rowW, rowH));
+
+                ResourceData resData = ResourceCatalog.Find(med.ResourceId) ?? LumiWorld.Economy.Crafting.CraftingCatalog.GetResource(med.ResourceId);
+                string displayName = ResourceInventoryUIPresentation.LocalizeResourceName(
+                    med.ResourceId,
+                    resData != null && !string.IsNullOrEmpty(resData.resourceName) ? resData.resourceName : med.DisplayName);
+
+                float iconBoxSize = rowH - 16f;
+                GameObject iconSlot = new GameObject("IconBg", typeof(RectTransform), typeof(Image));
+                iconSlot.transform.SetParent(rowBg.rectTransform, false);
+                SetTopLeft(iconSlot.GetComponent<RectTransform>(), new Vector2(10f, -8f), new Vector2(iconBoxSize, iconBoxSize));
+                Image slotImg = iconSlot.GetComponent<Image>();
+                slotImg.sprite = LumiWorldUITheme.GetCapsuleSprite(12);
+                slotImg.type = Image.Type.Sliced;
+                slotImg.color = LumiWorldUITheme.Inset;
+                slotImg.raycastTarget = false;
+
+                if (resData != null && resData.icon != null)
+                {
+                    GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                    iconObj.transform.SetParent(iconSlot.transform, false);
+                    LumiWorldUITheme.Stretch(iconObj.GetComponent<RectTransform>(), 5f);
+                    Image iconImg = iconObj.GetComponent<Image>();
+                    iconImg.sprite = resData.icon;
+                    iconImg.preserveAspect = true;
+                    iconImg.raycastTarget = false;
+                }
+
+                float textX = 18f + iconBoxSize;
+                TextMeshProUGUI nameTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Name", displayName, 13.5f, LumiWorldUITheme.Text, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+                nameTmp.overflowMode = TextOverflowModes.Ellipsis;
+                SetTopLeft(nameTmp.rectTransform, new Vector2(textX, -8f), new Vector2(rowW - textX - 108f, 20f));
+
+                string speedStr = med.IsInstantCure
+                    ? (med.CareBonus > 0 ? $"<color=#1A7F6E>Instant · +{med.CareBonus} Care</color>" : "<color=#1A7F6E>Instant</color>")
+                    : $"<color=#2C7A4B>Recovers in {profile.RecoverySeconds:0.#}s</color>";
+                string stockCol = stock > 0 ? "#4D5F3D" : "#B8473D";
+                string subStr = $"{speedStr}  ·  <color={stockCol}>Stock: {stock}</color>";
+                TextMeshProUGUI subTmp = LumiWorldUITheme.CreateLabel(rowBg.rectTransform, "Sub", subStr, 11.5f, LumiWorldUITheme.Muted, headingFont: true, align: TextAlignmentOptions.MidlineLeft);
+                SetTopLeft(subTmp.rectTransform, new Vector2(textX, -(rowH - 26f)), new Vector2(rowW - textX - 108f, 18f));
+
+                string capturedMedId = med.ResourceId;
+                Button cureBtn = LumiWorldUITheme.CreatePillButton(
+                    rowBg.rectTransform,
+                    "UseCureBtn",
+                    stock > 0 ? "Cure" : "Craft",
+                    null,
+                    primary: canCure,
+                    fontSize: 12.5f,
+                    onClick: () => OnApplyCureMedicineClicked(capturedMedId),
+                    out _,
+                    out _,
+                    out _,
+                    radius: 16);
+                RectTransform btnRect = cureBtn.GetComponent<RectTransform>();
+                btnRect.anchorMin = btnRect.anchorMax = btnRect.pivot = new Vector2(1f, 0.5f);
+                btnRect.anchoredPosition = new Vector2(-10f, 0f);
+                btnRect.sizeDelta = new Vector2(88f, 32f);
+                cureBtn.interactable = canCure;
+                LumiWorldUITheme.SetPillButtonColors(
+                    cureBtn,
+                    canCure ? (med.IsInstantCure ? new Color(0.14f, 0.58f, 0.50f, 1f) : illCol) : LumiWorldUITheme.Disabled,
+                    Color.clear,
+                    Color.white,
+                    16);
+            }
+            return;
+        }
+
+        // Standard Healthy Care-Boost Herbal Treat mode
+        if (treatTitleText != null) treatTitleText.text = "Herbal Treat";
+        if (treatFooterTipText != null)
+            treatFooterTipText.text = "Tip: Feeding Favorite or Crafted Food also builds Care (+8 to +38).";
+        if (treatPanelRect != null)
+            treatPanelRect.sizeDelta = new Vector2(modalW, 356f);
+        SetTopLeft(treatListContainer, new Vector2(24f, -146f), new Vector2(rowW, 162f));
+
         int care = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(indId) : 0;
         HybridTier tier = CreatureEnhancementRules.ResolveRarityTier(speciesId);
         float mult = CreatureEnhancementRules.GetCareGainMultiplier(speciesId);
@@ -3707,18 +4040,25 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             treatRarityHintLabel.text = $"{CreatureEnhancementRules.GetRarityLabel(tier)} · ×{mult:0.00} gain";
         }
 
-        ResourceUIGraphics.Clear(treatListContainer);
-
         var options = CreatureEnhancementRules.GetHerbalTreatOptions(speciesId);
-        var inv = ResourceInventory.Instance;
-        const float rowW = 408f;
-        const float rowH = 72f;
-        const float rowGap = 10f;
+        var invCare = ResourceInventory.Instance;
+        var careSigSb = new System.Text.StringBuilder("CARE:");
+        careSigSb.Append(indId).Append(':').Append(care).Append(':').Append(WorldLaunch.IsVisit);
+        for (int i = 0; i < options.Count; i++)
+            careSigSb.Append('|').Append(options[i].ResourceId).Append('=').Append(invCare != null ? invCare.GetAmount(options[i].ResourceId) : 0);
+        string careSig = careSigSb.ToString();
+        if (string.Equals(careSig, lastTreatModalSignature, StringComparison.Ordinal))
+            return;
+        lastTreatModalSignature = careSig;
+
+        ResourceUIGraphics.Clear(treatListContainer);
+        const float careRowH = 72f;
+        const float careRowGap = 10f;
 
         for (int i = 0; i < options.Count; i++)
         {
             var opt = options[i];
-            int stock = inv != null ? inv.GetAmount(opt.ResourceId) : 0;
+            int stock = invCare != null ? invCare.GetAmount(opt.ResourceId) : 0;
             bool canUse = stock > 0 && care < CreatureEnhancementRules.CareRequiredForEnhancement && !WorldLaunch.IsVisit;
 
             var rowBg = LumiWorldUITheme.CreateVectorSurface(
@@ -3732,7 +4072,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 shadowAlpha: 0.10f,
                 fullCapsule: false,
                 raycastTarget: true);
-            SetTopLeft(rowBg.rectTransform, new Vector2(0f, -i * (rowH + rowGap)), new Vector2(rowW, rowH));
+            SetTopLeft(rowBg.rectTransform, new Vector2(0f, -i * (careRowH + careRowGap)), new Vector2(rowW, careRowH));
 
             ResourceData resData = ResourceCatalog.Find(opt.ResourceId);
             string displayName = ResourceInventoryUIPresentation.LocalizeResourceName(opt.ResourceId, resData != null ? resData.resourceName : opt.DisplayName);
@@ -3789,6 +4129,28 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                 Color.clear,
                 Color.white,
                 17);
+        }
+    }
+
+    private void OnApplyCureMedicineClicked(string medicineResourceId)
+    {
+        if (currentSelectedResident == null || currentHabitat == null) return;
+        var runtime = ResourceProductionRuntime.Instance;
+        if (runtime == null) return;
+
+        if (runtime.TryCureCreature(currentHabitat.habitatId, currentSelectedResident.individualId, medicineResourceId, out string feedback))
+        {
+            if (GameAudioManager.Instance == null || !GameAudioManager.Instance.PlayCreatureVoice(currentSelectedResident.speciesId, null, 1.0f))
+                GameAudioManager.Instance?.PlayClick();
+            ShowFeedback(feedback, LumiWorldUITheme.Success);
+            CloseTreatHerbalModal();
+            RefreshPanel1();
+            RefreshPanel2(false);
+        }
+        else
+        {
+            ShowFeedback(feedback, LumiWorldUITheme.Error);
+            RefreshTreatHerbalModal();
         }
     }
 

@@ -484,6 +484,14 @@ public class HexSinglePlacementController : MonoBehaviour
             return swept;
         }
 
+        if (cardData != null && cardData.IsThermalWarmth())
+        {
+            bool warmed = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var thermalManager) &&
+                thermalManager.TryUseThermalWarmth(currentHoverHex, targetTileObj, placementFee);
+            CancelPreview();
+            return warmed;
+        }
+
         if (cardData != null && cardData.IsDivineRevival())
         {
             bool revived = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager) &&
@@ -860,7 +868,10 @@ public class HexSinglePlacementController : MonoBehaviour
             {
                 GameAudioManager.Instance?.PlayRainShower();
                 if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainCardManager))
+                {
                     rainCardManager.RegisterRainCardUse();
+                    rainCardManager.NotifyRainTileImpact(currentHoverHex, LumiWorld.Acs.DisasterRainStrength.Light);
+                }
             }
         }
 

@@ -28,6 +28,10 @@ namespace LumiWorld.Acs
         private static readonly int PropHeatwaveTex = Shader.PropertyToID("_HeatwaveTex");
         private static readonly int PropVolcanicTex = Shader.PropertyToID("_VolcanicTex");
         private static readonly int PropVolcanicEmissiveTex = Shader.PropertyToID("_VolcanicEmissiveTex");
+        private static readonly int PropFrostGaleTex = Shader.PropertyToID("_FrostGaleTex");
+        private static readonly int PropBlizzardTex = Shader.PropertyToID("_BlizzardTex");
+        private static readonly int PropHailstormTex = Shader.PropertyToID("_HailstormTex");
+        private static readonly int PropHailstormEmissiveTex = Shader.PropertyToID("_HailstormEmissiveTex");
 
         private static IslandAtmosphericEdgeOverlayUI activeInstance;
 
@@ -123,6 +127,10 @@ namespace LumiWorld.Acs
             EnsureTexture(mat, PropHeatwaveTex, "VFX/Textures/T_Overlay_Heatwave_Frame");
             EnsureTexture(mat, PropVolcanicTex, "VFX/Textures/T_Overlay_Volcanic_Frame");
             EnsureTexture(mat, PropVolcanicEmissiveTex, "VFX/Textures/T_Overlay_Volcanic_Emissive");
+            EnsureTexture(mat, PropFrostGaleTex, "VFX/Textures/T_Overlay_FrostGale_Frame");
+            EnsureTexture(mat, PropBlizzardTex, "VFX/Textures/T_Overlay_Blizzard_Frame");
+            EnsureTexture(mat, PropHailstormTex, "VFX/Textures/T_Overlay_Hailstorm_Frame");
+            EnsureTexture(mat, PropHailstormEmissiveTex, "VFX/Textures/T_Overlay_Hailstorm_Emissive");
         }
 
         private static void EnsureTexture(Material mat, int propId, string resourcePath)
@@ -176,6 +184,18 @@ namespace LumiWorld.Acs
                 case DisasterKind.VolcanicEruption:
                     shaderMode = 2f;
                     requiredIslandId = "desert";
+                    return true;
+                case DisasterKind.FrostGale:
+                    shaderMode = 3f;
+                    requiredIslandId = "frost";
+                    return true;
+                case DisasterKind.Blizzard:
+                    shaderMode = 4f;
+                    requiredIslandId = "frost";
+                    return true;
+                case DisasterKind.Hailstorm:
+                    shaderMode = 5f;
+                    requiredIslandId = "frost";
                     return true;
                 default:
                     shaderMode = 0f;

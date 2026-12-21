@@ -101,6 +101,7 @@ public class DisasterSaveData
     public int instanceCounter;
     public List<double> windUseAges = new List<double>();
     public double nextSpawnInSeconds = -1;   // -1: chưa có lịch
+    public double nextFrostIceSpawnInSeconds = -1; // -1: chưa có lịch mọc băng Frostveil
     public List<string> appliedInboxObstacleIds = new List<string>();
     public List<DisasterTileRecord> tiles = new List<DisasterTileRecord>();
     public List<DisasterRecord> active = new List<DisasterRecord>();
@@ -112,9 +113,12 @@ public class DisasterTileRecord
     public int q, r;
     public bool hasObstacle;
     public bool isBurned;
+    public bool isFrozenRuins;
     public float aridity;
     public bool hasReceivedWater;
     public float health = -1f;
+    public float chillExposureSeconds;
+    public float warmthShieldRemainingSeconds;
     public List<DisasterMarkRecord> marks = new List<DisasterMarkRecord>();
 }
 
@@ -136,6 +140,7 @@ public class DisasterRecord
     public double totalSeconds;
     public int rainApplied;
     public int destroyedCount;
+    public bool isFromVisitor;               // true nếu obstacle gửi từ World Visiting (không bao giờ gây bệnh)
     public double spreadInSeconds = -1;      // -1: không lan
     public List<HexPointRecord> frontier = new List<HexPointRecord>();
     public List<HexPointRecord> suppressed = new List<HexPointRecord>();
@@ -200,6 +205,13 @@ public class CreatureSaveRecord
     public int careProgress;              // điểm chăm sóc 0..100 (CreatureCareManager)
     public string customName;
     public List<FoodAmountRecord> foods = new List<FoodAmountRecord>();
+    // Trạng thái bệnh / hồi phục / miễn dịch (Phase 5C). Bản lưu cũ mặc định 0 = Healthy.
+    public int illnessStatus;                // CreatureIllnessStatus (0=Healthy, 1=Ill, 2=Recovering)
+    public int illnessKind;                  // CreatureIllnessKind (0=None, 1=GeneralDamp, 2=HeatFever, 3=FrostCold)
+    public int illnessSeverity;              // CreatureIllnessSeverity (0=Normal, 1=Severe)
+    public double illnessRecoveryRemaining;  // giây hồi phục còn lại khi Recovering (tiếp tục khi offline)
+    public double illnessImmunityRemaining;  // giây miễn dịch sau khi khỏi bệnh
+    public double illnessContagionRemaining; // giây tới nhịp lây lan kế tiếp trong biome (đóng băng khi offline/pause)
 }
 
 [Serializable]

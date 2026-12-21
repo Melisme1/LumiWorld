@@ -159,7 +159,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: eed22e312fb40db49989416df1111cd0, type: 2}
     terrainZones: []
     centerLandmark: {fileID: 0}
-    reclamationObstacles: []
+    reclamationObstacles:
+    - {fileID: 2784315907909730829, guid: a42923a0a472c654782897187214ffe6, type: 3}
+    - {fileID: 4108788188511972962, guid: 578fa63136762994cb58105a8b69db30, type: 3}
     startingNature:
     - {fileID: 11400000, guid: 6d2ae2ee3d083a14a86a659d50d02794, type: 2}
     - {fileID: 11400000, guid: d44495d4c65ec6c4090fcfda2269ab91, type: 2}

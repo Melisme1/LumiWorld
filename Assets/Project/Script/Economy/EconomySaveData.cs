@@ -137,6 +137,13 @@ public class StoredCreatureRecord
     public string customName;
     public List<FoodAmountRecord> foods = new List<FoodAmountRecord>();
     public string storedAtUtc;   // ISO 8601 UTC, thứ tự lấy ra khi đặt lại
+    // Trạng thái bệnh đi theo cá thể khi thu hồi về tay (chống exploit thu hồi để tự khỏi). Bản lưu cũ mặc định 0 = Healthy.
+    public int illnessStatus;
+    public int illnessKind;
+    public int illnessSeverity;
+    public double illnessRecoveryRemaining;
+    public double illnessImmunityRemaining;
+    public double illnessContagionRemaining;
 }
 
 /// <summary>

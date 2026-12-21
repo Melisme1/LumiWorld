@@ -152,13 +152,60 @@ public static class CreatureRecall
         ResourceProductionRuntime production = ResourceProductionRuntime.Instance;
         if (production != null)
         {
+            int restoredIllnessStatus = record.illnessStatus;
+            int restoredIllnessKind = record.illnessKind;
+            int restoredIllnessSeverity = record.illnessSeverity;
+            double restoredRecoveryRem = record.illnessRecoveryRemaining;
+            double restoredImmunityRem = record.illnessImmunityRemaining;
+            double restoredContagionRem = record.illnessContagionRemaining;
+
+            // Already-paid Recovering timers continue while the card is held; Ill NEVER auto-cures in hand.
+            if (DateTime.TryParse(record.storedAtUtc, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime storedUtc))
+            {
+                double elapsedInDeck = Math.Max(0d, (DateTime.UtcNow - storedUtc).TotalSeconds);
+                if (elapsedInDeck > 0d)
+                {
+                    if (restoredIllnessStatus == (int)CreatureIllnessStatus.Recovering)
+                    {
+                        if (elapsedInDeck >= restoredRecoveryRem)
+                        {
+                            double postCureImmunity = production.IllnessSettings != null
+                                ? Math.Max(0d, production.IllnessSettings.postCureImmunitySeconds)
+                                : 240d;
+                            double excess = elapsedInDeck - Math.Max(0d, restoredRecoveryRem);
+                            restoredIllnessStatus = (int)CreatureIllnessStatus.Healthy;
+                            restoredIllnessKind = (int)CreatureIllnessKind.None;
+                            restoredIllnessSeverity = (int)CreatureIllnessSeverity.Normal;
+                            restoredRecoveryRem = 0d;
+                            restoredImmunityRem = Math.Max(0d, postCureImmunity - excess);
+                            restoredContagionRem = 0d;
+                        }
+                        else
+                        {
+                            restoredRecoveryRem -= elapsedInDeck;
+                        }
+                    }
+                    else if (restoredIllnessStatus == (int)CreatureIllnessStatus.Healthy && restoredImmunityRem > 0d)
+                    {
+                        restoredImmunityRem = Math.Max(0d, restoredImmunityRem - elapsedInDeck);
+                    }
+                }
+            }
+
             production.RestoreCreature(new CreatureSaveRecord
             {
                 individualId = id,
                 qualityRank = record.qualityRank,
                 satiety = record.satiety,
                 status = record.status,
-                foods = record.foods
+                foods = record.foods,
+                illnessStatus = restoredIllnessStatus,
+                illnessKind = restoredIllnessKind,
+                illnessSeverity = restoredIllnessSeverity,
+                illnessRecoveryRemaining = restoredRecoveryRem,
+                illnessImmunityRemaining = restoredImmunityRem,
+                illnessContagionRemaining = restoredContagionRem
             });
         }
         if (CreatureCareManager.HasInstance)
@@ -242,7 +289,13 @@ public static class CreatureRecall
             status = care != null ? care.status : 0,
             careProgress = careManager != null ? careManager.GetCareProgress(id) : 0,
             customName = careManager != null ? careManager.GetCustomName(id) : null,
-            storedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)
+            storedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+            illnessStatus = care != null ? care.illnessStatus : 0,
+            illnessKind = care != null ? care.illnessKind : 0,
+            illnessSeverity = care != null ? care.illnessSeverity : 0,
+            illnessRecoveryRemaining = care != null ? care.illnessRecoveryRemaining : 0d,
+            illnessImmunityRemaining = care != null ? care.illnessImmunityRemaining : 0d,
+            illnessContagionRemaining = care != null ? care.illnessContagionRemaining : 0d
         };
         if (care != null && care.foods != null) record.foods.AddRange(care.foods);
         return record;

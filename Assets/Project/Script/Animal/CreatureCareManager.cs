@@ -197,6 +197,33 @@ public class CreatureCareManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Cộng trực tiếp Care Progress (ví dụ phần thưởng từ thuốc linh dược F7 Aurora Panacea Elixir).
+    /// Tự động scale theo độ hiếm sinh vật, chặn ở 100 và không chạy khi đang thăm đảo người khác.
+    /// </summary>
+    public int GrantCareBonus(
+        string individualId,
+        string speciesId,
+        int baseBonus,
+        CardRarity fallbackCardRarity = CardRarity.Common)
+    {
+        if (WorldLaunch.IsVisit || string.IsNullOrEmpty(individualId) || baseBonus <= 0)
+            return 0;
+
+        float mult = CreatureEnhancementRules.GetCareGainMultiplier(speciesId, fallbackCardRarity);
+        int gain = Mathf.Max(1, Mathf.RoundToInt(baseBonus * mult));
+        int current = GetCareProgress(individualId);
+        int next = Mathf.Min(CreatureEnhancementRules.CareRequiredForEnhancement, current + gain);
+        int actual = next - current;
+        if (actual <= 0)
+            return 0;
+
+        creatureCareProgress[individualId] = next;
+        WorldSaveSystem.MarkDirty();
+        OnCareProgressChanged?.Invoke(individualId, next);
+        return actual;
+    }
+
+    /// <summary>
     /// Dùng Thảo dược Herbal (Herbal Flower Powder / Forest Herbal Syrup) từ nút Treat để tăng Care ngay cả khi thú đang no.
     /// </summary>
     public bool TreatWithHerbal(

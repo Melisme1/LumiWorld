@@ -722,6 +722,7 @@ public class HexPlacementController : MonoBehaviour
 
             // Lưu vào dữ liệu Map
             worldGenerator.MapTiles.Add(targetCoord, tileInstance);
+            LumiWorld.Acs.DisasterRuntimeManager.Instance?.SeedReclamationObstacle(targetCoord, currentHoverHex);
         }
 
         // Ghi nhận tâm vùng mới vào danh sách Super-Hex

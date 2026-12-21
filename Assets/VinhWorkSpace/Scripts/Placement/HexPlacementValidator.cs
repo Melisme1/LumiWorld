@@ -60,6 +60,15 @@ public class HexPlacementValidator : MonoBehaviour
             }
             return windManager.CanSweep(coords, tileObj, out lastValidationError);
         }
+        if (cardData != null && cardData.IsThermalWarmth())
+        {
+            if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var thermalManager))
+            {
+                lastValidationError = "Thermal Warmth is unavailable.";
+                return false;
+            }
+            return thermalManager.CanUseThermalWarmth(coords, tileObj, out lastValidationError);
+        }
         if (cardData != null && cardData.IsDivineRevival())
         {
             if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager))
