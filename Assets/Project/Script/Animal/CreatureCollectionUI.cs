@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -256,7 +257,9 @@ public sealed class CreatureCollectionUI : MonoBehaviour
     {
         Image bg = LumiWorldUITheme.CreateRoundedSurface(content, "Creature_" + card.name, LumiWorldUITheme.Slot, LumiWorldUITheme.Edge, 16, 1, 2, .1f);
         // GridLayoutGroup exclusively controls the cell dimensions and position.
-        GameObject imageObj = new GameObject("Artwork", typeof(RectTransform), typeof(Image)); imageObj.transform.SetParent(bg.transform, false);
+        // Mặt trước (ảnh, tên, độ hiếm) và mặt sau (thông tin tổng quan) nằm trong 2 lớp riêng để lật thẻ.
+        RectTransform front = CreateFace(bg.transform, "Front");
+        GameObject imageObj = new GameObject("Artwork", typeof(RectTransform), typeof(Image)); imageObj.transform.SetParent(front, false);
         RectTransform artRect = imageObj.GetComponent<RectTransform>();
         artRect.anchorMin = new Vector2(.5f, 1f); artRect.anchorMax = new Vector2(.5f, 1f); artRect.pivot = new Vector2(.5f, 1f);
         artRect.anchoredPosition = new Vector2(0f, -10f);
@@ -266,14 +269,221 @@ public sealed class CreatureCollectionUI : MonoBehaviour
         art.sprite = isDiscovered ? card.cardImage : GetBackCardSprite();
         art.preserveAspect = true;
         art.raycastTarget = false;
-        TextMeshProUGUI name = LumiWorldUITheme.CreateLabel(bg.transform, "Name", isDiscovered ? card.cardName : "?", 18, LumiWorldUITheme.Text, true, TextAlignmentOptions.Center, wrap: true);
+        if (isDiscovered && card.cardImage != null) FrameAsCard(artRect, art, card);
+        TextMeshProUGUI name = LumiWorldUITheme.CreateLabel(front, "Name", isDiscovered ? card.cardName : "?", 18, LumiWorldUITheme.Text, true, TextAlignmentOptions.Center, wrap: true);
         RectTransform nameRect = name.rectTransform;
         nameRect.anchorMin = new Vector2(0f, 0f); nameRect.anchorMax = new Vector2(1f, 0f); nameRect.pivot = new Vector2(.5f, 0f);
         nameRect.offsetMin = new Vector2(10f, 27f); nameRect.offsetMax = new Vector2(-10f, 53f);
-        TextMeshProUGUI rarity = LumiWorldUITheme.CreateLabel(bg.transform, "Rarity", isDiscovered ? card.rarity.ToString() : "?", 14, LumiWorldUITheme.Muted, false, TextAlignmentOptions.Center);
+        TextMeshProUGUI rarity = LumiWorldUITheme.CreateLabel(front, "Rarity", isDiscovered ? card.rarity.ToString() : "?", 14, LumiWorldUITheme.Muted, false, TextAlignmentOptions.Center);
         RectTransform rarityRect = rarity.rectTransform;
         rarityRect.anchorMin = new Vector2(0f, 0f); rarityRect.anchorMax = new Vector2(1f, 0f); rarityRect.pivot = new Vector2(.5f, 0f);
         rarityRect.offsetMin = new Vector2(10f, 8f); rarityRect.offsetMax = new Vector2(-10f, 28f);
+
+        // Chỉ thẻ đã khám phá mới lật được; thẻ chưa mở giữ nguyên mặt úp.
+        if (!isDiscovered) return;
+        RectTransform back = CreateFace(bg.transform, "Back");
+        BuildBackFace(back, card);
+        back.gameObject.SetActive(false);
+
+        RectTransform cardRect = bg.rectTransform;
+        bg.raycastTarget = true; // nền thẻ mặc định không nhận cú bấm
+        Button flip = bg.gameObject.AddComponent<Button>();
+        flip.targetGraphic = bg;
+        flip.transition = Selectable.Transition.None;
+        flip.onClick.AddListener(() =>
+        {
+            if (flipping.Contains(cardRect)) return;
+            GameAudioManager.Instance?.PlayClick();
+            StartCoroutine(FlipCard(cardRect, front.gameObject, back.gameObject));
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Khung thẻ bài cho ảnh thú, cùng kiểu lá úp: viền nâu mảnh, lớp kem, ảnh bo góc, khung độ hiếm nếu có
+    // ------------------------------------------------------------------
+
+    private static readonly Color CardEdgeColor = new Color(0.79f, 0.64f, 0.44f, 1f);   // nâu nhạt như mép lá úp
+    private static readonly Color CardCreamColor = new Color(0.98f, 0.92f, 0.80f, 1f);  // nền kem như lá úp
+    private const float CardEdgeWidth = 2f;
+    private const float CardCreamWidth = 5f;
+
+    private static void FrameAsCard(RectTransform artRect, Image art, CardData card)
+    {
+        // Thu khung về đúng tỉ lệ ảnh (ảnh đang preserveAspect trong ô 150x133).
+        Sprite sprite = art.sprite;
+        float aspect = sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
+        float pad = CardEdgeWidth + CardCreamWidth;
+        // Cả khung nằm gọn trong ô cũ để không đè lên tên thẻ bên dưới.
+        Vector2 box = artRect.sizeDelta - new Vector2(pad * 2f, pad * 2f);
+        Vector2 shown = box.x / box.y > aspect ? new Vector2(box.y * aspect, box.y) : new Vector2(box.x, box.x / aspect);
+        artRect.sizeDelta = shown + new Vector2(pad * 2f, pad * 2f);
+
+        Sprite rounded = CardRarityFrameUtility.GetRoundedMaskSprite(10);
+        Sprite roundedInner = CardRarityFrameUtility.GetRoundedMaskSprite(7);
+
+        // Lớp ngoài: viền nâu (dùng chính Image của ảnh làm nền)
+        art.sprite = rounded;
+        art.type = Image.Type.Sliced;
+        art.preserveAspect = false;
+        art.color = CardEdgeColor;
+
+        Image cream = new GameObject("CardCream", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        cream.transform.SetParent(artRect, false);
+        LumiWorldUITheme.Stretch(cream.rectTransform, CardEdgeWidth);
+        cream.sprite = rounded;
+        cream.type = Image.Type.Sliced;
+        cream.color = CardCreamColor;
+        cream.raycastTarget = false;
+
+        Image mask = new GameObject("ArtMask", typeof(RectTransform), typeof(Image), typeof(Mask)).GetComponent<Image>();
+        mask.transform.SetParent(artRect, false);
+        LumiWorldUITheme.Stretch(mask.rectTransform, pad);
+        mask.sprite = roundedInner;
+        mask.type = Image.Type.Sliced;
+        mask.raycastTarget = false;
+        mask.GetComponent<Mask>().showMaskGraphic = false;
+
+        Image picture = new GameObject("Picture", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        picture.transform.SetParent(mask.transform, false);
+        LumiWorldUITheme.Stretch(picture.rectTransform);
+        picture.sprite = sprite;
+        picture.preserveAspect = false;
+        picture.raycastTarget = false;
+
+        // Khung độ hiếm (Epic / Legend / thú lai) phủ lên như thẻ trên tay bài
+        Image rarityOverlay = null, raiseArrow = null, lowerArrow = null;
+        CardRarityFrameUtility.ApplyCardOverlays(artRect, card, ref rarityOverlay, ref raiseArrow, ref lowerArrow);
+        if (rarityOverlay != null) rarityOverlay.transform.SetAsLastSibling();
+    }
+
+    // ------------------------------------------------------------------
+    // Lật thẻ: bấm thẻ đã khám phá để xem thông tin tổng quan, bấm lần nữa để lật lại
+    // ------------------------------------------------------------------
+
+    private const float FlipHalfSeconds = 0.12f;
+    private readonly HashSet<RectTransform> flipping = new HashSet<RectTransform>();
+
+    private static RectTransform CreateFace(Transform parent, string faceName)
+    {
+        var face = new GameObject(faceName, typeof(RectTransform)).GetComponent<RectTransform>();
+        face.SetParent(parent, false);
+        LumiWorldUITheme.Stretch(face);
+        return face;
+    }
+
+    private IEnumerator FlipCard(RectTransform card, GameObject front, GameObject back)
+    {
+        flipping.Add(card);
+        bool showBack = !back.activeSelf;
+        for (float t = 0f; t < FlipHalfSeconds && card != null; t += Time.unscaledDeltaTime)
+        {
+            card.localScale = new Vector3(Mathf.Lerp(1f, 0f, t / FlipHalfSeconds), 1f, 1f);
+            yield return null;
+        }
+        if (card == null) { flipping.Remove(card); yield break; }
+        front.SetActive(!showBack);
+        back.SetActive(showBack);
+        for (float t = 0f; t < FlipHalfSeconds && card != null; t += Time.unscaledDeltaTime)
+        {
+            card.localScale = new Vector3(Mathf.Lerp(0f, 1f, t / FlipHalfSeconds), 1f, 1f);
+            yield return null;
+        }
+        if (card != null) card.localScale = Vector3.one;
+        flipping.Remove(card);
+    }
+
+    private static void BuildBackFace(RectTransform back, CardData card)
+    {
+        var lines = new System.Text.StringBuilder();
+        string island = IslandName(card.islandId);
+        bool hybrid = BreedingManager.IsKnownHybridCard(card);
+        lines.Append("<size=12><color=#8A8279>").Append(card.rarity).Append(" · ").Append(hybrid ? "Hybrid" : "Wild")
+             .Append(" · ").Append(island).Append("</color></size>\n\n");
+
+        SpeciesMappingEntry entry = FindSpecies(card, out ResourceProductionCatalog production);
+        if (entry != null)
+        {
+            lines.Append("<b>Habitat</b>\n").Append(ResourceInventoryUIPresentation.LocalizeBiomeName(entry.primaryAffinity.ToString()));
+            if (entry.secondaryAffinity != BiomeAffinity.None)
+                lines.Append(" <color=#8A8279>(main)</color> · ")
+                     .Append(ResourceInventoryUIPresentation.LocalizeBiomeName(entry.secondaryAffinity.ToString()))
+                     .Append(" <color=#8A8279>(side)</color>");
+            lines.Append("\n\n");
+
+            var produces = new List<string>();
+            if (production != null && production.resources != null)
+                foreach (var definition in production.resources)
+                {
+                    if (definition == null || definition.resource == null || definition.requirements == null) continue;
+                    if (!definition.requirements.Exists(r => r != null && string.Equals(r.gddSpeciesKey, entry.gddKey, System.StringComparison.OrdinalIgnoreCase)))
+                        continue;
+                    string resName = ResourceInventoryUIPresentation.LocalizeResourceName(definition.ResourceId, definition.resource.resourceName);
+                    if (!produces.Contains(resName)) produces.Add(resName);
+                }
+            lines.Append("<b>Helps produce</b>\n");
+            if (produces.Count == 0) lines.Append("<color=#8A8279>—</color>");
+            else
+            {
+                int shown = Mathf.Min(4, produces.Count);
+                lines.Append(string.Join(", ", produces.GetRange(0, shown)));
+                if (produces.Count > shown) lines.Append($" +{produces.Count - shown}");
+            }
+        }
+        else
+        {
+            lines.Append("<color=#8A8279>Habitat info is not available yet.</color>");
+        }
+
+        TextMeshProUGUI title = LumiWorldUITheme.CreateLabel(back, "BackName", card.cardName, 16, LumiWorldUITheme.Text, true, TextAlignmentOptions.TopLeft, wrap: true);
+        RectTransform titleRect = title.rectTransform;
+        titleRect.anchorMin = new Vector2(0f, 1f); titleRect.anchorMax = new Vector2(1f, 1f); titleRect.pivot = new Vector2(.5f, 1f);
+        titleRect.offsetMin = new Vector2(14f, -38f); titleRect.offsetMax = new Vector2(-14f, -12f);
+
+        TextMeshProUGUI body = LumiWorldUITheme.CreateLabel(back, "Overview", lines.ToString(), 12, LumiWorldUITheme.Text, false, TextAlignmentOptions.TopLeft, wrap: true);
+        body.richText = true;
+        body.enableAutoSizing = true;
+        body.fontSizeMin = 9.5f;
+        body.fontSizeMax = 12f;
+        RectTransform bodyRect = body.rectTransform;
+        bodyRect.anchorMin = Vector2.zero; bodyRect.anchorMax = Vector2.one;
+        bodyRect.offsetMin = new Vector2(14f, 30f); bodyRect.offsetMax = new Vector2(-14f, -42f);
+
+        TextMeshProUGUI hint = LumiWorldUITheme.CreateLabel(back, "Hint", "Tap to flip back", 10.5f, LumiWorldUITheme.Muted, false, TextAlignmentOptions.Center);
+        RectTransform hintRect = hint.rectTransform;
+        hintRect.anchorMin = new Vector2(0f, 0f); hintRect.anchorMax = new Vector2(1f, 0f); hintRect.pivot = new Vector2(.5f, 0f);
+        hintRect.offsetMin = new Vector2(10f, 8f); hintRect.offsetMax = new Vector2(-10f, 26f);
+    }
+
+    private static SpeciesMappingEntry FindSpecies(CardData card, out ResourceProductionCatalog production)
+    {
+        production = HabitatRuntimeManager.TryGetActive(out var habitats) ? habitats.Catalog : null;
+        var registry = production != null ? production.speciesRegistry : null;
+        if (registry == null || registry.entries == null) return null;
+        string speciesId = card.animalSpeciesData != null ? card.animalSpeciesData.speciesID : null;
+        foreach (var entry in registry.entries)
+        {
+            if (entry == null) continue;
+            if (entry.creatureCard == card) return entry;
+            if (!string.IsNullOrEmpty(speciesId) && entry.SpeciesId == speciesId) return entry;
+        }
+        foreach (var entry in registry.entries)
+            if (entry != null && entry.creatureCard != null && entry.creatureCard.EffectiveCardId == card.EffectiveCardId) return entry;
+        return null;
+    }
+
+    private static string IslandName(string islandId)
+    {
+        string id = string.IsNullOrEmpty(islandId) ? "starter" : islandId;
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        string name = islands != null && islands.Catalog != null ? islands.Catalog.Find(id)?.displayName : null;
+        if (!string.IsNullOrEmpty(name)) return name;
+        switch (id)
+        {
+            case "wet": return "Wet Island";
+            case "desert": return "Ember Dune";
+            case "frost": return "Frostveil";
+            default: return "Starter";
+        }
     }
 
     private static Sprite GetBackCardSprite()

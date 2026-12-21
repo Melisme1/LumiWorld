@@ -2610,14 +2610,11 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             subStr = pendingAmount > 0 ? $"{reason} (×{pendingAmount} ready)" : reason;
             subCol = LumiWorldUITheme.Warning;
         }
-        else if (pendingAmount > 0)
+        else if (pendingAmount > 0 || isProducing)
         {
-            subStr = $"Ready · ×{pendingAmount}";
-            subCol = LumiWorldUITheme.Success;
-        }
-        else if (isProducing)
-        {
-            subStr = $"Producing · {rate:0.##}/min";
+            // Hiện cả hai: số đã khai thác chờ thu và sản lượng mỗi phút (trước đây có hàng chờ thu thì ẩn mất sản lượng).
+            string readyPart = pendingAmount > 0 ? $"×{pendingAmount} ready" : "0 ready";
+            subStr = isProducing ? $"{readyPart} · {rate:0.##}/min" : readyPart;
             subCol = LumiWorldUITheme.Success;
         }
         else if (!hasAssignedResource)

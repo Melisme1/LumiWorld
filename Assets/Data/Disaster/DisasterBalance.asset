@@ -56,7 +56,7 @@ MonoBehaviour:
     spawnByTime: 0
     weight: 0
     restrictToBiomes: 0
-    affectedBiomes:
+    affectedBiomes: 
     spreadRadius: 1
     spreadIntervalSeconds: 0
     maxTiles: 7
@@ -128,11 +128,29 @@ MonoBehaviour:
     durationSeconds: 40
     rainToCure: 1
     harvestSpeedMultiplier: 0
-  sandstormWindThreshold: 4
-  sandstormWindWindowSeconds: 10
   cycloneRainThreshold: 6
   cycloneRainWindowSeconds: 10
   spawnCycloneOnRainOverdose: 1
+  sandstormWindThreshold: 4
+  sandstormWindWindowSeconds: 10
+  enableFrostIceAutoGrowth: 1
+  frostIceMaxActiveBlocks: 6
+  frostIceMinGrowthMinutes: 3
+  frostIceMaxGrowthMinutes: 4
+  frostIceInitialCount: 2
+  frostIceExpansionSpawnChance: 0.45
+  frostIceExpansionMaxPerCluster: 2
+  frostChillAuraRadius: 1
+  frostChillHarvestMultiplier: 0.75
+  frostChillExposureRatePerSource: 1
+  frostChillMaxExposureRate: 2
+  frostChillDecayRatePerSecond: 1.5
+  frostChillIllnessThresholdSeconds: 90
+  thermalWarmthShieldSeconds: 90
+  thermalWarmthAreaRadius: 1
+  frostGaleColdSources: 1
+  blizzardColdSources: 2
+  hailstormColdSources: 2
   defaultDurationSeconds: 60
   defaultMaxTiles: 1
   defaultRainToCure: 1
