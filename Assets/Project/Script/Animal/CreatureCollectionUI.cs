@@ -205,18 +205,31 @@ public sealed class CreatureCollectionUI : MonoBehaviour
         }
 
         int discovered = 0;
+        var discoveredIds = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
         foreach (CardData card in creatures)
         {
             string id = card.EffectiveCardId;
             bool isDiscovered = (economySave != null && economySave.IsCreatureDiscovered(id))
                 || (desk != null && desk.GetHeldCount(id) > 0)
                 || (placedIds != null && placedIds.Contains(id));
-            if (isDiscovered) discovered++;
-            BuildEntry(card, isDiscovered || revealAll);
+            if (isDiscovered) { discovered++; discoveredIds.Add(id); }
         }
+
+        // Thú mới mở mà chưa xem trong Collection: nằm úp ở đầu, chờ người chơi lật.
+        HashSet<string> seen = LoadSeenIds(discoveredIds);
+        var newIds = new HashSet<string>(discoveredIds.Where(id => !seen.Contains(id)), System.StringComparer.OrdinalIgnoreCase);
+        newGlows.Clear();
+        foreach (CardData card in creatures.OrderBy(c => newIds.Contains(c.EffectiveCardId) ? 0 : 1))
+        {
+            string id = card.EffectiveCardId;
+            bool isDiscovered = discoveredIds.Contains(id);
+            BuildEntry(card, isDiscovered || revealAll, isDiscovered && newIds.Contains(id));
+        }
+        string newNote = newIds.Count > 0 ? $"  ·  {newIds.Count} new" : string.Empty;
         countLabel.text = revealAll
-            ? $"{discovered} / {creatures.Count} discovered  ·  showing all (cheat)"
-            : $"{discovered} / {creatures.Count} discovered";
+            ? $"{discovered} / {creatures.Count} discovered{newNote}  ·  showing all (cheat)"
+            : $"{discovered} / {creatures.Count} discovered{newNote}";
+        if (newIds.Count > 0) scroll.verticalNormalizedPosition = 1f;
     }
 
     private static List<CardData> GatherCreatureCatalog()
@@ -253,7 +266,7 @@ public sealed class CreatureCollectionUI : MonoBehaviour
                (!string.IsNullOrEmpty(card.cardName) && HiddenCardNames.Contains(card.cardName.Trim()));
     }
 
-    private void BuildEntry(CardData card, bool isDiscovered)
+    private void BuildEntry(CardData card, bool isDiscovered, bool isNew = false)
     {
         Image bg = LumiWorldUITheme.CreateRoundedSurface(content, "Creature_" + card.name, LumiWorldUITheme.Slot, LumiWorldUITheme.Edge, 16, 1, 2, .1f);
         // GridLayoutGroup exclusively controls the cell dimensions and position.
@@ -290,12 +303,215 @@ public sealed class CreatureCollectionUI : MonoBehaviour
         Button flip = bg.gameObject.AddComponent<Button>();
         flip.targetGraphic = bg;
         flip.transition = Selectable.Transition.None;
+
+        RectTransform mystery = null;
+        if (isNew)
+        {
+            front.gameObject.SetActive(false);
+            mystery = BuildNewCardFace(bg.transform);
+        }
+
         flip.onClick.AddListener(() =>
         {
             if (flipping.Contains(cardRect)) return;
+            if (mystery != null)
+            {
+                RectTransform hidden = mystery;
+                mystery = null;
+                MarkSeen(card.EffectiveCardId);
+                StartCoroutine(RevealNewCard(cardRect, hidden.gameObject, front.gameObject));
+                return;
+            }
             GameAudioManager.Instance?.PlayClick();
             StartCoroutine(FlipCard(cardRect, front.gameObject, back.gameObject));
         });
+    }
+
+    // ------------------------------------------------------------------
+    // Thẻ mới mở: nằm úp, có quầng sáng nhịp và nhãn NEW; bấm để lật ra kèm hạt lấp lánh
+    // ------------------------------------------------------------------
+
+    private static readonly Color NewGlowColor = new Color(1f, 0.80f, 0.35f, 1f);
+    private readonly List<Image> newGlows = new List<Image>();
+
+    private RectTransform BuildNewCardFace(Transform parent)
+    {
+        RectTransform face = CreateFace(parent, "NewCard");
+
+        Image glow = new GameObject("Glow", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        glow.transform.SetParent(face, false);
+        RectTransform glowRect = glow.rectTransform;
+        glowRect.anchorMin = glowRect.anchorMax = glowRect.pivot = new Vector2(.5f, 1f);
+        glowRect.anchoredPosition = new Vector2(0f, -4f);
+        glowRect.sizeDelta = new Vector2(124f, 160f);
+        glow.sprite = CardRarityFrameUtility.GetRoundedMaskSprite(18);
+        glow.type = Image.Type.Sliced;
+        glow.color = new Color(NewGlowColor.r, NewGlowColor.g, NewGlowColor.b, 0.35f);
+        glow.raycastTarget = false;
+        newGlows.Add(glow);
+
+        Image cardBack = new GameObject("BackCard", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        cardBack.transform.SetParent(face, false);
+        RectTransform backRect = cardBack.rectTransform;
+        backRect.anchorMin = backRect.anchorMax = backRect.pivot = new Vector2(.5f, 1f);
+        backRect.anchoredPosition = new Vector2(0f, -10f);
+        backRect.sizeDelta = new Vector2(CardArtWidth * BackCardScale, CardArtHeight * 1.12f);
+        cardBack.sprite = GetBackCardSprite();
+        cardBack.preserveAspect = true;
+        cardBack.raycastTarget = false;
+
+        Image ribbon = new GameObject("NewBadge", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        ribbon.transform.SetParent(face, false);
+        RectTransform ribbonRect = ribbon.rectTransform;
+        ribbonRect.anchorMin = ribbonRect.anchorMax = ribbonRect.pivot = new Vector2(1f, 1f);
+        ribbonRect.anchoredPosition = new Vector2(-8f, -8f);
+        ribbonRect.sizeDelta = new Vector2(52f, 22f);
+        ribbon.sprite = CardRarityFrameUtility.GetRoundedMaskSprite(10);
+        ribbon.type = Image.Type.Sliced;
+        ribbon.color = new Color(0.86f, 0.33f, 0.24f, 1f);
+        ribbon.raycastTarget = false;
+        TextMeshProUGUI ribbonText = LumiWorldUITheme.CreateLabel(ribbonRect, "Label", "NEW!", 12, Color.white, true, TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(ribbonText.rectTransform);
+
+        TextMeshProUGUI hint = LumiWorldUITheme.CreateLabel(face, "RevealHint", "Tap to reveal", 14, new Color(0.72f, 0.48f, 0.12f, 1f), true, TextAlignmentOptions.Center);
+        RectTransform hintRect = hint.rectTransform;
+        hintRect.anchorMin = new Vector2(0f, 0f); hintRect.anchorMax = new Vector2(1f, 0f); hintRect.pivot = new Vector2(.5f, 0f);
+        hintRect.offsetMin = new Vector2(10f, 10f); hintRect.offsetMax = new Vector2(-10f, 34f);
+        return face;
+    }
+
+    private void Update()
+    {
+        if (newGlows.Count == 0 || !IsOpen) return;
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.2f);
+        for (int i = newGlows.Count - 1; i >= 0; i--)
+        {
+            Image glow = newGlows[i];
+            if (glow == null) { newGlows.RemoveAt(i); continue; }
+            Color c = NewGlowColor;
+            c.a = Mathf.Lerp(0.18f, 0.55f, pulse);
+            glow.color = c;
+            glow.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.98f, 1.04f, pulse);
+        }
+    }
+
+    private IEnumerator RevealNewCard(RectTransform card, GameObject mysteryFace, GameObject front)
+    {
+        flipping.Add(card);
+        GameAudioManager.Instance?.PlayCard();
+        const float half = 0.16f;
+        for (float t = 0f; t < half && card != null; t += Time.unscaledDeltaTime)
+        {
+            float k = t / half;
+            card.localScale = new Vector3(Mathf.Lerp(1f, 0f, k), Mathf.Lerp(1f, 1.06f, k), 1f);
+            yield return null;
+        }
+        if (card == null) { flipping.Remove(card); yield break; }
+        mysteryFace.SetActive(false);
+        front.SetActive(true);
+        StartCoroutine(SparkleBurst(card));
+        GameAudioManager.Instance?.PlaySuccessReward();
+
+        // Lật ra rồi nảy nhẹ (vượt khoảng 1.12 rồi về 1)
+        const float open = 0.32f;
+        for (float t = 0f; t < open && card != null; t += Time.unscaledDeltaTime)
+        {
+            float k = t / open;
+            float overshoot = 1f + 0.12f * Mathf.Sin(k * Mathf.PI);
+            card.localScale = new Vector3(Mathf.Min(1f, k * 2f) * overshoot, overshoot, 1f);
+            yield return null;
+        }
+        if (card != null) card.localScale = Vector3.one;
+        flipping.Remove(card);
+        RefreshNewCountLabel();
+    }
+
+    private IEnumerator SparkleBurst(RectTransform card)
+    {
+        const int count = 14;
+        const float life = 0.7f;
+        var sparks = new List<(RectTransform rt, Image img, Vector2 velocity)>();
+        Sprite dot = LumiWorldUITheme.GetCircleSprite();
+        Vector2 center = new Vector2(0f, card.rect.height * 0.12f);
+        for (int i = 0; i < count; i++)
+        {
+            Image img = new GameObject("Sparkle", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            img.transform.SetParent(card, false);
+            img.sprite = dot;
+            img.raycastTarget = false;
+            img.color = i % 3 == 0 ? Color.white : NewGlowColor;
+            RectTransform rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f);
+            rt.anchoredPosition = center;
+            float size = Random.Range(5f, 10f);
+            rt.sizeDelta = new Vector2(size, size);
+            float angle = (i / (float)count) * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
+            Vector2 velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(160f, 260f);
+            sparks.Add((rt, img, velocity));
+        }
+        for (float t = 0f; t < life; t += Time.unscaledDeltaTime)
+        {
+            float k = t / life;
+            foreach (var s in sparks)
+            {
+                if (s.rt == null) continue;
+                s.rt.anchoredPosition = center + s.velocity * (k * (1f - 0.45f * k)) * 0.6f;
+                Color c = s.img.color;
+                c.a = 1f - k;
+                s.img.color = c;
+                s.rt.localScale = Vector3.one * Mathf.Lerp(1.2f, 0.3f, k);
+            }
+            yield return null;
+        }
+        foreach (var s in sparks) if (s.rt != null) Destroy(s.rt.gameObject);
+    }
+
+    // Ghi nhớ thú đã xem trong Collection (theo tài khoản). Lần đầu chạy: coi mọi thú đã khám phá là đã xem,
+    // để người chơi cũ không thấy cả bộ sưu tập hiện NEW.
+    private static string SeenKey => "lumi.collection.seen." + SaveSlot.PlayerId;
+    private HashSet<string> seenIds;
+
+    private HashSet<string> LoadSeenIds(HashSet<string> discoveredNow)
+    {
+        string key = SeenKey;
+        if (!PlayerPrefs.HasKey(key))
+        {
+            seenIds = new HashSet<string>(discoveredNow, System.StringComparer.OrdinalIgnoreCase);
+            SaveSeenIds();
+            return seenIds;
+        }
+        seenIds = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (string id in PlayerPrefs.GetString(key, string.Empty).Split('|'))
+            if (!string.IsNullOrEmpty(id)) seenIds.Add(id);
+        return seenIds;
+    }
+
+    private void MarkSeen(string id)
+    {
+        if (seenIds == null || string.IsNullOrEmpty(id) || !seenIds.Add(id)) return;
+        SaveSeenIds();
+    }
+
+    private void SaveSeenIds()
+    {
+        PlayerPrefs.SetString(SeenKey, string.Join("|", seenIds));
+        PlayerPrefs.Save();
+    }
+
+    private void RefreshNewCountLabel()
+    {
+        if (countLabel == null || content == null) return;
+        int remaining = 0;
+        foreach (Transform child in content)
+        {
+            Transform face = child != null ? child.Find("NewCard") : null;
+            if (face != null && face.gameObject.activeSelf) remaining++;
+        }
+        string text = countLabel.text;
+        int at = text.IndexOf("  ·  ", System.StringComparison.Ordinal);
+        string head = at >= 0 ? text.Substring(0, at) : text;
+        string tail = text.Contains("(cheat)") ? "  ·  showing all (cheat)" : string.Empty;
+        countLabel.text = head + (remaining > 0 ? $"  ·  {remaining} new" : string.Empty) + tail;
     }
 
     // ------------------------------------------------------------------
