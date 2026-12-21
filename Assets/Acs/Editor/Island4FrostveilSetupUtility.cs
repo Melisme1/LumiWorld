@@ -1187,7 +1187,14 @@ namespace LumiWorld.Acs.Editor
             frost.startingRain = 6;
             frost.centerLandmark = null;
             frost.terrainZones = Array.Empty<IslandTerrainZone>();
-            frost.reclamationObstacles = Array.Empty<GameObject>();
+            var frostObstacles = new List<GameObject>();
+            GameObject frostObs1 = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Acs/Art/NormalizedEnvironment/07_Island4_Frostspire_Driftfloe/Prefabs/FR-OBS-01_Growing_Ice_Block.prefab");
+            GameObject frostObs2 = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Acs/Art/NormalizedEnvironment/07_Island4_Frostspire_Driftfloe/Prefabs/FR-OBS-02_Glacial_Spire_Cluster.prefab");
+            if (frostObs1 != null) frostObstacles.Add(frostObs1);
+            if (frostObs2 != null) frostObstacles.Add(frostObs2);
+            frost.reclamationObstacles = frostObstacles.ToArray();
             frost.dryTiles = bareHexPrefabs;
             frost.lushTiles = Array.Empty<GameObject>();
             // Secret Biome Aurorafield stays excluded from initial free kit (Concept A), available via Shop / QA PlayTest menu.

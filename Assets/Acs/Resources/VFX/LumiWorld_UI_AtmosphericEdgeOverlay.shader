@@ -7,9 +7,13 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
         _HeatwaveTex ("Heatwave Painted Frame (RGBA)", 2D) = "black" {}
         _VolcanicTex ("Volcanic Painted Basalt Frame (RGBA)", 2D) = "black" {}
         _VolcanicEmissiveTex ("Volcanic Magma Veins Mask (RGB)", 2D) = "black" {}
+        _FrostGaleTex ("FrostGale Painted Frame (RGBA)", 2D) = "black" {}
+        _BlizzardTex ("Blizzard Painted Frame (RGBA)", 2D) = "black" {}
+        _HailstormTex ("Hailstorm Painted Glacier Frame (RGBA)", 2D) = "black" {}
+        _HailstormEmissiveTex ("Hailstorm Cryo Veins Mask (RGB)", 2D) = "black" {}
 
         _Color ("Tint", Color) = (1, 1, 1, 1)
-        _Mode ("Mode (0=Sandstorm, 1=Heatwave, 2=Volcanic)", Float) = 0
+        _Mode ("Mode (0=Sand, 1=Heat, 2=Volc, 3=FrostGale, 4=Blizzard, 5=Hail)", Float) = 0
         _Intensity ("Envelope Intensity", Range(0, 1)) = 0
         _AnimTime ("Unscaled Animation Time", Float) = 0
         _Aspect ("Viewport Aspect (W/H)", Float) = 1.7778
@@ -67,6 +71,10 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
             TEXTURE2D(_HeatwaveTex);        SAMPLER(sampler_HeatwaveTex);
             TEXTURE2D(_VolcanicTex);        SAMPLER(sampler_VolcanicTex);
             TEXTURE2D(_VolcanicEmissiveTex); SAMPLER(sampler_VolcanicEmissiveTex);
+            TEXTURE2D(_FrostGaleTex);       SAMPLER(sampler_FrostGaleTex);
+            TEXTURE2D(_BlizzardTex);        SAMPLER(sampler_BlizzardTex);
+            TEXTURE2D(_HailstormTex);       SAMPLER(sampler_HailstormTex);
+            TEXTURE2D(_HailstormEmissiveTex); SAMPLER(sampler_HailstormEmissiveTex);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
@@ -195,7 +203,7 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
                     outRgb = heatCol + half3(1.0, 0.92, 0.68) * spark * 1.1;
                     outAlpha = saturate(max(heatA.a, heatB.a * 0.85) * 0.94 + spark * 0.7);
                 }
-                else
+                else if (_Mode < 2.5)
                 {
                     // ================================================================
                     // MODE 2: VOLCANIC ERUPTION — Painted angular basalt rock corners + pulsing flowing magma veins & rising embers
@@ -233,6 +241,100 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
                     outRgb = lerp(haloCol, rockCol, rockA);
                     outRgb += half3(1.0, 0.85, 0.38) * ember * 1.45;
                     outAlpha = saturate(max(rockA * 0.98, cornerHalo) + ember * 0.92);
+                }
+                else if (_Mode < 3.5)
+                {
+                    // ================================================================
+                    // MODE 3: FROST GALE (Tier 1 Light) — Delicate snow-white/pale-blue drifting wind mist & diamond-dust glints
+                    // ================================================================
+                    float breath = lerp(1.06, 1.00, _Intensity) + sin(t * 2.2) * 0.010;
+                    float2 baseUV = (uv - 0.5) * breath + 0.5;
+                    float2 windWarp = float2(
+                        sin(uv.y * 11.0 - t * 3.8 + uv.x * 4.5) * 0.010,
+                        cos(uv.x * 9.0 - t * 2.4) * 0.007
+                    ) * edgePin;
+
+                    half4 frostA = SAMPLE_TEXTURE2D(_FrostGaleTex, sampler_FrostGaleTex, saturate(baseUV + windWarp));
+                    half4 frostB = SAMPLE_TEXTURE2D(_FrostGaleTex, sampler_FrostGaleTex, saturate(baseUV - windWarp * 0.6));
+
+                    float shimmer = 0.5 + 0.5 * sin(uv.x * 10.0 - t * 4.4 + uv.y * 5.0);
+                    half3 frostCol = lerp(frostA.rgb, frostB.rgb, 0.35);
+                    frostCol *= lerp(0.94, 1.16, shimmer * 0.65);
+
+                    float2 glintUV = aspectP * 24.0 + float2(-t * 6.8, -t * 1.2);
+                    float2 gCell = floor(glintUV);
+                    float2 gFrac = frac(glintUV) - 0.5;
+                    float gRnd = Hash22(gCell + 41.3).x;
+                    float glint = step(0.88, gRnd) * smoothstep(0.20, 0.02, length(gFrac)) *
+                                  (0.5 + 0.5 * sin(t * 13.0 + gRnd * 28.0)) * smoothstep(0.08, 0.40, frostA.a);
+
+                    outRgb = frostCol + half3(0.92, 0.98, 1.0) * glint * 0.95;
+                    outAlpha = saturate(max(frostA.a, frostB.a * 0.85) * 0.90 + glint * 0.60);
+                }
+                else if (_Mode < 4.5)
+                {
+                    // ================================================================
+                    // MODE 4: BLIZZARD (Tier 2 Medium) — Sweeping clockwise snow-white & glacial-blue blizzard ribbons + snow flecks
+                    // ================================================================
+                    float swell = lerp(1.07, 1.00, _Intensity) + sin(t * 2.6) * 0.013;
+                    float2 baseUV = (uv - 0.5) * swell + 0.5;
+                    float2 swirlWarp = float2(
+                        sin(uv.y * 11.0 - t * 4.2 + uv.x * 4.5) * 0.013,
+                        cos(uv.x * 9.5 - t * 3.4) * 0.011
+                    ) * edgePin;
+
+                    half4 blizA = SAMPLE_TEXTURE2D(_BlizzardTex, sampler_BlizzardTex, saturate(baseUV + swirlWarp));
+                    half4 blizB = SAMPLE_TEXTURE2D(_BlizzardTex, sampler_BlizzardTex, saturate(baseUV - swirlWarp * 0.72 + float2(sin(t * 2.2) * 0.006, cos(t * 1.9) * 0.005) * edgePin));
+
+                    float sweep = 0.5 + 0.5 * sin(angle * 2.0 - t * 4.2 + radialDist * 6.5);
+                    half3 blizCol = lerp(blizA.rgb, blizB.rgb, 0.35);
+                    blizCol *= lerp(0.94, 1.18, sweep * 0.70);
+                    blizCol += half3(0.84, 0.95, 1.0) * (sweep * blizA.a * 0.14);
+
+                    float2 snowUV = aspectP * 22.0 + float2(-t * 8.2, -t * 3.2);
+                    float2 sCell = floor(snowUV);
+                    float2 sFrac = frac(snowUV) - 0.5;
+                    float sRnd = Hash22(sCell + 71.9).x;
+                    float flake = step(0.84, sRnd) * smoothstep(0.24, 0.03, length(sFrac)) *
+                                  (0.55 + 0.45 * sin(t * 14.0 + sRnd * 32.0)) * smoothstep(0.06, 0.40, blizA.a);
+
+                    outRgb = blizCol + half3(0.94, 0.98, 1.0) * flake * 1.05;
+                    outAlpha = saturate(max(blizA.a, blizB.a * 0.85) * 0.94 + flake * 0.72);
+                }
+                else
+                {
+                    // ================================================================
+                    // MODE 5: HAILSTORM (Tier 3 Heavy) — Dark Frostspire slate-ice corners + pulsing cryogenic cyan cracks & frost shards
+                    // ================================================================
+                    float creepScale = lerp(1.11, 1.00, _Intensity);
+                    float tremor = sin(t * 24.0) * 0.0016 * _Intensity * edgePin;
+                    float2 iceUV = (uv - 0.5) * creepScale + 0.5 + float2(tremor, -tremor * 0.6);
+
+                    bool inBounds = iceUV.x >= 0.0 && iceUV.x <= 1.0 && iceUV.y >= 0.0 && iceUV.y <= 1.0;
+                    float2 clampedUV = saturate(iceUV);
+                    half4 frameSample = SAMPLE_TEXTURE2D(_HailstormTex, sampler_HailstormTex, clampedUV);
+                    half3 cryoSample = SAMPLE_TEXTURE2D(_HailstormEmissiveTex, sampler_HailstormEmissiveTex, clampedUV).rgb;
+
+                    float veinSurgeA = 0.5 + 0.5 * sin(t * 5.4 - radialDist * 16.0 + angle * 2.0);
+                    float veinSurgeB = 0.5 + 0.5 * cos(t * 4.0 + uv.x * 12.0 - uv.y * 10.0);
+                    float cryoBoost = lerp(0.50, 1.85, saturate(veinSurgeA * 0.65 + veinSurgeB * 0.35));
+
+                    float cornerHalo = smoothstep(0.44, 0.74, radialDist) * (0.20 + 0.12 * veinSurgeA);
+
+                    float2 shardUV = aspectP * 19.0 + float2(-t * 3.0, t * 5.2);
+                    float2 cCell = floor(shardUV);
+                    float2 cFrac = frac(shardUV) - 0.5;
+                    float cRnd = Hash22(cCell + 89.2).x;
+                    float crystalGlint = step(0.86, cRnd) * smoothstep(0.22, 0.03, length(cFrac)) *
+                                         (0.55 + 0.45 * sin(t * 13.0 + cRnd * 30.0)) * smoothstep(0.32, 0.64, radialDist);
+
+                    half3 iceCol = frameSample.rgb + cryoSample * cryoBoost;
+                    half3 haloCol = lerp(half3(0.14, 0.48, 0.76), half3(0.45, 0.88, 1.0), veinSurgeA);
+
+                    float frameA = inBounds ? frameSample.a : 0.0;
+                    outRgb = lerp(haloCol, iceCol, frameA);
+                    outRgb += half3(0.75, 0.96, 1.0) * crystalGlint * 1.35;
+                    outAlpha = saturate(max(frameA * 0.98, cornerHalo) + crystalGlint * 0.85);
                 }
 
                 half finalAlpha = saturate(outAlpha * _Intensity * _EdgeScale * IN.color.a);

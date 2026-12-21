@@ -1629,6 +1629,10 @@ public class CardShopUI : MonoBehaviour
             {
                 info.islandName = info.badgeLabel = "Ember Dune";
             }
+            else if (card.IsThermalWarmth())
+            {
+                info.islandName = info.badgeLabel = "Frostveil";
+            }
             else if (card.IsPouringRainCard())
             {
                 info.islandName = "Wet & Ember Dune";

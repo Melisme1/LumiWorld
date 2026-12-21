@@ -10,7 +10,7 @@ namespace LumiWorld.Acs
     [DisallowMultipleComponent]
     [RequireComponent(typeof(HabitatRuntimeManager))]
     [DefaultExecutionOrder(-90)]
-    public sealed class ResourceProductionRuntime : MonoBehaviour
+    public sealed partial class ResourceProductionRuntime : MonoBehaviour
     {
         private static ResourceProductionRuntime instance;
         public static ResourceProductionRuntime Instance => instance != null ? instance : (instance = FindAnyObjectByType<ResourceProductionRuntime>());
@@ -18,6 +18,7 @@ namespace LumiWorld.Acs
         [Tooltip("Balance chạy thực tế của map này. Chỉnh trên Hierarchy; component không ghi đè SO ProductionBalance.")]
         [SerializeField] private ProductionRuntimeSettings settings = new ProductionRuntimeSettings();
         [SerializeField] private CreatureCareSettings creatureCare = new CreatureCareSettings();
+        [SerializeField] private CreatureIllnessSettings creatureIllness = new CreatureIllnessSettings();
         [Tooltip("Chu kỳ cập nhật số hiển thị; sản lượng dùng đồng hồ gameplay chung, loại trừ quãng pause.")]
         [Min(0.1f)] [SerializeField] private float displayRefreshSeconds = 0.5f;
         [Tooltip("Tăng năng suất cho toàn cụm Biome tiếp giáp suối (0.20 = +20%).")]
@@ -109,6 +110,7 @@ namespace LumiWorld.Acs
             worldGenerator = FindAnyObjectByType<HexWorldGenerator>();
             if (ledger == null) ledger = new ProductionLedger();
             if (simulation == null) simulation = new CareProductionSimulation(ledger, ProductionSeconds);
+            InitializeIllnessService();
             simulation.FoodConsumed -= OnFoodConsumed;
             simulation.FoodConsumed += OnFoodConsumed;
             simulation.AutoFeedingEnabled = !clock.IsPaused;
@@ -136,6 +138,7 @@ namespace LumiWorld.Acs
                 settingsFingerprint = null;
                 return;
             }
+            TickIllnessRuntime();
             if (Time.unscaledTime < nextDisplayRefresh) return;
             nextDisplayRefresh = Time.unscaledTime + Mathf.Max(0.1f, displayRefreshSeconds);
             // Serializing both settings objects allocates strings; do it on the refresh tick, not every frame.
@@ -168,7 +171,10 @@ namespace LumiWorld.Acs
             finally { applyingSettings = false; }
         }
 
-        private bool SettingsChanged() => settingsFingerprint != JsonUtility.ToJson(settings) || careFingerprint != JsonUtility.ToJson(creatureCare);
+        private bool SettingsChanged() =>
+            settingsFingerprint != JsonUtility.ToJson(settings) ||
+            careFingerprint != JsonUtility.ToJson(creatureCare) ||
+            illnessFingerprint != JsonUtility.ToJson(creatureIllness);
         private void BeforeHabitatChange(IReadOnlyList<HabitatState> previous) => simulation?.AdvanceTo(ProductionSeconds);
 
         private void Synchronize()
@@ -204,9 +210,10 @@ namespace LumiWorld.Acs
             }
             // Immutable copy protects settlement from live Inspector edits before their boundary.
             var rateSettings = settings == null ? null : JsonUtility.FromJson<ProductionRuntimeSettings>(JsonUtility.ToJson(settings));
+            SyncIllnessResidents(habitatManager.Habitats);
             simulation.Synchronize(habitatManager.Habitats, careRules,
                 h => ApplyHybridProductionBonuses(h, ApplyDisasterProductivity(h,
-                    ProductionRateCalculator.Calculate(h, habitatManager.Catalog, rateSettings, simulation.Care.CanProduce))),
+                    ProductionRateCalculator.Calculate(h, habitatManager.Catalog, rateSettings, CanIndividualProduce))),
                 ProductionSeconds, foodRules,
                 hId => HybridAuraResolver.TryGetActive(out var aura) ? aura.GetHungerDecayMultiplier(hId) : 1d);
             settingsFingerprint = JsonUtility.ToJson(settings);
@@ -401,6 +408,7 @@ namespace LumiWorld.Acs
                         satiety = view != null ? view.Satiety : 100, status = view != null ? (int)view.Status : 0 };
                     foreach (var stock in simulation.Food.Read(resident.individualId))
                         record.foods.Add(new FoodAmountRecord { resourceId = stock.ResourceId, amount = stock.Amount });
+                    PopulateIllnessSaveFields(record);
                     creatures.Add(record);
                 }
         }
@@ -445,6 +453,7 @@ namespace LumiWorld.Acs
                 satiety = view != null ? view.Satiety : 100, status = view != null ? (int)view.Status : 0 };
             foreach (var stock in simulation.Food.Read(individualId))
                 record.foods.Add(new FoodAmountRecord { resourceId = stock.ResourceId, amount = stock.Amount });
+            PopulateIllnessSaveFields(record);
             return record;
         }
 
@@ -467,6 +476,7 @@ namespace LumiWorld.Acs
             var status = Enum.IsDefined(typeof(CreatureHungerStatus), record.status)
                 ? (CreatureHungerStatus)record.status : CreatureHungerStatus.Healthy;
             simulation.Care.RestoreState(record.individualId, rank, careRules, record.satiety, status);
+            RestoreIllnessFromSaveRecord(record);
             if (record.foods == null) return;
             foreach (var food in record.foods)
                 if (food != null) simulation.Food.RestoreAmount(record.individualId, food.resourceId, food.amount);
@@ -482,7 +492,31 @@ namespace LumiWorld.Acs
             double seconds = Math.Min(MaxOfflineProductionSeconds, Math.Max(0, offlineSeconds));
             if (seconds <= 0) return;
             simulation.AdvanceTo(ProductionSeconds);
-            ledger.AccrueOffline(seconds, ProductionSeconds);
+
+            // Split offline production at active recovery milestones so creatures that finish Recovering
+            // mid-offline contribute only AFTER recovery completes (0 new illness/contagion offline).
+            double remaining = seconds;
+            int safety = 0;
+            while (remaining > 1e-6 && safety++ < 16)
+            {
+                double nextRecovery = illnessService != null ? illnessService.SecondsToNextRecoveryBoundary() : double.PositiveInfinity;
+                double slice = Math.Min(remaining, nextRecovery);
+                if (slice > 1e-6)
+                    ledger.AccrueOffline(slice, ProductionSeconds);
+
+                bool anyRecovered = illnessService != null && illnessService.AdvanceOffline(slice);
+                remaining -= slice;
+                if (anyRecovered)
+                {
+                    simulation.RefreshRates();
+                    WorldSaveSystem.MarkDirty();
+                }
+                else
+                {
+                    break;
+                }
+            }
+
             Debug.Log($"[LumiWorld Production] Đã cộng sản lượng cho {seconds / 60:0} phút tắt game.", this);
             PublishState();
         }
@@ -638,6 +672,7 @@ namespace LumiWorld.Acs
                     SpeciesId = resident.speciesId, Name = mapping?.displayName ?? resident.speciesId,
                     Avatar = mapping?.creatureCard != null ? mapping.creatureCard.cardImage : null,
                     Role = resident.role, Care = simulation.Care.Read(resident.individualId),
+                    Illness = GetIllnessState(resident.individualId),
                     IsWorking = !clock.IsPaused && simulation.IsWorking(resident.individualId) });
             }
             return result;
@@ -903,6 +938,7 @@ namespace LumiWorld.Acs
 
         private void OnDisable()
         {
+            TeardownIllnessService();
             if (simulation != null) simulation.FoodConsumed -= OnFoodConsumed;
             if (Application.isPlaying && clock != null) simulation?.Stop(ProductionSeconds);
             if (timeRuntime != null) timeRuntime.PauseChanged -= OnPauseChanged;

@@ -213,6 +213,8 @@ namespace LumiWorld.Acs.Islands
                 }
                 world.CreateIslandCenter(island.center, island.clusterRadius, island.dryTiles, elevation, island.terrainZones?.Length > 0 ? island.TerrainAt : null, initialLush: !island.allowsRain);
                 HexPlacementController.Instance?.RegisterClusterCenter(island.center);
+                if (string.Equals(island.id, "frost", StringComparison.OrdinalIgnoreCase))
+                    DisasterRuntimeManager.Instance?.SeedInitialFrostIceBlocks(island.center, island.clusterRadius);
                 WorldSaveSystem.MarkDirty();
                 // Persist land before marking completion; replay creates only missing hexes.
                 if (WorldSaveSystem.Instance != null && !WorldSaveSystem.Instance.SaveNow()) return;

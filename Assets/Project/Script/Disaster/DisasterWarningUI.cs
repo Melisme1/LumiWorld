@@ -432,7 +432,17 @@ namespace LumiWorld.Acs
 
             shown.Clear();
             if (manager == null) manager = FindAnyObjectByType<DisasterRuntimeManager>();
-            if (manager != null) shown.AddRange(manager.ActiveDisasters);
+            if (manager != null)
+            {
+                var active = manager.ActiveDisasters;
+                for (int i = 0; i < active.Count; i++)
+                {
+                    var inst = active[i];
+                    if (inst == null) continue;
+                    if (DisasterRuntimeManager.IsFrostIceInstance(inst.instanceId)) continue;
+                    shown.Add(inst);
+                }
+            }
             if (shown.Count == 0)
             {
                 HideTag();
@@ -479,9 +489,13 @@ namespace LumiWorld.Acs
             foreach (var instance in manager.ActiveDisasters)
             {
                 if (instance == null) continue;
+                if (DisasterRuntimeManager.IsFrostIceInstance(instance.instanceId)) continue;
                 if (instance.kind == DisasterKind.Sandstorm ||
                     instance.kind == DisasterKind.Heatwave ||
-                    instance.kind == DisasterKind.VolcanicEruption) continue;
+                    instance.kind == DisasterKind.VolcanicEruption ||
+                    instance.kind == DisasterKind.FrostGale ||
+                    instance.kind == DisasterKind.Blizzard ||
+                    instance.kind == DisasterKind.Hailstorm) continue;
                 if (!alwaysShowHighlights &&
                     Time.unscaledTime - instance.startedAtUnscaledTime > 3f) continue;
 

@@ -16,12 +16,32 @@ namespace LumiWorld.Acs
         private CreatureCareRules rules;
         private List<HabitatState> habitats = new List<HabitatState>();
         private Func<HabitatState, List<ProductionSlotRate>> buildRates;
+        private Func<string, bool> externalCanProduce;
+        private Func<double> externalNextBoundarySeconds;
+        private Action<double> externalAdvanceTo;
+        private Func<long> externalRevision;
         private readonly Dictionary<string, string> manualFeedFoodByIndividual = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly HashSet<string> manualFeedRequested = new HashSet<string>(StringComparer.Ordinal);
         private bool producing;
         public bool IsRunning => producing;
         public CareProductionSimulation(ProductionLedger ledger, double gameSeconds)
         { Ledger = ledger ?? throw new ArgumentNullException(nameof(ledger)); Care = new CreatureCareService(gameSeconds); }
+
+        /// <summary>
+        /// Optional decoupled production/boundary gate (e.g. CreatureIllnessService) so recovery boundaries
+        /// split production ledger settlement accurately without coupling CareProductionSimulation to illness rules.
+        /// </summary>
+        public void ConfigureExternalStatusGate(
+            Func<string, bool> canProduce,
+            Func<double> nextBoundarySeconds,
+            Action<double> advanceTo,
+            Func<long> revision)
+        {
+            externalCanProduce = canProduce;
+            externalNextBoundarySeconds = nextBoundarySeconds;
+            externalAdvanceTo = advanceTo;
+            externalRevision = revision;
+        }
 
         public void Synchronize(IReadOnlyList<HabitatState> current, CreatureCareRules rules,
             Func<HabitatState, List<ProductionSlotRate>> rateFactory, double gameSeconds, CreatureFoodRules foods = null,
@@ -145,20 +165,25 @@ namespace LumiWorld.Acs
             if (double.IsNaN(gameSeconds) || double.IsInfinity(gameSeconds) || gameSeconds < Care.GameSeconds)
                 throw new ArgumentOutOfRangeException(nameof(gameSeconds));
             long initialRevision = Care.Revision;
+            long initialExtRevision = externalRevision != null ? externalRevision() : 0;
+            externalAdvanceTo?.Invoke(Care.GameSeconds);
             PrepareEating();
-            if (Care.Revision != initialRevision) RefreshRates();
+            if (Care.Revision != initialRevision || (externalRevision != null && externalRevision() != initialExtRevision)) RefreshRates();
             while (Care.GameSeconds < gameSeconds)
             {
                 var workers = WorkingIndividuals(out double toCapacity);
+                double extBoundary = externalNextBoundarySeconds != null ? externalNextBoundarySeconds() : double.PositiveInfinity;
                 double seconds = Math.Min(gameSeconds - Care.GameSeconds,
-                    Math.Min(SecondsToAutoFeed(workers), Math.Min(toCapacity, Care.SecondsToNextBoundary(workers))));
+                    Math.Min(extBoundary, Math.Min(SecondsToAutoFeed(workers), Math.Min(toCapacity, Care.SecondsToNextBoundary(workers)))));
                 // Numerical tolerance only; prevents a sub-ulp boundary from stalling the loop.
                 double next = Math.Min(gameSeconds, Care.GameSeconds + Math.Max(seconds, 1e-8));
                 long revision = Care.Revision;
+                long extRevision = externalRevision != null ? externalRevision() : 0;
                 Ledger.Settle(next); // Accrue old rates BEFORE applying hunger/recovery.
                 Care.AdvanceTo(next, workers);
+                externalAdvanceTo?.Invoke(next);
                 PrepareEating();
-                if (Care.Revision != revision) RefreshRates();
+                if (Care.Revision != revision || (externalRevision != null && externalRevision() != extRevision)) RefreshRates();
             }
         }
         private HashSet<string> WorkingIndividuals(out double toCapacity)
@@ -176,7 +201,7 @@ namespace LumiWorld.Acs
                     if (room <= 0) continue;
                     toCapacity = Math.Min(toCapacity, room * 60 / rate.unitsPerMinute);
                     foreach (string id in rate.contributingIndividualIds)
-                        if (Care.CanProduce(id)) workers.Add(id);
+                        if (Care.CanProduce(id) && (externalCanProduce == null || externalCanProduce(id))) workers.Add(id);
                 }
             }
             return workers;
