@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: highlandcow
   speciesName: "Highland Cow"
-  description: "Loài bò thảo nguyên rừng rậm với bộ lông dài ấm áp, bước đi vững chãi và đem lại nguồn sữa dồi dào giàu dưỡng chất."
+  description: "B\u00f2 cao nguy\u00ean v\u1ea1m v\u1ee1 l\u01b0ng ph\u1ee7 b\u1ee5i th\u1ea1ch nam t\u00edm\u2013\u00f4liu c\u00f9ng c\u1eb7p s\u1eebng cong mang d\u00e1ng d\u01b0\u01a1ng x\u1ec9, ch\u1eadm r\u00e3i g\u1eb7m c\u1ecf tr\u00ean tri\u1ec1n \u0111\u00e1 gi\u00f3."
   locomotionType: 0
   baseWalkSpeed: 0.42
   baseRunSpeed: 0.85

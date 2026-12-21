@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: florawisp
   speciesName: Florawisp
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "B\u1ed9 ba tinh linh b\u01b0\u1edbm hoa t\u00ed hon bay th\u00e0nh \u0111\u00e0n r\u1ef1c r\u1ee1, mang h\u01b0\u01a1ng ph\u1ea5n \u0111\u1ed3ng hoa t\u1eeb Dandrift v\u00e0 s\u1ee9c s\u1ed1ng cao nguy\u00ean c\u1ee7a Heathorn."
   locomotionType: 1
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

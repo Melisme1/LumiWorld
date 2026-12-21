@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: grassfox
   speciesName: Fernkin
-  description: An agile fern-tailed fox that weaves quietly through misty rainleaf
-    clearings and mossy streamstones.
+  description: "C\u00e1o/ch\u1ed3n r\u1eebng m\u01b0a nhanh nh\u1eb9n mang chi\u1ebfc \u0111u\u00f4i d\u00e0i x\u1ebfp t\u1ea7ng l\u00e1 d\u01b0\u01a1ng x\u1ec9 xanh m\u01b0\u1edbt, tho\u1eaft \u1ea9n tho\u1eaft hi\u1ec7n gi\u1eefa c\u00e1c t\u1ea7ng r\u1ec5 c\u1ed5 th\u1ee5 \u1ea9m."
   locomotionType: 0
   baseWalkSpeed: 0.52
   baseRunSpeed: 1.05

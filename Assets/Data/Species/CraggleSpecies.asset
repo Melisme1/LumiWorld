@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: crab
   speciesName: "Craggle"
-  description: "Chú cua mai phủ rêu xanh cổ kính, thường ẩn mình dưới những phiến đá ven suối và đầm lau."
+  description: "Cua \u0111\u00e1 ph\u1ee7 r\u00eau xanh c\u1ed5 k\u00ednh v\u1edbi mai tr\u00f2n nh\u01b0 t\u1ea3ng cu\u1ed9i \u1ea9m, khi \u0111\u1ee9ng y\u00ean d\u1ec5 h\u00f2a l\u1eabn th\u00e0nh m\u00f4 r\u00eau b\u00ean b\u1edd \u0111\u1ea7m lau."
   locomotionType: 0
   baseWalkSpeed: 0.4
   baseRunSpeed: 0.8

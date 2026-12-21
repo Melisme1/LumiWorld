@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: seraphin
   speciesName: Seraphin
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "Th\u1ee7y long c\u1ed5 thi\u00ean nga ti\u00ean sen thanh cao l\u1ea5p l\u00e1nh \u00e1nh ng\u1ecdc trai h\u1ed3ng\u2013lam, ban ph\u00fac ngu\u1ed3n n\u01b0\u1edbc b\u1ea5t t\u1eadn \u0111\u1ea9y l\u00f9i h\u1ea1n h\u00e1n v\u00e0 \u0111\u1ea5t c\u1eb1n."
   locomotionType: 3
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

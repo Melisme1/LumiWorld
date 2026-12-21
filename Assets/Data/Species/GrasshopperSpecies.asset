@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: grasshopper
   speciesName: "Grasshopper"
-  description: "Sinh v\u1EADt nhanh nh\u1EB9n bay nh\u1EA3y tr\xEAn nh\u1EEFng
-    b\u1EE5i c\u1ECF d\u1EA1i v\xF9ng n\xFAi cao, th\xEDch nghi v\u1EDBi kh\xED
-    h\u1EADu kh\u1EAFc nghi\u1EC7t."
+  description: "Sinh v\u1eadt l\u00e1 bay nh\u1eb9 th\u00e2n chia \u0111\u1ed1t xanh non, \u0111\u00f4i c\u00e1nh v\u00e2n l\u00e1 h\u01a1i trong su\u1ed1t l\u01b0\u1ee3n xu\u1ed1ng t\u1eeb t\u00e1n c\u00e2y nh\u01b0 chi\u1ebfc l\u00e1 r\u01a1i."
   locomotionType: 1
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.1

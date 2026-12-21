@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: mudskipper
   speciesName: "Reedle"
-  description: "Chú cá thòi lòi tinh nghịch thích nghi với vùng nước lợ Đầm Lau và các con suối rêu phong."
+  description: "C\u00e1 th\u00f2i l\u00f2i \u0111\u1ea7m lau tinh ngh\u1ecbch m\u1eaft l\u1ed3i \u0111\u00e1ng y\u00eau v\u1edbi c\u1eb7p v\u00e2y ch\u00e2n m\u00e1i ch\u00e8o, l\u1ea1ch b\u1ea1ch tr\u00ean b\u00f9n \u1ea9m v\u00e0 b\u01a1i l\u01b0\u1edbt c\u1ef1c nhanh."
   locomotionType: 3
   baseWalkSpeed: 0.5
   baseRunSpeed: 1

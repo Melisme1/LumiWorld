@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: koipetal
   speciesName: Koipetal
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "B\u1ed9 ba c\u00e1 Koi c\u00e1nh sen b\u01a1i l\u01b0\u1ee3n th\u00e0nh v\u00f2ng uy\u1ec3n chuy\u1ec3n trong h\u1ed3 Lilywater, \u0111u\u00f4i v\u00e2y m\u1ec1m m\u1ea1i nh\u01b0 nh\u1eefng c\u00e1nh sen tr\u00f4i theo d\u00f2ng su\u1ed1i."
   locomotionType: 2
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

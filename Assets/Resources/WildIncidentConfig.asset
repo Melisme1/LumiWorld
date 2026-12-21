@@ -60,7 +60,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000006, type: 2}
   - terrainCard: {fileID: 11400000, guid: 019f359a5517d6642800e7072f4b8e45, type: 2}
     compatibleCreatures:
-    - {fileID: 11400000, guid: def0ed40bee6ced428f6e562ef186c34, type: 2}
+    - {fileID: 11400000, guid: b1c2d3e4f5a600020002000000000021, type: 2}
     - {fileID: 11400000, guid: bc4786938dbf4874c9149d416f82e4f4, type: 2}
   - terrainCard: {fileID: 11400000, guid: 30968363e4ee01e44969f52482d6a2ad, type: 2}
     compatibleCreatures:

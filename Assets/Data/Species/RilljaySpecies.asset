@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: rilljay
   speciesName: Rilljay
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "Chim gi\u1ebb c\u00f9i / b\u00f3i c\u00e1 d\u00f2ng su\u1ed1i linh ho\u1ea1t k\u1ebft h\u1ee3p s\u1eafc l\u00e1 d\u01b0\u01a1ng x\u1ec9 c\u1ee7a Fernkin v\u00e0 h\u01a1i n\u01b0\u1edbc trong l\u00e0nh c\u1ee7a Pebbara, l\u01b0\u1edbt nh\u1eb9 qua gh\u1ec1nh \u0111\u00e1."
   locomotionType: 1
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

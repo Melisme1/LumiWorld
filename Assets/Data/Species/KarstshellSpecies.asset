@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: karstshell
   speciesName: Karstshell
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "R\u00f9a \u0111\u00e1 r\u00eau mang c\u1ee5m th\u1ea1ch anh ng\u1ecdc lam tr\u00ean mai v\u1eefng ch\u00e3i, kh\u01a1i m\u1edf m\u1ea1ch kho\u00e1ng qu\u00fd b\u00ean su\u1ed1i \u0111\u00e1 v\u00e0 \u0111\u1ea9y nhanh nh\u1ecbp giao th\u01b0\u01a1ng \u0111\u01a1n h\u00e0ng."
   locomotionType: 3
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

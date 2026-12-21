@@ -33,6 +33,17 @@ public static class ObsoleteHybridMigration
     private const string CanonicalHeathornCardId = "creature_highlandcow";
     private const string LegacyCraggleCardId = "creature_craggle";
     private const string CanonicalCraggleCardId = "creature_mossycrab";
+    // Reedle bản cũ (MudskipperSpecies, Ground) trùng với Reedle chính thức trong SpeciesMappingRegistry.
+    private const string LegacyReedleCardId = "creature_mudskipper";
+    private const string CanonicalReedleCardId = "creature_reedle";
+
+    /// <summary>Đổi cardID thẻ thú cũ/trùng sang bản chính thức (vd creature_mudskipper -> creature_reedle). Không đổi thì trả về nguyên ID.</summary>
+    public static string CanonicalCreatureCardId(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId) || string.Equals(cardId, LowerLandCardId, StringComparison.OrdinalIgnoreCase))
+            return cardId;
+        return TryRemapLegacyCardId(cardId, out string remapped) ? remapped : cardId;
+    }
 
     private static bool TryRemapLegacyCardId(string cardId, out string remapped)
     {
@@ -50,6 +61,11 @@ public static class ObsoleteHybridMigration
         if (string.Equals(cardId, LegacyCraggleCardId, StringComparison.OrdinalIgnoreCase))
         {
             remapped = CanonicalCraggleCardId;
+            return true;
+        }
+        if (string.Equals(cardId, LegacyReedleCardId, StringComparison.OrdinalIgnoreCase))
+        {
+            remapped = CanonicalReedleCardId;
             return true;
         }
         remapped = cardId;

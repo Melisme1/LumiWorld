@@ -1152,10 +1152,20 @@ public class CardDeskController : MonoBehaviour
     /// </summary>
     private static CardData RedirectMergedCard(CardData cardData)
     {
-        if (cardData == null || !string.Equals(cardData.cardID, "terraform.lower", System.StringComparison.OrdinalIgnoreCase))
-            return cardData;
-        CardData raiseLower = CardCatalog.Instance != null ? CardCatalog.Instance.Find("terraform.raise") : null;
-        return raiseLower != null ? raiseLower : cardData;
+        if (cardData == null) return null;
+        if (string.Equals(cardData.cardID, "terraform.lower", System.StringComparison.OrdinalIgnoreCase))
+        {
+            CardData raiseLower = CardCatalog.Instance != null ? CardCatalog.Instance.Find("terraform.raise") : null;
+            return raiseLower != null ? raiseLower : cardData;
+        }
+        // Thẻ thú bản cũ/trùng (vd Reedle creature_mudskipper) -> bản chính thức trong SpeciesMappingRegistry.
+        string canonicalId = ObsoleteHybridMigration.CanonicalCreatureCardId(cardData.cardID);
+        if (!string.IsNullOrEmpty(canonicalId) && !string.Equals(canonicalId, cardData.cardID, System.StringComparison.OrdinalIgnoreCase))
+        {
+            CardData canonical = CardCatalog.Instance != null ? CardCatalog.Instance.Find(canonicalId) : null;
+            if (canonical != null) return canonical;
+        }
+        return cardData;
     }
 
     public bool AddCardsWithoutSaving(CardData cardData, int count)

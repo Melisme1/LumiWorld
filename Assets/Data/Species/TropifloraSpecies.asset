@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: tropiflora
   speciesName: Tropiflora
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "B\u00e1o hoa ch\u00faa t\u1ec3 t\u00e1n r\u1eebng nhi\u1ec7t \u0111\u1edbi r\u1ef1c \u00e1nh n\u1eafng v\u00e0ng\u2013l\u1ee5c, che ch\u1edf r\u1eebng m\u01b0a kh\u1ecfi h\u1ecfa ho\u1ea1n v\u00e0 ban m\u00f9a m\u00e0ng b\u1ed9i thu g\u1ea5p \u0111\u00f4i."
   locomotionType: 0
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

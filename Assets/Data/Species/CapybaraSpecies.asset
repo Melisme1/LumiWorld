@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: capybara
   speciesName: Pebbara
-  description: A tranquil lily-crowned capybara that strolls calmly beside wet streams
-    and curls into a cozy loaf to rest.
+  description: "Capybara \u0111\u00e1 cu\u1ed9i tr\u00f2n tr\u1ecba hi\u1ec1n h\u00f2a \u0111i\u1ec3m hoa l\u00e1 nh\u1eb9 tr\u00ean \u0111\u1ea7u, th\u00edch th\u1ea3nh th\u01a1i ng\u00e2m m\u00ecnh ho\u1eb7c ngh\u1ec9 ven b\u1edd su\u1ed1i \u0111\u00e1 \u00eam \u1ea3."
   locomotionType: 0
   baseWalkSpeed: 0.4
   baseRunSpeed: 0.8

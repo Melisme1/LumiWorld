@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: pinepang
   speciesName: Pinepang
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "T\u00ea t\u00ea qu\u1ea3 th\u00f4ng r\u1eebng xanh hi\u1ec1n l\u00e0nh kho\u00e1c l\u1edbp v\u1ea3y g\u1ed7 th\u00f4ng x\u1ebfp t\u1ea7ng \u0111an xen ch\u1ed3i hoa m\u1ec1m, b\u1ec1n b\u1ec9 ch\u0103m s\u00f3c m\u1ea3nh r\u1eebng c\u1ed5 th\u1ee5."
   locomotionType: 0
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

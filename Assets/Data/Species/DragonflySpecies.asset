@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: dragonfly
   speciesName: Iriwing
-  description: A shimmering lavender skywing dragonfly that darts and hovers effortlessly
-    above lilywaters.
+  description: "Chu\u1ed3n chu\u1ed3n di\u00ean v\u0129 c\u00e1nh m\u00e0ng trong \u00e1nh ng\u1ecdc lam\u2013t\u00edm o\u1ea3i h\u01b0\u01a1ng, ch\u00f3p \u0111u\u00f4i n\u1edf \u0111\u00f3a hoa nh\u1ecf, chuy\u00ean tu\u1ea7n tra tr\u00ean m\u1eb7t h\u1ed3 sen."
   locomotionType: 1
   baseWalkSpeed: 0.6
   baseRunSpeed: 1.2

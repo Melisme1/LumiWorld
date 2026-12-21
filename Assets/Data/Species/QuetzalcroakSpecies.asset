@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: quetzalcroak
   speciesName: Quetzalcroak
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "Ch\u00fa \u1ebfch l\u00f4ng v\u0169 Quetzal r\u1ef1c r\u1ee1 c\u00f3 kh\u1ea3 n\u0103ng bay l\u01b0\u1ee3n gi\u1eefa r\u1eebng m\u01b0a, th\u1eeba h\u01b0\u1edfng n\u00e9t lanh l\u1ee3i c\u1ee7a Puddleaf v\u00e0 b\u1ed9 c\u00e1nh nhi\u1ec7t \u0111\u1edbi t\u1eeb Heliko."
   locomotionType: 1
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

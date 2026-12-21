@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: flowerdog
   speciesName: "Flower Dog"
-  description: "Chú cún trung thành với những cánh hoa rực rỡ đơm bông trên lưng, luôn vui vẻ quấn quýt và lan tỏa năng lượng tích cực."
+  description: "Linh th\u00fa c\u00fan b\u00f4ng mang b\u1ed9 l\u00f4ng tr\u1eafng x\u00f9 nh\u01b0 c\u1ee5m m\u00e2y b\u1ed3 c\u00f4ng anh n\u1edf hoa tr\u00ean l\u01b0ng, th\u1ea3 h\u1ea1t bay theo gi\u00f3 qua th\u1ea3o nguy\u00ean."
   locomotionType: 0
   baseWalkSpeed: 0.5
   baseRunSpeed: 1

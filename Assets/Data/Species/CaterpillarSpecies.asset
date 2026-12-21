@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: caterpillar
   speciesName: "Caterpillar"
-  description: "Chú sâu bướm dễ thương ngọ nguậy gặm lá hoa thơm, là khởi đầu cho những vũ điệu bướm rực rỡ sắc màu."
+  description: "\u1ea4u tr\u00f9ng/ng\u00e0i hoa b\u1ea7u b\u0129nh s\u1eafc kem\u2013h\u1ed3ng\u2013t\u00edm o\u1ea3i h\u01b0\u01a1ng v\u1edbi c\u1ee5m c\u00e1nh hoa m\u1ec1m tr\u00ean l\u01b0ng, \u01b0a r\u00fac gi\u1eefa th\u1ea3m hoa \u0111\u1ed3ng n\u1ed9i."
   locomotionType: 0
   baseWalkSpeed: 0.35
   baseRunSpeed: 0.65

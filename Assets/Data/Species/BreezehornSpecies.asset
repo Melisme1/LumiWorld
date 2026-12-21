@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: breezehorn
   speciesName: Breezehorn
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "Linh d\u01b0\u01a1ng c\u00f3 c\u00e1nh qu\u00fd ph\u00e1i sinh ra t\u1eeb gi\u00f3 \u0111\u1ed3ng hoa, m\u1ed7i b\u01b0\u1edbc ch\u1ea1y khu\u1ea5y l\u00ean l\u00e0n ph\u1ea5n v\u00e0ng thu h\u00fat c\u00e1c th\u01b0\u01a1ng kh\u00e1ch VIP gh\u00e9 \u0111\u1ea3o."
   locomotionType: 0
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

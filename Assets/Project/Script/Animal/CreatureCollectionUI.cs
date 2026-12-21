@@ -41,6 +41,8 @@ public sealed class CreatureCollectionUI : MonoBehaviour
         "creature_fox", // Fox
         "cow_1",        // Heathorn bản cũ (bò xanh), trùng tên với creature_highlandcow
         "creature_craggle", // Craggle bản cũ trong Resources/Cards; Shop bán creature_mossycrab
+        "creature_mudskipper", // Reedle bản cũ (MudskipperSpecies); bản chính thức là creature_reedle
+        "creature_pufferfish", // thẻ legacy, không có trong SpeciesMappingRegistry và không có cách mở
     };
     private static readonly HashSet<string> HiddenCardNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
     {
@@ -191,6 +193,8 @@ public sealed class CreatureCollectionUI : MonoBehaviour
             {
                 placedIds = new HashSet<string>();
                 WorldSaveSystem.Instance.CollectPlacedCreatureIds(placedIds);
+                // Thú cũ đã đặt (vd Reedle creature_mudskipper) tính cho bản chính thức.
+                placedIds = new HashSet<string>(placedIds.Select(ObsoleteHybridMigration.CanonicalCreatureCardId), System.StringComparer.OrdinalIgnoreCase);
                 if (economySave != null && placedIds.Count > 0)
                     economySave.MarkCreaturesDiscovered(placedIds);
             }
@@ -287,7 +291,7 @@ public sealed class CreatureCollectionUI : MonoBehaviour
         RectTransform nameRect = name.rectTransform;
         nameRect.anchorMin = new Vector2(0f, 0f); nameRect.anchorMax = new Vector2(1f, 0f); nameRect.pivot = new Vector2(.5f, 0f);
         nameRect.offsetMin = new Vector2(10f, 27f); nameRect.offsetMax = new Vector2(-10f, 53f);
-        TextMeshProUGUI rarity = LumiWorldUITheme.CreateLabel(front, "Rarity", isDiscovered ? card.rarity.ToString() : "?", 14, LumiWorldUITheme.Muted, false, TextAlignmentOptions.Center);
+        TextMeshProUGUI rarity = LumiWorldUITheme.CreateLabel(front, "Rarity", isDiscovered ? RarityLabel(card) : "?", 14, LumiWorldUITheme.Muted, false, TextAlignmentOptions.Center);
         RectTransform rarityRect = rarity.rectTransform;
         rarityRect.anchorMin = new Vector2(0f, 0f); rarityRect.anchorMax = new Vector2(1f, 0f); rarityRect.pivot = new Vector2(.5f, 0f);
         rarityRect.offsetMin = new Vector2(10f, 8f); rarityRect.offsetMax = new Vector2(-10f, 28f);
@@ -612,8 +616,8 @@ public sealed class CreatureCollectionUI : MonoBehaviour
     {
         var lines = new System.Text.StringBuilder();
         string island = IslandName(card.islandId);
-        bool hybrid = BreedingManager.IsKnownHybridCard(card);
-        lines.Append("<size=12><color=#8A8279>").Append(card.rarity).Append(" · ").Append(hybrid ? "Hybrid" : "Wild")
+        bool hybrid = BreedingManager.IsKnownHybridCard(card) || HybridTierOf(card) != HybridTier.None;
+        lines.Append("<size=12><color=#8A8279>").Append(RarityLabel(card)).Append(hybrid ? string.Empty : " · Wild")
              .Append(" · ").Append(island).Append("</color></size>\n\n");
 
         SpeciesMappingEntry entry = FindSpecies(card, out ResourceProductionCatalog production);
@@ -668,6 +672,27 @@ public sealed class CreatureCollectionUI : MonoBehaviour
         RectTransform hintRect = hint.rectTransform;
         hintRect.anchorMin = new Vector2(0f, 0f); hintRect.anchorMax = new Vector2(1f, 0f); hintRect.pivot = new Vector2(.5f, 0f);
         hintRect.offsetMin = new Vector2(10f, 8f); hintRect.offsetMax = new Vector2(-10f, 26f);
+    }
+
+    // Enum CardRarity chỉ có Common/Epic/Legend nên thú lai Good đang lưu Common: đọc bậc lai để hiện đúng 4 bậc.
+    private static HybridTier HybridTierOf(CardData card)
+    {
+        if (card == null) return HybridTier.None;
+        HybridTier tier = HybridCreatureTraitService.GetTier(card.EffectiveCardId);
+        if (tier == HybridTier.None && card.animalSpeciesData != null)
+            tier = HybridCreatureTraitService.GetTier(card.animalSpeciesData.speciesID);
+        return tier;
+    }
+
+    private static string RarityLabel(CardData card)
+    {
+        switch (HybridTierOf(card))
+        {
+            case HybridTier.Good: return "Good Hybrid";
+            case HybridTier.Epic: return "Epic Hybrid";
+            case HybridTier.Legendary: return "Legend Hybrid";
+            default: return card != null ? card.rarity.ToString() : string.Empty;
+        }
     }
 
     private static SpeciesMappingEntry FindSpecies(CardData card, out ResourceProductionCatalog production)

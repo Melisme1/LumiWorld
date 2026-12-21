@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: silenepuff
   speciesName: Silenepuff
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "Ch\u00fa c\u1eebu b\u00f4ng cao nguy\u00ean m\u1ec1m m\u1ea1i pha n\u00e9t lanh l\u1ee3i c\u1ee7a s\u00f3c r\u1eebng v\u00e0 s\u1eafc l\u00f4ng thanh nh\u00e3 c\u1ee7a Galume, nh\u1eb9 nh\u00e0ng n\u1ea3y b\u01b0\u1edbc tr\u00ean \u0111\u1ed3i gi\u00f3."
   locomotionType: 0
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05

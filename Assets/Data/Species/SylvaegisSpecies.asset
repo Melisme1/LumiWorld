@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: sylvaegis
   speciesName: Sylvaegis
-  description: "Lo\xE0i \u0111\u1ED9ng v\u1EADt hi\u1EC1n l\xE0nh, y\xEAu th\xEDch
-    nh\u1EEFng th\u1EA3m c\u1ECF xanh m\u01B0\u1EDBt v\xE0 b\xF3ng m\xE1t r\u1EEBng
-    c\xE2y."
+  description: "Th\u1ea7n th\u00fa h\u01b0\u01a1u gi\u00e1p ng\u1ecdc l\u1ee5c b\u1ea3o oai v\u1ec7 h\u1ed9 m\u1ec7nh r\u1eebng gi\u00e0, t\u1ecfa k\u1ebft gi\u1edbi sinh m\u1ec7nh thanh t\u1ea9y m\u1ecdi d\u1ecbch b\u1ec7nh v\u00e0 gi\u1eef s\u1ee9c b\u1ec1n cho mu\u00f4n lo\u00e0i."
   locomotionType: 0
   baseWalkSpeed: 0.55
   baseRunSpeed: 1.05
