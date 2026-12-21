@@ -1082,7 +1082,8 @@ namespace LumiWorld.Acs
             CreatureIllnessSeverity severity,
             HabitatIsland preferredIsland,
             out string infectedName,
-            out string message)
+            out string message,
+            bool ignoreIslandUnlockGate = false)
         {
             infectedName = string.Empty;
             message = string.Empty;
@@ -1093,12 +1094,12 @@ namespace LumiWorld.Acs
                 return false;
             }
 
-            if (kind == CreatureIllnessKind.HeatFever && !IsHeatFeverUnlocked())
+            if (!ignoreIslandUnlockGate && kind == CreatureIllnessKind.HeatFever && !IsHeatFeverUnlocked())
             {
                 message = "Heat Fever is locked until Island 3 (Ember Dune) is unlocked.";
                 return false;
             }
-            if (kind == CreatureIllnessKind.FrostCold && !IsFrostColdUnlocked())
+            if (!ignoreIslandUnlockGate && kind == CreatureIllnessKind.FrostCold && !IsFrostColdUnlocked())
             {
                 message = "Frost Cold is locked until Island 4 (Frostveil) is unlocked.";
                 return false;
@@ -1140,6 +1141,45 @@ namespace LumiWorld.Acs
 
             message = "No eligible non-Legend healthy resident found (or biome already has an ill creature / Sylvaegis ward).";
             return false;
+        }
+
+        public int TestHealAllIllnesses(bool clearImmunity = false)
+        {
+            if (WorldLaunch.IsVisit || illnessService == null || habitatManager == null || habitatManager.Habitats == null)
+                return 0;
+
+            int healed = 0;
+            for (int i = 0; i < habitatManager.Habitats.Count; i++)
+            {
+                var h = habitatManager.Habitats[i];
+                if (h == null || h.residents == null) continue;
+                for (int r = 0; r < h.residents.Count; r++)
+                {
+                    var res = h.residents[r];
+                    if (res == null || string.IsNullOrEmpty(res.individualId)) continue;
+                    var view = illnessService.Read(res.individualId);
+                    if (view == null) continue;
+                    if (view.IsIll || view.IsRecovering || (clearImmunity && view.ImmunitySecondsRemaining > 0.01))
+                    {
+                        if (illnessService.ForceHeal(res.individualId, grantImmunitySeconds: 0d))
+                            healed++;
+                    }
+                }
+            }
+
+            habitatExposures.Clear();
+            if (healed > 0)
+            {
+                if (simulation != null && simulation.IsRunning)
+                {
+                    simulation.AdvanceTo(ProductionSeconds);
+                    simulation.RefreshRates();
+                }
+                WorldSaveSystem.MarkDirty();
+                PublishState();
+                SyncSickCreatureAnimationSpeeds();
+            }
+            return healed;
         }
 
         public int TestForceContagionStep()

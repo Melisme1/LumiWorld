@@ -35,15 +35,20 @@ namespace LumiWorld.Testing
             "📦 Kho",
             "🐺 Thú",
             "🌪️ Thiên Tai",
+            "🩺 Bệnh",
             "💰 Tiền & Giờ",
             "⭐ Score",
             "🃏 Thẻ Bài"
         };
 
         private Vector2 resourceScrollPos;
+        private Vector2 disasterScrollPos;
+        private Vector2 illnessScrollPos;
         private Vector2 cardScrollPos;
         private string cardSearchText = "";
         private string scoreInput = "";
+        private bool illnessBypassIslandGate = false;
+        private string lastIllnessCheatMsg = "";
         private GUIStyle windowStyle;
         private GUIStyle headerStyle;
         private GUIStyle sectionStyle;
@@ -192,12 +197,15 @@ namespace LumiWorld.Testing
                     DrawDisasterTab();
                     break;
                 case 3:
-                    DrawTimeAndMoneyTab();
+                    DrawIllnessTab();
                     break;
                 case 4:
-                    DrawScoreTab();
+                    DrawTimeAndMoneyTab();
                     break;
                 case 5:
+                    DrawScoreTab();
+                    break;
+                case 6:
                     DrawCardsTab();
                     break;
             }
@@ -325,6 +333,8 @@ namespace LumiWorld.Testing
         // ====================================================================
         private void DrawDisasterTab()
         {
+            disasterScrollPos = GUILayout.BeginScrollView(disasterScrollPos, GUILayout.Height(485));
+
             GUILayout.BeginVertical(sectionStyle);
             GUILayout.Label("<b>🌪️ ĐIỀU KHIỂN THIÊN TAI (DISASTERS)</b>", headerStyle);
 
@@ -444,6 +454,266 @@ namespace LumiWorld.Testing
             GUILayout.EndHorizontal();
 
             GUILayout.EndVertical();
+
+            GUILayout.Space(6);
+
+            GUILayout.BeginVertical(sectionStyle);
+            GUILayout.Label("<b>❄️ THIÊN TAI & BĂNG ĐẢO 4 (FROSTVEIL)</b>", headerStyle);
+
+            bool frostUnlocked = islandMgr != null && islandMgr.IsUnlocked("frost");
+            int activeIce = mgr != null ? mgr.ActiveFrostIceCount : 0;
+            GUILayout.Label(
+                $"<b>Frostveil:</b> {(frostUnlocked ? "Đã mở khóa" : "Chưa mở khóa")}  |  <b>Khối băng mọc:</b> {activeIce}/6",
+                statusStyle);
+
+            GUILayout.BeginHorizontal();
+            if (islandMgr != null && frostUnlocked && activeIsland != "frost")
+            {
+                if (GUILayout.Button("🧭 Bay Tới Đảo 4 (Frostveil)", btnPurple))
+                {
+                    islandMgr.FocusIsland("frost");
+                }
+            }
+            if (GUILayout.Button("🔥 +5 Thermal Warmth", btnOrange))
+            {
+                GiveCardById("ThermalWarmth", 5);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🧊 Mọc Khối Băng (Ice Block)", btnNormal))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnFrostIceBlock();
+            }
+            if (GUILayout.Button("☀️ Dọn Hết Băng & Hàn Khí", btnGreen))
+            {
+                DisasterRuntimeManager.Instance?.TestClearFrostIceBlocks();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🌬️ Gió Rét (Frost Gale)", btnNormal))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnFrostGale();
+            }
+            if (GUILayout.Button("❄️ Bão Tuyết (Blizzard)", btnOrange))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnBlizzard();
+            }
+            if (GUILayout.Button("🧊 Mưa Đá (Hailstorm)", btnRed))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnHailstorm();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(4);
+            GUILayout.Label("<b>✨ Xem Nhanh Viền Màn Hình Động Đảo 4:</b>", statusStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Viền Gió Rét", btnNormal))
+            {
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.FrostGale);
+            }
+            if (GUILayout.Button("Viền Bão Tuyết", btnOrange))
+            {
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.Blizzard);
+            }
+            if (GUILayout.Button("Viền Mưa Đá", btnRed))
+            {
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.Hailstorm);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndVertical();
+            GUILayout.EndScrollView();
+        }
+
+        // ====================================================================
+        // TAB 4: BỆNH SINH VẬT (PHASE 5C — 4 ĐẢO)
+        // ====================================================================
+        private void DrawIllnessTab()
+        {
+            illnessScrollPos = GUILayout.BeginScrollView(illnessScrollPos, GUILayout.Height(485));
+
+            var prod = ResourceProductionRuntime.Instance;
+            bool heatUnlocked = ResourceProductionRuntime.IsHeatFeverUnlocked();
+            bool frostUnlocked = ResourceProductionRuntime.IsFrostColdUnlocked();
+
+            GUILayout.BeginVertical(sectionStyle);
+            GUILayout.Label("<b>🩺 BỆNH SINH VẬT 4 ĐẢO (PHASE 5C)</b>", headerStyle);
+
+            if (prod == null)
+            {
+                GUILayout.Label("⚠️ ResourceProductionRuntime chưa hoạt động trong Scene hiện tại.", statusStyle);
+                GUILayout.EndVertical();
+                GUILayout.EndScrollView();
+                return;
+            }
+
+            GUILayout.Label(
+                $"<b>Cổng mở bệnh:</b>  Sốt nóng (Đảo 3): {(heatUnlocked ? "<color=#4ADE80>ĐÃ MỞ</color>" : "<color=#F87171>CHƯA MỞ</color>")}   |   " +
+                $"Cảm lạnh (Đảo 4): {(frostUnlocked ? "<color=#4ADE80>ĐÃ MỞ</color>" : "<color=#F87171>CHƯA MỞ</color>")}",
+                statusStyle);
+
+            illnessBypassIslandGate = GUILayout.Toggle(
+                illnessBypassIslandGate,
+                " Bỏ qua khóa Đảo 3 / Đảo 4 khi bấm gây bệnh thử (chỉ dùng để test nhanh)");
+
+            if (!string.IsNullOrEmpty(lastIllnessCheatMsg))
+            {
+                GUILayout.Label($"<color=#FDE047>▸ {lastIllnessCheatMsg}</color>", statusStyle);
+            }
+
+            GUILayout.Space(4);
+            GUILayout.Label("<b>🦠 Gây bệnh thử 1 con ngẫu nhiên (Patient Zero · Legend miễn dịch):</b>", statusStyle);
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🥶 Cảm Lạnh NẶNG (Đảo 4)", btnRed))
+            {
+                TriggerCheatInfect(prod, CreatureIllnessKind.FrostCold, CreatureIllnessSeverity.Severe, HabitatIsland.Frost);
+            }
+            if (GUILayout.Button("❄️ Cảm Lạnh Thường (Starter)", btnNormal))
+            {
+                TriggerCheatInfect(prod, CreatureIllnessKind.FrostCold, CreatureIllnessSeverity.Normal, HabitatIsland.Starter);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🔥 Sốt Nóng (Đảo 3)", btnOrange))
+            {
+                TriggerCheatInfect(prod, CreatureIllnessKind.HeatFever, CreatureIllnessSeverity.Normal, HabitatIsland.Arid);
+            }
+            if (GUILayout.Button("🌧️ Ốm Ẩm / Cảm Thường (Đảo 1-2)", btnNormal))
+            {
+                TriggerCheatInfect(prod, CreatureIllnessKind.GeneralDamp, CreatureIllnessSeverity.Normal, HabitatIsland.Starter);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(4);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("⚡ Ép 1 Nhịp Lây Lan Biome", btnPurple))
+            {
+                int spread = prod.TestForceContagionStep();
+                lastIllnessCheatMsg = spread > 0
+                    ? $"Đã lây thêm {spread} sinh vật trong các biome đang có bệnh."
+                    : "Chưa lây thêm con nào (chưa có con bệnh hoặc các con còn lại đã bệnh / miễn dịch / Legend).";
+            }
+            if (GUILayout.Button("💚 Chữa Hết & Xóa Miễn Dịch", btnGreen))
+            {
+                int healed = prod.TestHealAllIllnesses(clearImmunity: true);
+                lastIllnessCheatMsg = $"Đã reset khỏe mạnh cho {healed} sinh vật (kèm xóa miễn dịch tạm để test lại).";
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndVertical();
+
+            GUILayout.Space(4);
+
+            // Cấp thuốc chữa bệnh nhanh
+            GUILayout.BeginVertical(sectionStyle);
+            GUILayout.Label("<b>🧪 CẤP THUỐC CHỮA BỆNH VÀO KHO (HERBAL)</b>", headerStyle);
+
+            if (GUILayout.Button("✨ +5 TẤT CẢ 8 LOẠI THUỐC HERBAL (ĐẢO 1 → 4)", btnGreen))
+            {
+                int count = GrantAllCheatMedicines(5);
+                lastIllnessCheatMsg = $"Đã cộng +5 mỗi loại cho {count}/8 thuốc Herbal vào Warehouse.";
+            }
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("+5 F6 (Trị Lạnh)", btnOrange))
+            {
+                GrantSingleCheatMedicine(CreatureIllnessSettings.HearthBellWarmingTonicId, 5, "Hearth-Bell Warming Tonic (F6)");
+            }
+            if (GUILayout.Button("+5 F7 (Panacea 0s)", btnPurple))
+            {
+                GrantSingleCheatMedicine(CreatureIllnessSettings.AuroraPanaceaElixirId, 5, "Aurora Panacea Elixir (F7)");
+            }
+            if (GUILayout.Button("+5 Saffron (Sốt)", btnOrange))
+            {
+                GrantSingleCheatMedicine(CreatureIllnessSettings.SaffronCactusElixirId, 5, "Saffron Cactus Elixir");
+            }
+            if (GUILayout.Button("+5 Forest Syrup", btnNormal))
+            {
+                GrantSingleCheatMedicine(CreatureIllnessSettings.ForestHerbalSyrupId, 5, "Forest Herbal Syrup");
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndVertical();
+
+            GUILayout.Space(4);
+
+            // Danh sách trạng thái trực tiếp
+            GUILayout.BeginVertical(sectionStyle);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("<b>📋 TRẠNG THÁI HIỆN TẠI TRÊN BẢN ĐỒ</b>", headerStyle);
+            if (GUILayout.Button("Log Console", GUILayout.Width(95), GUILayout.Height(24)))
+            {
+                Debug.Log(prod.BuildIllnessDiagnosticSummary());
+                lastIllnessCheatMsg = "Đã in bảng chẩn đoán bệnh 4 đảo ra Unity Console.";
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Label(prod.BuildIllnessDiagnosticSummary(), statusStyle);
+            GUILayout.EndVertical();
+
+            GUILayout.EndScrollView();
+        }
+
+        private void TriggerCheatInfect(
+            ResourceProductionRuntime prod,
+            CreatureIllnessKind kind,
+            CreatureIllnessSeverity severity,
+            HabitatIsland island)
+        {
+            bool ok = prod.TestInfectRandomResident(
+                kind,
+                severity,
+                island,
+                out _,
+                out string msg,
+                ignoreIslandUnlockGate: illnessBypassIslandGate);
+            lastIllnessCheatMsg = msg;
+            if (ok) Debug.Log($"[Illness Cheat] {msg}");
+            else Debug.LogWarning($"[Illness Cheat] {msg}");
+        }
+
+        private int GrantAllCheatMedicines(int amount)
+        {
+            var inv = ResourceInventory.Instance;
+            if (inv == null) return 0;
+
+            string[] medIds =
+            {
+                CreatureIllnessSettings.HerbalFlowerPowderId,
+                CreatureIllnessSettings.ForestHerbalSyrupId,
+                CreatureIllnessSettings.LotusMintTeaId,
+                CreatureIllnessSettings.SylvanElixirId,
+                CreatureIllnessSettings.SaffronCactusElixirId,
+                CreatureIllnessSettings.DesertMyrrhIncenseId,
+                CreatureIllnessSettings.HearthBellWarmingTonicId,
+                CreatureIllnessSettings.AuroraPanaceaElixirId
+            };
+
+            int addedTypes = 0;
+            foreach (string id in medIds)
+            {
+                ResourceData res = ResourceCatalog.Find(id) ?? LumiWorld.Economy.Crafting.CraftingCatalog.GetResource(id);
+                if (res != null && inv.Add(res, amount) > 0) addedTypes++;
+            }
+            EconomySaveSystem.Instance?.SaveNow();
+            HexPlacementPreviewHUD.ShowFeedbackToast($"[Cheat] +{amount} all {addedTypes} Herbal medicines");
+            return addedTypes;
+        }
+
+        private void GrantSingleCheatMedicine(string resourceId, int amount, string label)
+        {
+            var inv = ResourceInventory.Instance;
+            if (inv == null) { lastIllnessCheatMsg = "Chưa tìm thấy ResourceInventory."; return; }
+            ResourceData res = ResourceCatalog.Find(resourceId) ?? LumiWorld.Economy.Crafting.CraftingCatalog.GetResource(resourceId);
+            if (res == null) { lastIllnessCheatMsg = $"Không tìm thấy ResourceData: {resourceId}"; return; }
+            inv.Add(res, amount);
+            EconomySaveSystem.Instance?.SaveNow();
+            lastIllnessCheatMsg = $"Đã cộng +{amount} {label} vào Warehouse.";
+            HexPlacementPreviewHUD.ShowFeedbackToast($"[Cheat] +{amount} {label}");
         }
 
         // ====================================================================
@@ -561,6 +831,10 @@ namespace LumiWorld.Testing
             if (GUILayout.Button("🌧️ +1 Thẻ Mưa (Rain)", btnNormal))
             {
                 GiveCardById("Rain", 1);
+            }
+            if (GUILayout.Button("🔥 +5 Thermal Warmth", btnOrange))
+            {
+                GiveCardById("ThermalWarmth", 5);
             }
             if (GUILayout.Button("🌊 +1 Thẻ Sông (River)", btnNormal))
             {
