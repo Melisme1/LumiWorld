@@ -655,8 +655,9 @@ namespace LumiWorld.Acs
         public void AdvanceRecoveryTo(double gameSeconds, List<CreatureIllnessEvent> eventsOut = null)
         {
             ValidateTime(gameSeconds);
-            if (gameSeconds < GameSeconds)
-                throw new ArgumentOutOfRangeException(nameof(gameSeconds));
+            // Đồng hồ bệnh có thể đã đi trước đồng hồ chăm sóc (khởi tạo bằng ProductionSeconds, hoặc nạp từ save).
+            // Thời điểm cũ hơn thì không có gì để hồi phục thêm: bỏ qua, không ném lỗi làm dừng cả vòng cập nhật biome.
+            if (gameSeconds < GameSeconds) return;
 
             timeline.MonotonicSeconds = gameSeconds;
             timers.Tick();
