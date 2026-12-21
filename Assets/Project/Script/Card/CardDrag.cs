@@ -335,6 +335,7 @@ public class CardDrag : MonoBehaviour,
                 draggedCard.IsRiverCard() ||
                 draggedCard.IsRainCard() ||
                 draggedCard.IsWindSweep() ||
+                draggedCard.IsThermalWarmth() ||
                 draggedCard.IsDivineRevival() ||
                 draggedCard.IsRestoreCard() ||
                 draggedCard.IsTerraformTool() ||
@@ -342,7 +343,10 @@ public class CardDrag : MonoBehaviour,
 
             if (draggedCard != null && draggedCard.cardType == CardType.Terrain && !hasDedicatedPlacementSfx)
             {
-                GameAudioManager.Instance?.PlayPlace();
+                if (string.Equals(draggedCard.islandId, "frost", System.StringComparison.OrdinalIgnoreCase))
+                    GameAudioManager.Instance?.PlayFrostBiomePlace();
+                else
+                    GameAudioManager.Instance?.PlayPlace();
             }
             else if (!hasDedicatedPlacementSfx)
             {
