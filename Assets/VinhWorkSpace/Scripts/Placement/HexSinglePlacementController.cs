@@ -488,6 +488,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool warmed = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var thermalManager) &&
                 thermalManager.TryUseThermalWarmth(currentHoverHex, targetTileObj, placementFee);
+            if (warmed) GameAudioManager.Instance?.PlayThermalWarmth();
             CancelPreview();
             return warmed;
         }
