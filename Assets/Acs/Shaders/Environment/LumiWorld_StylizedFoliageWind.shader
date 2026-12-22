@@ -71,20 +71,19 @@ Shader "LumiWorld/Environment/StylizedFoliageWind"
         CBUFFER_END
 
         // Computes smooth, root-pinned world-space wind displacement synchronized across all passes.
+        // Uses strictly continuous spatial phase (never discontinuous per-island VC.g or vertex hash)
+        // so Meshy UV-seam split vertices at identical positions always move bit-identically with zero tearing.
         float3 ApplyFoliageWindWS(float3 positionOS, float3 positionWS, half4 vertexColor)
         {
             float weight;
-            float phase;
             if (_UseVertexColorMask > 0.5)
             {
                 weight = saturate((float)vertexColor.r);
-                phase = (float)vertexColor.g * 6.2831853;
             }
             else
             {
                 float h = saturate((positionOS.y - _FallbackPinHeight) / max(0.02, _FallbackTopHeight - _FallbackPinHeight));
                 weight = pow(h, 1.6);
-                phase = frac(dot(positionOS.xz, float2(12.9898, 78.233))) * 6.2831853;
             }
 
             if (weight <= 0.0005 || (_WindAmplitude <= 0.0001 && _FlutterStrength <= 0.0001))
@@ -108,9 +107,10 @@ Shader "LumiWorld/Environment/StylizedFoliageWind"
                            + sin(t * (_WindSpeed * 0.53) - spatialPhase * 0.7 + 1.3) * 0.35;
             float leanBias = 0.25 + 0.75 * (gustWave * 0.5 + 0.5);
 
-            // Per-stem/petal micro-flutter phased by baked Vertex Color G
-            float flutter = sin(t * _FlutterSpeed + phase + dot(positionWS.xz, float2(2.7, 3.1)));
-            float crossFlutter = cos(t * (_FlutterSpeed * 0.87) + phase * 1.37);
+            // Continuous spatial micro-flutter across leaves/petals (seam-invariant across split UV vertices)
+            float continuousPhase = dot(positionWS.xz, float2(2.3, 2.9)) + positionWS.y * 1.4;
+            float flutter = sin(t * _FlutterSpeed + continuousPhase);
+            float crossFlutter = cos(t * (_FlutterSpeed * 0.87) + continuousPhase * 1.13 + 0.7);
 
             float amp = _WindAmplitude * globalWind;
             float flt = _FlutterStrength * min(globalWind, 1.8);

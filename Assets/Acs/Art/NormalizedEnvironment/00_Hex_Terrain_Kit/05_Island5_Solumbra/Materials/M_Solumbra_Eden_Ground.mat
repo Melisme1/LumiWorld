@@ -1,0 +1,154 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Solumbra_Eden_Ground
+  m_Shader: {fileID: 4800000, guid: f4d0b1026d88e4b41a56a202606ef686, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CausticsTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DayMossTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DaySideNormal:
+        m_Texture: {fileID: 2800000, guid: 7356e266b4ef35749b1af36886731170, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DaySideTex:
+        m_Texture: {fileID: 2800000, guid: d38db3b14967864478e37aef2b7a050f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DayTopNormal:
+        m_Texture: {fileID: 2800000, guid: db0320d83823eb94382fd2ffa5478b62, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DayTopTex:
+        m_Texture: {fileID: 2800000, guid: eef2f1d76f9f75f43b17fbe5c3196b20, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EdenDayGoboTex:
+        m_Texture: {fileID: 2800000, guid: e3cc7be6c7a8437409b07b3dd518ce6a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EdenNightGoboTex:
+        m_Texture: {fileID: 2800000, guid: a2acc068baffccc49886d9007bad7095, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MossRimMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MothhavenSunGoboTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NightMossTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NightSideNormal:
+        m_Texture: {fileID: 2800000, guid: 8c1d634d92a2a9145b00d695a3a370e4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NightSideTex:
+        m_Texture: {fileID: 2800000, guid: fc6ee37e8efd05446a2f10ec762ed4e8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NightTopNormal:
+        m_Texture: {fileID: 2800000, guid: 0f8ee173d66705c46a2cca4881a3e582, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NightTopTex:
+        m_Texture: {fileID: 2800000, guid: 953b8aaaabbcf014a9383af8e1e0eb80, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StarwellCompassTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BedCausticStrength: 0.45
+    - _BevelEdge1: 0.45
+    - _BevelEdge2: 0.86
+    - _BevelRimHighlight: 0.08
+    - _CompassNightEmissive: 0.32
+    - _CompassStrength: 0.95
+    - _DayAmbientScale: 0.46
+    - _DiffuseWrap: 0.28
+    - _EdenDayGoboBoost: 1.35
+    - _EdenNightGlowIntensity: 1.15
+    - _EdenNightShadowStrength: 0.78
+    - _MossEdgeWobble: 0.045
+    - _MossTiling: 0.55
+    - _MothhavenMossNightGlow: 0.14
+    - _MothhavenNightMistIntensity: 0.22
+    - _MothhavenSunIntensity: 0.85
+    - _NightBlend: 0
+    - _NightDirectScale: 0.48
+    - _NightRimStrength: 0.16
+    - _SeamCreaseTint: 0.16
+    - _ShadowStrength: 0.42
+    - _ShoreStart: 0.04
+    - _SideNormalScale: 0.55
+    - _SideTilingX: 3
+    - _SolumbraMode: 1
+    - _TopNormalScale: 0.52
+    - _TopTiling: 0.42
+    - _UseGlobalNightBlend: 0
+    - _UseMossRim: 0
+    - _WaterThreshold: 0.34
+    m_Colors:
+    - _BedCausticColor: {r: 1, g: 0.9, b: 0.58, a: 1}
+    - _CompassDayColor: {r: 1.12, g: 0.82, b: 0.32, a: 1}
+    - _CompassNightColor: {r: 1.28, g: 1.24, b: 1.12, a: 1}
+    - _DayBedDeepColor: {r: 0.15999997, g: 0.53999996, b: 0.56, a: 1}
+    - _DayBedShallowColor: {r: 0.52, g: 0.8, b: 0.7, a: 1}
+    - _DayShoreCopingColor: {r: 0.94, g: 0.86, b: 0.7, a: 1}
+    - _DaySideTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DayTopTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DisasterTint: {r: 1, g: 1, b: 1, a: 1}
+    - _EdenDayGoboOffset: {r: 0, g: -0.09, b: 0, a: 0}
+    - _EdenDayGoboScale: {r: 0.88, g: 1.08, b: 1, a: 1}
+    - _EdenNightGlowColor: {r: 1.55, g: 1.02, b: 0.5, a: 1}
+    - _EdenNightGoboOffset: {r: 0, g: -0.02, b: 0, a: 0}
+    - _EdenNightGoboScale: {r: 0.98, g: 0.98, b: 1, a: 1}
+    - _EdenNightShadowColor: {r: 0.24, g: 0.25, b: 0.44, a: 1}
+    - _MothhavenMossGlowColor: {r: 0.27999997, g: 0.85, b: 0.88, a: 1}
+    - _MothhavenNightMistColor: {r: 0.58, g: 0.56, b: 0.88, a: 1}
+    - _MothhavenSunColor: {r: 1.35, g: 1.08, b: 0.56, a: 1}
+    - _NightBedColor: {r: 0.046999976, g: 0.07499998, b: 0.23899996, a: 1}
+    - _NightDirectTint: {r: 0.76, g: 0.78, b: 0.96, a: 1}
+    - _NightGroundAmbient: {r: 0.28, g: 0.28, b: 0.42, a: 1}
+    - _NightRimColor: {r: 0.54999995, g: 0.68, b: 1, a: 1}
+    - _NightShoreCopingColor: {r: 0.43999997, g: 0.45999992, b: 0.68, a: 1}
+    - _NightSideTint: {r: 1.22, g: 1.18, b: 1.24, a: 1}
+    - _NightSkyAmbient: {r: 0.52, g: 0.52, b: 0.68, a: 1}
+    - _NightTopTint: {r: 1.18, g: 1.14, b: 1.14, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

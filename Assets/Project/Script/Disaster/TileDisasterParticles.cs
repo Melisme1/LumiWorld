@@ -181,7 +181,7 @@ namespace LumiWorld.Acs
             if (smokeSystem != null)
             {
                 smokeSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(smokeSystem.gameObject);
+                SafeDestroy(smokeSystem.gameObject);
                 smokeSystem = null;
             }
 
@@ -203,9 +203,16 @@ namespace LumiWorld.Acs
             if (smokeSystem != null)
             {
                 smokeSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(smokeSystem.gameObject);
+                SafeDestroy(smokeSystem.gameObject);
                 smokeSystem = null;
             }
+        }
+
+        private static void SafeDestroy(Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Destroy(obj);
+            else DestroyImmediate(obj);
         }
 
         private void StopFire()
@@ -213,7 +220,7 @@ namespace LumiWorld.Acs
             if (fireSystem != null)
             {
                 fireSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(fireSystem.gameObject);
+                SafeDestroy(fireSystem.gameObject);
                 fireSystem = null;
             }
         }
@@ -223,7 +230,7 @@ namespace LumiWorld.Acs
             if (cycloneSystem != null)
             {
                 cycloneSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(cycloneSystem.gameObject);
+                SafeDestroy(cycloneSystem.gameObject);
                 cycloneSystem = null;
             }
         }
@@ -233,7 +240,7 @@ namespace LumiWorld.Acs
             if (cycloneLightningSystem != null)
             {
                 cycloneLightningSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(cycloneLightningSystem.gameObject);
+                SafeDestroy(cycloneLightningSystem.gameObject);
                 cycloneLightningSystem = null;
             }
         }
@@ -243,7 +250,7 @@ namespace LumiWorld.Acs
             if (cycloneRainSystem != null)
             {
                 cycloneRainSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(cycloneRainSystem.gameObject);
+                SafeDestroy(cycloneRainSystem.gameObject);
                 cycloneRainSystem = null;
             }
         }
@@ -299,7 +306,7 @@ namespace LumiWorld.Acs
 
             // Tắt collider (nếu prefab lỡ kèm) để không chặn raycast đặt thẻ.
             var collider = go.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
+            if (collider != null) SafeDestroy(collider);
 
             // Đảm bảo particle luôn render đè lên mặt biển (mặt biển Queue 2900 / sortingOrder 0)
             // và không bị occlusion culling hay frustum culling cắt mất khi đổi góc camera.

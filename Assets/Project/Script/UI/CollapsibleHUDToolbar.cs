@@ -695,6 +695,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             {
                 var d = disasterMgr.ActiveDisasters[i];
                 if (d == null || d.IsExpired) continue;
+                if (DisasterWarningUI.IsPermanentIslandObstacle(d)) continue;
                 bool hasFiniteTimer = d.totalSeconds > 0 && d.totalSeconds < 1e6;
                 int secs = hasFiniteTimer ? Mathf.CeilToInt(Mathf.Max(0f, (float)d.remainingSeconds)) : 0;
                 string dName = DisasterCatalog.DisplayName(d.kind);
@@ -787,12 +788,30 @@ public class CollapsibleHUDToolbar : MonoBehaviour
                 return islandId == "desert"
                     ? $"Blocking {location}. Clear with Wind Sweep."
                     : $"Blocking {location}. Tap Locate to inspect.";
+            case DisasterKind.RainSquall:
+                return $"Heavy rain over {location} (-35% speed). Dispel with Rainbow Sunbreak.";
+            case DisasterKind.Drought:
+                return $"Drying {location} (halted). Cool with Rain.";
+            case DisasterKind.ForestFire:
+                return $"Burning {location}! Extinguish with Rain or Divine Revival.";
+            case DisasterKind.DampMist:
+                return $"Marsh mist over {location} (-30% speed). Clear with Rainbow Sunbreak.";
+            case DisasterKind.Cyclone:
+                return $"Cyclone wrapping {location} (halted). Dispel with Rainbow Sunbreak.";
+            case DisasterKind.MonsoonTempest:
+                return $"Tempest striking {location}! Stop with Rainbow Sunbreak.";
             case DisasterKind.Sandstorm:
                 return $"Sweeping across {location} (-50% speed).";
             case DisasterKind.Heatwave:
                 return $"Scorching {location}. Cool with Rain.";
             case DisasterKind.VolcanicEruption:
                 return $"Lava fallout on {location}. Cool with Rain.";
+            case DisasterKind.FrostGale:
+                return $"Chilling {location} (-35% speed). Warm with Thermal Warmth.";
+            case DisasterKind.Blizzard:
+                return $"Blizzard wrapping {location}. Break with Thermal Warmth.";
+            case DisasterKind.Hailstorm:
+                return $"Hailstorm battering {location}! Stop with Thermal Warmth.";
             default:
                 return $"Affecting {location}. Tap Locate to inspect.";
         }

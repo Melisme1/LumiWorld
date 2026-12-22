@@ -358,13 +358,35 @@ namespace LumiWorld.Testing
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("🌪️ Sinh Lốc Xoáy (Cyclone)", btnNormal))
+            if (GUILayout.Button("🌦️ Mưa Giông (Rain Squall · I1)", btnNormal))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.RainSquall);
+            }
+            if (GUILayout.Button("☀️ Hạn Hán (Drought · I1)", btnOrange))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.Drought);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🌫️ Sương Ẩm (Damp Mist · I2)", btnNormal))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.DampMist);
+            }
+            if (GUILayout.Button("🌪️ Lốc Xoáy (Cyclone · I2)", btnNormal))
             {
                 DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.Cyclone);
             }
-            if (GUILayout.Button("☀️ Sinh Hạn Hán (Drought)", btnOrange))
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("⛈️ Giông Nhiệt Đới (Monsoon · I2)", btnRed))
             {
-                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.Drought);
+                DisasterRuntimeManager.Instance?.TestSpawn(DisasterKind.MonsoonTempest);
+            }
+            if (GUILayout.Button("🌈 +5 Rainbow Sunbreak (I1/I2)", btnGreen))
+            {
+                GiveCardById("RainbowSunbreak", 5);
             }
             GUILayout.EndHorizontal();
 

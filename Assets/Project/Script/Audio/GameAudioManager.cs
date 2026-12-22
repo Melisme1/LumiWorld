@@ -614,7 +614,9 @@ public class GameAudioManager : MonoBehaviour
             {
                 var d = list[i];
                 if (d == null) continue;
-                if (d.kind == LumiWorld.Acs.DisasterKind.Cyclone) hasStorm = true;
+                if (d.kind == LumiWorld.Acs.DisasterKind.Cyclone ||
+                    d.kind == LumiWorld.Acs.DisasterKind.RainSquall ||
+                    d.kind == LumiWorld.Acs.DisasterKind.MonsoonTempest) hasStorm = true;
                 else if (d.kind == LumiWorld.Acs.DisasterKind.ForestFire) hasFire = true;
                 else if (d.kind == LumiWorld.Acs.DisasterKind.Drought) hasDrought = true;
             }

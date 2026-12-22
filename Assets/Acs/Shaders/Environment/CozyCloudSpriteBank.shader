@@ -12,6 +12,8 @@ Shader "LumiWorld/Environment/CozyCloudSpriteBank"
         _EdgeFluffStrength ("Fluffy Edge Wisp Strength", Range(0, 0.6)) = 0.32
         _InnerDetailStrength ("Inner Cotton Shading Strength", Range(0, 0.4)) = 0.18
         _Opacity ("Overall Opacity", Range(0, 1)) = 0.95
+        _FlashColor ("Intra-Cloud Lightning Flash Color", Color) = (0.42, 0.92, 1.0, 1.0)
+        _FlashStrength ("Intra-Cloud Flash Strength", Range(0, 1)) = 0.0
     }
 
     SubShader
@@ -75,6 +77,8 @@ Shader "LumiWorld/Environment/CozyCloudSpriteBank"
                 float _EdgeFluffStrength;
                 float _InnerDetailStrength;
                 float _Opacity;
+                half4 _FlashColor;
+                float _FlashStrength;
             CBUFFER_END
 
             UNITY_INSTANCING_BUFFER_START(Props)
@@ -138,6 +142,7 @@ Shader "LumiWorld/Environment/CozyCloudSpriteBank"
                 output.positionCS = TransformWorldToHClip(worldPos);
 
                 float4 tile = UNITY_ACCESS_INSTANCED_PROP(Props, _TileRect);
+                if (dot(tile.xy, tile.xy) < 0.0001) tile = float4(0.5, 0.5, 0.5, 0.0);
                 float2 safeUv = lerp(float2(0.02, 0.02), float2(0.98, 0.98), input.uv);
                 if (tile.x < 0.0)
                 {
@@ -147,7 +152,9 @@ Shader "LumiWorld/Environment/CozyCloudSpriteBank"
                 output.uvAtlas = safeUv * tile.xy + tile.zw;
                 output.uvLocal = input.uv;
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
-                output.tintAlpha = UNITY_ACCESS_INSTANCED_PROP(Props, _TintAlpha);
+                float4 ta = UNITY_ACCESS_INSTANCED_PROP(Props, _TintAlpha);
+                if (dot(ta, ta) < 0.0001) ta = float4(1.0, 1.0, 1.0, 1.0);
+                output.tintAlpha = ta;
                 output.worldPos = worldPos;
                 return output;
             }
@@ -185,6 +192,13 @@ Shader "LumiWorld/Environment/CozyCloudSpriteBank"
 
                 float rim = smoothstep(0.50, 0.95, input.uvLocal.y) * smoothstep(0.18, 0.78, density);
                 col = lerp(col, _RimColor.rgb, saturate(rim * _RimStrength));
+
+                // Optional internal storm sheet-lightning illumination (0 for cozy/world clouds)
+                if (_FlashStrength > 0.001)
+                {
+                    float coreGlow = smoothstep(0.22, 0.85, density) * (0.45 + 0.55 * innerNoise) * (1.0 - 0.35 * verticalGrad);
+                    col += _FlashColor.rgb * (_FlashStrength * coreGlow * 1.15);
+                }
 
                 col = MixFog(col, input.fogFactor);
                 return half4(col, saturate(alpha));

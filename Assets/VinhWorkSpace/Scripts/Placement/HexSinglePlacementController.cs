@@ -491,6 +491,14 @@ public class HexSinglePlacementController : MonoBehaviour
             return warmed;
         }
 
+        if (cardData != null && cardData.IsRainbowSunbreak())
+        {
+            bool cleared = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var sunbreakManager) &&
+                sunbreakManager.TryUseRainbowSunbreak(currentHoverHex, targetTileObj, placementFee);
+            CancelPreview();
+            return cleared;
+        }
+
         if (cardData != null && cardData.IsDivineRevival())
         {
             bool revived = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager) &&
@@ -538,7 +546,11 @@ public class HexSinglePlacementController : MonoBehaviour
             if (isRainCard)
             {
                 var disasterState = targetTileObj.GetComponent<LumiWorld.Acs.TileDisasterState>();
-                if (disasterState != null && disasterState.Has(LumiWorld.Acs.DisasterKind.Cyclone))
+                if (disasterState != null &&
+                    LumiWorld.Acs.DisasterRuntimeManager.HasActiveSunbreakCurableDisaster(disasterState) &&
+                    !disasterState.isBurned &&
+                    !disasterState.Has(LumiWorld.Acs.DisasterKind.ForestFire) &&
+                    !disasterState.Has(LumiWorld.Acs.DisasterKind.Drought))
                 {
                     CancelPreview();
                     return false;
@@ -569,7 +581,13 @@ public class HexSinglePlacementController : MonoBehaviour
                         PlayCardUseEffect(cardData, spawnWorldPos);
 
                         if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainManager))
-                            rainManager.RegisterRainCardUse();
+                        {
+                            rainManager.RegisterRainCardUse(currentHoverHex);
+                            rainManager.NotifyRainCardCast(
+                                LumiWorld.Acs.DisasterRainStrength.Light,
+                                new[] { targetTileObj },
+                                curedDisaster: true);
+                        }
 
                         Debug.Log($"<color=#38BDF8>[LumiWorld Rain] Thẻ Mưa đã dập lửa / phục hồi ô {currentHoverHex} thành công!</color>");
 
@@ -856,8 +874,18 @@ public class HexSinglePlacementController : MonoBehaviour
                 GameAudioManager.Instance?.PlayRainShower();
                 if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainCardManager))
                 {
-                    rainCardManager.RegisterRainCardUse();
+                    rainCardManager.RegisterRainCardUse(currentHoverHex);
                     rainCardManager.NotifyRainTileImpact(currentHoverHex, LumiWorld.Acs.DisasterRainStrength.Light);
+                    GameObject currentTile = null;
+                    if (worldGenerator != null) worldGenerator.MapTiles.TryGetValue(currentHoverHex, out currentTile);
+                    if (currentTile == null) currentTile = targetTileObj;
+                    if (currentTile != null)
+                    {
+                        rainCardManager.NotifyRainCardCast(
+                            LumiWorld.Acs.DisasterRainStrength.Light,
+                            new[] { currentTile },
+                            curedDisaster: false);
+                    }
                 }
             }
         }
@@ -1123,6 +1151,8 @@ public class HexSinglePlacementController : MonoBehaviour
         currentActiveTileObj = null;
 
         var targets = new List<HexCoordinates>(cachedTriangleValidTargets);
+        var appliedTiles = new List<GameObject>(targets.Count);
+        bool curedAnyDisaster = false;
         int appliedCount = 0;
 
         for (int i = 0; i < targets.Count; i++)
@@ -1137,7 +1167,11 @@ public class HexSinglePlacementController : MonoBehaviour
             Vector3 spawnWorldPos = HexMetrics.HexToWorldPosition(hex, surfaceY) + cardData.placementOffset;
 
             var disasterState = tileObj.GetComponent<LumiWorld.Acs.TileDisasterState>();
-            if (disasterState != null && disasterState.Has(LumiWorld.Acs.DisasterKind.Cyclone))
+            if (disasterState != null &&
+                LumiWorld.Acs.DisasterRuntimeManager.HasActiveSunbreakCurableDisaster(disasterState) &&
+                !disasterState.isBurned &&
+                !disasterState.Has(LumiWorld.Acs.DisasterKind.ForestFire) &&
+                !disasterState.Has(LumiWorld.Acs.DisasterKind.Drought))
             {
                 continue;
             }
@@ -1174,6 +1208,8 @@ public class HexSinglePlacementController : MonoBehaviour
                         info.hasLushEnvironment = true;
                     }
                     PlayCardUseEffect(cardData, spawnWorldPos);
+                    appliedTiles.Add(tileObj);
+                    curedAnyDisaster = true;
                     appliedCount++;
                 }
                 continue;
@@ -1204,6 +1240,8 @@ public class HexSinglePlacementController : MonoBehaviour
                     PlayCardUseEffect(cardData, spawnWorldPos);
                     ShowPlacementScorePopup(pc);
                     WorldSaveSystem.RegisterPlacement(pc);
+                    if (worldGenerator.MapTiles.TryGetValue(hex, out GameObject transformedTile) && transformedTile != null)
+                        appliedTiles.Add(transformedTile);
                     appliedCount++;
                 }
             }
@@ -1226,7 +1264,8 @@ public class HexSinglePlacementController : MonoBehaviour
             }
             if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var rainManager))
             {
-                rainManager.RegisterRainCardUse();
+                rainManager.RegisterRainCardUse(targets[0]);
+                rainManager.NotifyRainCardCast(LumiWorld.Acs.DisasterRainStrength.Heavy, appliedTiles, curedAnyDisaster);
             }
             GameAudioManager.Instance?.PlayRainShower();
             WorldSaveSystem.MarkDirty();
@@ -1363,6 +1402,7 @@ public class HexSinglePlacementController : MonoBehaviour
     private static void PlayCardUseEffect(CardData cardData, Vector3 targetPosition)
     {
         if (cardData == null || cardData.useEffectPrefab == null) return;
+        if (cardData.IsRainCard() && LumiWorld.Acs.DisasterRuntimeManager.ExternalRainCardVfxActive) return;
 
         GameObject effect = Instantiate(
             cardData.useEffectPrefab,
