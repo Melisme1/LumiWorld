@@ -7,8 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Mat_BF-07_Meadow_Tulip_Wildflower_Mound
-    second: {fileID: 2100000, guid: a7350c85567d5911957866bcb94b05a3, type: 2}
+      name: Mat_BF_Shared_MeadowGrass
+    second: {fileID: 2100000, guid: 5a78e21fd03689de139f5b2bb91c2215, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_BF_Shared_GardenFlowers
+    second: {fileID: 2100000, guid: c2054bf402a54e0275906f8050c5764d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -7,8 +7,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Mat_BF-03_Golden_Wheat_Poppy_Sheaf
-    second: {fileID: 2100000, guid: aa25aefd50425aa3895334ee3d76dddb, type: 2}
+      name: Mat_BF_Shared_MeadowGrass
+    second: {fileID: 2100000, guid: 5a78e21fd03689de139f5b2bb91c2215, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_BF_Shared_ScarletBloom
+    second: {fileID: 2100000, guid: 16706c92bce89bd02cc9c3676a8be284, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_BF_Shared_GardenFlowers
+    second: {fileID: 2100000, guid: c2054bf402a54e0275906f8050c5764d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

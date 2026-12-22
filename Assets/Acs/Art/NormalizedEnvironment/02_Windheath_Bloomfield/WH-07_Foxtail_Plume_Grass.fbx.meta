@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Mat_WH-07_Foxtail_Plume_Grass
     second: {fileID: 2100000, guid: b14789cba36153d68bba7ab57f98cfb1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_WH_Shared_FlaxBlue
+    second: {fileID: 2100000, guid: 66c00cfd12cc5dfeab994a5fd0d8e411, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

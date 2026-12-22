@@ -185,7 +185,7 @@ namespace LumiWorld.Acs.Editor
                 "resource.crystalglade.arctic_cloudberry", "Arctic Cloudberry",
                 "Sunlit honey-amber cloudberries nestled inside frost-rimmed boreal calyx leaves.",
                 25, "#FFAD3B", "Assets/Acs/Icons/Crystalglade/lumi_t2_crystalglade_arctic_cloudberry.png",
-                ("rimechime", AffinityRole.Primary), ("glacistalk", AffinityRole.Primary), ("yukiveil", AffinityRole.Secondary)),
+                ("rimechime", AffinityRole.Primary), ("yukiveil", AffinityRole.Secondary), ("laprism", AffinityRole.Secondary)),
 
             // Driftfloe (4)
             new RawResourceSpec(
@@ -245,7 +245,7 @@ namespace LumiWorld.Acs.Editor
                 "resource.frostspire.spire_ice_quartz", "Spire Ice-Quartz",
                 "Towering cobalt-azure hexagonal ice-quartz prisms rooted in dark Frostspire slate.",
                 25, "#52CCFF", "Assets/Acs/Icons/Frostspire/lumi_t2_frostspire_spire_ice_quartz.png",
-                ("yukiveil", AffinityRole.Primary), ("smilofrost", AffinityRole.Primary), ("rimechime", AffinityRole.Secondary)),
+                ("smilofrost", AffinityRole.Primary), ("rimechime", AffinityRole.Secondary), ("narvelis", AffinityRole.Secondary)),
 
             // Aurorafield Secret Epic (3)
             new RawResourceSpec(

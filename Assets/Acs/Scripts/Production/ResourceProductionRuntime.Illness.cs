@@ -65,11 +65,12 @@ namespace LumiWorld.Acs
         // Lifecycle Wiring (Called from ResourceProductionRuntime)
         // ------------------------------------------------------------------
 
-        private void InitializeIllnessService()
+        private void InitializeIllnessService(double? initialGameSeconds = null)
         {
             if (creatureIllness == null) creatureIllness = new CreatureIllnessSettings();
+            double startSeconds = initialGameSeconds ?? (simulation != null ? simulation.Care.GameSeconds : ProductionSeconds);
             if (illnessService == null)
-                illnessService = new CreatureIllnessService(ProductionSeconds);
+                illnessService = new CreatureIllnessService(startSeconds);
 
             cachedMedicineRules = creatureIllness.BuildMedicineRules();
             illnessFingerprint = JsonUtility.ToJson(creatureIllness);
@@ -130,6 +131,8 @@ namespace LumiWorld.Acs
         private void AdvanceIllnessRecoveryTo(double gameSeconds)
         {
             if (illnessService == null) return;
+            // Guard against sub-microsecond clock read jitter or re-enable timestamp skew.
+            if (gameSeconds < illnessService.GameSeconds) return;
             illnessEventBuffer.Clear();
             illnessService.AdvanceRecoveryTo(gameSeconds, illnessEventBuffer);
             if (illnessEventBuffer.Count > 0)

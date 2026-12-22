@@ -109,8 +109,9 @@ namespace LumiWorld.Acs
             if (habitatManager == null) habitatManager = GetComponent<HabitatRuntimeManager>();
             worldGenerator = FindAnyObjectByType<HexWorldGenerator>();
             if (ledger == null) ledger = new ProductionLedger();
-            if (simulation == null) simulation = new CareProductionSimulation(ledger, ProductionSeconds);
-            InitializeIllnessService();
+            double initialSeconds = ProductionSeconds;
+            if (simulation == null) simulation = new CareProductionSimulation(ledger, initialSeconds);
+            InitializeIllnessService(simulation.Care.GameSeconds);
             simulation.FoodConsumed -= OnFoodConsumed;
             simulation.FoodConsumed += OnFoodConsumed;
             simulation.AutoFeedingEnabled = !clock.IsPaused;
@@ -491,7 +492,8 @@ namespace LumiWorld.Acs
             if (ledger == null || simulation == null || !simulation.IsRunning) return;
             double seconds = Math.Min(MaxOfflineProductionSeconds, Math.Max(0, offlineSeconds));
             if (seconds <= 0) return;
-            simulation.AdvanceTo(ProductionSeconds);
+            double now = ProductionSeconds;
+            simulation.AdvanceTo(now);
 
             // Split offline production at active recovery milestones so creatures that finish Recovering
             // mid-offline contribute only AFTER recovery completes (0 new illness/contagion offline).
@@ -502,7 +504,7 @@ namespace LumiWorld.Acs
                 double nextRecovery = illnessService != null ? illnessService.SecondsToNextRecoveryBoundary() : double.PositiveInfinity;
                 double slice = Math.Min(remaining, nextRecovery);
                 if (slice > 1e-6)
-                    ledger.AccrueOffline(slice, ProductionSeconds);
+                    ledger.AccrueOffline(slice, now);
 
                 bool anyRecovered = illnessService != null && illnessService.AdvanceOffline(slice);
                 remaining -= slice;

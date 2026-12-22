@@ -34,6 +34,8 @@ MonoBehaviour:
   lagoonGroundMaterial: {fileID: 0}
   lagoonWaterMaterial: {fileID: 0}
   lagoonMinHexCount: 3
+  seamlessGroundMaterial: {fileID: 2100000, guid: a4020001c1a24e118002000000000006, type: 2}
+  seamlessGroundMinHexCount: 3
   tileSurfacePrefabs:
   - {fileID: 7083926583255957305, guid: 22d8ff50cd08d7e4c885a31fd1056938, type: 3}
   - {fileID: 3334243754778974311, guid: 48ba8b4227be07a419322af4f1672943, type: 3}
