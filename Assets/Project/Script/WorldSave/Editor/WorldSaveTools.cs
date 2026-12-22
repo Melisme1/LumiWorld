@@ -122,27 +122,38 @@ public static class WorldSaveTools
     /// nên nếu không làm mới thì người thăm sẽ thiếu model của các đảo mới.
     /// </summary>
     [MenuItem("Tools/LumiWorld/Làm mới scene VisitWorld từ MapBuilding")]
-    public static void RefreshVisitScene()
+    public static void RefreshVisitScene() => RefreshVisitScene(true);
+
+    /// <summary>interactive=false: dùng cho tự đồng bộ, không hỏi lưu scene; có scene chưa lưu thì bỏ qua và trả về false.</summary>
+    public static bool RefreshVisitScene(bool interactive)
     {
-        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
         {
-            Debug.LogError("[LumiWorld Save] Thoát Play Mode trước khi làm mới VisitWorld.");
-            return;
+            if (interactive) Debug.LogError("[LumiWorld Save] Thoát Play Mode trước khi làm mới VisitWorld.");
+            return false;
         }
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if (interactive)
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
+        }
+        else
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                if (SceneManager.GetSceneAt(i).isDirty) return false;
+        }
 
         string[] guids = AssetDatabase.FindAssets("MapBuilding t:Scene");
         if (guids.Length == 0)
         {
             Debug.LogError("[LumiWorld Save] Không tìm thấy scene MapBuilding.");
-            return;
+            return false;
         }
         string source = AssetDatabase.GUIDToAssetPath(guids[0]);
         string target = Path.Combine(Path.GetDirectoryName(source), "VisitWorld.unity").Replace('\\', '/');
         if (!File.Exists(target))
         {
             CreateVisitScene();
-            return;
+            return true;
         }
 
         string previousScene = SceneManager.GetActiveScene().path;
@@ -157,7 +168,7 @@ public static class WorldSaveTools
         if (!EditorSceneManager.SaveScene(map, target, true))
         {
             Debug.LogError($"[LumiWorld Save] Không ghi được {target}.");
-            return;
+            return false;
         }
 
         // 3. Gắn lại phần riêng của chế độ thăm
@@ -212,6 +223,7 @@ public static class WorldSaveTools
         if (!string.IsNullOrEmpty(previousScene) && previousScene != target)
             EditorSceneManager.OpenScene(previousScene, OpenSceneMode.Single);
         Debug.Log($"[LumiWorld Save] Đã làm mới {target} từ {source} (giữ bàn tay thẻ vật cản, tắt hướng dẫn tính điểm).");
+        return true;
     }
 
     [MenuItem("Tools/LumiWorld/Xóa save của tôi (thử lại từ đầu)")]
