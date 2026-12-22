@@ -50,6 +50,38 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     private float appliedScale = -1f;
 
     private string[] allowedKinds = DefaultKinds;
+    private string viewIsland;
+    private bool configLoaded;
+
+    // Thiên tai gửi được theo từng đảo (khớp điều kiện DisasterRuntimeManager.SpawnDisaster phía chủ đảo).
+    // Hand chỉ hiện giao của danh sách này với obstacle.allowedKinds của server.
+    private static readonly Dictionary<string, string[]> IslandKinds = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
+    {
+        { "starter", new[] { "Obstacle", "BarrenLand", "Drought", "Cyclone", "ForestFire" } },
+        { "wet", new[] { "Obstacle", "BarrenLand", "Drought", "Cyclone" } },          // ô đảo Wet không cháy
+        { "desert", new[] { "Obstacle", "Sandstorm", "Heatwave", "VolcanicEruption" } },
+        { "frost", new[] { "Obstacle", "FrostGale", "Blizzard", "Hailstorm" } },
+    };
+
+    private static bool KindFitsIsland(string kind, string islandId)
+    {
+        if (string.IsNullOrWhiteSpace(kind)) return false;
+        if (!IslandKinds.TryGetValue(string.IsNullOrEmpty(islandId) ? "starter" : islandId, out string[] kinds)) return false;
+        return System.Array.Exists(kinds, k => string.Equals(k, kind.Trim(), System.StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string CurrentViewIsland()
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        return islands != null ? islands.ActiveIslandId : "starter";
+    }
+
+    private static string IslandDisplayName(string islandId)
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        string name = islands != null && islands.Catalog != null ? islands.Catalog.Find(islandId)?.displayName : null;
+        return string.IsNullOrEmpty(name) ? "this island" : name;
+    }
     private int feeCoins = 20;
 
     // Ô Nature của đảo đang thăm, lấy từ snapshot của chủ đảo (null = chưa dựng).
@@ -112,6 +144,20 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             CancelDrag();
             SetStatus("Cancelled. Drag a card onto a hex of this island.", Tone.Info);
         }
+        // Đổi bài khi camera sang đảo khác (mỗi đảo có thiên tai riêng).
+        if (configLoaded && dragged == null && !Busy && CurrentViewIsland() != viewIsland)
+        {
+            BuildCards();
+            ShowReadyStatus();
+        }
+    }
+
+    private void ShowReadyStatus()
+    {
+        if (cards.Count == 0)
+            SetStatus($"No obstacle cards for {IslandDisplayName(viewIsland)} yet.", Tone.Info);
+        else
+            SetStatus($"{IslandDisplayName(viewIsland)} · Drag an obstacle card onto a hex · {feeCoins} Coins each", Tone.Info);
     }
 
     // =========================================================
@@ -187,11 +233,13 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             if (card != null) Destroy(card.gameObject);
         cards.Clear();
         hovered = dragged = null;
+        viewIsland = CurrentViewIsland();
 
         foreach (string raw in allowedKinds ?? new string[0])
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;
             string kind = raw.Trim();
+            if (!KindFitsIsland(kind, viewIsland)) continue;
             VisitObstacleCardView card = VisitObstacleCardView.Create(handRoot, kind, DisplayName(kind), Accent(kind), feeCoins);
             card.Hovered = OnCardHovered;
             card.DragStarted = OnCardDragStarted;
@@ -289,7 +337,7 @@ public sealed class VisitObstacleHandController : MonoBehaviour
         if (!hasTarget)
         {
             SetStatus(overLandNotBiome
-                ? "That tile can't take this card: pick a Nature tile that isn't burned (Forest Fire can't burn Wet Island tiles)."
+                ? $"That tile can't take this card: pick a Nature tile of {IslandDisplayName(viewIsland)} that isn't burned (Forest Fire can't burn Wet Island tiles)."
                 : "Drop the card directly onto a Nature tile of this island.", Tone.Info);
             return;
         }
@@ -346,7 +394,16 @@ public sealed class VisitObstacleHandController : MonoBehaviour
         {
             if (hit.distance >= closest || hit.collider == null) continue;
             HexTileInfo info = hit.collider.GetComponentInParent<HexTileInfo>();
-            if (info == null || !visitedWorld.MapTiles.TryGetValue(info.coordinates, out GameObject found) || found == null)
+            if (info == null)
+            {
+                // Cụm biome Wet đã kết thành hình tam giác: WetBiomePresentation tắt collider của các ô và vẽ một
+                // mặt BiomeSurface liền khối (không nằm dưới ô nào). Lấy ô theo điểm chạm trên mặt đó.
+                if (hit.collider.GetComponentInParent<BiomeSurface>() != null &&
+                    visitedWorld.MapTiles.TryGetValue(HexMetrics.WorldToHex(hit.point), out GameObject under) && under != null)
+                    info = under.GetComponent<HexTileInfo>();
+                if (info == null) continue;
+            }
+            if (!visitedWorld.MapTiles.TryGetValue(info.coordinates, out GameObject found) || found == null)
                 continue;
             if (!IsTargetableTile(info.coordinates, found))
             {
@@ -373,9 +430,17 @@ public sealed class VisitObstacleHandController : MonoBehaviour
 
         // Chủ đảo sẽ bỏ các mục này (ô đã cháy; Forest Fire trên ô chống cháy), nên không cho thả để khỏi mất lượt.
         if (snapshotBurnedHexes.Contains(hex)) return false;
+        // Thiên tai riêng của mỗi đảo chỉ thả được trên đúng đảo đó (Bão cát -> Ember Dune, Bão tuyết -> Frostveil...).
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (islands != null && !string.IsNullOrEmpty(draggedKind) && !KindFitsIsland(draggedKind, islands.IslandAt(hex) ?? "starter"))
+            return false;
         if (string.Equals(draggedKind, "ForestFire", System.StringComparison.OrdinalIgnoreCase) &&
             (snapshotFireProofHexes.Contains(hex) || LumiWorld.Acs.DisasterRuntimeManager.IsFireProofTile(hex, tileObj)))
             return false;
+        // Thiên tai Ember Dune / Frostveil phủ cả ô đất khô, ô băng: chỉ cần không phải nhà.
+        string kindIsland = KindFitsIsland(draggedKind, "desert") ? "desert" : KindFitsIsland(draggedKind, "frost") ? "frost" : null;
+        if (kindIsland != null && !string.Equals(draggedKind, "Obstacle", System.StringComparison.OrdinalIgnoreCase))
+            return !LumiWorld.Acs.DisasterRuntimeManager.HasBuilding(tileObj);
 
         if (LumiWorld.Acs.DisasterRuntimeManager.IsBiomeTile(hex, tileObj)) return true;
         if (LumiWorld.Acs.DisasterRuntimeManager.HasBuilding(tileObj)) return false;
@@ -455,15 +520,14 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             if (config.obstacleAllowedKinds != null) allowedKinds = config.obstacleAllowedKinds;
         }
         BuildCards();
+        configLoaded = true;
 
         if (config == null)
             SetStatus(error != null && error.IsNetworkError
                 ? "Could not load obstacle settings. Showing the default cards."
                 : "Could not load obstacle settings: " + MarketSync.Describe(error), Tone.Error);
-        else if (cards.Count == 0)
-            SetStatus("No obstacle cards are enabled.", Tone.Info);
         else
-            SetStatus($"Drag an obstacle card onto a hex · {feeCoins} Coins each", Tone.Info);
+            ShowReadyStatus();
     }
 
     private void SendObstacle(string kind, HexCoordinates target)

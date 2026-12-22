@@ -22,6 +22,7 @@ namespace LumiWorld.Acs.Islands
         private bool grantingInitialContent;
         private readonly HashSet<string> landmarkIds = new HashSet<string>();
         private string pendingDiscovery;
+        private bool visitMode;
         public string ActiveIslandId { get; private set; } = "starter";
         public IslandCatalog Catalog => catalog;
         public event Action<string> ActiveIslandChanged;
@@ -45,6 +46,8 @@ namespace LumiWorld.Acs.Islands
                 // Đảo người khác: chỉ dựng mốc trung tâm (núi lửa Ember Dune...) của các đảo có đất trong snapshot.
                 foreach (var island in catalog.islands)
                     if (island != null && island.id != "starter") EnsureLandmark(island);
+                // Vẫn theo dõi đảo dưới camera để HUD thăm đảo (nút chuyển đảo, bài thiên tai) biết đang xem đảo nào.
+                visitMode = true;
                 yield break;
             }
             HabitatRuntimeManager.TryGetActive(out habitats);
@@ -75,8 +78,44 @@ namespace LumiWorld.Acs.Islands
         }
         public GameObject[] ActiveTerrain => catalog.Find(ActiveIslandId)?.dryTiles;
 
+        /// <summary>Đảo có đất trong world đang mở (khi thăm: các đảo chủ đảo đã mở), theo thứ tự catalog.</summary>
+        public List<IslandDefinition> IslandsWithLand()
+        {
+            var result = new List<IslandDefinition>();
+            if (catalog == null || catalog.islands == null) return result;
+            foreach (var island in catalog.islands)
+                if (island != null && (island.id == "starter" || (world != null && world.MapTiles.ContainsKey(island.center))))
+                    result.Add(island);
+            return result;
+        }
+
+        /// <summary>Đưa camera tới tâm một đảo đang có đất, không xét quyền mở (dùng khi thăm đảo người khác).</summary>
+        public void FocusIslandInVisit(string id)
+        {
+            var island = catalog != null ? catalog.Find(id) : null;
+            if (island == null || cameraController == null || cameraController.IsCardDragging) return;
+            cameraController.FocusOnTarget(HexMetrics.HexToWorldPosition(island.center, 0), 12f, 1.1f);
+        }
+
+        private void TrackIslandUnderCamera(bool switchDeck)
+        {
+            if (cameraController == null || cameraController.IsCardDragging || cameraController.IsFocusing ||
+                !cameraController.TryGetGroundFocus(out var focus)) return;
+            string region = IslandAt(HexMetrics.WorldToHex(focus));
+            // Keep the current deck across the sea; switch only inside the next island's land boundary.
+            if (region == null || region == ActiveIslandId) return;
+            ActiveIslandId = region;
+            if (switchDeck) CardDeskController.Instance?.SelectIsland(region);
+            ActiveIslandChanged?.Invoke(region);
+        }
+
         private void Update()
         {
+            if (visitMode)
+            {
+                TrackIslandUnderCamera(false);
+                return;
+            }
             if (!ready || SaveSync.SavesSuspended || (WorldSaveSystem.Instance != null && WorldSaveSystem.Instance.SavesBlocked)) return;
             if (cameraController != null && !cameraController.IsCardDragging && !cameraController.IsFocusing &&
                 !(HexPlacementController.Instance != null && HexPlacementController.Instance.IsInPlacementMode) &&
