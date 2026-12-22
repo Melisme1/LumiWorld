@@ -152,7 +152,11 @@ function Save-LumiState {
 function Get-OwnedChild($number,$ticks,$kind) {
     if(!$number){return}
     $p=Get-Process -Id $number -ErrorAction SilentlyContinue
-    if(!$p -or $p.StartTime.ToUniversalTime().Ticks.ToString() -ne $ticks){return}
+    # Windows can reuse the saved PID after reboot, including for a protected service.
+    # Never adopt or stop a process whose start time cannot be verified.
+    if(!$p){return}
+    $started=$p.StartTime
+    if($null -eq $started -or $started.ToUniversalTime().Ticks.ToString() -ne $ticks){return}
     $cmd=(Get-CimInstance Win32_Process -Filter "ProcessId=$number").CommandLine
     if($kind -eq 'api'){
         if($p.ProcessName -ne 'dotnet' -or $cmd -notlike "*$root\AdminRemote\api\Lumi.Api.dll*"){throw 'Unexpected API owner.'}

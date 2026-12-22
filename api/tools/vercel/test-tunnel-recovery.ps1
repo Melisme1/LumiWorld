@@ -5,11 +5,12 @@ $errors=$null
 $tokens=$null
 $tree=[Management.Automation.Language.Parser]::ParseFile($Path,[ref]$tokens,[ref]$errors)
 if($errors.Count){throw $errors[0]}
-$names='Report','Watch-LumiTunnel','Invoke-LumiTunnelLoop','Set-LumiOffline','Wait-LumiHealth'
+$names='Report','Watch-LumiTunnel','Invoke-LumiTunnelLoop','Set-LumiOffline','Wait-LumiHealth','Get-OwnedChild'
 $defs=$tree.EndBlock.Statements | Where-Object {$_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -in $names}
 if($defs.Count -ne $names.Count){throw 'Missing function'}
 foreach($def in $defs){
     $mocked=$def.Extent.Text.Replace('Start-Process $cloud','Start-TestTunnel $cloud').Replace('Start-Sleep ','Wait-TestTick ').Replace('[DateTime]::UtcNow','$script:now')
+    $mocked=$mocked.Replace('Get-Process -Id $number -ErrorAction SilentlyContinue','Get-TestProcess').Replace('Get-CimInstance Win32_Process -Filter "ProcessId=$number"','Get-TestProcess')
     . ([scriptblock]::Create($mocked))
 }
 $root=Join-Path $env:TEMP ('lumi-qa-'+[guid]::NewGuid().ToString('N'))
@@ -58,7 +59,18 @@ function Test-LumiHealth($url){
     if($attempt -eq 3 -and $events -contains 'web=https://origin-3.invalid'){$script:tunnel.HasExited=$true}
     return $true
 }
+function Get-TestProcess {return $script:child}
 try{
+    $savedTicks=$now.Ticks.ToString()
+    $script:child=[pscustomobject]@{StartTime=$null;ProcessName='unrelated';Path='';CommandLine=''}
+    if(Get-OwnedChild 6628 $savedTicks 'tunnel'){throw 'Adopted PID with inaccessible start time'}
+    $script:child.StartTime=$now.AddMinutes(1)
+    if(Get-OwnedChild 6628 $savedTicks 'api'){throw 'Adopted a reused PID'}
+    $script:child.StartTime=$now
+    $script:child.Path=$cloud
+    $script:child.CommandLine="tunnel --url $local --no-autoupdate --logfile $root\tunnel.log"
+    if(!(Get-OwnedChild 6628 $savedTicks 'tunnel')){throw 'Failed to recognize owned tunnel'}
+    Write-Host 'PASS inaccessible start time, stale PID, verified tunnel'
     $handle=[IO.File]::Open($log,'CreateNew','ReadWrite','None')
     try{Report 'TEST locked'}finally{$handle.Dispose()}
     Report 'TEST unlocked'
