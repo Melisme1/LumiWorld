@@ -113,6 +113,13 @@ namespace LumiWorld.Acs
         [Tooltip("Bão có được sinh tự động khi vượt ngưỡng mưa không.")]
         public bool spawnCycloneOnRainOverdose = true;
 
+        [Header("Starter & Wet Progression")]
+        [Tooltip("Hệ số nhân trọng số Forest Fire TRƯỚC khi mở khóa Đảo 3 (Ember Dune) — giữ cháy rừng hiếm ở đầu game.")]
+        [Min(0f)] public float forestFirePreIsland3WeightScale = 0.35f;
+
+        [Tooltip("Hệ số nhân trọng số Forest Fire SAU khi mở khóa Đảo 3 (Ember Dune) — cháy rừng xuất hiện thường xuyên hơn.")]
+        [Min(0f)] public float forestFirePostIsland3WeightScale = 1.75f;
+
         [Header("Ember Dune / Wind Sweep")]
         [Min(2)] public int sandstormWindThreshold = 4;
         [Min(1f)] public float sandstormWindWindowSeconds = 10f;
@@ -226,8 +233,32 @@ namespace LumiWorld.Acs
                 defaultWarmthShieldSeconds: Mathf.Max(0f, thermalWarmthShieldSeconds));
         }
 
+        /// <summary>
+        /// Tính trọng số spawn tự động hiệu dụng theo tiến trình mở đảo (ví dụ Forest Fire tăng mạnh sau khi mở Đảo 3).
+        /// </summary>
+        public float ResolveEffectiveWeight(DisasterRule rule, bool isIsland3Unlocked)
+        {
+            if (rule == null || !rule.enabled || !rule.spawnByTime) return 0f;
+            float baseWeight = rule.kind == DisasterKind.Obstacle ? obstacleWeight : rule.weight;
+            if (baseWeight <= 0f) return 0f;
+
+            if (rule.kind == DisasterKind.ForestFire)
+            {
+                float scale = isIsland3Unlocked
+                    ? Mathf.Max(0f, forestFirePostIsland3WeightScale)
+                    : Mathf.Max(0f, forestFirePreIsland3WeightScale);
+                return baseWeight * scale;
+            }
+
+            return baseWeight;
+        }
+
         /// <summary>Chọn ngẫu nhiên một loại thiên tai có thể xuất hiện trên môi trường cho trước.</summary>
-        public bool TryPickRandomKind(BiomeAffinity affinity, System.Random rng, out DisasterKind selectedKind)
+        public bool TryPickRandomKind(BiomeAffinity affinity, System.Random rng, out DisasterKind selectedKind) =>
+            TryPickRandomKind(affinity, rng, isIsland3Unlocked: false, out selectedKind);
+
+        /// <summary>Chọn ngẫu nhiên một loại thiên tai có xét đến tiến trình mở đảo (ví dụ Đảo 3 kích tăng tần suất Forest Fire).</summary>
+        public bool TryPickRandomKind(BiomeAffinity affinity, System.Random rng, bool isIsland3Unlocked, out DisasterKind selectedKind)
         {
             selectedKind = default;
             if (rng == null) rng = new System.Random();
@@ -236,25 +267,24 @@ namespace LumiWorld.Acs
             var weights = new List<float>();
             float total = 0f;
 
-            System.Action<DisasterKind, float> consider = (kind, weight) =>
+            System.Action<DisasterRule> consider = rule =>
             {
+                if (rule == null) return;
+                float weight = ResolveEffectiveWeight(rule, isIsland3Unlocked);
                 if (weight <= 0f) return;
-                var rule = GetRule(kind);
-                if (rule == null || !rule.enabled || !rule.spawnByTime) return;
                 if (affinity != BiomeAffinity.None && rule.restrictToBiomes && !rule.AffectsBiome(affinity)) return;
-                pool.Add(kind);
+                pool.Add(rule.kind);
                 weights.Add(weight);
                 total += weight;
             };
 
-            consider(DisasterKind.Obstacle, obstacleWeight);
+            consider(GetRule(DisasterKind.Obstacle));
             if (rules != null)
             {
                 foreach (var rule in rules)
                 {
-                    if (rule == null) continue;
-                    if (rule.kind == DisasterKind.Obstacle) continue;
-                    consider(rule.kind, rule.weight);
+                    if (rule == null || rule.kind == DisasterKind.Obstacle) continue;
+                    consider(rule);
                 }
             }
 
@@ -330,11 +360,57 @@ namespace LumiWorld.Acs
                 case DisasterKind.ForestFire:
                     rule.weight = 1f;
                     rule.restrictToBiomes = true;
-                    rule.affectedBiomes = new List<BiomeAffinity> { BiomeAffinity.Leafwood, BiomeAffinity.Windheath };
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.Leafwood, BiomeAffinity.Bloomfield, BiomeAffinity.Windheath };
                     rule.spreadRadius = 1;
-                    rule.spreadIntervalSeconds = 5f;   // 5s mới lan sang ô kề (mặc định mới)
-                    rule.maxTiles = 6;
+                    rule.spreadIntervalSeconds = 6f;
+                    rule.maxTiles = 4;
+                    rule.durationSeconds = 50f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0f;
+                    break;
+
+                case DisasterKind.RainSquall:
+                    rule.weight = 1.15f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.Leafwood, BiomeAffinity.Bloomfield, BiomeAffinity.Windheath };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 10;
+                    rule.durationSeconds = 40f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0.65f;
+                    break;
+
+                case DisasterKind.DampMist:
+                    rule.weight = 1.15f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.Reedmarsh, BiomeAffinity.Lilywater, BiomeAffinity.Streamstone, BiomeAffinity.Rainleaf };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 10;
                     rule.durationSeconds = 45f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0.70f;
+                    break;
+
+                case DisasterKind.MonsoonTempest:
+                    rule.weight = 0.80f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.Reedmarsh, BiomeAffinity.Lilywater, BiomeAffinity.Streamstone, BiomeAffinity.Rainleaf };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 6;
+                    rule.durationSeconds = 40f;
                     rule.rainToCure = 1;
                     rule.harvestSpeedMultiplier = 0f;
                     break;
@@ -425,23 +501,31 @@ namespace LumiWorld.Acs
                     break;
 
                 case DisasterKind.Cyclone:
-                    rule.weight = 0f; // chỉ sinh khi mưa vượt ngưỡng
-                    rule.spawnByTime = false;
+                    rule.weight = 0.95f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.Reedmarsh, BiomeAffinity.Lilywater, BiomeAffinity.Streamstone, BiomeAffinity.Rainleaf };
                     rule.spreadRadius = 2;
-                    rule.spreadIntervalSeconds = 5f;
-                    rule.maxTiles = 7;
-                    rule.durationSeconds = 40f;
-                    rule.rainToCure = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 10;
+                    rule.durationSeconds = 45f;
+                    rule.rainToCure = 1;
                     rule.harvestSpeedMultiplier = 0f;
                     break;
 
                 case DisasterKind.Drought:
-                    rule.weight = 1.2f;
+                    rule.weight = 0.95f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = true;
                     rule.restrictToBiomes = true;
                     rule.affectedBiomes = new List<BiomeAffinity>
                         { BiomeAffinity.Bloomfield, BiomeAffinity.Leafwood, BiomeAffinity.Windheath };
-                    rule.maxTiles = 1;
-                    rule.durationSeconds = 60f;
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 10;
+                    rule.durationSeconds = 45f;
                     rule.rainToCure = 1;
                     rule.harvestSpeedMultiplier = 0f;
                     break;

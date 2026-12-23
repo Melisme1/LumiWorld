@@ -265,13 +265,13 @@ namespace LumiWorld.Acs
                     primaryAffinity = BiomeAffinity.Windheath,
                     requiresPrimaryBiome = true,
                     affectsAdjacentBiomes = true,
-                    blockedDisasters = new List<DisasterKind> { DisasterKind.Cyclone, DisasterKind.Obstacle },
+                    blockedDisasters = new List<DisasterKind> { DisasterKind.RainSquall, DisasterKind.Cyclone, DisasterKind.Obstacle },
                     productionSpeedBonus = 0.15f,
                     rareDropResourceId = "resource.rare.prism_feather",
                     rareDropDisplayName = "Prism Feather",
                     rareDropChance = 0.22f,
                     effectTitle = "Prismatic Gale Ward",
-                    effectShortDesc = "1-Biome Aura: Blocks Cyclone & Obstacle, +15% Production speed & drops Prism Feather.",
+                    effectShortDesc = "1-Biome Aura: Blocks Rain Squall, Cyclone & Obstacle, +15% Production speed & drops Prism Feather.",
                     vfxTheme = new LegendVfxTheme
                     {
                         primaryColor = HexColor("#45D9C8"),

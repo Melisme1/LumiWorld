@@ -121,24 +121,36 @@ namespace LumiWorld.Acs
 
         public static Sprite IslandGlyph(string islandIdOrName)
         {
-            string key = IsFrostveilName(islandIdOrName)
-                ? "I-04"
-                : (IsEmberDuneName(islandIdOrName)
-                    ? "I-03"
-                    : (IsRainyMarshName(islandIdOrName) ? "I-02" : "I-01"));
+            string key = IsSolumbraName(islandIdOrName)
+                ? "I-05"
+                : (IsFrostveilName(islandIdOrName)
+                    ? "I-04"
+                    : (IsEmberDuneName(islandIdOrName)
+                        ? "I-03"
+                        : (IsRainyMarshName(islandIdOrName) ? "I-02" : "I-01")));
             return Glyph(key) ?? Art(key);
         }
 
         public static string GetCardOriginIslandName(CardData card)
         {
             if (card == null) return "Starter plain";
+            if (string.Equals(card.islandId, "solumbra", StringComparison.OrdinalIgnoreCase)) return "Solumbra";
             if (string.Equals(card.islandId, "frost", StringComparison.OrdinalIgnoreCase)) return "Frostveil";
             if (string.Equals(card.islandId, "desert", StringComparison.OrdinalIgnoreCase)) return "Ember Dune";
             if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
             string probe = $"{card.islandId} {card.cardID} {card.cardName} {card.name}";
+            if (IsSolumbraName(probe)) return "Solumbra";
             if (IsFrostveilName(probe)) return "Frostveil";
             if (IsEmberDuneName(probe)) return "Ember Dune";
             return IsRainyMarshName(probe) ? "Rainy marsh" : "Starter plain";
+        }
+
+        public static bool IsSolumbraName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            string lower = value.ToLowerInvariant();
+            return lower.Contains("solumbra") || lower.Contains("eden") || lower.Contains("mothhaven")
+                || lower.Contains("starwell") || lower.Contains("solumbrashift") || lower.Contains("i-05");
         }
 
         public static bool IsFrostveilName(string value)
@@ -167,7 +179,7 @@ namespace LumiWorld.Acs
             return lower.Contains("rainy") || lower.Contains("marsh") || lower.Contains("wet")
                 || lower.Contains("reedmarsh") || lower.Contains("lilywater")
                 || lower.Contains("streamstone") || lower.Contains("rainleaf")
-                || lower.Contains("i-02");
+                || lower.Contains("sunbreak") || lower.Contains("i-02");
         }
 
         public static string ResolveOrderNpcPortraitId(string templateId, string customerName)
@@ -1258,7 +1270,18 @@ namespace LumiWorld.Acs
             if (lower.Contains("frostspire")) return Art("B-13");
             if (lower.Contains("driftfloe")) return Art("B-14");
             if (lower.Contains("aurorafield")) return Art("B-15");
+            if (lower.Contains("eden") && lower.Contains("night")) return Art("B-17");
+            if (lower.Contains("eden")) return Art("B-16");
+            if (lower.Contains("mothhaven") && lower.Contains("night")) return Art("B-19");
+            if (lower.Contains("mothhaven")) return Art("B-18");
+            if (lower.Contains("starwell") && lower.Contains("night")) return Art("B-21");
+            if (lower.Contains("starwell")) return Art("B-20");
             return Art("B-01");
+        }
+
+        public static Sprite PhaseFlipIcon(bool isNight)
+        {
+            return Art(isNight ? "Icon_PhaseFlip_Night" : "Icon_PhaseFlip_Day");
         }
 
         public static Sprite SurfaceSprite

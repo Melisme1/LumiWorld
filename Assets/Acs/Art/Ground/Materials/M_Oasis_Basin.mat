@@ -44,7 +44,7 @@ Material:
     - _BevelEdge2: 0.86
     - _BevelRimHighlight: 0.09
     - _DiffuseWrap: 0.3
-    - _SeamCreaseTint: 0.14
+    - _SeamCreaseTint: 0
     - _ShadowStrength: 0.36
     - _ShoreGrainStrength: 0.055
     - _ShoreStart: 0.04

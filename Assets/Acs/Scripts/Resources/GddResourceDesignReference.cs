@@ -67,8 +67,8 @@ namespace LumiWorld.Acs
             // Island 4 (Frostveil — Frost)
             new SpeciesSpec("rimechime", "rimechime", BiomeAffinity.Crystalglade, BiomeAffinity.Frostspire),
             new SpeciesSpec("glacistalk", "glacistalk", BiomeAffinity.Crystalglade, BiomeAffinity.Driftfloe),
-            new SpeciesSpec("narvelis", "narvelis", BiomeAffinity.Driftfloe, BiomeAffinity.None),
-            new SpeciesSpec("laprism", "laprism", BiomeAffinity.Driftfloe, BiomeAffinity.None),
+            new SpeciesSpec("narvelis", "narvelis", BiomeAffinity.Driftfloe, BiomeAffinity.Frostspire),
+            new SpeciesSpec("laprism", "laprism", BiomeAffinity.Driftfloe, BiomeAffinity.Crystalglade),
             new SpeciesSpec("yukiveil", "yukiveil", BiomeAffinity.Frostspire, BiomeAffinity.Crystalglade),
             new SpeciesSpec("smilofrost", "smilofrost", BiomeAffinity.Frostspire, BiomeAffinity.Driftfloe),
             new SpeciesSpec("auroradon", "auroradon", BiomeAffinity.Aurorafield, BiomeAffinity.None),
@@ -147,7 +147,7 @@ namespace LumiWorld.Acs
             new ResourceSpec("crystalglade", "crystal_snow_blossom", BiomeAffinity.Crystalglade, ResourceTier.Tier1, "rimechime", ""),
             new ResourceSpec("crystalglade", "glacier_ice_cube", BiomeAffinity.Crystalglade, ResourceTier.Tier1, "glacistalk", ""),
             new ResourceSpec("crystalglade", "rime_ice_resin", BiomeAffinity.Crystalglade, ResourceTier.Tier2, "rimechime,glacistalk", ""),
-            new ResourceSpec("crystalglade", "arctic_cloudberry", BiomeAffinity.Crystalglade, ResourceTier.Tier2, "rimechime,glacistalk", "yukiveil"),
+            new ResourceSpec("crystalglade", "arctic_cloudberry", BiomeAffinity.Crystalglade, ResourceTier.Tier2, "rimechime", "yukiveil,laprism"),
             // Island 4 — Driftfloe
             new ResourceSpec("driftfloe", "arctic_ice_pearl", BiomeAffinity.Driftfloe, ResourceTier.Tier1, "narvelis", ""),
             new ResourceSpec("driftfloe", "frost_lotus_root", BiomeAffinity.Driftfloe, ResourceTier.Tier1, "laprism", ""),
@@ -157,7 +157,7 @@ namespace LumiWorld.Acs
             new ResourceSpec("frostspire", "powder_snowball", BiomeAffinity.Frostspire, ResourceTier.Tier1, "yukiveil", ""),
             new ResourceSpec("frostspire", "alpine_blue_slate", BiomeAffinity.Frostspire, ResourceTier.Tier1, "smilofrost", ""),
             new ResourceSpec("frostspire", "solfrost_bell_herb", BiomeAffinity.Frostspire, ResourceTier.Tier2, "yukiveil,smilofrost", ""),
-            new ResourceSpec("frostspire", "spire_ice_quartz", BiomeAffinity.Frostspire, ResourceTier.Tier2, "yukiveil,smilofrost", "rimechime"),
+            new ResourceSpec("frostspire", "spire_ice_quartz", BiomeAffinity.Frostspire, ResourceTier.Tier2, "smilofrost", "rimechime,narvelis"),
             // Island 4 — Aurorafield (Secret Epic)
             new ResourceSpec("aurorafield", "aurora_prism_shard", BiomeAffinity.Aurorafield, ResourceTier.Tier1, "auroradon", ""),
             new ResourceSpec("aurorafield", "lunar_silver_frost_dust", BiomeAffinity.Aurorafield, ResourceTier.Tier1, "cresselune", ""),

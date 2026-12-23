@@ -169,17 +169,17 @@ namespace LumiWorld.Acs.Editor
             new CreatureSpec(
                 3, "narvelis", "Narvelis",
                 "Hải sói kỳ lân mang thanh sừng kiếm pha lê băng vát cạnh, linh hoạt trườn băng lẫn lặn sâu dưới hồ ngọc.",
-                BiomeAffinity.Driftfloe, BiomeAffinity.None,
+                BiomeAffinity.Driftfloe, BiomeAffinity.Frostspire,
                 CardRarity.Common, 115, 0, 22, 3,
                 AnimalLocomotionType.Amphibian, true, 0.50f, 0f, 0.64f,
                 0.48f, 0.96f, 0.72f, 0.85f, 0.36f, BiomeType.Water,
                 5, "Walk", "Idle"),
             new CreatureSpec(
                 4, "laprism", "Laprism",
-                "Thủy thú cổ dài quý phái nâng đóa hoa sen pha lê băng rực rỡ trên lưng, thong thả lướt trên làn nước lạnh.",
-                BiomeAffinity.Driftfloe, BiomeAffinity.None,
+                "Thủy thú cổ dài quý phái nâng đóa hoa sen pha lê băng rực rỡ trên lưng, thong thả lướt trên làn nước lạnh và băng tinh thể.",
+                BiomeAffinity.Driftfloe, BiomeAffinity.Crystalglade,
                 CardRarity.Common, 120, 0, 24, 3,
-                AnimalLocomotionType.Swimming, true, 0.50f, 0f, 0.64f,
+                AnimalLocomotionType.Amphibian, true, 0.50f, 0f, 0.64f,
                 0.42f, 0.80f, 0.62f, 0.85f, 0.42f, BiomeType.Water,
                 3, "Swim_Horizontal", "Idle"),
             new CreatureSpec(
@@ -858,43 +858,56 @@ namespace LumiWorld.Acs.Editor
             // --- 1. Crystalglade (1B) ---
             BiomeLayoutProfile cg = LoadOrCreate<BiomeLayoutProfile>($"{BiomeLayoutsFolder}/Crystalglade.asset");
             cg.biomeId = "crystalglade_001";
-            cg.designNotes = "Island 4 Crystalglade (1B): pure faceted crystal canopy trees (CG-01/02) + crystal snow-blossoms (CG-03/04) + ice-blue crystal shards over frosted deep-teal hex ground, keeping 30% open central clearing.";
+            cg.designNotes = "Island 4 Crystalglade (1B): curated diorama framing — front-facing pure faceted crystal hero canopy arch (CG-01) at rear, compact flanking saplings (CG-02) at far left/right shoulders, glowing crystal lotuses (CG-03) clustered at hero roots, low front blossom clusters (CG-04), subtle corner shards, over seamless deep-teal frost ground with wide open central clearing.";
             cg.tileSurfacePrefabs = bareHexPrefabs;
             cg.tileSurfaceMaterialOverride = biomeHexMats.GetValueOrDefault(BiomeAffinity.Crystalglade);
+            cg.seamlessGroundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Acs/Art/Ground/Materials/Seamless/M_IS4_Crystalglade_Seamless.mat");
+            cg.seamlessGroundMinHexCount = 3;
             cg.lagoonGroundMaterial = null;
             cg.lagoonWaterMaterial = null;
             cg.lagoonMinHexCount = 3;
             cg.creatureAgentRadius = 0.34f;
+            cg.dryCorridorWidth = 0.56f;
             cg.layers = new[]
             {
-                MakeLayer("HeroCrystalTree", HabitatGround.Land, DioramaFacing.Random,
-                    new[] { Pt(0.28f, 0.74f), Pt(0.72f, 0.72f), Pt(0.50f, 0.84f), Pt(0.18f, 0.46f) },
-                    0.16f, 1.35f, 0.16f, -0.02f, 0.34f, 0.24f,
-                    Tier(false, 0, Array.Empty<GameObject>(), 1.25f, 1.50f, 1.0f, 2.2f, 0.9f, 1.8f),
-                    Tier(true, 1, Pick(p, "CG-01"), 1.35f, 1.58f, 1.0f, 2.2f, 0.9f, 1.8f),
-                    Tier(true, 2, Pick(p, "CG-01"), 1.42f, 1.68f, 1.0f, 2.2f, 0.9f, 1.8f),
-                    Tier(true, 3, Pick(p, "CG-01"), 1.45f, 1.75f, 1.0f, 2.25f, 0.9f, 1.85f)),
-                MakeLayer("CrystalSapling", HabitatGround.Land, DioramaFacing.Random,
-                    new[] { Pt(0.52f, 0.62f), Pt(0.20f, 0.56f), Pt(0.80f, 0.56f), Pt(0.38f, 0.78f), Pt(0.68f, 0.42f) },
-                    0.18f, 0.95f, 0.12f, -0.02f, 0.36f, 0.24f,
-                    Tier(true, 1, Pick(p, "CG-02"), 0.88f, 1.08f, 0.7f, 1.45f, 0.55f, 1.15f),
-                    Tier(true, 2, Pick(p, "CG-02"), 0.95f, 1.18f, 0.7f, 1.45f, 0.55f, 1.15f),
-                    Tier(true, 3, Pick(p, "CG-02"), 0.98f, 1.24f, 0.7f, 1.50f, 0.55f, 1.20f),
-                    Tier(true, 5, Pick(p, "CG-02"), 0.98f, 1.26f, 0.7f, 1.50f, 0.55f, 1.20f)),
-                MakeLayer("CrystalBlossoms", HabitatGround.Land, DioramaFacing.Random,
-                    new[] { Pt(0.32f, 0.38f), Pt(0.66f, 0.34f), Pt(0.24f, 0.64f), Pt(0.76f, 0.62f), Pt(0.50f, 0.44f), Pt(0.18f, 0.32f), Pt(0.82f, 0.38f) },
-                    0.22f, 0.55f, 0.0f, -0.015f, 0.45f, 0.15f,
-                    Tier(true, 2, Pick(p, "CG-03", "CG-04"), 0.28f, 0.40f, 0.16f, 0.52f, 0.22f, 0.62f),
-                    Tier(true, 3, Pick(p, "CG-03", "CG-04"), 0.30f, 0.44f, 0.16f, 0.52f, 0.22f, 0.62f),
-                    Tier(true, 5, Pick(p, "CG-03", "CG-04"), 0.32f, 0.48f, 0.16f, 0.56f, 0.22f, 0.68f),
-                    Tier(true, 8, Pick(p, "CG-03", "CG-04"), 0.32f, 0.50f, 0.16f, 0.58f, 0.22f, 0.70f)),
+                MakeLayer("HeroCrystalTree", HabitatGround.Land, DioramaFacing.Authored,
+                    new[] { Pt(0.34f, 0.78f), Pt(0.70f, 0.76f), Pt(0.52f, 0.84f) },
+                    0.08f, 1.55f, 0.16f, -0.02f, 0.24f, 0.24f,
+                    Tier(false, 0, Array.Empty<GameObject>(), 1.30f, 1.50f, 1.0f, 2.2f, 0.9f, 1.8f),
+                    Tier(true, 1, Pick(p, "CG-01"), 1.45f, 1.65f, 1.0f, 2.2f, 0.9f, 1.8f),
+                    Tier(true, 2, Pick(p, "CG-01"), 1.50f, 1.72f, 1.0f, 2.2f, 0.9f, 1.8f),
+                    Tier(true, 3, Pick(p, "CG-01"), 1.55f, 1.78f, 1.0f, 2.25f, 0.9f, 1.85f),
+                    yawJitter: 16f),
+                MakeLayer("CrystalSapling", HabitatGround.Land, DioramaFacing.Authored,
+                    new[] { Pt(0.84f, 0.54f), Pt(0.15f, 0.52f), Pt(0.88f, 0.36f) },
+                    0.10f, 1.15f, 0.12f, -0.02f, 0.22f, 0.24f,
+                    Tier(true, 1, Pick(p, "CG-02"), 0.74f, 0.86f, 0.55f, 1.25f, 0.45f, 1.05f),
+                    Tier(true, 1, Pick(p, "CG-02"), 0.76f, 0.90f, 0.55f, 1.25f, 0.45f, 1.05f),
+                    Tier(true, 2, Pick(p, "CG-02"), 0.76f, 0.92f, 0.55f, 1.30f, 0.45f, 1.10f),
+                    Tier(true, 3, Pick(p, "CG-02"), 0.78f, 0.94f, 0.55f, 1.30f, 0.45f, 1.10f),
+                    yawJitter: 22f),
+                MakeLayer("HeroBaseLotus", HabitatGround.Land, DioramaFacing.Random,
+                    new[] { Pt(0.40f, 0.58f), Pt(0.64f, 0.56f) },
+                    0.10f, 0.65f, 0.0f, -0.015f, 0.35f, 0.15f,
+                    Tier(false, 0, Array.Empty<GameObject>(), 0.36f, 0.44f, 0.20f, 0.62f, 0.26f, 0.72f),
+                    Tier(true, 1, Pick(p, "CG-03"), 0.40f, 0.48f, 0.20f, 0.62f, 0.26f, 0.72f),
+                    Tier(true, 2, Pick(p, "CG-03"), 0.42f, 0.52f, 0.20f, 0.65f, 0.26f, 0.76f),
+                    Tier(true, 3, Pick(p, "CG-03"), 0.44f, 0.54f, 0.20f, 0.68f, 0.26f, 0.78f),
+                    clusterAroundParentRole: new[] { "HeroCrystalTree" }, radiusMin: 0.42f, radiusMax: 0.78f),
+                MakeLayer("FrontBlossomClusters", HabitatGround.Land, DioramaFacing.Random,
+                    new[] { Pt(0.22f, 0.30f), Pt(0.78f, 0.26f), Pt(0.28f, 0.18f), Pt(0.84f, 0.42f), Pt(0.16f, 0.42f) },
+                    0.12f, 0.52f, 0.0f, -0.015f, 0.40f, 0.15f,
+                    Tier(true, 1, Pick(p, "CG-04"), 0.24f, 0.32f, 0.14f, 0.44f, 0.20f, 0.56f),
+                    Tier(true, 2, Pick(p, "CG-04"), 0.26f, 0.34f, 0.14f, 0.46f, 0.20f, 0.58f),
+                    Tier(true, 3, Pick(p, "CG-04"), 0.26f, 0.36f, 0.14f, 0.48f, 0.20f, 0.60f),
+                    Tier(true, 5, Pick(p, "CG-04"), 0.28f, 0.38f, 0.14f, 0.50f, 0.20f, 0.62f)),
                 MakeLayer("CrystalShards", HabitatGround.Land, DioramaFacing.Random,
-                    new[] { Pt(0.16f, 0.68f), Pt(0.84f, 0.68f), Pt(0.46f, 0.80f), Pt(0.22f, 0.28f), Pt(0.78f, 0.28f) },
-                    0.20f, 0.65f, 0.08f, -0.02f, 0.40f, 0.30f,
-                    Tier(true, 1, Pick(p, "AZ-01", "AZ-03", "AZ-10"), 0.34f, 0.48f, 0.22f, 0.68f, 0.22f, 0.62f),
-                    Tier(true, 2, Pick(p, "AZ-01", "AZ-03", "AZ-06", "AZ-10"), 0.38f, 0.56f, 0.22f, 0.72f, 0.22f, 0.68f),
-                    Tier(true, 4, Pick(p, "AZ-01", "AZ-02", "AZ-03", "AZ-06", "AZ-10"), 0.42f, 0.64f, 0.24f, 0.82f, 0.24f, 0.76f),
-                    Tier(true, 6, Pick(p, "AZ-01", "AZ-02", "AZ-03", "AZ-06", "AZ-10"), 0.44f, 0.68f, 0.24f, 0.86f, 0.24f, 0.80f))
+                    new[] { Pt(0.16f, 0.72f), Pt(0.86f, 0.70f), Pt(0.14f, 0.28f), Pt(0.86f, 0.28f) },
+                    0.12f, 0.75f, 0.08f, -0.02f, 0.32f, 0.28f,
+                    Tier(true, 1, Pick(p, "AZ-01", "AZ-10"), 0.28f, 0.38f, 0.20f, 0.56f, 0.20f, 0.52f),
+                    Tier(true, 1, Pick(p, "AZ-01", "AZ-03", "AZ-10"), 0.32f, 0.44f, 0.20f, 0.62f, 0.20f, 0.58f),
+                    Tier(true, 2, Pick(p, "AZ-01", "AZ-03", "AZ-06", "AZ-10"), 0.36f, 0.50f, 0.22f, 0.68f, 0.22f, 0.64f),
+                    Tier(true, 3, Pick(p, "AZ-01", "AZ-03", "AZ-06", "AZ-10"), 0.38f, 0.54f, 0.22f, 0.72f, 0.22f, 0.68f))
             };
             EditorUtility.SetDirty(cg);
             result[BiomeAffinity.Crystalglade] = cg;
@@ -905,10 +918,13 @@ namespace LumiWorld.Acs.Editor
             fs.designNotes = "Island 4 Frostspire (2B): 4-piece modular glacial cave kit (FS-01 main cave + FS-02 minor grotto only at 10-hex with 2.4m spacing + FS-03 swept glacier ridges + FS-04 quartz on dark alpine slate).";
             fs.tileSurfacePrefabs = bareHexPrefabs;
             fs.tileSurfaceMaterialOverride = biomeHexMats.GetValueOrDefault(BiomeAffinity.Frostspire);
+            fs.seamlessGroundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Acs/Art/Ground/Materials/Seamless/M_IS4_Frostspire_Seamless.mat");
+            fs.seamlessGroundMinHexCount = 3;
             fs.lagoonGroundMaterial = null;
             fs.lagoonWaterMaterial = null;
             fs.lagoonMinHexCount = 3;
             fs.creatureAgentRadius = 0.34f;
+            fs.dryCorridorWidth = 0.48f;
             fs.layers = new[]
             {
                 MakeLayer("MainIceCave", HabitatGround.Land, DioramaFacing.Authored,
@@ -1001,10 +1017,13 @@ namespace LumiWorld.Acs.Editor
             af.designNotes = "Island 4 Aurorafield (Secret Biome 4B Option A): daylight pearlescent sanctuary with Crescent Sanctuary Peak (AF-HERO-01), Aurora Spire Terrace (AF-HERO-02), Lotus Terrace Ledge (AF-MID-01), Aurora Berms, pink-mint lotus/blossom variants, Mirror Pool decal, and Aurora Curtain VFX.";
             af.tileSurfacePrefabs = bareHexPrefabs;
             af.tileSurfaceMaterialOverride = biomeHexMats.GetValueOrDefault(BiomeAffinity.Aurorafield);
+            af.seamlessGroundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Acs/Art/Ground/Materials/Seamless/M_IS4_Aurorafield_Seamless.mat");
+            af.seamlessGroundMinHexCount = 3;
             af.lagoonGroundMaterial = null;
             af.lagoonWaterMaterial = null;
             af.lagoonMinHexCount = 3;
             af.creatureAgentRadius = 0.34f;
+            af.dryCorridorWidth = 0.46f;
             af.layers = new[]
             {
                 MakeLayer("CrescentSanctuary", HabitatGround.Land, DioramaFacing.Authored,
@@ -2043,7 +2062,11 @@ namespace LumiWorld.Acs.Editor
             float spread, float spacing, float obstacleRadius, float yOffset,
             float allowedOverlap, float solidFootprintFraction,
             BiomePropTier hex1, BiomePropTier hex3, BiomePropTier hex6, BiomePropTier hex10,
-            bool waterHeight = false)
+            bool waterHeight = false,
+            float yawJitter = 0f,
+            string[] clusterAroundParentRole = null,
+            float radiusMin = 0f,
+            float radiusMax = 0f)
         {
             return new BiomePropLayer
             {
@@ -2051,13 +2074,16 @@ namespace LumiWorld.Acs.Editor
                 ground = ground,
                 facing = facing,
                 guides = guides,
-                clusterAroundParentRole = Array.Empty<string>(),
+                clusterAroundParentRole = clusterAroundParentRole ?? Array.Empty<string>(),
+                radiusMin = radiusMin,
+                radiusMax = radiusMax,
                 spread = spread,
                 spacing = spacing,
                 obstacleRadius = obstacleRadius,
                 yOffset = yOffset,
                 scaleMin = 1f,
                 scaleMax = 1f,
+                yawJitter = yawJitter,
                 allowedVisualOverlap = allowedOverlap,
                 solidFootprintFraction = solidFootprintFraction,
                 waterHeight = waterHeight,

@@ -11,15 +11,18 @@ namespace LumiWorld.Acs
     {
         Obstacle = 0,    // Vật cản tĩnh: chặn 1 ô, không phá hủy
         BarrenLand = 1,  // Khô cằn: ô chưa từng nhận nước, mưa nhỏ không thấm
-        Drought = 2,     // Hạn hán: dừng khai thác 1 vùng môi trường
-        Cyclone = 3,     // Lốc xoáy/bão: lan theo bán kính, dừng khai thác nhiều ô
-        ForestFire = 4,   // Cháy rừng: lan theo môi trường, PHÁ HỦY ô (trả thẻ Thú)
+        Drought = 2,     // Hạn hán đảo 1 (Cấp 2 — Vừa): ôm cụm biome, dừng sản xuất, sàn HP 25%, mở đảo 3 gây Heat Fever
+        Cyclone = 3,     // Lốc xoáy đảo 2 (Cấp 2 — Vừa): ôm cụm biome Wet, dừng sản xuất, sàn HP 25%, giải bằng Rainbow Sunbreak
+        ForestFire = 4,   // Cháy rừng đảo 1 (Cấp 3 — Mạnh): lan theo môi trường, PHÁ HỦY ô (trả thẻ Thú), tăng mạnh sau khi mở đảo 3
         Sandstorm = 5,    // Bão cát đảo 3: kích hoạt khi lạm dụng Wind Sweep, giảm 50% sản lượng
         Heatwave = 6,     // Sóng địa nhiệt đảo 3: vòm nhiệt phủ cụm biome, dừng sản xuất tới khi hạ nhiệt bằng Mưa
         VolcanicEruption = 7, // Núi lửa phun trào đảo 3: cột khói + mưa đá dung nham xuống các ô xung quanh
         FrostGale = 8,    // Gió rét đảo 4 (Cấp 1 — Nhẹ): sàn HP 25%, không phá ô, tăng phơi lạnh
         Blizzard = 9,     // Bão tuyết đảo 4 (Cấp 2 — Vừa): vòng gió tuyết ôm cụm biome, giảm mạnh sản xuất & rút HP
-        Hailstorm = 10    // Mưa đá đảo 4 (Cấp 3 — Mạnh): mây giông + mưa đá tinh thể, phá ô về 0% thành Frozen Ruins
+        Hailstorm = 10,   // Mưa đá đảo 4 (Cấp 3 — Mạnh): mây giông + mưa đá tinh thể, phá ô về 0% thành Frozen Ruins
+        RainSquall = 11,  // Mưa giông đảo 1 (Cấp 1 — Nhẹ): làm chậm sản xuất, sàn HP 25%, mở đảo 2 có xác suất nhỏ gây bệnh ẩm
+        DampMist = 12,    // Sương ẩm đầm lầy đảo 2 (Cấp 1 — Nhẹ): làm chậm sản xuất, sàn HP 25%, gây phơi nhiễm ẩm nhẹ
+        MonsoonTempest = 13 // Giông bão nhiệt đới đảo 2 (Cấp 3 — Mạnh): dừng sản xuất, rút HP về 0% phá hủy ô nếu không giải bằng Rainbow Sunbreak
     }
 
     /// <summary>
@@ -98,6 +101,9 @@ namespace LumiWorld.Acs
                 case DisasterKind.Cyclone: return "Cyclone";
                 case DisasterKind.Drought: return "Drought";
                 case DisasterKind.BarrenLand: return "Barren Land";
+                case DisasterKind.RainSquall: return "Rain Squall";
+                case DisasterKind.DampMist: return "Damp Mist";
+                case DisasterKind.MonsoonTempest: return "Monsoon Tempest";
                 default: return "Disaster";
             }
         }
@@ -117,6 +123,9 @@ namespace LumiWorld.Acs
                 case DisasterKind.Cyclone: return "CYCLONE";
                 case DisasterKind.Drought: return "DROUGHT";
                 case DisasterKind.BarrenLand: return "BARREN";
+                case DisasterKind.RainSquall: return "SQUALL";
+                case DisasterKind.DampMist: return "DAMP MIST";
+                case DisasterKind.MonsoonTempest: return "MONSOON";
                 default: return "!";
             }
         }
@@ -137,6 +146,9 @@ namespace LumiWorld.Acs
                 case DisasterKind.Cyclone: return new Color(0.38f, 0.72f, 1f, 1f);
                 case DisasterKind.Drought: return new Color(0.95f, 0.72f, 0.26f, 1f);
                 case DisasterKind.BarrenLand: return new Color(0.74f, 0.56f, 0.34f, 1f);
+                case DisasterKind.RainSquall: return new Color(0.46f, 0.78f, 0.96f, 1f);
+                case DisasterKind.DampMist: return new Color(0.56f, 0.88f, 0.78f, 1f);
+                case DisasterKind.MonsoonTempest: return new Color(0.24f, 0.46f, 0.88f, 1f);
                 default: return Color.white;
             }
         }
@@ -156,6 +168,9 @@ namespace LumiWorld.Acs
                 case DisasterKind.Cyclone: return new Color(0.30f, 0.62f, 0.96f, 1f);
                 case DisasterKind.Drought: return new Color(0.96f, 0.72f, 0.22f, 1f);
                 case DisasterKind.BarrenLand: return new Color(0.72f, 0.54f, 0.32f, 1f);
+                case DisasterKind.RainSquall: return new Color(0.36f, 0.70f, 0.94f, 1f);
+                case DisasterKind.DampMist: return new Color(0.40f, 0.80f, 0.68f, 1f);
+                case DisasterKind.MonsoonTempest: return new Color(0.22f, 0.42f, 0.86f, 1f);
                 default: return new Color(0.70f, 0.72f, 0.78f, 1f);
             }
         }
@@ -178,6 +193,9 @@ namespace LumiWorld.Acs
                 case DisasterKind.Blizzard: return new Color(0.74f, 0.87f, 0.98f, 1f);         // bão tuyết: băng xanh lam mát
                 case DisasterKind.Hailstorm: return new Color(0.64f, 0.78f, 0.94f, 1f);        // mưa đá: xanh chàm băng lạnh
                 case DisasterKind.Cyclone: return new Color(0.78f, 0.86f, 1.00f, 1f);    // bão: ngả xanh lạnh
+                case DisasterKind.RainSquall: return new Color(0.82f, 0.90f, 0.98f, 1f); // mưa giông nhẹ: xanh mưa dịu
+                case DisasterKind.DampMist: return new Color(0.84f, 0.96f, 0.92f, 1f);   // sương ẩm: xanh ngọc nhạt
+                case DisasterKind.MonsoonTempest: return new Color(0.60f, 0.70f, 0.86f, 1f); // giông nhiệt đới: chàm mây bão
                 default: return Color.white;
             }
         }
@@ -187,18 +205,44 @@ namespace LumiWorld.Acs
             kind == DisasterKind.Blizzard ||
             kind == DisasterKind.Hailstorm;
 
+        public static bool IsStarterWeatherDisaster(DisasterKind kind) =>
+            kind == DisasterKind.RainSquall ||
+            kind == DisasterKind.Drought ||
+            kind == DisasterKind.ForestFire;
+
+        public static bool IsWetWeatherDisaster(DisasterKind kind) =>
+            kind == DisasterKind.DampMist ||
+            kind == DisasterKind.Cyclone ||
+            kind == DisasterKind.MonsoonTempest;
+
+        /// <summary>Các thiên tai mưa/sương/bão có thể được xua tan ngay bởi thẻ Rainbow Sunbreak (Đảo 2).</summary>
+        public static bool IsSunbreakCurable(DisasterKind kind) =>
+            kind == DisasterKind.RainSquall ||
+            kind == DisasterKind.DampMist ||
+            kind == DisasterKind.Cyclone ||
+            kind == DisasterKind.MonsoonTempest;
+
+        /// <summary>Các thiên tai phủ cụm biome trên Đảo 1 &amp; Đảo 2 (dùng chung quy tắc ôm cụm và VFX cụm).</summary>
+        public static bool IsIsland12ClusterWeather(DisasterKind kind) =>
+            kind == DisasterKind.RainSquall ||
+            kind == DisasterKind.Drought ||
+            kind == DisasterKind.DampMist ||
+            kind == DisasterKind.Cyclone ||
+            kind == DisasterKind.MonsoonTempest;
+
         /// <summary>Thiên tai nào ảnh hưởng đến tốc độ khai thác trên ô.</summary>
         public static bool BlocksHarvest(DisasterKind kind)
         {
             return kind == DisasterKind.Sandstorm || kind == DisasterKind.Heatwave ||
                 kind == DisasterKind.VolcanicEruption || kind == DisasterKind.ForestFire ||
                 kind == DisasterKind.FrostGale || kind == DisasterKind.Blizzard || kind == DisasterKind.Hailstorm ||
-                kind == DisasterKind.Cyclone || kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand;
+                kind == DisasterKind.Cyclone || kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand ||
+                kind == DisasterKind.RainSquall || kind == DisasterKind.DampMist || kind == DisasterKind.MonsoonTempest;
         }
 
         /// <summary>
         /// Thiên tai mạnh có khả năng phá hủy ô khi sinh lực về 0% (trả thẻ Thú, ẩn môi trường chờ hồi phục).
-        /// Các thiên tai nhẹ (Cyclone, Heatwave, FrostGale) chỉ giảm HP xuống sàn và không phá hủy ô.
+        /// Thiên tai nhẹ &amp; trung bình ở 2 đảo đầu (RainSquall, Drought, DampMist, Cyclone) dừng ở sàn HP 25% và không phá ô.
         /// </summary>
         public static bool DestroysTiles(DisasterKind kind) =>
             kind == DisasterKind.ForestFire ||
@@ -206,7 +250,7 @@ namespace LumiWorld.Acs
             kind == DisasterKind.Sandstorm ||
             kind == DisasterKind.Blizzard ||
             kind == DisasterKind.Hailstorm ||
-            kind == DisasterKind.Drought;
+            kind == DisasterKind.MonsoonTempest;
 
         /// <summary>
         /// Cường độ mưa tối thiểu để dập.

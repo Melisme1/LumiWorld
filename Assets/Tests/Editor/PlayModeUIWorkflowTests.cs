@@ -1319,8 +1319,19 @@ namespace LumiWorld.Tests.Editor
                 SetResidentHungerForTest(prodRuntime, residentId, 80.0, CreatureHungerStatus.Healthy);
                 autoFeedUI.ClearClusterSlot("test_granary_aw", 0);
                 Assert.IsTrue(autoFeedUI.SetClusterSlot("test_granary_aw", 0, mainFoodId, 10, out _));
-                int preStageFed = autoFeedUI.TriggerClusterFeedingNow("test_granary_aw", out _, out _);
-                Assert.AreEqual(0, preStageFed, "AutoFeedUI must not deposit food while Healthy at 80%.");
+                // Automatic (background) feeding waits for the hunger threshold.
+                typeof(AutoFeedUI)
+                    .GetMethod("RunBackgroundAutoFeedTick", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(autoFeedUI, null);
+                Assert.IsTrue(autoFeedUI.TryGetClusterSlot("test_granary_aw", 0, out _, out int budgetAfterTick));
+                Assert.AreEqual(10, budgetAfterTick, "Background Auto-Feed must not deposit food while Healthy at 80%.");
+                Assert.AreEqual(80.0, prodRuntime.GetCareState(residentId).Satiety, 0.5);
+
+                // "Feed Nearby Now" is an explicit player command: it feeds immediately, never past the slot budget.
+                int fedNow = autoFeedUI.TriggerClusterFeedingNow("test_granary_aw", out _, out _);
+                Assert.Greater(fedNow, 0, "Feed Nearby Now must feed a resident at 80%.");
+                Assert.Greater(prodRuntime.GetCareState(residentId).Satiety, 80.5);
+                SetResidentHungerForTest(prodRuntime, residentId, 80.0, CreatureHungerStatus.Healthy);
 
                 // 2. HabitatCreaturePanelUI shows Working / Low / Hungry cleanly and enables Feed when < 100
                 var panelUI = SpawnOnCanvas<HabitatCreaturePanelUI>("TestHabitatPanelUI_AW");

@@ -18,7 +18,7 @@ MonoBehaviour:
   description: "Th\u1EE7y th\xFA c\u1ED5 d\xE0i qu\xFD ph\xE1i n\xE2ng \u0111\xF3a
     hoa sen pha l\xEA b\u0103ng r\u1EF1c r\u1EE1 tr\xEAn l\u01B0ng, thong th\u1EA3
     l\u01B0\u1EDBt tr\xEAn l\xE0n n\u01B0\u1EDBc l\u1EA1nh."
-  locomotionType: 2
+  locomotionType: 3
   baseWalkSpeed: 0.42
   baseRunSpeed: 0.8
   flightAltitude: 0.6

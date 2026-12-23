@@ -91,7 +91,7 @@ MonoBehaviour:
     primaryAffinity: 3
     requiresPrimaryBiome: 1
     affectsAdjacentBiomes: 1
-    blockedDisasters: 0300000000000000
+    blockedDisasters: 0b0000000300000000000000
     blocksDisease: 0
     hungerDecayMultiplier: 1
     productionSpeedBonus: 0.15
@@ -103,8 +103,8 @@ MonoBehaviour:
     rareDropDisplayName: Prism Feather
     rareDropChance: 0.22
     effectTitle: Prismatic Gale Ward
-    effectShortDesc: '1-Biome Aura: Blocks Cyclone & Obstacle, +15% Production speed
-      & drops Prism Feather.'
+    effectShortDesc: '1-Biome Aura: Blocks Rain Squall, Cyclone & Obstacle, +15% Production
+      speed & drops Prism Feather.'
     vfxTheme:
       primaryColor: {r: 0.27058825, g: 0.8509804, b: 0.78431374, a: 1}
       secondaryColor: {r: 1, g: 0.8862745, b: 0.47843137, a: 1}

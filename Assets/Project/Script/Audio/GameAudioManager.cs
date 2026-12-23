@@ -837,7 +837,11 @@ public class GameAudioManager : MonoBehaviour
 
                 switch (d.kind)
                 {
-                    case LumiWorld.Acs.DisasterKind.Cyclone: hasStorm = true; break;
+                    case LumiWorld.Acs.DisasterKind.Cyclone:
+                    case LumiWorld.Acs.DisasterKind.RainSquall:
+                    case LumiWorld.Acs.DisasterKind.MonsoonTempest:
+                        hasStorm = true;
+                        break;
                     case LumiWorld.Acs.DisasterKind.ForestFire: hasFire = true; break;
                     case LumiWorld.Acs.DisasterKind.Drought: hasDrought = true; break;
                     case LumiWorld.Acs.DisasterKind.Sandstorm: hasSandstorm = true; break;

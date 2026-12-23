@@ -109,7 +109,7 @@ namespace LumiWorld.Acs
                 var surface = Sample(surfaces, profile.dryCorridorWidth, out var cellsByTile, out var decorClearance);
                 BiomeSurface lagoon = null;
                 HabitatLagoon lagoonComponent = null;
-                var lagoonHexes = new HashSet<HexCoordinates>();
+                var coveredGroundHexes = new HashSet<HexCoordinates>();
                 int lagoonThreshold = Mathf.Max(1, profile.lagoonMinHexCount);
                 if (profile.lagoonWaterMaterial != null && tiles.Count >= lagoonThreshold)
                 {
@@ -120,9 +120,31 @@ namespace LumiWorld.Acs
                     root.transform.SetParent(tiles[anchor].transform, true);
                     roots.Add(anchor, root);
                     lagoonComponent = root.AddComponent<HabitatLagoon>();
-                    lagoon = lagoonComponent.Build(profile, tiles, surfaces, terrace, habitatId, out lagoonHexes);
+                    lagoon = lagoonComponent.Build(profile, tiles, surfaces, terrace, habitatId, out var lagoonHexes);
                     if (lagoon != null)
+                    {
+                        foreach (var lh in lagoonHexes) coveredGroundHexes.Add(lh);
                         lagoonComponent.PopulateSurfaceCells(surface.cells, cellsByTile);
+                    }
+                }
+                int seamlessThreshold = Mathf.Max(2, profile.seamlessGroundMinHexCount);
+                if (tiles.Count >= seamlessThreshold)
+                {
+                    var dryTerraces = HabitatSeamlessGround.CollectSameElevationTerraces(surfaces, coveredGroundHexes);
+                    for (int t = 0; t < dryTerraces.Count; t++)
+                    {
+                        var dryTerrace = dryTerraces[t];
+                        var anchor = dryTerrace[0];
+                        if (!roots.TryGetValue(anchor, out GameObject terraceRoot))
+                        {
+                            terraceRoot = new GameObject("Habitat_" + profile.name + "_Diorama");
+                            terraceRoot.SetActive(false);
+                            terraceRoot.transform.SetParent(tiles[anchor].transform, true);
+                            roots.Add(anchor, terraceRoot);
+                        }
+                        var seamless = terraceRoot.GetComponent<HabitatSeamlessGround>() ?? terraceRoot.AddComponent<HabitatSeamlessGround>();
+                        seamless.BuildTerrace(profile, tiles, surfaces, dryTerrace, habitatId, coveredGroundHexes);
+                    }
                 }
                 if (profile.tileSurfacePrefabs != null && profile.tileSurfacePrefabs.Length > 0)
                 {
@@ -134,7 +156,7 @@ namespace LumiWorld.Acs
                         surfaceRoot.transform.SetParent(tiles[surfaceAnchor].transform, true);
                         roots.Add(surfaceAnchor, surfaceRoot);
                     }
-                    surfaceRoot.AddComponent<HabitatTileSurfaceOverride>().Apply(profile, tiles, surfaces, lagoonHexes);
+                    surfaceRoot.AddComponent<HabitatTileSurfaceOverride>().Apply(profile, tiles, surfaces, coveredGroundHexes);
                 }
                 bool Fits(DioramaPlan.Cell cell, float obstacleRadius, float visualRadius)
                 {

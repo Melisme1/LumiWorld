@@ -17,12 +17,12 @@ MonoBehaviour:
   affinity: 13
   isEnabled: 1
   requirements:
-  - gddSpeciesKey: yukiveil
-    role: 1
-    minimumCount: 1
   - gddSpeciesKey: smilofrost
     role: 1
     minimumCount: 1
   - gddSpeciesKey: rimechime
+    role: 2
+    minimumCount: 1
+  - gddSpeciesKey: narvelis
     role: 2
     minimumCount: 1

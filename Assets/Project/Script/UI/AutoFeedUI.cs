@@ -118,6 +118,8 @@ public class AutoFeedUI : MonoBehaviour
     private GameObject missingFoodRecipeModal;
 
     private float nextAutoTickTime;
+    private float nextBuildTimerRefreshTime;
+    private bool wasActiveClusterUnderConstruction;
     private static Sprite s_SelectionBorderSprite;
 
     private void Awake()
@@ -170,6 +172,28 @@ public class AutoFeedUI : MonoBehaviour
         {
             float scale = ComputePanelScale();
             panel.localScale = new Vector3(scale, scale, 1f);
+
+            if (Time.unscaledTime >= nextBuildTimerRefreshTime)
+            {
+                nextBuildTimerRefreshTime = Time.unscaledTime + 0.5f;
+                var cluster = FindClusterByKey(activeClusterKey);
+                bool underConst = IsClusterLockedForUpgrade(cluster, out float buildRem);
+                if (underConst)
+                {
+                    wasActiveClusterUnderConstruction = true;
+                    if (clusterStatusPillText != null && cluster != null)
+                    {
+                        clusterStatusPillText.text = cluster.IsInitialConstruction
+                            ? $"Building Lv.1 · {BuildingRules.FormatDurationCompact(buildRem)}"
+                            : $"Upgrading → Lv.{cluster.TargetLevel} · {BuildingRules.FormatDurationCompact(buildRem)}";
+                    }
+                }
+                else if (wasActiveClusterUnderConstruction)
+                {
+                    wasActiveClusterUnderConstruction = false;
+                    RefreshSlotsAndBudgetUI();
+                }
+            }
         }
 
         // Background auto-feeding tick every 3 seconds for Granary Post clusters with remaining budget
@@ -411,7 +435,8 @@ public class AutoFeedUI : MonoBehaviour
             return 0;
         }
 
-        int deposited = ExecuteClusterFeeding(cluster, out matchingCreatures, out lastFailureReason);
+        // Người chơi bấm "Feed Nearby Now": cho ăn ngay mọi con chưa no, không chờ xuống ngưỡng tự động.
+        int deposited = ExecuteClusterFeeding(cluster, out matchingCreatures, out lastFailureReason, feedNow: true);
         SyncGlobalUIIfVisible(clusterKey);
         OnClusterSlotsUpdated?.Invoke(clusterKey);
         return deposited;
@@ -1959,7 +1984,19 @@ public class AutoFeedUI : MonoBehaviour
         }
         else
         {
-            ShowFeedback("Saved setup. Food is ready for nearby residents when hungry.", LumiWorldUITheme.Success);
+            // Nói rõ khi nào mới cho ăn, để người chơi không tưởng Auto-Feed bị hỏng khi thú còn no.
+            var production = ResourceProductionRuntime.Instance;
+            float threshold = production != null && production.CareSettings != null ? production.CareSettings.autoFeedAtSatiety : 20f;
+            double lowest = 100.0;
+            if (production != null)
+            {
+                foreach (var resident in CollectAuraResidents(cluster, production.HabitatManager))
+                {
+                    var care = production.GetCareState(resident.individualId);
+                    if (care != null && care.Satiety < lowest) lowest = care.Satiety;
+                }
+            }
+            ShowFeedback($"Saved. Feeds at {threshold:0}% fullness (lowest now: {Mathf.CeilToInt((float)lowest)}%).", LumiWorldUITheme.Success);
         }
     }
 
@@ -2072,8 +2109,10 @@ public class AutoFeedUI : MonoBehaviour
     /// <summary>
     /// Feeds only creatures belonging to formed Biomes that have at least 1 hex inside this Granary Post's aura.
     /// Uses only unlocked slots (1..3 based on Level) and decrements budget ONLY when DepositCreatureFood returns true.
+    /// feedNow = true: feeds every resident that still has room for food right away (explicit player command);
+    /// false: background auto-feeding, waits until a resident drops to the auto-feed threshold.
     /// </summary>
-    private int ExecuteClusterFeeding(SettlementClusterManager.BuildingClusterInfo cluster, out int matchingCreaturesCount, out string lastFailureReason)
+    private int ExecuteClusterFeeding(SettlementClusterManager.BuildingClusterInfo cluster, out int matchingCreaturesCount, out string lastFailureReason, bool feedNow = false)
     {
         matchingCreaturesCount = 0;
         lastFailureReason = string.Empty;
@@ -2091,6 +2130,8 @@ public class AutoFeedUI : MonoBehaviour
         var slots = GetSlotsFor(cluster.ClusterKey);
         int unlockedSlots = Mathf.Clamp(cluster.UnlockedFoodSlots, 0, 3);
         int totalDeposited = 0;
+        bool anyStockedSlot = false;
+        bool anyoneEatsIt = false;
 
         int seedUnits = production.CareSettings != null
             ? Mathf.Max(1, production.CareSettings.seedFoodUnitsToFull)
@@ -2114,6 +2155,7 @@ public class AutoFeedUI : MonoBehaviour
             }
 
             int distributedThisSlot = 0;
+            anyStockedSlot = true;
 
             // Prioritize Favorite (pass 0) before Normal (pass 1), and skip Disliked foods automatically
             for (int pass = 0; pass < 2; pass++)
@@ -2128,8 +2170,30 @@ public class AutoFeedUI : MonoBehaviour
                     CreatureFoodPreference pref = choice != null ? choice.Preference : CreatureFoodPreference.Normal;
                     if (pref == CreatureFoodPreference.Disliked || pref != targetPref) continue;
 
+                    anyoneEatsIt = true;
                     var care = production.GetCareState(indivId);
                     if (care == null) continue;
+
+                    if (feedNow)
+                    {
+                        double perUnit = choice != null && choice.SatietyPerUnit > 0 ? choice.SatietyPerUnit : (100.0 / seedUnits);
+                        double room = 100.0 - care.Satiety;
+                        if (room * 2.0 < perUnit) continue; // gần no: cho ăn thêm sẽ phí hơn nửa phần
+                        int wanted = Mathf.Max(1, Mathf.FloorToInt((float)(room / perUnit)));
+                        int cap = Mathf.Min(wanted, Mathf.Min(remainingBudget - distributedThisSlot, stock - distributedThisSlot));
+                        int before = production.Inventory.GetAmount(foodId);
+                        if (production.TryManualFeed(habId, indivId, foodId, out int unitsFed, out _, out string feedReason, cap))
+                        {
+                            distributedThisSlot += Mathf.Max(0, before - production.Inventory.GetAmount(foodId));
+                            totalDeposited += Mathf.Max(1, unitsFed);
+                        }
+                        else if (!string.IsNullOrEmpty(feedReason))
+                        {
+                            lastFailureReason = feedReason;
+                        }
+                        continue;
+                    }
+
                     // Avoid draining warehouse & budget while the creature is still well-fed and working
                     if (care.Status == CreatureHungerStatus.Healthy && care.Satiety > stageThreshold + 0.001)
                         continue;
@@ -2166,6 +2230,10 @@ public class AutoFeedUI : MonoBehaviour
         if (totalDeposited > 0)
         {
             SaveClusterSlots(cluster.ClusterKey);
+        }
+        else if (anyStockedSlot && !anyoneEatsIt)
+        {
+            lastFailureReason = "Nearby residents dislike this food. Choose another.";
         }
 
         return totalDeposited;

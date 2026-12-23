@@ -61,7 +61,8 @@ MonoBehaviour:
     allowsTerraform: 1
     allowsSharedSettlements: 0
     grantAllStartingNature: 0
-    startingTools: []
+    startingTools:
+    - {fileID: 11400000, guid: a4b7c9d2e5f8410396a2b4c6d8e0f122, type: 2}
     terrainZones: []
     centerLandmark: {fileID: 0}
     reclamationObstacles: []

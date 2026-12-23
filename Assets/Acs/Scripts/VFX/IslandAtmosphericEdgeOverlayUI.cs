@@ -32,6 +32,8 @@ namespace LumiWorld.Acs
         private static readonly int PropBlizzardTex = Shader.PropertyToID("_BlizzardTex");
         private static readonly int PropHailstormTex = Shader.PropertyToID("_HailstormTex");
         private static readonly int PropHailstormEmissiveTex = Shader.PropertyToID("_HailstormEmissiveTex");
+        private static readonly int PropIsland12FrameTex = Shader.PropertyToID("_Island12FrameTex");
+        private static readonly int PropIsland12EmissiveTex = Shader.PropertyToID("_Island12EmissiveTex");
 
         private static IslandAtmosphericEdgeOverlayUI activeInstance;
 
@@ -162,11 +164,57 @@ namespace LumiWorld.Acs
             elapsed = 0f;
             isPlaying = true;
 
+            BindIsland12TexturesIfNeeded(kind);
             overlayMaterial.SetFloat(PropMode, mode);
             overlayMaterial.SetFloat(PropAspect, Screen.width / Mathf.Max(1f, (float)Screen.height));
             overlayMaterial.SetFloat(PropIntensity, 0f);
             overlayImage.enabled = true;
             return true;
+        }
+
+        private void BindIsland12TexturesIfNeeded(DisasterKind kind)
+        {
+            if (overlayMaterial == null || !overlayMaterial.HasProperty(PropIsland12FrameTex)) return;
+            string framePath = null;
+            string emissivePath = null;
+            Color tint = Color.white;
+
+            switch (kind)
+            {
+                case DisasterKind.RainSquall:
+                    framePath = "VFX/Textures/T_Overlay_RainSquall_Frame";
+                    break;
+                case DisasterKind.Drought:
+                    framePath = "VFX/Textures/T_Overlay_Drought_Frame";
+                    break;
+                case DisasterKind.DampMist:
+                    framePath = "VFX/Textures/T_Overlay_DampMist_Frame";
+                    break;
+                case DisasterKind.Cyclone:
+                    framePath = "VFX/Textures/T_Overlay_Cyclone_Frame";
+                    break;
+                case DisasterKind.MonsoonTempest:
+                    framePath = "VFX/Textures/T_Overlay_Monsoon_Frame";
+                    emissivePath = "VFX/Textures/T_Overlay_Monsoon_Emissive";
+                    break;
+                default:
+                    overlayImage.color = Color.white;
+                    return;
+            }
+
+            Texture2D frameTex = !string.IsNullOrEmpty(framePath) ? Resources.Load<Texture2D>(framePath) : null;
+            if (frameTex == null && kind == DisasterKind.MonsoonTempest)
+            {
+                // Graceful dark-storm fallback until dedicated T_Overlay_Monsoon_Frame is imported
+                frameTex = Resources.Load<Texture2D>("VFX/Textures/T_Overlay_Cyclone_Frame");
+                tint = new Color(0.58f, 0.72f, 0.94f, 1f);
+            }
+
+            Texture2D emissiveTex = !string.IsNullOrEmpty(emissivePath) ? Resources.Load<Texture2D>(emissivePath) : null;
+            overlayMaterial.SetTexture(PropIsland12FrameTex, frameTex != null ? frameTex : Texture2D.blackTexture);
+            if (overlayMaterial.HasProperty(PropIsland12EmissiveTex))
+                overlayMaterial.SetTexture(PropIsland12EmissiveTex, emissiveTex != null ? emissiveTex : Texture2D.blackTexture);
+            overlayImage.color = tint;
         }
 
         private static bool TryMapShaderMode(DisasterKind kind, out float shaderMode, out string requiredIslandId)
@@ -196,6 +244,26 @@ namespace LumiWorld.Acs
                 case DisasterKind.Hailstorm:
                     shaderMode = 5f;
                     requiredIslandId = "frost";
+                    return true;
+                case DisasterKind.RainSquall:
+                    shaderMode = 6f;
+                    requiredIslandId = "starter";
+                    return true;
+                case DisasterKind.Drought:
+                    shaderMode = 7f;
+                    requiredIslandId = "starter";
+                    return true;
+                case DisasterKind.DampMist:
+                    shaderMode = 8f;
+                    requiredIslandId = "wet";
+                    return true;
+                case DisasterKind.Cyclone:
+                    shaderMode = 9f;
+                    requiredIslandId = "wet";
+                    return true;
+                case DisasterKind.MonsoonTempest:
+                    shaderMode = 10f;
+                    requiredIslandId = "wet";
                     return true;
                 default:
                     shaderMode = 0f;

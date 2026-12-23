@@ -991,11 +991,17 @@ public class HexBiomeClusterConnector : MonoBehaviour
     private static bool IsNormalizedTileMaterial(Material material) => material != null &&
         (material.name.StartsWith("Mat_ST_", StringComparison.Ordinal) ||
          material.name.StartsWith("Mat_WET_", StringComparison.Ordinal) ||
-         material.name.StartsWith("Mat_IS3_", StringComparison.Ordinal));
+         material.name.StartsWith("Mat_IS3_", StringComparison.Ordinal) ||
+         material.name.StartsWith("Mat_IS4_", StringComparison.Ordinal));
 
     private static bool UsesNativeStarterEdges(CardData card, params GameObject[] tiles)
     {
         if (!LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(card)) return false;
+        for (int index = 0; index < tiles.Length; index++)
+        {
+            var info = tiles[index] != null ? tiles[index].GetComponent<HexTileInfo>() : null;
+            if (info != null && info.biomeSurface != null) return true;
+        }
         Material material = GetTileMaterial(tiles[0]);
         MeshFilter first = GetTileMeshFilter(tiles[0]);
         Mesh mesh = first != null ? first.sharedMesh : null;
@@ -1004,7 +1010,9 @@ public class HexBiomeClusterConnector : MonoBehaviour
             material.name.StartsWith("Mat_ST_", StringComparison.Ordinal);
         bool isIsland3Normalized = mesh != null && mesh.name.StartsWith("IS3_", StringComparison.Ordinal) &&
             material != null && material.name.StartsWith("Mat_IS3_", StringComparison.Ordinal);
-        if (!isStarterLush && !isIsland3Normalized) return false;
+        bool isIsland4Normalized = mesh != null && mesh.name.StartsWith("IS4_", StringComparison.Ordinal) &&
+            material != null && material.name.StartsWith("Mat_IS4_", StringComparison.Ordinal);
+        if (!isStarterLush && !isIsland3Normalized && !isIsland4Normalized) return false;
 
         // The imported base hexes meet at full width. Leave their narrow bevel visible
         // instead of covering the tile tops with the old 0.20 m connector strip.

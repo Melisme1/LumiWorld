@@ -48,6 +48,9 @@ namespace LumiWorld.Acs
         [SerializeField] private Color heatwaveTint = new Color(1.00f, 0.85f, 0.62f, 1f);
         [SerializeField] private Color volcanicTint = new Color(0.80f, 0.56f, 0.46f, 1f);
         [SerializeField] private Color cycloneTint = new Color(0.78f, 0.86f, 1.00f, 1f);
+        [SerializeField] private Color rainSquallTint = new Color(0.82f, 0.90f, 0.98f, 1f);
+        [SerializeField] private Color dampMistTint = new Color(0.84f, 0.96f, 0.92f, 1f);
+        [SerializeField] private Color monsoonTempestTint = new Color(0.60f, 0.70f, 0.86f, 1f);
         [SerializeField] private Color frostGaleTint = new Color(0.86f, 0.94f, 1.00f, 1f);
         [SerializeField] private Color blizzardTint = new Color(0.76f, 0.88f, 0.99f, 1f);
         [SerializeField] private Color hailstormTint = new Color(0.66f, 0.80f, 0.95f, 1f);
@@ -196,11 +199,29 @@ namespace LumiWorld.Acs
                 heatColor.a = 1f;
                 return heatColor;
             }
+            if (state.Has(DisasterKind.MonsoonTempest))
+            {
+                Color monsoonColor = monsoonTempestTint;
+                monsoonColor.a = 1f;
+                return monsoonColor;
+            }
             if (state.Has(DisasterKind.Cyclone))
             {
                 Color cycloneColor = cycloneTint;
                 cycloneColor.a = 1f;
                 return cycloneColor;
+            }
+            if (state.Has(DisasterKind.RainSquall))
+            {
+                Color squallColor = rainSquallTint;
+                squallColor.a = 1f;
+                return squallColor;
+            }
+            if (state.Has(DisasterKind.DampMist))
+            {
+                Color mistColor = dampMistTint;
+                mistColor.a = 1f;
+                return mistColor;
             }
             if (state.Has(DisasterKind.Hailstorm))
             {

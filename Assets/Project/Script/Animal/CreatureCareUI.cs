@@ -252,6 +252,16 @@ public class CreatureCareUI : MonoBehaviour
         windowModal.gameObject.SetActive(true);
     }
 
+    private float nextLiveRefreshTime;
+
+    private void Update()
+    {
+        if (windowModal == null || !windowModal.gameObject.activeSelf) return;
+        if (Time.unscaledTime < nextLiveRefreshTime) return;
+        nextLiveRefreshTime = Time.unscaledTime + 0.25f;
+        RefreshData();
+    }
+
     public void RefreshData()
     {
         string id = CreatureCareManager.KeyOf(currentAnimal, currentIdentity);

@@ -52,6 +52,14 @@ namespace LumiWorld.Acs
         Reedmarsh = 4,
         Lilywater = 5,
         Streamstone = 6,
-        Rainleaf = 7
+        Rainleaf = 7,
+        Sundunes = 8,
+        Savannah = 9,
+        Oasis = 10,
+        Ember = 11,
+        Crystalglade = 12,
+        Frostspire = 13,
+        Driftfloe = 14,
+        Aurorafield = 15
     }
 }

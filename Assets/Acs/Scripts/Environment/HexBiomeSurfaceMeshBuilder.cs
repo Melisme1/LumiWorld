@@ -27,7 +27,7 @@ namespace LumiWorld.Acs
                 tileHeight = 1.055f,
                 outerBevelWidth = 0.082f,
                 outerBevelDrop = 0.052f,
-                dryInteriorSeamDepth = 0.036f,
+                dryInteriorSeamDepth = 0.0f,
                 dryInteriorSeamWidth = 0.072f,
                 shoreStartMask = 0.04f,
                 waterThresholdMask = 0.34f,
@@ -237,7 +237,7 @@ namespace LumiWorld.Acs
             }
 
             var interiorSegments = new List<(Vector2 a, Vector2 b)>();
-            var outerDirectedSegments = new List<(Vector2 a, Vector2 b, Vector2 outwardNormal)>();
+            var outerDirectedSegments = new List<(Vector2 a, Vector2 b, Vector2 outwardNormal, int dir)>();
 
             for (int h = 0; h < hexes.Count; h++)
             {
@@ -266,7 +266,7 @@ namespace LumiWorld.Acs
                     {
                         Vector2 edge = pB - pA;
                         Vector2 outward = new Vector2(-edge.y, edge.x).normalized;
-                        outerDirectedSegments.Add((pA, pB, outward));
+                        outerDirectedSegments.Add((pA, pB, outward, dir));
                     }
                 }
             }
@@ -305,9 +305,9 @@ namespace LumiWorld.Acs
                 // 1) Concave water basin depression calibrated to intersect the water plane smoothly at waterThresholdMask.
                 float y = EvaluateGroundBasinY(maskVal, mUV, in settings);
 
-                // 2) Subtle dry interior hex seam groove (only on dry land).
+                // 2) Subtle dry interior hex seam groove (only when dryInteriorSeamDepth > 0).
                 float seamCrease = 0f;
-                if (distInterior < settings.dryInteriorSeamWidth && dryFactor > 0.001f)
+                if (settings.dryInteriorSeamDepth > 0.0001f && distInterior < settings.dryInteriorSeamWidth && dryFactor > 0.001f)
                 {
                     float tSeam = 1f - Mathf.Clamp01(distInterior / settings.dryInteriorSeamWidth);
                     tSeam = tSeam * tSeam * (3f - 2f * tSeam);
@@ -399,28 +399,33 @@ namespace LumiWorld.Acs
                     Vector2 mUV0 = uvMask[top0];
                     Vector2 mUV1 = uvMask[top1];
 
-                    // Duplicate top rim vertices for crisp wall shading + add bottom skirt at Y = 0
+                    // Duplicate top rim vertices for crisp wall shading + add bottom skirt at Y = 0.
+                    // Map wall U smoothly across each hex face (dir + t) / 6 so hand-painted cliff atlases
+                    // wrap identically on all 6 outer edge orientations without vertical-wall UV stretching.
+                    float uWall0 = (seg.dir + t0) / 6f;
+                    float uWall1 = (seg.dir + t1) / 6f;
+
                     int wTop0 = vertices.Count;
                     vertices.Add(topPos0);
-                    uvTop.Add(new Vector2(p0.x, topPos0.y));
+                    uvTop.Add(new Vector2(uWall0, 1f));
                     uvMask.Add(mUV0);
                     colors.Add(new Color(0f, 1f, 1f, 0f));
 
                     int wTop1 = vertices.Count;
                     vertices.Add(topPos1);
-                    uvTop.Add(new Vector2(p1.x, topPos1.y));
+                    uvTop.Add(new Vector2(uWall1, 1f));
                     uvMask.Add(mUV1);
                     colors.Add(new Color(0f, 1f, 1f, 0f));
 
                     int wBot0 = vertices.Count;
                     vertices.Add(new Vector3(p0.x, 0f, p0.y));
-                    uvTop.Add(new Vector2(p0.x, 0f));
+                    uvTop.Add(new Vector2(uWall0, 0f));
                     uvMask.Add(mUV0);
                     colors.Add(new Color(0f, 1f, 0f, 0f));
 
                     int wBot1 = vertices.Count;
                     vertices.Add(new Vector3(p1.x, 0f, p1.y));
-                    uvTop.Add(new Vector2(p1.x, 0f));
+                    uvTop.Add(new Vector2(uWall1, 0f));
                     uvMask.Add(mUV1);
                     colors.Add(new Color(0f, 1f, 0f, 0f));
 
@@ -579,7 +584,7 @@ namespace LumiWorld.Acs
             return best;
         }
 
-        private static float MinDistanceToSegments(Vector2 p, List<(Vector2 a, Vector2 b, Vector2 outwardNormal)> segs)
+        private static float MinDistanceToSegments(Vector2 p, List<(Vector2 a, Vector2 b, Vector2 outwardNormal, int dir)> segs)
         {
             float best = float.MaxValue;
             for (int i = 0; i < segs.Count; i++)

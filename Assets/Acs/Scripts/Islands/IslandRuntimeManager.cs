@@ -19,6 +19,8 @@ namespace LumiWorld.Acs.Islands
         private readonly Dictionary<string, IslandClusterBoundary> boundaries = new Dictionary<string, IslandClusterBoundary>();
         private float nextCheck;
         private bool ready;
+        /// <summary>Đã đọc xong quyền mở đảo của người chơi (trước đó IsUnlocked luôn trả false cho đảo ngoài Starter).</summary>
+        public bool IsReady => ready;
         private bool grantingInitialContent;
         private readonly HashSet<string> landmarkIds = new HashSet<string>();
         private string pendingDiscovery;
@@ -311,6 +313,15 @@ namespace LumiWorld.Acs.Islands
             }
             else kit.Add((nature, 3));
             if (island.allowsRain && island.rainCard != null && island.startingRain > 0) kit.Add((island.rainCard, island.startingRain));
+            if (island.startingTools != null)
+            {
+                foreach (var tool in island.startingTools)
+                {
+                    if (tool == null || tool.IsTerraformTool()) continue;
+                    int qty = tool.IsRainbowSunbreak() ? 3 : Math.Max(1, island.startingRain);
+                    kit.Add((tool, qty));
+                }
+            }
 
             var heldBefore = new Dictionary<string, int>();
             foreach (var gift in kit)

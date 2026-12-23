@@ -191,6 +191,8 @@ namespace LumiWorld.Acs
             Island3DisasterVfxManager.AttachWhenReady(this);
             Island4FrostVfxManager.AttachWhenReady(this);
             Island4WeatherVfxManager.AttachWhenReady(this);
+            RainCardVfxManager.AttachWhenReady(this);
+            Island12WeatherVfxManager.AttachWhenReady(this);
             IslandAtmosphericEdgeOverlayUI.AttachWhenReady(this);
 
             // Mọi thay đổi thiên tai đều đánh dấu cần lưu đảo (WorldSaveSystem tự bỏ qua khi đang thăm đảo)
@@ -227,6 +229,21 @@ namespace LumiWorld.Acs
                 if (state == null) continue;
                 state.coordinates = hex;
                 state.isBurned = true;
+                state.health = 0f; // ô đã bị phá: VFX đổ nát (StormWreck đảo Wet) dựa vào HP 0
+                SuppressHabitatOnTile(tileObj);
+                state.RefreshVisual();
+            }
+
+            foreach (HexPointRecord point in VisitSession.FrozenRuinsTiles)
+            {
+                if (point == null) continue;
+                var hex = new HexCoordinates(point.q, point.r);
+                if (!worldGenerator.MapTiles.TryGetValue(hex, out var tileObj) || tileObj == null) continue;
+                var state = TileDisasterState.Ensure(tileObj);
+                if (state == null) continue;
+                state.coordinates = hex;
+                state.isFrozenRuins = true;
+                state.health = 0f;
                 SuppressHabitatOnTile(tileObj);
                 state.RefreshVisual();
             }
@@ -240,6 +257,9 @@ namespace LumiWorld.Acs
         /// </summary>
         private void ApplyVisitDisasterTiles()
         {
+            // Thiên tai phủ cụm (đảo 1–2 và Frostveil) do các VFX manager riêng vẽ theo DisasterInstance:
+            // gom mỗi loại thành một instance chỉ để hiển thị (Update không chạy khi thăm nên không lan, không hết hạn).
+            var visitGroups = new Dictionary<DisasterKind, HexCoordinates>();
             var visitSandstorm = new List<GameObject>();
             var visitHeatwave = new List<GameObject>();
             var visitVolcanic = new List<GameObject>();
@@ -260,12 +280,14 @@ namespace LumiWorld.Acs
                     foreach (string name in shown.kinds)
                     {
                         if (!Enum.TryParse(name, out DisasterKind kind)) continue;
-                        state.Mark(kind, visitId);
+                        bool grouped = IsIsland12ClusterWeatherKind(kind) || kind == DisasterKind.Drought || IsFrostDisasterKind(kind);
+                        state.Mark(kind, grouped ? "visit_" + kind : visitId);
+                        if (grouped && !visitGroups.ContainsKey(kind)) visitGroups[kind] = hex;
                         if (kind == DisasterKind.Sandstorm) visitSandstorm.Add(tileObj);
                         else if (kind == DisasterKind.Heatwave) visitHeatwave.Add(tileObj);
                         else if (kind == DisasterKind.VolcanicEruption) visitVolcanic.Add(tileObj);
                         if (kind == DisasterKind.ForestFire) ShowFireOnTile(visitId, tileObj);
-                        else if (kind == DisasterKind.Cyclone)
+                        else if (kind == DisasterKind.Cyclone && !ExternalIsland12VfxActive)
                         {
                             var fx = GetTileParticles(tileObj, hex);
                             if (fx != null) { fx.ShowCyclone(); TrackParticleTile(visitId, hex); }
@@ -275,6 +297,22 @@ namespace LumiWorld.Acs
                 if (shown.hasObstacle)
                     SpawnObstacleVisual(new DisasterInstance { instanceId = visitId, kind = DisasterKind.Obstacle, origin = hex }, tileObj);
                 state.RefreshVisual();
+            }
+
+            foreach (var group in visitGroups)
+            {
+                var instance = new DisasterInstance
+                {
+                    instanceId = "visit_" + group.Key,
+                    kind = group.Key,
+                    origin = group.Value,
+                    totalSeconds = 1,
+                    remainingSeconds = 1,
+                    startedAtUnscaledTime = Time.unscaledTime
+                };
+                disasters[instance.instanceId] = instance;
+                activeList.Add(instance);
+                DisasterChanged?.Invoke(instance);
             }
 
             if (visitSandstorm.Count > 0 || visitHeatwave.Count > 0 || visitVolcanic.Count > 0)
@@ -459,7 +497,7 @@ namespace LumiWorld.Acs
                 {
                     if (state == null || !state.HasInstance(kind, instance.instanceId)) continue;
                     if (kind == DisasterKind.ForestFire) ShowFireOnTile(instance.instanceId, state.gameObject);
-                    else if (kind == DisasterKind.Cyclone)
+                    else if (kind == DisasterKind.Cyclone && !ExternalIsland12VfxActive)
                     {
                         var fx = GetTileParticles(state.gameObject, state.coordinates);
                         if (fx != null) { fx.ShowCyclone(); TrackParticleTile(instance.instanceId, state.coordinates); }
@@ -660,7 +698,8 @@ namespace LumiWorld.Acs
                 return;
             }
 
-            if (!balance.TryPickRandomKind(BiomeAffinity.None, rng, out DisasterKind kind))
+            bool island3Unlocked = IsEmberDuneUnlocked();
+            if (!balance.TryPickRandomKind(BiomeAffinity.None, rng, island3Unlocked, out DisasterKind kind))
             {
                 ScheduleNextSpawn();
                 return;
@@ -682,6 +721,18 @@ namespace LumiWorld.Acs
                     SpawnDisaster(kind, frostOrigin);
                 return;
             }
+            if (kind == DisasterKind.RainSquall || kind == DisasterKind.Drought)
+            {
+                if (TryPickStarterWeatherSpawnTile(kind, out HexCoordinates starterOrigin, allowBareFallback: false))
+                    SpawnDisaster(kind, starterOrigin);
+                return;
+            }
+            if (IsWetWeatherKind(kind))
+            {
+                if (TryPickWetWeatherSpawnTile(kind, out HexCoordinates wetOrigin, allowBareFallback: false))
+                    SpawnDisaster(kind, wetOrigin);
+                return;
+            }
 
             // CHÁY RỪNG bắt buộc phải sinh trên ô Lush (đất tươi tốt) của đảo Starter — giống hệt TestSpawn.
             bool requireLush = kind == DisasterKind.ForestFire;
@@ -696,7 +747,7 @@ namespace LumiWorld.Acs
                 }
                 else
                 {
-                    if (balance.TryPickRandomKind(affinity, rng, out DisasterKind fallbackKind) &&
+                    if (balance.TryPickRandomKind(affinity, rng, island3Unlocked, out DisasterKind fallbackKind) &&
                         fallbackKind != DisasterKind.Heatwave && fallbackKind != DisasterKind.VolcanicEruption &&
                         !IsFrostDisasterKind(fallbackKind))
                         SpawnDisaster(fallbackKind, origin);
@@ -734,7 +785,7 @@ namespace LumiWorld.Acs
             foreach (var pair in worldGenerator.MapTiles)
             {
                 if (pair.Value == null) continue;
-                if (OnEmberDune(pair.Key)) continue;
+                if (OnEmberDune(pair.Key) || OnFrostveil(pair.Key)) continue;
                 if (!IsBiomeTile(pair.Key, pair.Value)) continue;
 
                 var state = pair.Value.GetComponent<TileDisasterState>();
@@ -762,12 +813,17 @@ namespace LumiWorld.Acs
         }
 
         /// <summary>
-        /// Kiểm tra xem cụm cây/ô môi trường tại toạ độ này có tiếp giáp với bất kỳ ô Nước nào không.
+        /// Kiểm tra xem cụm cây (các ô Lush liền nhau CÙNG môi trường với ô này) có tiếp giáp ô Nước nào không.
         /// Cháy rừng chỉ có thể bùng phát khi cụm cây KHÔNG tiếp giáp ô Nước.
+        /// Trước đây loang qua MỌI ô Lush bất kể môi trường: chỉ cần một ô sông trên đảo là cả đảo
+        /// (Leafwood, Bloomfield, Windheath nối liền nhau) thành chống cháy, nên cháy rừng không bao giờ xảy ra.
         /// </summary>
         public bool ClusterTouchesWater(HexCoordinates startHex)
         {
             if (worldGenerator == null || worldGenerator.MapTiles == null) return false;
+            BiomeAffinity clusterAffinity = worldGenerator.MapTiles.TryGetValue(startHex, out var startObj) && startObj != null
+                ? ResolveAffinity(startObj)
+                : BiomeAffinity.None;
 
             var visited = new HashSet<HexCoordinates>();
             var queue = new Queue<HexCoordinates>();
@@ -793,7 +849,8 @@ namespace LumiWorld.Acs
                         if (!visited.Contains(neighborCoord))
                         {
                             var neighborState = neighborObj.GetComponent<TileDisasterState>();
-                            if (neighborState != null && neighborState.IsLushTile)
+                            if (neighborState != null && neighborState.IsLushTile &&
+                                (clusterAffinity == BiomeAffinity.None || ResolveAffinity(neighborObj) == clusterAffinity))
                             {
                                 visited.Add(neighborCoord);
                                 queue.Enqueue(neighborCoord);
@@ -1055,10 +1112,17 @@ namespace LumiWorld.Acs
             {
                 if (!CanCoverFrostTile(kind, origin, originTile)) return null;
             }
+            else if (kind == DisasterKind.RainSquall || kind == DisasterKind.Drought)
+            {
+                if (!CanCoverStarterWeatherTile(kind, origin, originTile, checkLegendWard: false)) return null;
+            }
+            else if (IsWetWeatherKind(kind))
+            {
+                if (!CanCoverWetWeatherTile(kind, origin, originTile, checkLegendWard: false)) return null;
+            }
             else if (!IsBiomeTile(origin, originTile)) return null;
             if (kind == DisasterKind.ForestFire && (IsFireProofTile(origin, originTile) || OnFrostveil(origin))) return null;
-            if ((kind == DisasterKind.Cyclone || kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand) &&
-                (OnEmberDune(origin) || OnFrostveil(origin)))
+            if (kind == DisasterKind.BarrenLand && (OnEmberDune(origin) || OnFrostveil(origin)))
                 return null;
 
             if (HybridAuraResolver.TryGetActive(out var auraResolver) &&
@@ -1115,6 +1179,11 @@ namespace LumiWorld.Acs
                 lastTick[instance.instanceId] = clock.NowSeconds;
                 CoverWithHailstorm(instance);
                 RebuildFrostChillAura();
+            }
+            else if (IsIsland12ClusterWeatherKind(kind))
+            {
+                lastTick[instance.instanceId] = clock.NowSeconds;
+                CoverStarterOrWetCluster(instance);
             }
 
             // Ô gốc cũng trải qua thời gian khói báo trước như mọi ô lửa lan tới.
@@ -1173,10 +1242,13 @@ namespace LumiWorld.Acs
             if (state == null) return;
 
             if (tileObj.TryGetComponent<HexTileInfo>(out var tileInfo)) state.coordinates = tileInfo.coordinates;
-            // Cyclone rain acts like one light Rain card when it first covers a tile.
-            // Apply before marking Cyclone so this rain cannot increment/cure the cyclone itself.
-            if (instance.kind == DisasterKind.Cyclone)
-                ApplyRain(tileObj, DisasterRainStrength.Light);
+            // Rain/storm disasters naturally moisten the covered tile without recursively invoking Rain card cure logic.
+            if (instance.kind == DisasterKind.Cyclone ||
+                instance.kind == DisasterKind.RainSquall ||
+                instance.kind == DisasterKind.MonsoonTempest)
+            {
+                state.hasReceivedWater = true;
+            }
 
             if (instance.kind == DisasterKind.Obstacle) state.hasObstacle = true;
             else state.Mark(instance.kind, instance.instanceId);
@@ -1185,7 +1257,7 @@ namespace LumiWorld.Acs
 
             if (instance.kind == DisasterKind.Obstacle) SpawnObstacleVisual(instance, tileObj);
 
-            if (instance.kind == DisasterKind.Cyclone && TryResolveTileHex(tileObj, out var cycloneHex))
+            if (instance.kind == DisasterKind.Cyclone && !ExternalIsland12VfxActive && TryResolveTileHex(tileObj, out var cycloneHex))
             {
                 var fx = GetTileParticles(tileObj, cycloneHex);
                 if (fx != null)
@@ -1358,18 +1430,33 @@ namespace LumiWorld.Acs
                     minHealthFloor = 0f;
                     destroysAtZero = true;
                     break;
+                case DisasterKind.RainSquall:
+                    drainPerSec = 1.6f; // Mưa giông nhẹ Đảo 1 (Cấp 1): làm chậm sản xuất, sàn HP 25%, KHÔNG phá hủy ô
+                    minHealthFloor = 25f;
+                    destroysAtZero = false;
+                    break;
                 case DisasterKind.Drought:
-                    drainPerSec = 2.35f; // Hạn hán (sẽ hoàn thiện thêm cho Starter): phá hủy ô nếu về 0%
+                    drainPerSec = 2.2f; // Hạn hán Đảo 1 (Cấp 2 - Option B): ngưng sản xuất, sàn HP 25%, KHÔNG phá hủy ô
+                    minHealthFloor = 25f;
+                    destroysAtZero = false;
+                    break;
+                case DisasterKind.DampMist:
+                    drainPerSec = 1.5f; // Sương ẩm Đảo 2 (Cấp 1): làm chậm sản xuất, sàn HP 25%, KHÔNG phá hủy ô
+                    minHealthFloor = 25f;
+                    destroysAtZero = false;
+                    break;
+                case DisasterKind.Cyclone:
+                    drainPerSec = 2.4f; // Lốc xoáy Đảo 2 (Cấp 2 - Option B): ngưng sản xuất, sàn HP 25%, KHÔNG phá hủy ô
+                    minHealthFloor = 25f;
+                    destroysAtZero = false;
+                    break;
+                case DisasterKind.MonsoonTempest:
+                    drainPerSec = 3.8f; // Giông bão nhiệt đới Đảo 2 (Cấp 3, ~26s): phá hủy ô về 0% nếu không giải bằng Rainbow Sunbreak
                     minHealthFloor = 0f;
                     destroysAtZero = true;
                     break;
                 case DisasterKind.Heatwave:
                     drainPerSec = 2.2f; // Thiên tai nhẹ: giảm HP xuống sàn 25%, dừng sản xuất nhưng KHÔNG phá hủy ô
-                    minHealthFloor = 25f;
-                    destroysAtZero = false;
-                    break;
-                case DisasterKind.Cyclone:
-                    drainPerSec = 1.9f; // Thiên tai nhẹ (mưa giông Starter): giảm HP xuống sàn 25%, KHÔNG phá hủy ô
                     minHealthFloor = 25f;
                     destroysAtZero = false;
                     break;
@@ -2084,6 +2171,14 @@ namespace LumiWorld.Acs
             if (state == null) return false;
 
             if (IsFrostIceBlock(state) || HasActiveFrostDisaster(state)) return false;
+            if (HasActiveSunbreakCurableDisaster(state) &&
+                !state.isBurned &&
+                !state.Has(DisasterKind.ForestFire) &&
+                !state.Has(DisasterKind.Drought) &&
+                !state.IsArid)
+            {
+                return false;
+            }
 
             if (IsReclamation(state))
             {
@@ -2309,6 +2404,19 @@ namespace LumiWorld.Acs
         /// <summary>Đếm một thẻ Rain đã được dùng thành công, dù thẻ chữa disaster hay cải tạo ô đất.</summary>
         public void RegisterRainCardUse()
         {
+            var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            if (islands != null && !string.IsNullOrEmpty(islands.ActiveIslandId))
+                lastRainIslandId = islands.ActiveIslandId;
+            RecordRainForCyclone();
+        }
+
+        /// <summary>Đếm một thẻ Rain tại tọa độ cụ thể để thiên tai quá tải mưa (RainSquall / Cyclone) sinh đúng đảo.</summary>
+        public void RegisterRainCardUse(HexCoordinates originHex)
+        {
+            var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            string region = islands != null ? islands.IslandAt(originHex) : null;
+            if (!string.IsNullOrEmpty(region))
+                lastRainIslandId = region;
             RecordRainForCyclone();
         }
 
@@ -2327,7 +2435,10 @@ namespace LumiWorld.Acs
 
             if (!balance.spawnCycloneOnRainOverdose) return;
             var cycloneRule = balance.GetRule(DisasterKind.Cyclone);
-            if (cycloneRule == null || !cycloneRule.enabled) return;
+            var squallRule = balance.GetRule(DisasterKind.RainSquall);
+            bool cycloneEnabled = cycloneRule != null && cycloneRule.enabled;
+            bool squallEnabled = squallRule != null && squallRule.enabled;
+            if (!cycloneEnabled && !squallEnabled) return;
             if (!rainTriggeredCyclonePending && rainTimestamps.Count >= balance.cycloneRainThreshold)
             {
                 rainTimestamps.Clear();
@@ -2338,15 +2449,25 @@ namespace LumiWorld.Acs
             if (WildPackIncidentManager.HasActiveIncident) return;
             if (CountActiveTimedDisasters() >= Mathf.Max(0, balance.maxConcurrentDisasters)) return;
 
-            // Giữ yêu cầu đã kích hoạt cho tới khi còn slot và tìm được ô hợp lệ.
-            if (TryPickSpawnTile(out HexCoordinates origin, out _))
+            bool preferWet = string.Equals(lastRainIslandId, WetIslandId, StringComparison.OrdinalIgnoreCase) && IsWetIslandUnlocked();
+            DisasterInstance spawned = null;
+            if (preferWet && cycloneEnabled && TryPickWetWeatherSpawnTile(DisasterKind.Cyclone, out HexCoordinates wetOrigin, allowBareFallback: false))
             {
-                DisasterInstance cyclone = SpawnDisaster(DisasterKind.Cyclone, origin);
-                if (cyclone != null)
-                {
-                    rainTriggeredCyclonePending = false;
-                    Debug.Log("<color=#5AB8FF>[LumiWorld Disaster] Mật độ mưa vượt ngưỡng — sinh Lốc xoáy!</color>");
-                }
+                spawned = SpawnDisaster(DisasterKind.Cyclone, wetOrigin);
+            }
+            else if (squallEnabled && TryPickStarterWeatherSpawnTile(DisasterKind.RainSquall, out HexCoordinates starterOrigin, allowBareFallback: false))
+            {
+                spawned = SpawnDisaster(DisasterKind.RainSquall, starterOrigin);
+            }
+            else if (cycloneEnabled && TryPickWetWeatherSpawnTile(DisasterKind.Cyclone, out HexCoordinates fallbackWetOrigin, allowBareFallback: false))
+            {
+                spawned = SpawnDisaster(DisasterKind.Cyclone, fallbackWetOrigin);
+            }
+
+            if (spawned != null)
+            {
+                rainTriggeredCyclonePending = false;
+                Debug.Log($"<color=#5AB8FF>[LumiWorld Disaster] Mật độ mưa vượt ngưỡng — sinh {DisasterCatalog.DisplayName(spawned.kind)}!</color>");
             }
         }
 
@@ -2360,6 +2481,34 @@ namespace LumiWorld.Acs
             if (balance == null || tileObj == null) return 1f;
             var state = tileObj.GetComponent<TileDisasterState>();
             return state != null ? state.HarvestSpeedMultiplier(balance) : 1f;
+        }
+
+        /// <summary>Tên (tiếng Anh, hiện cho người chơi) của thứ làm chậm hoặc dừng khai thác nhiều nhất trên ô; null nếu không có.</summary>
+        public string DescribeHarvestCause(GameObject tileObj)
+        {
+            if (balance == null || tileObj == null) return null;
+            var state = tileObj.GetComponent<TileDisasterState>();
+            if (state == null) return null;
+            if (state.isFrozenRuins) return "Frozen Ruins";
+            if (state.isBurned) return "Destroyed tile";
+            if (state.hasObstacle) return DisasterCatalog.DisplayName(DisasterKind.Obstacle);
+
+            string cause = null;
+            float worst = 1f;
+            foreach (var kind in state.ActiveDisasters.Keys)
+            {
+                float value = balance.ResolveHarvestMultiplier(kind);
+                if (value >= worst) continue;
+                worst = value;
+                cause = DisasterCatalog.DisplayName(kind);
+            }
+            if (state.IsArid && balance.ResolveHarvestMultiplier(DisasterKind.BarrenLand) < worst)
+            {
+                worst = balance.ResolveHarvestMultiplier(DisasterKind.BarrenLand);
+                cause = DisasterCatalog.DisplayName(DisasterKind.BarrenLand);
+            }
+            if (state.IsChilled && Mathf.Clamp01(balance.frostChillHarvestMultiplier) < worst) cause = "Ice chill";
+            return cause;
         }
 
         /// <summary>Ô có bị chặn khai thác/đặt thẻ không.</summary>
@@ -2447,7 +2596,10 @@ namespace LumiWorld.Acs
                     {
                         tileAffected = true;
                         if (!foundDisaster || pair.Key == DisasterKind.ForestFire ||
-                            pair.Key == DisasterKind.VolcanicEruption || (int)pair.Key < (int)bestKind)
+                            pair.Key == DisasterKind.VolcanicEruption ||
+                            pair.Key == DisasterKind.MonsoonTempest ||
+                            pair.Key == DisasterKind.Hailstorm ||
+                            (int)pair.Key < (int)bestKind)
                         {
                             foundDisaster = true;
                             bestKind = pair.Key;
@@ -2501,11 +2653,20 @@ namespace LumiWorld.Acs
                     case DisasterKind.Heatwave:
                         summary.ActionHint = "Cool down with Pouring Rain (Wet Island)";
                         break;
+                    case DisasterKind.RainSquall:
+                        summary.ActionHint = $"Clear with Rainbow Sunbreak or wait {Mathf.CeilToInt(summary.RemainingSeconds)}s";
+                        break;
                     case DisasterKind.Drought:
-                        summary.ActionHint = "Cool with Rain before HP hits 0%!";
+                        summary.ActionHint = "Cool with Rain to resume production!";
+                        break;
+                    case DisasterKind.DampMist:
+                        summary.ActionHint = "Clear mist with Rainbow Sunbreak!";
                         break;
                     case DisasterKind.Cyclone:
-                        summary.ActionHint = $"Wait {Mathf.CeilToInt(summary.RemainingSeconds)}s for storm to pass";
+                        summary.ActionHint = "Dispel storm with Rainbow Sunbreak!";
+                        break;
+                    case DisasterKind.MonsoonTempest:
+                        summary.ActionHint = "Stop with Rainbow Sunbreak before HP hits 0%!";
                         break;
                     case DisasterKind.Hailstorm:
                         summary.ActionHint = "Stop with Thermal Warmth before HP hits 0%!";
@@ -2552,6 +2713,10 @@ namespace LumiWorld.Acs
                 state.Has(DisasterKind.FrostGale) ||
                 state.Has(DisasterKind.Blizzard) ||
                 state.Has(DisasterKind.Hailstorm) ||
+                state.Has(DisasterKind.RainSquall) ||
+                state.Has(DisasterKind.DampMist) ||
+                state.Has(DisasterKind.Cyclone) ||
+                state.Has(DisasterKind.MonsoonTempest) ||
                 state.Has(DisasterKind.Drought) ||
                 state.Has(DisasterKind.BarrenLand)));
 
@@ -2833,6 +2998,8 @@ namespace LumiWorld.Acs
             Island3DisasterVfxManager.ClearAllActive();
             Island4FrostVfxManager.ClearAllActive();
             Island4WeatherVfxManager.ClearAllActive();
+            GetComponent<RainCardVfxManager>()?.Clear();
+            GetComponent<Island12WeatherVfxManager>()?.Clear();
 
             // Quét thêm mọi ô còn sót dấu vết (thiên tai đã tự tắt trước đó, hoặc ô đã bị ẩn)
             // để bấm R luôn trả bản đồ về trạng thái sạch.
@@ -2902,6 +3069,34 @@ namespace LumiWorld.Acs
                 var frostInstance = SpawnDisaster(kind, frostOrigin);
                 if (frostInstance != null)
                     Debug.Log($"[LumiWorld Disaster] TEST spawn {DisasterCatalog.DisplayName(kind)} tại {frostOrigin} (Frostveil).");
+                return;
+            }
+
+            if (kind == DisasterKind.RainSquall || kind == DisasterKind.Drought)
+            {
+                if (!TryPickStarterWeatherSpawnTile(kind, out HexCoordinates starterOrigin, allowBareFallback: true))
+                {
+                    Debug.LogWarning($"[LumiWorld Disaster] Không tìm được ô hợp lệ trên Starter để test {DisasterCatalog.DisplayName(kind)}.");
+                    return;
+                }
+
+                var starterInstance = SpawnDisaster(kind, starterOrigin);
+                if (starterInstance != null)
+                    Debug.Log($"[LumiWorld Disaster] TEST spawn {DisasterCatalog.DisplayName(kind)} tại {starterOrigin} (Starter).");
+                return;
+            }
+
+            if (IsWetWeatherKind(kind))
+            {
+                if (!TryPickWetWeatherSpawnTile(kind, out HexCoordinates wetOrigin, allowBareFallback: true))
+                {
+                    Debug.LogWarning($"[LumiWorld Disaster] Không tìm được ô hợp lệ trên Wet Island để test {DisasterCatalog.DisplayName(kind)} (hãy mở khóa Wet Island trước).");
+                    return;
+                }
+
+                var wetInstance = SpawnDisaster(kind, wetOrigin);
+                if (wetInstance != null)
+                    Debug.Log($"[LumiWorld Disaster] TEST spawn {DisasterCatalog.DisplayName(kind)} tại {wetOrigin} (Wet Island).");
                 return;
             }
 

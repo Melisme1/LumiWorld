@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_BF_Shared_GardenFlowers
+  m_Shader: {fileID: 4800000, guid: a501f011a9e24c789b31000000000001, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: d5170134200546a2e19ecb026f68a797, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 8d68e1c8f3e1ab179ef1893dae137872, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 2800000, guid: d68ae84a6f22222c1632669134ff6047, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _ArcDrop: 0.22
+    - _BumpScale: 1.15
+    - _DiffuseWrap: 0.16
+    - _FallbackPinHeight: 0.06
+    - _FallbackTopHeight: 0.85
+    - _FlutterSpeed: 2.9
+    - _FlutterStrength: 0.011
+    - _Metallic: 0
+    - _ShadowStrength: 0.65
+    - _Smoothness: 0.2
+    - _SubsurfaceStrength: 0.16
+    - _UseVertexColorMask: 1
+    - _WindAmplitude: 0.042
+    - _WindSpeed: 1.35
+    - _WindWaveScale: 0.45
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _SubsurfaceColor: {r: 1.05, g: 0.98, b: 0.72, a: 1}
+    - _WindDirection: {r: 1, g: 0, b: 0.14, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

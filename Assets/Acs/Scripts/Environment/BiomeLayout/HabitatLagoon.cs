@@ -150,7 +150,8 @@ namespace LumiWorld.Acs
             var settings = HexBiomeSurfaceSettings.CreateDefault();
             baseWorldY = tiles[anchor].transform.position.y;
             settings.tileHeight = elevation - baseWorldY + .008f;
-            settings.dryInteriorSeamDepth = .024f;
+            settings.dryInteriorSeamDepth = 0f;
+            settings.dryInteriorSeamWidth = 0f;
             settings.shoreStartMask = .04f;
             settings.waterThresholdMask = .32f;
             settings.maxBasinDepth = .34f;
@@ -213,15 +214,18 @@ namespace LumiWorld.Acs
             if (water.vertexCount == 0) return null;
 
             var visual = new GameObject("Lagoon Surface");
+            visual.layer = tiles[anchor].layer;
             visual.transform.SetParent(transform, true);
             visual.transform.position = new Vector3(center.x, baseWorldY, center.z);
             var material = profile.lagoonGroundMaterial != null ? profile.lagoonGroundMaterial :
                 tiles[anchor].GetComponentInChildren<MeshRenderer>()?.sharedMaterial;
             var groundRenderer = AddMesh(visual.transform, "Ground_Basin", ground, material);
+            groundRenderer.gameObject.layer = tiles[anchor].layer;
             var properties = new MaterialPropertyBlock();
             properties.SetTexture("_WaterMask", mask);
             groundRenderer.SetPropertyBlock(properties);
-            AddMesh(visual.transform, "Water_Surface", water, profile.lagoonWaterMaterial);
+            var waterRenderer = AddMesh(visual.transform, "Water_Surface", water, profile.lagoonWaterMaterial);
+            waterRenderer.gameObject.layer = tiles[anchor].layer;
             surface = visual.AddComponent<BiomeSurface>();
             surface.Configure(0f, habitatId);
 

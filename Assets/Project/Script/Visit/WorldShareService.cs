@@ -391,6 +391,7 @@ public static class WorldShareService
             {
                 if (tile == null) continue;
                 if (tile.isBurned) snapshot.burned.Add(new HexPointRecord { q = tile.q, r = tile.r });
+                if (tile.isFrozenRuins) snapshot.frozenRuins.Add(new HexPointRecord { q = tile.q, r = tile.r });
 
                 // Thiên tai đang chạy trên ô (trước đây không gửi, nên Share/Update xong người thăm không thấy lửa, lốc, vật cản)
                 bool hasMarks = tile.marks != null && tile.marks.Count > 0;

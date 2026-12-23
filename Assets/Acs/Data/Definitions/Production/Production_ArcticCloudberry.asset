@@ -20,9 +20,9 @@ MonoBehaviour:
   - gddSpeciesKey: rimechime
     role: 1
     minimumCount: 1
-  - gddSpeciesKey: glacistalk
-    role: 1
-    minimumCount: 1
   - gddSpeciesKey: yukiveil
+    role: 2
+    minimumCount: 1
+  - gddSpeciesKey: laprism
     role: 2
     minimumCount: 1

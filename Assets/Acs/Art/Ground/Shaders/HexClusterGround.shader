@@ -6,12 +6,20 @@ Shader "LumiWorld/HexClusterGround"
         _TopTex("Top Ground Texture (Seamless)", 2D) = "white" {}
         _TopTiling("Top Texture Tiling", Float) = 0.55
         _TopTint("Top Color Tint", Color) = (1.0, 1.0, 1.0, 1.0)
+        _TopAtlasRect("Top Atlas Rect (xy=min, zw=size)", Vector) = (0.0, 0.0, 1.0, 1.0)
+        _MacroVariationStrength("World Macro Variation Strength", Range(0.0, 0.25)) = 0.0
+        _MacroVariationScale("World Macro Variation Scale", Float) = 0.16
+        _SideTex("Side Cliff Texture (Optional)", 2D) = "white" {}
+        _SideUseTex("Use Side Cliff Texture (0=Color, 1=Tex)", Float) = 0.0
+        _SideAtlasRect("Side Atlas Rect (xy=min, zw=size)", Vector) = (0.0, 0.5, 1.0, 0.5)
+        _SideTint("Side Texture Tint", Color) = (1.0, 1.0, 1.0, 1.0)
         _SideColor("Side Wall Color", Color) = (0.58, 0.41, 0.25, 1.0)
         _SideBottomColor("Side Wall Bottom Shadow", Color) = (0.36, 0.24, 0.14, 1.0)
         _BevelEdge1("Bevel Blend Min NormalY", Range(0.0, 1.0)) = 0.45
         _BevelEdge2("Bevel Blend Max NormalY", Range(0.0, 1.0)) = 0.86
-        _SeamCreaseTint("Dry Hex Seam Darkening", Range(0.0, 0.5)) = 0.22
+        _SeamCreaseTint("Dry Hex Seam Darkening", Range(0.0, 0.5)) = 0.0
         _BevelRimHighlight("Top Bevel Sun Rim", Range(0.0, 0.3)) = 0.08
+        _DisasterTint("Disaster Tint (MPB)", Color) = (1.0, 1.0, 1.0, 1.0)
 
         [Header(Water Mask Shore and Natural Sand Bed)]
         _WaterMask("Water Slope Mask (R)", 2D) = "black" {}
@@ -85,6 +93,8 @@ Shader "LumiWorld/HexClusterGround"
 
             TEXTURE2D(_TopTex);
             SAMPLER(sampler_TopTex);
+            TEXTURE2D(_SideTex);
+            SAMPLER(sampler_SideTex);
             TEXTURE2D(_WaterMask);
             SAMPLER(sampler_WaterMask);
             TEXTURE2D(_CausticsTex);
@@ -93,12 +103,19 @@ Shader "LumiWorld/HexClusterGround"
             CBUFFER_START(UnityPerMaterial)
                 float _TopTiling;
                 half4 _TopTint;
+                float4 _TopAtlasRect;
+                float _MacroVariationStrength;
+                float _MacroVariationScale;
+                float _SideUseTex;
+                float4 _SideAtlasRect;
+                half4 _SideTint;
                 half4 _SideColor;
                 half4 _SideBottomColor;
                 float _BevelEdge1;
                 float _BevelEdge2;
                 float _SeamCreaseTint;
                 float _BevelRimHighlight;
+                half4 _DisasterTint;
 
                 float _ShoreStart;
                 float _WaterThreshold;
@@ -158,9 +175,31 @@ Shader "LumiWorld/HexClusterGround"
             {
                 half3 N = normalize((half3)i.normalWS);
 
-                // 1. Seamless planar top ground texture
+                // 1. Seamless planar top ground texture (supports full-frame or atlas sub-rect with artifact-free gradients)
                 float2 groundUV = i.uvTop * _TopTiling;
-                half3 topAlbedo = SAMPLE_TEXTURE2D(_TopTex, sampler_TopTex, groundUV).rgb * _TopTint.rgb;
+                half3 topAlbedo;
+                if (_TopAtlasRect.z < 0.999 || _TopAtlasRect.w < 0.999)
+                {
+                    float2 subUV = _TopAtlasRect.xy + frac(groundUV) * _TopAtlasRect.zw;
+                    float2 dUVdx = ddx(groundUV) * _TopAtlasRect.zw;
+                    float2 dUVdy = ddy(groundUV) * _TopAtlasRect.zw;
+                    topAlbedo = SAMPLE_TEXTURE2D_GRAD(_TopTex, sampler_TopTex, subUV, dUVdx, dUVdy).rgb * _TopTint.rgb;
+                }
+                else
+                {
+                    topAlbedo = SAMPLE_TEXTURE2D(_TopTex, sampler_TopTex, groundUV).rgb * _TopTint.rgb;
+                }
+
+                // Optional subtle world-space macro tonal drift (default 0.0 = untouched on existing biomes)
+                if (_MacroVariationStrength > 0.0001)
+                {
+                    float2 mUV = i.positionWS.xz * _MacroVariationScale;
+                    float macro1 = ValueNoise(mUV);
+                    float macro2 = ValueNoise(mUV * 2.13 + float2(13.7, 7.3));
+                    float macroMix = saturate(macro1 * 0.68 + macro2 * 0.32);
+                    half3 macroTint = lerp(half3(0.89h, 0.96h, 0.94h), half3(1.10h, 1.05h, 0.90h), (half)macroMix);
+                    topAlbedo = lerp(topAlbedo, topAlbedo * macroTint, saturate((half)(_MacroVariationStrength * 4.0)));
+                }
 
                 // 2. Water slope mask (R channel, linear)
                 float maskVal = SAMPLE_TEXTURE2D(_WaterMask, sampler_WaterMask, i.uvMask).r;
@@ -171,7 +210,7 @@ Shader "LumiWorld/HexClusterGround"
                 topAlbedo = lerp(topAlbedo, topAlbedo * half3(0.58h, 0.52h, 0.44h), seamCrease);
 
                 half bevelRim = saturate((half)(i.color.r * 0.5 + (1.0 - N.y) * 2.0)) * (half)(dryMask * _BevelRimHighlight);
-                topAlbedo += half3(0.95h, 0.92h, 0.72h) * bevelRim;
+                topAlbedo += half3(0.95h, 0.96h, 0.98h) * bevelRim;
 
                 // 3. Natural Sand / Pebble Bed (Uber-Stylized-Water style: keep the bed warm & tactile so clear water shows real bottom!)
                 float nSand1 = ValueNoise(i.uvTop * 14.0) - 0.5;
@@ -221,11 +260,23 @@ Shader "LumiWorld/HexClusterGround"
                 half isTop = saturate(normalTopMask * (1.0h - wallMask * 0.92h));
 
                 half heightGrad = saturate((half)i.color.b);
-                half3 sideAlbedo = lerp(_SideBottomColor.rgb, _SideColor.rgb, heightGrad);
-                half strata = (half)(sin(i.positionWS.y * 18.0 + i.uvTop.x * 4.0) * 0.025);
-                sideAlbedo += strata;
+                half3 sideAlbedo;
+                if (_SideUseTex > 0.5)
+                {
+                    float2 sideTileUV = float2(i.uvTop.x, (float)heightGrad);
+                    float2 sideSubUV = _SideAtlasRect.xy + float2(frac(sideTileUV.x), saturate(sideTileUV.y)) * _SideAtlasRect.zw;
+                    float2 sdx = ddx(sideTileUV) * _SideAtlasRect.zw;
+                    float2 sdy = ddy(sideTileUV) * _SideAtlasRect.zw;
+                    sideAlbedo = SAMPLE_TEXTURE2D_GRAD(_SideTex, sampler_SideTex, sideSubUV, sdx, sdy).rgb * _SideTint.rgb;
+                }
+                else
+                {
+                    sideAlbedo = lerp(_SideBottomColor.rgb, _SideColor.rgb, heightGrad);
+                    half strata = (half)(sin(i.positionWS.y * 18.0 + i.uvTop.x * 4.0) * 0.025);
+                    sideAlbedo += strata;
+                }
 
-                half3 albedo = lerp(sideAlbedo, topSurfaceColor, isTop);
+                half3 albedo = lerp(sideAlbedo, topSurfaceColor, isTop) * _DisasterTint.rgb;
 
                 // 5. Painterly Sunlight + Warm Sky Ambient
                 float4 shadowCoord = i.shadowCoord;
