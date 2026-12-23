@@ -43,6 +43,8 @@ public class EconomySaveSystem : MonoBehaviour
     private IEconomySaveStore store;
     private EconomySaveData data;
     private bool isDirty;
+    internal bool HasUnsavedChanges => isDirty;
+    internal bool CanSaveForLogout => !(store is LocalEconomySaveStore local && local.SavingDisabled);
     private float nextSaveTime;
 
     // Adapters project pause-aware runtime timers to portable UTC deadlines before serialization.

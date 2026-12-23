@@ -27,6 +27,9 @@ public class WorldSaveSystem : MonoBehaviour
     private readonly List<PlacedCard> placedCards = new List<PlacedCard>();
     private List<PlacementRecord> keptPlacements = new List<PlacementRecord>();
     private bool dirty;
+    internal bool HasUnsavedChanges => dirty;
+    internal bool CanSaveForLogout => IsWorldReady && !savesBlocked && store != null &&
+        !(store is LocalWorldSaveStore local && local.SavingDisabled);
 
     // Có file world nhưng dựng lại không đủ ô: không ghi đè file tốt (và không đẩy lên server) trong phiên này
     private bool savesBlocked;

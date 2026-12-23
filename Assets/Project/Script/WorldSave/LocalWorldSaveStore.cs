@@ -14,6 +14,7 @@ public class LocalWorldSaveStore : IWorldSaveStore
 
     // File lưu có đó nhưng không mở được: lượt này không ghi đè lên nó
     private bool savingDisabled;
+    internal bool SavingDisabled => savingDisabled;
 
     public LocalWorldSaveStore(string playerId)
     {
