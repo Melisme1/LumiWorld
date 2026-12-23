@@ -969,3 +969,25 @@ table.data th.num{text-align:right}
   .admin-desktop {display:none}
   .admin-mobile:not([hidden]) {display:inline-flex}
 }
+
+/* ════════ Song ngữ VI / EN ════════ */
+/* i18n-boot.js ẩn trang trong lúc dịch sang tiếng Anh (vài phần nghìn giây) để không nháy chữ tiếng Việt */
+html.i18n-pending body{visibility:hidden}
+/* Không có JS thì nút đổi ngôn ngữ không dùng được: ẩn đi, trang vẫn đọc được tiếng Việt */
+html:not([data-lang]) .lang-switch{display:none}
+.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);flex:none}
+.lang-switch button{border:0;background:none;color:var(--muted);font:700 12px/1 var(--font-body);letter-spacing:.04em;padding:7px 10px;min-width:36px;border-radius:99px;cursor:pointer;transition:background .2s,color .2s}
+.lang-switch button:hover{color:var(--ink);background:rgba(27,228,181,.12)}
+.lang-switch button[aria-pressed="true"]{background:linear-gradient(135deg,var(--emerald),var(--aqua));color:#04201c}
+.lang-switch-mobile{display:none}
+@media(max-width:600px){
+  .nav-actions .lang-switch{display:none}
+  .nav-links.open .lang-switch-mobile{display:inline-flex;align-self:flex-start;margin:6px 14px 2px}
+}
+/* Trang một việc (quảng cáo): nút nhỏ ở góc khung, không có menu */
+.focus-page .ad-card{position:relative}
+.focus-lang{position:absolute;top:14px;right:14px}
+.focus-lang button{padding:6px 9px;min-width:32px;font-size:11px}
+@media(max-width:480px){.focus-lang{top:10px;right:10px}}
+/* Ghi chú chỉ có ở bản tiếng Anh của trang pháp lý (bản tiếng Việt để trống) */
+.lang-note:empty{display:none}

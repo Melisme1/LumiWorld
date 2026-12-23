@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-page="ho-tro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hỗ trợ người chơi — LumiWorld</title>
 <meta name="description" content="Liên hệ nhóm LumiWorld: báo lỗi, khiếu nại nạp Gem kèm mã đơn, yêu cầu xem hoặc xoá tài khoản.">
 <meta name="theme-color" content="#041513">
+<script src="/assets/js/i18n-boot.js?v=30"></script>
 <link rel="canonical" href="/ho-tro/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LumiWorld">
@@ -22,12 +23,12 @@
 <link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css?v=12">
-<script type="module" src="/assets/js/bg.js?v=12"></script>
-<script type="module" src="/assets/js/session.js?v=12"></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=30">
+<script type="module" src="/assets/js/bg.js?v=30"></script>
+<script type="module" src="/assets/js/session.js?v=30"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<a class="skip-link" href="#main" data-i18n="layout.skip">Bỏ qua, tới nội dung chính</a>
 <canvas id="bio-canvas" aria-hidden="true"></canvas>
 <div class="aurora" aria-hidden="true"></div>
 
@@ -38,25 +39,33 @@
       <span class="brand-hex" aria-hidden="true">⬡</span>
       <span>LumiWorld</span>
     </a>
-    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu">☰</button>
-    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính">
-      <a href="/#features">Thế giới</a>
-      <a href="/huong-dan/">Hướng dẫn</a>
-      <a href="/tai-game/">Tải game</a>
-      <a href="/xep-hang/">Xếp hạng</a>
-      <button type="button" class="btn btn-ghost btn-sm admin-mobile" data-admin-entry hidden>Vào trang quản trị</button>
+    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu" data-i18n-attr="aria-label:layout.menu">☰</button>
+    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính" data-i18n-attr="aria-label:layout.nav_label">
+      <a href="/#features" data-i18n="nav.world">Thế giới</a>
+      <a href="/huong-dan/" data-i18n="nav.guide">Hướng dẫn</a>
+      <a href="/tai-game/" data-i18n="nav.download">Tải game</a>
+      <a href="/xep-hang/" data-i18n="nav.ranking">Xếp hạng</a>
+      <button type="button" class="btn btn-ghost btn-sm admin-mobile" data-admin-entry hidden data-i18n="nav.admin">Vào trang quản trị</button>
+      <div class="lang-switch lang-switch-mobile" role="group" aria-label="Ngôn ngữ / Language">
+        <button type="button" data-lang-set="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button>
+        <button type="button" data-lang-set="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
     </nav>
     <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="Ngôn ngữ / Language">
+        <button type="button" data-lang-set="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button>
+        <button type="button" data-lang-set="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
       <div id="userChip" class="user-chip show" hidden>
-        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
+        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi" data-i18n-attr="title:nav.my_account">Player</a>
         <span id="userGemPill" class="gem-pill">💎 --</span>
-        <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
-        <button type="button" class="btn btn-ghost btn-sm admin-desktop" data-admin-entry hidden>Vào trang quản trị</button>
-        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+        <a class="btn btn-gold btn-sm" href="/topup/" data-i18n="nav.topup">Nạp Gem</a>
+        <button type="button" class="btn btn-ghost btn-sm admin-desktop" data-admin-entry hidden data-i18n="nav.admin">Vào trang quản trị</button>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="nav.logout">Đăng xuất</button>
       </div>
       <div id="guestActions" class="guest-actions">
-        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login">Đăng nhập</a>
-        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký</a>
+        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login" data-i18n="nav.login">Đăng nhập</a>
+        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register" data-i18n="nav.register">Đăng ký</a>
       </div>
     </div>
   </div>
@@ -66,69 +75,69 @@
 <main id="main" class="wrap">
   <div class="page-head">
     <div class="section-eyebrow">Support</div>
-    <h1 class="section-title">Hỗ trợ người chơi</h1>
-    <p class="section-sub">Gặp lỗi, nạp Gem chưa nhận được hay muốn xoá tài khoản? Liên hệ nhóm theo hướng dẫn dưới đây.</p>
+    <h1 class="section-title" data-i18n="support.title">Hỗ trợ người chơi</h1>
+    <p class="section-sub" data-i18n="support.sub">Gặp lỗi, nạp Gem chưa nhận được hay muốn xoá tài khoản? Liên hệ nhóm theo hướng dẫn dưới đây.</p>
   </div>
 
   <div class="legal-layout">
-    <nav class="glass-card legal-toc" aria-label="Mục lục">
-      <h2>Mục lục</h2>
+    <nav class="glass-card legal-toc" aria-label="Mục lục" data-i18n-attr="aria-label:legal.toc">
+      <h2 data-i18n="legal.toc">Mục lục</h2>
       <ol>
-        <li><a href="#lien-he">Kênh liên hệ</a></li>
-        <li><a href="#thoi-gian">Thời gian phản hồi</a></li>
-        <li><a href="#nap-gem">Lỗi nạp Gem</a></li>
-        <li><a href="#bao-loi">Báo lỗi game</a></li>
-        <li><a href="#xoa-tai-khoan">Xem hoặc xoá tài khoản</a></li>
-        <li><a href="#khoa">Tài khoản bị khoá</a></li>
+        <li><a href="#lien-he" data-i18n="support.toc.lien-he">Kênh liên hệ</a></li>
+        <li><a href="#thoi-gian" data-i18n="support.toc.thoi-gian">Thời gian phản hồi</a></li>
+        <li><a href="#nap-gem" data-i18n="support.toc.nap-gem">Lỗi nạp Gem</a></li>
+        <li><a href="#bao-loi" data-i18n="support.toc.bao-loi">Báo lỗi game</a></li>
+        <li><a href="#xoa-tai-khoan" data-i18n="support.toc.xoa-tai-khoan">Xem hoặc xoá tài khoản</a></li>
+        <li><a href="#khoa" data-i18n="support.toc.khoa">Tài khoản bị khoá</a></li>
       </ol>
     </nav>
 
     <article class="glass-card legal-body">
-      <p class="notice-box">LumiWorld là sản phẩm đồ án của nhóm sinh viên. Thanh toán qua VNPay đang chạy ở môi trường thử nghiệm (sandbox): không có tiền thật bị trừ.</p>
+      <p class="notice-box" data-i18n="support.intro.notice">LumiWorld là sản phẩm đồ án của nhóm sinh viên. Thanh toán qua VNPay đang chạy ở môi trường thử nghiệm (sandbox): không có tiền thật bị trừ.</p>
 
-      <h2 id="lien-he">1. Kênh liên hệ</h2>
+      <h2 id="lien-he" data-i18n="support.lien-he.h">1. Kênh liên hệ</h2>
       <ul>
-        <li>Email hỗ trợ: <a href="mailto:nguyenbatuananh05@gmail.com">nguyenbatuananh05@gmail.com</a></li>
+        <li data-i18n="support.lien-he.1_html">Email hỗ trợ: <a href="mailto:nguyenbatuananh05@gmail.com">nguyenbatuananh05@gmail.com</a></li>
       </ul>
-      <p>Khi liên hệ, hãy ghi rõ <strong>tên tài khoản (username)</strong> và mô tả vấn đề. Nhóm không bao giờ hỏi mật khẩu của bạn.</p>
+      <p data-i18n="support.lien-he.2_html">Khi liên hệ, hãy ghi rõ <strong>tên tài khoản (username)</strong> và mô tả vấn đề. Nhóm không bao giờ hỏi mật khẩu của bạn.</p>
 
-      <h2 id="thoi-gian">2. Thời gian phản hồi</h2>
-      <p>Nhóm phản hồi trong vòng <strong>2 ngày làm việc</strong>. Khiếu nại về nạp Gem được ưu tiên xử lý trước.</p>
+      <h2 id="thoi-gian" data-i18n="support.thoi-gian.h">2. Thời gian phản hồi</h2>
+      <p data-i18n="support.thoi-gian.1_html">Nhóm phản hồi trong vòng <strong>2 ngày làm việc</strong>. Khiếu nại về nạp Gem được ưu tiên xử lý trước.</p>
 
-      <h2 id="nap-gem">3. Lỗi nạp Gem</h2>
+      <h2 id="nap-gem" data-i18n="support.nap-gem.h">3. Lỗi nạp Gem</h2>
       <ol>
-        <li>Mở trang <a href="/tai-khoan/">Tài khoản</a>, tìm đơn trong mục <strong>Đơn nạp Gem gần đây</strong> và ghi lại <strong>mã đơn</strong>.</li>
-        <li>Đơn ở trạng thái <em>Chờ thanh toán</em> sẽ tự hết hạn sau ít phút nếu chưa thanh toán; bạn không bị trừ tiền.</li>
-        <li>Nếu đã thanh toán mà đơn không chuyển sang <em>Đã thanh toán</em> sau 15 phút, gửi email gồm: mã đơn, username, thời gian thanh toán, số tiền và ảnh chụp biên nhận (nếu có).</li>
+        <li data-i18n="support.nap-gem.1_html">Mở trang <a href="/tai-khoan/">Tài khoản</a>, tìm đơn trong mục <strong>Đơn nạp Gem gần đây</strong> và ghi lại <strong>mã đơn</strong>.</li>
+        <li data-i18n="support.nap-gem.2_html">Đơn ở trạng thái <em>Chờ thanh toán</em> sẽ tự hết hạn sau ít phút nếu chưa thanh toán; bạn không bị trừ tiền.</li>
+        <li data-i18n="support.nap-gem.3_html">Nếu đã thanh toán mà đơn không chuyển sang <em>Đã thanh toán</em> sau 15 phút, gửi email gồm: mã đơn, username, thời gian thanh toán, số tiền và ảnh chụp biên nhận (nếu có).</li>
       </ol>
-      <p>Chi tiết về hoàn tiền xem tại <a href="/dieu-khoan/#hoan-tien">Điều khoản sử dụng, mục 6</a>.</p>
+      <p data-i18n="support.nap-gem.4_html">Chi tiết về hoàn tiền xem tại <a href="/dieu-khoan/#hoan-tien">Điều khoản sử dụng, mục 6</a>.</p>
 
-      <h2 id="bao-loi">4. Báo lỗi game</h2>
-      <p>Mô tả các bước làm xuất hiện lỗi, kèm ảnh chụp màn hình và phiên bản game (xem ở trang <a href="/tai-game/">Tải game</a>). Lỗi cho phép nhận Gem hay vật phẩm sai cách cần được báo ngay, không khai thác.</p>
+      <h2 id="bao-loi" data-i18n="support.bao-loi.h">4. Báo lỗi game</h2>
+      <p data-i18n="support.bao-loi.1_html">Mô tả các bước làm xuất hiện lỗi, kèm ảnh chụp màn hình và phiên bản game (xem ở trang <a href="/tai-game/">Tải game</a>). Lỗi cho phép nhận Gem hay vật phẩm sai cách cần được báo ngay, không khai thác.</p>
 
-      <h2 id="xoa-tai-khoan">5. Xem hoặc xoá tài khoản</h2>
+      <h2 id="xoa-tai-khoan" data-i18n="support.xoa-tai-khoan.h">5. Xem hoặc xoá tài khoản</h2>
       <ul>
-        <li>Thông tin tài khoản, số Gem và lịch sử nạp xem tại trang <a href="/tai-khoan/">Tài khoản</a>.</li>
-        <li>Để nhận bản sao dữ liệu hoặc xoá tài khoản, gửi email từ địa chỉ bạn dùng để liên hệ, ghi rõ username và yêu cầu. Nhóm có thể hỏi thêm để xác minh bạn là chủ tài khoản.</li>
-        <li>Xoá tài khoản sẽ xoá tiến trình đảo, thẻ bài và số Gem còn lại; không khôi phục được.</li>
-        <li>Phụ huynh của người chơi dưới 18 tuổi cũng có thể gửi yêu cầu này.</li>
+        <li data-i18n="support.xoa-tai-khoan.1_html">Thông tin tài khoản, số Gem và lịch sử nạp xem tại trang <a href="/tai-khoan/">Tài khoản</a>.</li>
+        <li data-i18n="support.xoa-tai-khoan.2">Để nhận bản sao dữ liệu hoặc xoá tài khoản, gửi email từ địa chỉ bạn dùng để liên hệ, ghi rõ username và yêu cầu. Nhóm có thể hỏi thêm để xác minh bạn là chủ tài khoản.</li>
+        <li data-i18n="support.xoa-tai-khoan.3">Xoá tài khoản sẽ xoá tiến trình đảo, thẻ bài và số Gem còn lại; không khôi phục được.</li>
+        <li data-i18n="support.xoa-tai-khoan.4">Phụ huynh của người chơi dưới 18 tuổi cũng có thể gửi yêu cầu này.</li>
       </ul>
 
-      <h2 id="khoa">6. Tài khoản bị khoá</h2>
-      <p>Nếu đăng nhập báo tài khoản đang bị khoá và bạn cho rằng đây là nhầm lẫn, gửi email kèm username. Nhóm sẽ xem lại theo <a href="/dieu-khoan/#xu-ly">Điều khoản sử dụng, mục 4</a>.</p>
+      <h2 id="khoa" data-i18n="support.khoa.h">6. Tài khoản bị khoá</h2>
+      <p data-i18n="support.khoa.1_html">Nếu đăng nhập báo tài khoản đang bị khoá và bạn cho rằng đây là nhầm lẫn, gửi email kèm username. Nhóm sẽ xem lại theo <a href="/dieu-khoan/#xu-ly">Điều khoản sử dụng, mục 4</a>.</p>
     </article>
   </div>
 
   <footer>
     <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
-    <nav class="footer-links" aria-label="Liên kết cuối trang">
-      <a href="/huong-dan/">Hướng dẫn</a>
-      <a href="/tai-game/">Tải game</a>
-      <a href="/xep-hang/">Xếp hạng</a>
-      <a href="/ho-tro/">Hỗ trợ</a>
-      <a href="/chinh-sach/">Chính sách bảo mật</a>
-      <a href="/dieu-khoan/">Điều khoản sử dụng</a>
-      <a href="/dieu-khoan/#do-tuoi">Độ tuổi &amp; giờ chơi</a>
+    <nav class="footer-links" aria-label="Liên kết cuối trang" data-i18n-attr="aria-label:footer.label">
+      <a href="/huong-dan/" data-i18n="nav.guide">Hướng dẫn</a>
+      <a href="/tai-game/" data-i18n="nav.download">Tải game</a>
+      <a href="/xep-hang/" data-i18n="nav.ranking">Xếp hạng</a>
+      <a href="/ho-tro/" data-i18n="footer.support">Hỗ trợ</a>
+      <a href="/chinh-sach/" data-i18n="footer.privacy">Chính sách bảo mật</a>
+      <a href="/dieu-khoan/" data-i18n="footer.terms">Điều khoản sử dụng</a>
+      <a href="/dieu-khoan/#do-tuoi" data-i18n="footer.age_html">Độ tuổi &amp; giờ chơi</a>
     </nav>
   </footer>
 </main>

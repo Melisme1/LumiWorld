@@ -1,53 +1,96 @@
-const MESSAGES = {
-  REAUTH_REQUIRED: "Mật khẩu chưa đúng. Vui lòng thử lại.",
-  WEB_CONTEXT: "Phiên đã thay đổi. Vui lòng đăng nhập lại ở tab này.",
-  STORAGE: "Hãy cho phép cookie và bộ nhớ phiên rồi đăng nhập bằng HTTPS.",
-  USERNAME_TAKEN: "Tên tài khoản này đã có người dùng. Hãy chọn tên khác.",
-  USERNAME_INVALID: "Tên tài khoản dài 3–20 ký tự, chỉ gồm chữ không dấu, số và dấu gạch dưới (_).",
-  PASSWORD_TOO_SHORT: "Mật khẩu phải dài từ 8 đến 128 ký tự.",
-  PASSWORD_MISMATCH: "Mật khẩu xác nhận không khớp.",
-  BIRTH_YEAR_INVALID: "Vui lòng chọn năm sinh hợp lệ.",
-  ADS_DISABLED: "Tính năng xem quảng cáo nhận thưởng đang tạm tắt.",
-  AD_TICKET_NOT_FOUND: "Liên kết xem quảng cáo không hợp lệ.",
-  AD_TICKET_EXPIRED: "Liên kết xem quảng cáo đã hết hạn.",
-  AD_TICKET_USED: "Lượt quảng cáo này đã được nhận thưởng.",
-  AD_NOT_STARTED: "Bạn chưa bắt đầu xem quảng cáo.",
-  AD_NOT_FINISHED: "Chưa xem đủ thời gian.",
-  TERMS_NOT_ACCEPTED: "Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật để tạo tài khoản.",
-  INVALID_CREDENTIALS: "Sai tên tài khoản hoặc mật khẩu.",
-  ACCOUNT_SUSPENDED: "Tài khoản này đang bị khoá. Liên hệ bộ phận hỗ trợ nếu bạn cho rằng đây là nhầm lẫn.",
-  TOO_MANY_REQUESTS: "Bạn đã thử quá nhiều lần. Vui lòng chờ khoảng 1 phút rồi thử lại.",
-  UNAUTHORIZED: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-  TOKEN_REVOKED: "Bạn đã được đăng xuất. Vui lòng đăng nhập lại.",
-  ADMIN_TOKEN_NOT_ALLOWED: "Tài khoản quản trị không dùng được ở đây. Hãy đăng nhập bằng tài khoản người chơi.",
-  BAD_REQUEST: "Dữ liệu gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.",
-  VALIDATION: "Dữ liệu gửi lên chưa hợp lệ. Vui lòng kiểm tra lại các ô đã nhập.",
-  NOT_FOUND: "Không tìm thấy dữ liệu yêu cầu.",
-  NETWORK: "Không kết nối được máy chủ LumiWorld. Kiểm tra mạng rồi thử lại.",
-  SERVER_ERROR: "Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút."
+// Câu thông báo theo mã lỗi nằm trong từ điển (khoá err.<MÃ>), không hiện câu tiếng Việt của server.
+const admin = new URL(import.meta.url).searchParams.get("scope") === "admin";
+// Trang quản trị chỉ được tải api.js (cổng quản trị không phục vụ i18n.js) và luôn tiếng Việt:
+// câu lỗi lấy từ ADMIN_VI bên dưới. Trang người chơi dùng từ điển song ngữ; nạp không chặn (không dùng
+// top-level await, tránh treo đồ thị module) và câu được đọc lúc hiển thị, khi i18n.js đã sẵn sàng.
+let i18n = null;
+if (!admin) import("./i18n.js?v=30").then((m) => { i18n = m; }, () => { /* giữ câu tiếng Việt */ });
+// <admin-vi> Câu tiếng Việt cho trang quản trị; check-i18n.mjs kiểm tra khớp từ điển vi (err.*).
+const ADMIN_VI = {
+  "err.REAUTH_REQUIRED": "Mật khẩu chưa đúng. Vui lòng thử lại.",
+  "err.WEB_CONTEXT": "Phiên đã thay đổi. Vui lòng đăng nhập lại ở tab này.",
+  "err.STORAGE": "Hãy cho phép cookie và bộ nhớ phiên rồi đăng nhập bằng HTTPS.",
+  "err.USERNAME_TAKEN": "Tên tài khoản này đã có người dùng. Hãy chọn tên khác.",
+  "err.USERNAME_INVALID": "Tên tài khoản dài 3–20 ký tự, chỉ gồm chữ không dấu, số và dấu gạch dưới (_).",
+  "err.PASSWORD_TOO_SHORT": "Mật khẩu phải dài từ 8 đến 128 ký tự.",
+  "err.PASSWORD_MISMATCH": "Mật khẩu xác nhận không khớp.",
+  "err.BIRTH_YEAR_INVALID": "Vui lòng chọn năm sinh hợp lệ.",
+  "err.ADS_DISABLED": "Tính năng xem quảng cáo nhận thưởng đang tạm tắt.",
+  "err.AD_TICKET_NOT_FOUND": "Liên kết xem quảng cáo không hợp lệ.",
+  "err.AD_TICKET_EXPIRED": "Liên kết xem quảng cáo đã hết hạn.",
+  "err.AD_TICKET_USED": "Lượt quảng cáo này đã được nhận thưởng.",
+  "err.AD_NOT_STARTED": "Bạn chưa bắt đầu xem quảng cáo.",
+  "err.AD_NOT_FINISHED": "Chưa xem đủ thời gian.",
+  "err.TERMS_NOT_ACCEPTED": "Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật để tạo tài khoản.",
+  "err.INVALID_CREDENTIALS": "Sai tên tài khoản hoặc mật khẩu.",
+  "err.ACCOUNT_SUSPENDED": "Tài khoản này đang bị khoá. Liên hệ bộ phận hỗ trợ nếu bạn cho rằng đây là nhầm lẫn.",
+  "err.TOO_MANY_REQUESTS": "Bạn đã thử quá nhiều lần. Vui lòng chờ khoảng 1 phút rồi thử lại.",
+  "err.UNAUTHORIZED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  "err.TOKEN_REVOKED": "Bạn đã được đăng xuất. Vui lòng đăng nhập lại.",
+  "err.ADMIN_TOKEN_NOT_ALLOWED": "Tài khoản quản trị không dùng được ở đây. Hãy đăng nhập bằng tài khoản người chơi.",
+  "err.BAD_REQUEST": "Dữ liệu gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.",
+  "err.VALIDATION": "Dữ liệu gửi lên chưa hợp lệ. Vui lòng kiểm tra lại các ô đã nhập.",
+  "err.NOT_FOUND": "Không tìm thấy dữ liệu yêu cầu.",
+  "err.NETWORK": "Không kết nối được máy chủ LumiWorld. Kiểm tra mạng rồi thử lại.",
+  "err.SERVER_ERROR": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.",
+  "err.IDEMPOTENCY_KEY_MISSING": "Yêu cầu thiếu mã chống trùng. Hãy tải lại trang rồi thử lại.",
+  "err.OPERATION_IN_PROGRESS": "Đơn nạp này đang được xử lý. Vui lòng chờ.",
+  "err.PAYMENT_PROVIDER_UNKNOWN": "Phương thức thanh toán không hợp lệ.",
+  "err.PAYMENT_PROVIDER_UNAVAILABLE": "Phương thức thanh toán này tạm thời không khả dụng.",
+  "err.GEM_PACKAGE_NOT_FOUND": "Gói Gem này không còn khả dụng. Hãy tải lại trang.",
+  "err.PAYMENT_PENDING_LIMIT": "Bạn đã đạt giới hạn đơn chờ thanh toán. Hãy hoàn tất đơn cũ hoặc chờ đơn hết hạn.",
+  "err.PAYMENT_ORDER_NOT_FOUND": "Không tìm thấy đơn nạp.",
+  "err.PAYMENT_ORDER_CLOSED": "Đơn này không còn chờ thanh toán. Hãy kiểm tra lịch sử nạp.",
+  "err.OFFLINE": "Máy chủ LumiWorld đang ngoại tuyến. Vui lòng thử lại sau.",
+  "err.UNKNOWN_CODE": "Có lỗi xảy ra (mã {code}). Vui lòng thử lại.",
+  "err.UNKNOWN": "Có lỗi xảy ra. Vui lòng thử lại."
 };
+// </admin-vi>
+const fill = (text, vars) => vars ? text.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? String(vars[name]) : all)) : text;
+const t = (key, vars) => i18n ? i18n.t(key, vars) : fill(ADMIN_VI[key] ?? ADMIN_VI["err.UNKNOWN"], vars);
+class TextError extends Error {
+  constructor(key, vars) { super(); this.key = key; this.vars = vars; }
+  get message() { return t(this.key, this.vars); }
+}
+const KNOWN = new Set(["REAUTH_REQUIRED", "WEB_CONTEXT", "STORAGE", "USERNAME_TAKEN", "USERNAME_INVALID",
+  "PASSWORD_TOO_SHORT", "PASSWORD_MISMATCH", "BIRTH_YEAR_INVALID", "ADS_DISABLED", "AD_TICKET_NOT_FOUND",
+  "AD_TICKET_EXPIRED", "AD_TICKET_USED", "AD_NOT_STARTED", "AD_NOT_FINISHED", "TERMS_NOT_ACCEPTED",
+  "INVALID_CREDENTIALS", "ACCOUNT_SUSPENDED", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "TOKEN_REVOKED",
+  "ADMIN_TOKEN_NOT_ALLOWED", "BAD_REQUEST", "VALIDATION", "NOT_FOUND", "NETWORK", "SERVER_ERROR",
+  "IDEMPOTENCY_KEY_MISSING", "OPERATION_IN_PROGRESS", "PAYMENT_PROVIDER_UNKNOWN", "PAYMENT_PROVIDER_UNAVAILABLE",
+  "GEM_PACKAGE_NOT_FOUND", "PAYMENT_PENDING_LIMIT", "PAYMENT_ORDER_NOT_FOUND", "PAYMENT_ORDER_CLOSED"]);
 
-export function messageFor(code, status) {
-  if (MESSAGES[code]) return MESSAGES[code];
-  if ([502, 503, 504, 530].includes(status)) return "Máy chủ LumiWorld đang ngoại tuyến. Vui lòng thử lại sau.";
-  if (status >= 500) return MESSAGES.SERVER_ERROR;
-  return "Có lỗi xảy ra" + (code ? " (mã " + code + ")" : "") + ". Vui lòng thử lại.";
+/** Khoá từ điển (và biến) cho một mã lỗi; mã lạ thì có câu chung kèm mã. */
+export function messageKey(code, status) {
+  if (KNOWN.has(code)) return ["err." + code];
+  if ([502, 503, 504, 530].includes(status)) return ["err.OFFLINE"];
+  if (status >= 500) return ["err.SERVER_ERROR"];
+  return code ? ["err.UNKNOWN_CODE", { code }] : ["err.UNKNOWN"];
 }
 
-export class ApiError extends Error {
-  constructor(status, code, message) {
-    super(message);
+// Trang quản trị chưa song ngữ: luôn tiếng Việt và giữ chi tiết server gửi.
+export function messageFor(code, status) {
+  const [key, vars] = messageKey(code, status);
+  return t(key, vars);
+}
+
+/** error.message đọc theo ngôn ngữ đang chọn lúc hiển thị. */
+export class ApiError extends TextError {
+  constructor(status, code, detail) {
+    const [key, vars] = messageKey(code, status);
+    super(key, vars);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.detail = detail;
   }
+  get message() { return this.detail || super.message; }
 }
 
 
 // Store only routing metadata. The credential is an HttpOnly host cookie.
 // Player web: one session shared by every tab of this site (cookie selected by "web"); a tab learns it
 // from /api/v1/auth/web/session. Admin: one session per tab, kept in sessionStorage and a Web Lock.
-const admin = new URL(import.meta.url).searchParams.get("scope") === "admin";
 const KEY = admin ? "lumi.admin.context" : "lumi.web.context";
 let current = null;
 let releaseLock;
@@ -60,8 +103,8 @@ function read() {
   try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; }
 }
 const WEB = "web";
-function storageError() { return new ApiError(0, "STORAGE", MESSAGES.STORAGE); }
-function changed() { return new ApiError(409, "WEB_CONTEXT", MESSAGES.WEB_CONTEXT); }
+function storageError() { return new ApiError(0, "STORAGE"); }
+function changed() { return new ApiError(409, "WEB_CONTEXT"); }
 export function getSession() { return current; }
 export function setSignedOutHandler(fn) { signedOut = fn; }
 export function assertSession(session) {
@@ -202,7 +245,7 @@ export async function webLogin(mode, body) {
   await contextReady;
   // Not known whether this browser is already signed in: do not replace a session that may be there.
   if (!current && unknown) await bootstrap();
-  if (unknown) throw new ApiError(0, "NETWORK", MESSAGES.NETWORK);
+  if (unknown) throw new ApiError(0, "NETWORK");
   if (current) throw changed();
   const agent = navigator.userAgent;
   const browser = /Edg/.test(agent) ? "Edge" : /Firefox/.test(agent) ? "Firefox" :
@@ -257,11 +300,11 @@ export async function api(path, { method = "GET", body, auth = true, key } = {})
     data = response.status === 204 ? null : await response.json().catch(() => null);
   } catch {
     if (auth) assertSession(session);
-    throw new ApiError(0, "NETWORK", MESSAGES.NETWORK);
+    throw new ApiError(0, "NETWORK");
   }
   if (auth) assertSession(session);
   if (response.ok) {
-    if (response.status !== 204 && data === null) throw new ApiError(502, "SERVER_ERROR", MESSAGES.SERVER_ERROR);
+    if (response.status !== 204 && data === null) throw new ApiError(502, "SERVER_ERROR");
     if (auth && (path === "/api/v1/auth/me" || path === "/api/v1/admin/me") && data?.playerId !== session.playerId) {
       forget(session);
       throw changed();
@@ -280,6 +323,5 @@ export async function api(path, { method = "GET", body, auth = true, key } = {})
       return api(path,{method,body,auth,key});
     }
   }
-  const message = admin && data?.detail ? data.detail : messageFor(code, response.status);
-  throw new ApiError(response.status, code, message);
+  throw new ApiError(response.status, code, admin && data?.detail ? data.detail : undefined);
 }

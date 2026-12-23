@@ -1,8 +1,9 @@
 // Trang chủ: thanh tài khoản, hướng dẫn tương tác, khối giới thiệu (ảnh poster; có kho video ngoài
 // site.media.baseUrl thì bấm "Phát video" mới tải video), nút tải game.
-import "./session.js?v=12";
-import { initTutorial } from "./tutorial.js?v=24";
-import { loadSiteInfo, formatSize } from "./site-info.js?v=12";
+import "./session.js?v=30";
+import { initTutorial } from "./tutorial.js?v=30";
+import { loadSiteInfo, formatSize } from "./site-info.js?v=30";
+import { t, bind, bindAttr, say, sayDefault } from "./i18n.js?v=30";
 
 initTutorial(document.getElementById("tutorialTabs"), document.getElementById("tutorialGrid"));
 
@@ -13,6 +14,8 @@ const note = document.getElementById("showcaseNote");
 // Link gốc kho video (https, đã kiểm tra ở server); null = chưa có, chỉ hiện ảnh
 let mediaBase = null;
 let currentReel = document.querySelector(".reel-btn.active");
+bindAttr(poster, "alt", () => t("home.reel.poster_alt", { title: currentReel.dataset.title }));
+say(note, "home.reel.soon");
 
 /** Bỏ video đang phát, trở lại ảnh poster (khi đổi đoạn giới thiệu). */
 function stopVideo() {
@@ -34,10 +37,11 @@ playButton.addEventListener("click", () => {
   video.playsInline = true;
   video.poster = currentReel.dataset.poster;
   video.src = mediaBase + "/" + encodeURIComponent(currentReel.dataset.video);
-  video.setAttribute("aria-label", "Video giới thiệu: " + currentReel.dataset.title);
+  const title = currentReel.dataset.title;
+  bindAttr(video, "aria-label", () => t("home.reel.video_label", { title }));
   video.addEventListener("error", () => {
     stopVideo();
-    note.textContent = "Không tải được video, thử lại sau.";
+    say(note, "home.reel.failed");
     note.hidden = false;
   });
   poster.hidden = true;
@@ -59,7 +63,7 @@ for (const button of document.querySelectorAll(".reel-btn")) {
     currentReel = button;
     badge.textContent = "● REEL · " + button.dataset.title;
     poster.src = button.dataset.poster;
-    poster.alt = "Ảnh minh hoạ: " + button.dataset.title;
+    bindAttr(poster, "alt", () => t("home.reel.poster_alt", { title: button.dataset.title }));
     stopVideo();
   });
 }
@@ -71,14 +75,15 @@ loadSiteInfo().then((info) => {
     note.hidden = true;
   }
 }).catch(() => { /* giữ link /tai-game/ và ảnh poster */ });
-import { releaseInfo } from "./release.js?v=12";
+import { releaseInfo } from "./release.js?v=30";
+const $ = (id) => document.getElementById(id);
+sayDefault($("homeVersion"), "dl.soon");
+sayDefault($("homeDesc"), "home.dl.desc_soon");
+sayDefault($("homeSpace"), "spec.disk_pending");
 releaseInfo().then(info=>{
   if(!info) return;
-  const link = document.getElementById("homeDownload");
-  link.href = info.url;
-  link.textContent = "↓ Tải launcher cho Windows";
-  document.getElementById("homeVersion").textContent = info.version;
-  document.getElementById("homeDesc").textContent = "Bộ cài launcher " + formatSize(info.installerBytes) +
-    ". Sau khi cài, launcher tải " + formatSize(info.downloadBytes) + " dữ liệu game.";
-  document.getElementById("homeSpace").textContent = formatSize(info.requiredBytes);
+  $("homeDownload").href = info.url;
+  bind($("homeVersion"), () => info.version);
+  bind($("homeDesc"), () => t("home.dl.desc", { installer: formatSize(info.installerBytes), game: formatSize(info.downloadBytes) }));
+  bind($("homeSpace"), () => formatSize(info.requiredBytes));
 }).catch(()=>{ /* giữ liên kết tới trang tải khi chữ ký sai */ });

@@ -1,7 +1,7 @@
-param(
+﻿param(
     # Mã phiên bản asset gắn vào ?v= của CSS/JS trong HTML. Sửa CSS/JS thì tăng số này và
     # sửa cùng số trong các dòng import "./x.js?v=..." của assets/js (để trình duyệt không giữ bản cũ 7 ngày).
-    [string]$Version = "12",
+    [string]$Version = "30",
     [string]$Root = (Join-Path $PSScriptRoot "..\..\src\Lumi.Api\wwwroot"),
     # Địa chỉ website khi đã có tên miền (vd https://lumiworld.example): canonical, og:url, og:image thành link
     # đầy đủ và tạo thêm sitemap.xml. Để trống thì dùng đường dẫn tương đối (chạy được ở mọi máy/tunnel),
@@ -14,6 +14,9 @@ param(
 # pages\<tên>.html : dòng "@KEY giá trị" (PATH, TITLE, DESC, SCRIPT, NOINDEX, LAYOUT), rồi dòng "---", rồi nội dung <main>.
 #                    Phần sau dòng "===AFTER===" đặt sau </main> (hộp thoại...).
 # stubs.txt        : trang khung "Sắp ra mắt", mỗi dòng: slug|icon|tiêu đề|mô tả|đoạn văn|ghi chú (có thể trống)
+# i18n\en.json     : bản tiếng Anh cho mọi khoá; i18n\vi.json: chuỗi tiếng Việt chỉ dùng trong JS (thông báo, lỗi).
+#                    Chữ tiếng Việt của data-i18n / data-i18n-attr và @TITLE/@DESC lấy thẳng từ trang nguồn.
+#                    Script ghi assets\js\i18n\vi.js + en.js và dừng nếu hai bên lệch khoá (xem Build-I18n).
 # Sửa menu hay footer: sửa layout.html rồi chạy lại script. Không sửa tay HTML trong wwwroot (sẽ bị ghi đè).
 #   powershell -File D:\Lumi\tools\site\build-site-pages.ps1 -Version 5 -SiteUrl https://lumiworld.example
 # File này lưu UTF-8 có BOM để Windows PowerShell 5.1 đọc đúng tiếng Việt.
@@ -53,14 +56,110 @@ function Seo-Tags($meta) {
         "<meta name=`"twitter:card`" content=`"summary_large_image`">`n"
 }
 
+# ---------------------------------------------------------------- Song ngữ (i18n)
+# Mỗi khoá chỉ có một nguồn: tiếng Việt ở trang nguồn (hoặc i18n\vi.json cho chuỗi JS), tiếng Anh ở i18n\en.json.
+$viStrings = [ordered]@{}
+$viSource = @{}
+function Page-Id([string]$path) { return ($path -replace '/index\.html$', '' -replace '\.html$', '') }
+function Norm-Text([string]$s) { return ($s -replace '\s+', ' ').Trim() }
+function Add-Vi([string]$key, [string]$text, [string]$where) {
+    if ($viStrings.Contains($key)) {
+        if ($viStrings[$key] -cne $text) { throw "i18n: key $key has different Vietnamese text in $where and $($viSource[$key])" }
+        return
+    }
+    $viStrings[$key] = $text
+    $viSource[$key] = $where
+}
+function Collect-Meta([string]$page, $meta) {
+    Add-Vi "meta.$page.title" ([Net.WebUtility]::HtmlDecode($meta["TITLE"])) $meta["PATH"]
+    if ($meta["DESC"]) { Add-Vi "meta.$page.desc" ([Net.WebUtility]::HtmlDecode($meta["DESC"])) $meta["PATH"] }
+}
+# data-i18n="khoa": nội dung thẻ (khoá đuôi _html giữ thẻ con); data-i18n-attr="thuoc-tinh:khoa;...": giá trị thuộc tính
+function Collect-Strings([string]$html, [string]$where) {
+    $opts = [Text.RegularExpressions.RegexOptions]::Singleline
+    $elements = [regex]::Matches($html, '<(?<tag>[a-zA-Z][a-zA-Z0-9]*)\b[^>]*?\sdata-i18n="(?<key>[^"]+)"[^>]*>(?<body>.*?)</\k<tag>>', $opts)
+    foreach ($m in $elements) {
+        $key = $m.Groups["key"].Value
+        $tag = $m.Groups["tag"].Value
+        $body = $m.Groups["body"].Value
+        if ($body -match "<$tag[\s>]") { throw "i18n: $key in $where wraps a nested <$tag>; move data-i18n to an inner element" }
+        if ($key.EndsWith("_html")) { Add-Vi $key (Norm-Text $body) $where; continue }
+        if ($body.Contains("<")) { throw "i18n: $key in $where contains markup; name the key ..._html" }
+        Add-Vi $key (Norm-Text ([Net.WebUtility]::HtmlDecode($body))) $where
+    }
+    $marked = [regex]::Matches($html, '\sdata-i18n="').Count
+    if ($marked -ne $elements.Count) { throw "i18n: $where has a data-i18n element the build could not read (self-closing or unclosed tag)" }
+    foreach ($m in [regex]::Matches($html, '<[a-zA-Z][^>]*?\sdata-i18n-attr="(?<pairs>[^"]+)"[^>]*>')) {
+        foreach ($pair in $m.Groups["pairs"].Value.Split(";")) {
+            $parts = $pair.Split(":")
+            if ($parts.Count -ne 2) { throw "i18n: bad data-i18n-attr '$pair' in $where" }
+            $attr = $parts[0].Trim(); $key = $parts[1].Trim()
+            $value = [regex]::Match($m.Value, "\s$([regex]::Escape($attr))=""(?<v>[^""]*)""")
+            if (-not $value.Success) { throw "i18n: $key in $where names attribute $attr that the tag does not have" }
+            Add-Vi $key (Norm-Text ([Net.WebUtility]::HtmlDecode($value.Groups["v"].Value))) $where
+        }
+    }
+}
+function Read-Dict([string]$file) {
+    $dict = [ordered]@{}
+    $obj = [IO.File]::ReadAllText($file, $utf8) | ConvertFrom-Json
+    foreach ($p in $obj.PSObject.Properties) { $dict[$p.Name] = [string]$p.Value }
+    return $dict
+}
+function Js-String([string]$s) {
+    $sb = New-Object Text.StringBuilder
+    [void]$sb.Append('"')
+    foreach ($c in $s.ToCharArray()) {
+        switch ($c) {
+            '"' { [void]$sb.Append('\"') }
+            '\' { [void]$sb.Append('\\') }
+            "`n" { [void]$sb.Append('\n') }
+            "`r" { [void]$sb.Append('\r') }
+            "`t" { [void]$sb.Append('\t') }
+            default { if ([int]$c -lt 32 -or [int]$c -eq 0x2028 -or [int]$c -eq 0x2029) { [void]$sb.AppendFormat('\u{0:x4}', [int]$c) } else { [void]$sb.Append($c) } }
+        }
+    }
+    [void]$sb.Append('"')
+    return $sb.ToString()
+}
+function Write-Dict($dict, [string]$file) {
+    $lines = foreach ($k in $dict.Keys) { "  $(Js-String $k): $(Js-String $dict[$k])" }
+    $text = "// Tạo bởi tools/site/build-site-pages.ps1. Không sửa tay.`nexport default {`n" + ($lines -join ",`n") + "`n};`n"
+    New-Item -ItemType Directory -Force (Split-Path -Parent $file) | Out-Null
+    [IO.File]::WriteAllText($file, $text, $utf8)
+}
+function Build-I18n {
+    $jsOnly = Read-Dict (Join-Path $here "i18n\vi.json")
+    foreach ($k in $jsOnly.Keys) { Add-Vi $k $jsOnly[$k] "i18n\vi.json" }
+    $en = Read-Dict (Join-Path $here "i18n\en.json")
+    $missing = @($viStrings.Keys | Where-Object { -not $en.Contains($_) })
+    $extra = @($en.Keys | Where-Object { -not $viStrings.Contains($_) })
+    if ($missing.Count -or $extra.Count) {
+        # Giúp người dịch: các khoá còn thiếu kèm bản tiếng Việt, ghi ra file nháp cạnh en.json (không dùng khi chạy)
+        if ($missing.Count) {
+            $draft = [ordered]@{}
+            foreach ($k in $missing) { $draft[$k] = $viStrings[$k] }
+            Write-Dict $draft (Join-Path $here "i18n\missing-en.draft.js")
+        }
+        throw "i18n: en.json is out of step. Missing: $($missing -join ', ')  Unused: $($extra -join ', ')"
+    }
+    # Same key order in both files, so a diff of vi.js and en.js lines up
+    $enOrdered = [ordered]@{}
+    foreach ($k in $viStrings.Keys) { $enOrdered[$k] = $en[$k] }
+    Write-Dict $viStrings (Join-Path $Root "assets\js\i18n\vi.js")
+    Write-Dict $enOrdered (Join-Path $Root "assets\js\i18n\en.js")
+    Write-Output "assets/js/i18n/vi.js + en.js ($($viStrings.Count) keys)"
+}
+
 function Write-Page($meta, $main, $after) {
     $robots = ""
     if ($meta["NOINDEX"]) { $robots = "<meta name=`"robots`" content=`"noindex`">`n" }
     $template = if ($meta["LAYOUT"] -eq "focus") { $focusLayout } else { $layout }
-    $html = $template.Replace("{{TITLE}}", $meta["TITLE"]).Replace("{{DESC}}", $meta["DESC"]).Replace("{{ROBOTS}}", $robots).Replace("{{SEO}}", (Seo-Tags $meta)).Replace("{{SCRIPT}}", $meta["SCRIPT"]).Replace("{{MAIN}}", $main.TrimEnd()).Replace("{{AFTER}}", $after)
+    $page = Page-Id $meta["PATH"]
+    Collect-Meta $page $meta
+    $html = $template.Replace("{{PAGE}}", $page).Replace("{{TITLE}}", $meta["TITLE"]).Replace("{{DESC}}", $meta["DESC"]).Replace("{{ROBOTS}}", $robots).Replace("{{SEO}}", (Seo-Tags $meta)).Replace("{{SCRIPT}}", $meta["SCRIPT"]).Replace("{{MAIN}}", $main.TrimEnd()).Replace("{{AFTER}}", $after)
     $html = $html.Replace("{{V}}", $Version)
-    $html = $html -replace '/assets/js/(home|guide)\.js\?v=\d+', '/assets/js/$1.js?v=25'
-    $html = $html -replace '/assets/js/watch-ad\.js\?v=\d+', '/assets/js/watch-ad.js?v=25'
+    Collect-Strings $html $meta["PATH"]
     $target = Join-Path $Root $meta["PATH"]
     New-Item -ItemType Directory -Force (Split-Path -Parent $target) | Out-Null
     [IO.File]::WriteAllText($target, $html, $utf8)
@@ -78,6 +177,17 @@ foreach ($file in Get-ChildItem (Join-Path $here "pages") -Filter *.html | Sort-
     $after = ""
     if ($body.Count -gt 1) { $after = $body[1] }
     Write-Page $meta $body[0] $after
+}
+
+# Trang viết tay trong wwwroot (không qua layout): chỉ đọc chuỗi để đưa vào từ điển
+foreach ($static in @(@{ PATH = "topup/index.html"; PAGE = "topup" }, @{ PATH = "watch-ad.html"; PAGE = "watch-ad" })) {
+    $file = Join-Path $Root $static.PATH
+    if (-not (Test-Path -LiteralPath $file)) { throw "i18n: missing $($static.PATH) in $Root" }
+    $text = [IO.File]::ReadAllText($file, $utf8)
+    if ($text -notmatch "data-page=""$($static.PAGE)""") { throw "i18n: $($static.PATH) needs data-page=""$($static.PAGE)""" }
+    $title = [regex]::Match($text, '<title>(?<t>[^<]*)</title>').Groups["t"].Value
+    Collect-Meta $static.PAGE @{ PATH = $static.PATH; TITLE = $title }
+    Collect-Strings $text $static.PATH
 }
 
 $stubs = Join-Path $here "stubs.txt"
@@ -103,6 +213,8 @@ $extra    <div class="card-actions">
         Write-Page $meta $main.Replace("`r`n", "`n") ""
     }
 }
+
+Build-I18n
 
 # sitemap.xml chỉ tạo khi biết tên miền (sitemap cần link đầy đủ); robots.txt trỏ tới nó
 $robotsFile = Join-Path $Root "robots.txt"

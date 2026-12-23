@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-page="{{PAGE}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESC}}">
 <meta name="theme-color" content="#041513">
+<script src="/assets/js/i18n-boot.js?v={{V}}"></script>
 {{SEO}}<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
@@ -15,7 +16,7 @@
 <script type="module" src="/assets/js/{{SCRIPT}}?v={{V}}"></script>
 </head>
 <body class="focus-page">
-<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<a class="skip-link" href="#main" data-i18n="layout.skip">Bỏ qua, tới nội dung chính</a>
 <canvas id="bio-canvas" aria-hidden="true"></canvas>
 <div class="aurora" aria-hidden="true"></div>
 

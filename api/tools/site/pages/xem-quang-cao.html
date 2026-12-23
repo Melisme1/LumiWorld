@@ -6,33 +6,37 @@
 @LAYOUT focus
 ---
   <section class="auth-card ad-card" aria-labelledby="adTitle">
+    <div class="lang-switch focus-lang" role="group" aria-label="Ngôn ngữ / Language">
+      <button type="button" data-lang-set="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button>
+      <button type="button" data-lang-set="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
     <div class="focus-brand">
       <span class="brand-hex" aria-hidden="true">⬡</span>
       <span>LumiWorld</span>
     </div>
     <span class="section-eyebrow">Creation Lab · Speed Up</span>
-    <h1 id="adTitle" class="ad-title">Tăng tốc ấp trứng</h1>
+    <h1 id="adTitle" class="ad-title" data-i18n="ad.title">Tăng tốc ấp trứng</h1>
     <p id="adStatus" class="ad-status" role="status" aria-live="polite">Đang kiểm tra liên kết...</p>
 
     <div id="adProgress" class="ad-progress" hidden>
       <div id="adCountdown" class="ad-countdown">20s</div>
-      <div class="ad-bar" role="progressbar" aria-label="Thời gian chờ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="adBar">
+      <div class="ad-bar" role="progressbar" aria-label="Thời gian chờ" data-i18n-attr="aria-label:ad.bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="adBar">
         <div id="adBarFill" class="ad-bar-fill"></div>
       </div>
     </div>
 
     <!-- Chưa có link quảng cáo: giới thiệu LumiWorld trong lúc đếm giờ -->
     <div id="adPromo" class="ad-promo" hidden>
-      <img src="/assets/img/BuildingBreeding.webp" alt="Creation Lab trong LumiWorld" width="631" height="585" loading="lazy">
-      <p><strong>LumiWorld</strong> — xây đảo lục giác, lai tạo sinh vật huyền ảo và giao thương với người chơi khác.</p>
+      <img src="/assets/img/BuildingBreeding.webp" alt="Creation Lab trong LumiWorld" data-i18n-attr="alt:ad.promo_alt" width="631" height="585" loading="lazy">
+      <p data-i18n="ad.promo_html"><strong>LumiWorld</strong> — xây đảo lục giác, lai tạo sinh vật huyền ảo và giao thương với người chơi khác.</p>
     </div>
 
     <div class="ad-actions">
-      <button id="adStart" class="btn btn-primary" type="button" hidden>Xem quảng cáo ↗</button>
-      <button id="adSkip" class="btn btn-ghost btn-sm" type="button" hidden>Chỉ chờ</button>
-      <a id="adSponsor" class="btn btn-ghost btn-sm" target="_blank" rel="sponsored noopener noreferrer" hidden>Mở lại quảng cáo ↗</a>
+      <button id="adStart" class="btn btn-primary" type="button" hidden data-i18n="ad.start">Xem quảng cáo ↗</button>
+      <button id="adSkip" class="btn btn-ghost btn-sm" type="button" hidden data-i18n="ad.wait">Chỉ chờ</button>
+      <a id="adSponsor" class="btn btn-ghost btn-sm" target="_blank" rel="sponsored noopener noreferrer" hidden data-i18n="ad.reopen">Mở lại quảng cáo ↗</a>
     </div>
 
-    <p class="ad-note muted">Quảng cáo của Monetag mở trong tab mới; mở hay không đều không ảnh hưởng phần thưởng. Người dưới 18 tuổi nên xem cùng phụ huynh.</p>
-    <p class="ad-note focus-legal"><a href="/dieu-khoan/#quang-cao" target="_blank" rel="noopener">Điều khoản, mục 8</a><span aria-hidden="true"> · </span><a href="/chinh-sach/" target="_blank" rel="noopener">Chính sách bảo mật</a><span class="focus-sep" aria-hidden="true"> · </span><span class="focus-copy muted">© 2026 LumiWorld Studio</span></p>
+    <p class="ad-note muted" data-i18n="ad.note">Quảng cáo của Monetag mở trong tab mới; mở hay không đều không ảnh hưởng phần thưởng. Người dưới 18 tuổi nên xem cùng phụ huynh.</p>
+    <p class="ad-note focus-legal"><a href="/dieu-khoan/#quang-cao" target="_blank" rel="noopener" data-i18n="ad.terms_link">Điều khoản, mục 8</a><span aria-hidden="true"> · </span><a href="/chinh-sach/" target="_blank" rel="noopener" data-i18n="footer.privacy">Chính sách bảo mật</a><span class="focus-sep" aria-hidden="true"> · </span><span class="focus-copy muted">© 2026 LumiWorld Studio</span></p>
   </section>

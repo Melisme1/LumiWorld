@@ -1,0 +1,17 @@
+{
+  "_note": "Chữ thay thế cho bản website chỉ phát hành launcher (Prepare-LauncherOnlySite). tools/site/i18n-launcher.mjs ghi đè vào từ điển và HTML của gói. {size} = dung lượng bộ cài theo từng ngôn ngữ.",
+  "nav.download": { "vi": "Tải launcher", "en": "Launcher" },
+  "dl.product": { "vi": "LumiWorld Launcher cho Windows 64-bit", "en": "LumiWorld Launcher for Windows 64-bit" },
+  "dl.version": { "vi": "Launcher:", "en": "Launcher:" },
+  "dl.button": { "vi": "Tải launcher cho Windows →", "en": "Download the Windows launcher →" },
+  "dl.status_soon": { "vi": "Bộ cài chỉ gồm launcher. Game chưa phát hành nên bạn chưa thể đăng nhập hoặc chơi trong launcher.", "en": "The installer contains only the launcher. The game hasn't been released yet, so you can't log in or play in the launcher." },
+  "spec.recommended": { "vi": "Cấu hình game dự kiến", "en": "Expected game specs" },
+  "spec.minimum": { "vi": "Cấu hình game dự kiến", "en": "Expected game specs" },
+  "home.hero.download": { "vi": "⬇ Tải launcher (PC)", "en": "⬇ Download the launcher (PC)" },
+  "home.dl.title": { "vi": "Launcher cho Windows", "en": "Launcher for Windows" },
+  "home.dl.desc_soon": { "vi": "Bạn có thể cài launcher trước ({size}). Game chưa phát hành. Khi có bản game, hãy mở lại launcher để cập nhật.", "en": "You can install the launcher now ({size}). The game hasn't been released yet. When it is, open the launcher again to update." },
+  "dlpage.sub": { "vi": "Dùng launcher để cài đặt, cập nhật và sửa game.", "en": "Use the launcher to install, update and repair the game." },
+  "meta.index.desc": { "vi": "LumiWorld — Game xây dựng đảo lục giác, lai tạo sinh vật và cân bằng hệ sinh thái. Đăng nhập, xem hướng dẫn và tải launcher chính thức.", "en": "LumiWorld — build hex islands, breed creatures and balance a living ecosystem. Log in, read the guide and download the official launcher." },
+  "meta.tai-game.title": { "vi": "Tải launcher cho PC — LumiWorld", "en": "Download the launcher for PC — LumiWorld" },
+  "meta.tai-game.desc": { "vi": "Tải bộ cài LumiWorld Launcher cho Windows 10/11 (64-bit): phiên bản mới nhất, dung lượng, cấu hình tối thiểu và hướng dẫn cài đặt.", "en": "Download the LumiWorld Launcher installer for Windows 10/11 (64-bit): latest version, download size, minimum specs and setup steps." }
+}

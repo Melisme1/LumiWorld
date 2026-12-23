@@ -1,5 +1,6 @@
 // Thông tin bản tải (GET /api/v1/site/info) và cách hiển thị dùng chung cho trang chủ và /tai-game/.
-import { api } from "./api.js?v=12";
+import { api } from "./api.js?v=30";
+import { fmt } from "./i18n.js?v=30";
 
 export function loadSiteInfo() {
   return api("/api/v1/site/info", { auth: false });
@@ -16,16 +17,11 @@ export function formatSize(bytes) {
     unit++;
   }
   const digits = value >= 100 || unit === 0 ? 0 : unit >= 3 ? 2 : 1;
-  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits }).format(value) + " " + units[unit];
+  return fmt.num(value, { maximumFractionDigits: digits }) + " " + units[unit];
 }
 
-/** "2026-12-20" → "20 tháng 12, 2026" (theo ngày, không lệch múi giờ). */
-export function formatDay(iso) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
-  if (!match) return "—";
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "long", timeZone: "UTC" }).format(date);
-}
+/** "2026-12-20" → "20 tháng 12, 2026" / "December 20, 2026" (theo ngày, không lệch múi giờ). */
+export const formatDay = (iso) => fmt.day(iso);
 
 /** Chỉ nhận link https (server đã kiểm tra, kiểm lại phía trình duyệt cho chắc). */
 export function safeDownloadUrl(url) {

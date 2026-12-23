@@ -5,39 +5,39 @@
 ---
   <div class="page-head">
     <div class="section-eyebrow">LumiWorld Launcher</div>
-    <h1 class="section-title">Tải launcher cho Windows</h1>
-    <p class="section-sub">Theo dõi thông tin phát hành và cấu hình máy đề xuất.</p>
+    <h1 class="section-title" data-i18n="dlpage.title">Tải launcher cho Windows</h1>
+    <p class="section-sub" data-i18n="dlpage.sub">Theo dõi thông tin phát hành và cấu hình máy đề xuất.</p>
   </div>
 
   <div class="download-grid">
     <div class="dl-card">
       <span class="pill-tag">LumiWorld PC</span>
-      <h2 class="dl-title">LumiWorld cho Windows 64-bit</h2>
+      <h2 class="dl-title" data-i18n="dl.product">LumiWorld cho Windows 64-bit</h2>
       <p id="dlStatus" class="dl-desc" role="status">Bản Windows đang được hoàn thiện. Bạn có thể đăng ký tài khoản trước.</p>
       <div class="dl-meta">
-        <span class="meta-chip">Phiên bản: <strong id="dlVersion">—</strong></span>
-        <span class="meta-chip">Phát hành: <strong id="dlDate">—</strong></span>
-        <span class="meta-chip">Bộ cài: <strong id="dlSize">—</strong></span>
-        <span class="meta-chip">Tải game: <strong id="gameSize">—</strong></span>
-        <span class="meta-chip">Sau cài đặt: <strong id="installedSize">—</strong></span>
+        <span class="meta-chip"><span data-i18n="dl.version">Phiên bản:</span> <strong id="dlVersion">—</strong></span>
+        <span class="meta-chip"><span data-i18n="dlpage.date">Phát hành:</span> <strong id="dlDate">—</strong></span>
+        <span class="meta-chip"><span data-i18n="dlpage.installer">Bộ cài:</span> <strong id="dlSize">—</strong></span>
+        <span class="meta-chip"><span data-i18n="dlpage.game">Tải game:</span> <strong id="gameSize">—</strong></span>
+        <span class="meta-chip"><span data-i18n="dlpage.installed">Sau cài đặt:</span> <strong id="installedSize">—</strong></span>
       </div>
       <div class="dl-actions">
-        <a id="dlButton" class="btn btn-primary" href="/tai-game/" rel="noopener" hidden>↓ Tải launcher cho Windows</a>
-        <button id="dlSoon" class="btn btn-primary" type="button" disabled>Sắp ra mắt</button>
-        <a class="btn btn-ghost" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký tài khoản trước</a>
+        <a id="dlButton" class="btn btn-primary" href="/tai-game/" rel="noopener" hidden data-i18n="dl.button">↓ Tải launcher cho Windows</a>
+        <button id="dlSoon" class="btn btn-primary" type="button" disabled data-i18n="dl.soon">Sắp ra mắt</button>
+        <a class="btn btn-ghost" href="/dang-nhap/?tab=dang-ky" data-auth-link="register" data-i18n="dl.register_first">Đăng ký tài khoản trước</a>
       </div>
       <template id="dlSha"></template>
     </div>
 
     <div class="glass-card">
-      <h3 class="spec-title">Cấu hình tối thiểu</h3>
+      <h3 class="spec-title" data-i18n="spec.minimum">Cấu hình tối thiểu</h3>
       <ul id="dlSpecs" class="spec-list">
-        <li><span>Hệ điều hành</span><strong>Windows 10/11 64-bit</strong></li>
-        <li><span>Vi xử lý (CPU)</span><strong>Intel Core i3 / Ryzen 3+</strong></li>
-        <li><span>Bộ nhớ RAM</span><strong>8 GB RAM</strong></li>
-        <li><span>Đồ họa (GPU)</span><strong>DirectX 11 / Shader 4.5</strong></li>
-        <li><span>Dung lượng trống</span><strong id="diskSpace">Đang cập nhật</strong></li>
-        <li><span>Kết nối mạng</span><strong>Cần mạng để đồng bộ Save &amp; Gem</strong></li>
+        <li><span data-i18n="spec.os">Hệ điều hành</span><strong>Windows 10/11 64-bit</strong></li>
+        <li><span data-i18n="spec.cpu">Vi xử lý (CPU)</span><strong>Intel Core i3 / Ryzen 3+</strong></li>
+        <li><span data-i18n="spec.ram">Bộ nhớ RAM</span><strong>8 GB RAM</strong></li>
+        <li><span data-i18n="spec.gpu">Đồ họa (GPU)</span><strong>DirectX 11 / Shader 4.5</strong></li>
+        <li><span data-i18n="spec.disk">Dung lượng trống</span><strong id="diskSpace">Đang cập nhật</strong></li>
+        <li><span data-i18n="spec.net">Kết nối mạng</span><strong data-i18n="spec.net_value_html">Cần mạng để đồng bộ Save &amp; Gem</strong></li>
       </ul>
     </div>
   </div>
@@ -45,11 +45,11 @@
 
 
   <section class="section glass-card">
-    <h2 class="spec-title">Cách cài launcher</h2>
+    <h2 class="spec-title" data-i18n="dlpage.howto">Cách cài launcher</h2>
     <ol>
-      <li>Tải <strong>LumiWorldSetup.exe</strong>.</li>
-      <li>Mở bộ cài. Launcher sẽ kiểm tra bản game mới nhất khi khởi động.</li>
-      <li>Chọn <strong>Cài game</strong>.</li>
+      <li data-i18n="dlpage.step1_html">Tải <strong>LumiWorldSetup.exe</strong>.</li>
+      <li data-i18n="dlpage.step2">Mở bộ cài. Launcher sẽ kiểm tra bản game mới nhất khi khởi động.</li>
+      <li data-i18n="dlpage.step3_html">Chọn <strong>Cài game</strong>.</li>
     </ol>
   </section>
 
@@ -57,7 +57,7 @@
     <div class="section-head">
       <div>
         <div class="section-eyebrow">Changelog</div>
-        <h2 id="changelogTitle" class="section-title">Nhật ký thay đổi</h2>
+        <h2 id="changelogTitle" class="section-title" data-i18n="dlpage.changelog">Nhật ký thay đổi</h2>
       </div>
     </div>
     <div class="glass-card">

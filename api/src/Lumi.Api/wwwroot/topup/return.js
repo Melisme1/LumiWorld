@@ -1,5 +1,5 @@
-import { api, contextReady, getSession, setSignedOutHandler } from "/assets/js/api.js?v=12";
-import { num, orderStatus } from "./labels.js?v=1";
+import { api, contextReady, getSession, setSignedOutHandler } from "/assets/js/api.js?v=30";
+import { num, orderStatus } from "./labels.js?v=30";
 
 // The signed server response already has a safe outcome, even in a new game tab.
 // Only enrich it for the tab that owns the order. Never replace it with a sign-in prompt.

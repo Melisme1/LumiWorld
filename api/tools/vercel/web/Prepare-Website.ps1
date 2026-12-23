@@ -16,17 +16,10 @@ $utf8=[Text.UTF8Encoding]::new($false)
 & "$PSScriptRoot/../../site/prepare-vercel.ps1" -Portal $Output
 Copy-Item -LiteralPath "$PSScriptRoot/vercel.json" -Destination $Output
 & "$launcher/Prepare-LauncherOnlySite.ps1" -Portal $Output -Release $Release -Version $Version -Date $ReleaseDate -PreviousPortal $PreviousPortal
-# Use one session module across all pages including Gem checkout.
-foreach($item in Get-ChildItem "$Output/public" -Recurse -File){
-    if($item.Extension -notin '.html','.js'){continue}
-    $page=[IO.File]::ReadAllText($item.FullName)
-    $page=$page -replace '\?v=(9|11|16)(?![.\d])','?v=18'
-    $page=$page -replace '/assets/js/ranking\.js\?v=\d+','/assets/js/ranking.js?v=20'
-    $page=$page -replace '/assets/js/download\.js\?v=\d+','/assets/js/download.js?v=19'
-    $page=$page -replace '/topup/(topup\.(?:css|js))\?v=\d+','/topup/$1?v=17'
-    $page=$page -replace '/assets/css/site\.css\?v=\d+','/assets/css/site.css?v=19'
-    [IO.File]::WriteAllText($item.FullName,$page,$utf8)
-}
+# Every page and module already carries one asset version (?v=) from build-site-pages.ps1.
+# Bilingual site: put the launcher-only wording, date and size into the vi/en dictionaries too.
+& node "$PSScriptRoot/../../site/i18n-launcher.mjs" "$Output/public"
+if($LASTEXITCODE){throw 'i18n-launcher failed.'}
 $ignored=@('.env*','.git*','node_modules','public/updates/')
 $old=Get-Content "$Output/previous-setups.json" -Raw|ConvertFrom-Json
 foreach($ver in $old.PSObject.Properties.Name){

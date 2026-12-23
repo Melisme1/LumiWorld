@@ -41,3 +41,7 @@ aside{border-top:1px solid var(--line);margin-top:22px;padding-top:22px}
 .sponsor{color:var(--emerald);font-weight:700}
 small{display:block;margin:8px 0;color:var(--muted)}
 @media(max-width:460px){.card{padding:26px 18px}h1{font-size:23px}}
+
+/* Song ngữ: ẩn trang trong lúc dịch sang tiếng Anh (i18n-boot.js), tránh nháy chữ tiếng Việt */
+html.i18n-pending body{visibility:hidden}
+html:not([data-lang]) .lang-switch{display:none}

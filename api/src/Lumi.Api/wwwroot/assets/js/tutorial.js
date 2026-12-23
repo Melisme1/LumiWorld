@@ -1,4 +1,6 @@
 // Hướng dẫn tương tác: 4 chương, ảnh trong /assets/img. Bấm ảnh để phóng to (Esc hoặc bấm nền để đóng).
+// Chữ của chương và từng bước nằm trong từ điển: guide.cat.<chương>, guide.step.<ảnh không đuôi>.
+import { t, onLang, bindAttr } from "./i18n.js?v=30";
 const IMG = "/assets/img/tutorial/";
 // Kích thước thật của ảnh WebP (tránh trang nhảy khi ảnh tải xong)
 const SIZES = {
@@ -19,29 +21,12 @@ const SIZES = {
 };
 
 export const tutorialSteps = {
-  "Thẻ bài": [
-    { image: "1-1.webp", text: "Chọn và kéo lá bài vào ô đất lục giác trên đảo." },
-    { image: "1-2.webp", text: "Mỗi ô đất khô cần dùng thẻ Mưa để tưới nước trước khi trồng môi trường." },
-    { image: "1-3.webp", text: "Hoàn tất thao tác và quan sát sự hồi sinh của khối đất." }
-  ],
-  "Thẻ môi trường": [
-    { image: "2-1.webp", text: "Chọn thẻ môi trường (Leafwood, Bloomfield, Windheath...) sau khi đã tưới nước." },
-    { image: "2-2.webp", text: "Mỗi thẻ môi trường có nguyên tắc đặt dựa trên độ cao của ô Hex." },
-    { image: "2-3.webp", text: "Ghép nhóm từ 3 Hex phù hợp trở lên sẽ tạo cụm môi trường tốt và mở rộng sản xuất." }
-  ],
-  "Thẻ Thú": [
-    { image: "3-1.webp", text: "Kéo thẻ thú vào địa hình đã có cụm Môi trường từ 3 Hex trở lên." },
-    { image: "3-2.webp", text: "Click vào môi trường để xem sản lượng; click vào thú để xem trạng thái & độ no." },
-    { image: "3-3.webp", text: "Những loài thú bạn sở hữu sẽ tự động mở khóa trong bộ sưu tập Collection." },
-    { image: "3-4.webp", text: "Phân công (Assign) các loài thú phù hợp để khai thác tài nguyên hiệu quả." },
-    { image: "3-5.webp", text: "Thỉnh thoảng thú hoang sẽ xuất hiện trên đảo — click vào để thu phục nhé!" }
-  ],
-  "Harmony": [
-    { image: "4-1.webp", text: "Harmony là điểm tiến trình tích lũy khi bạn xây dựng đảo và sử dụng thẻ bài." },
-    { image: "4-2.webp", text: "Đạt các mốc Harmony sẽ mở khóa thêm ô đất mới và vùng đảo mở rộng." },
-    { image: "4-3.webp", text: "Nhấn vào biểu tượng viên lục giác Harmony để mở bảng Thành tựu nhận Coins & Gem." }
-  ]
+  cards: ["1-1.webp", "1-2.webp", "1-3.webp"],
+  nature: ["2-1.webp", "2-2.webp", "2-3.webp"],
+  creatures: ["3-1.webp", "3-2.webp", "3-3.webp", "3-4.webp", "3-5.webp"],
+  harmony: ["4-1.webp", "4-2.webp", "4-3.webp"]
 };
+const stepText = (image) => t("guide.step." + image.replace(/\.webp$/, ""));
 
 // ---------------------------------------------------------------- Lightbox
 
@@ -56,7 +41,8 @@ export function openLightbox(src, alt) {
   if (!box || !img) return;
   lastFocus = document.activeElement;
   img.src = src;
-  img.alt = alt || "Ảnh hướng dẫn phóng to";
+  // alt có thể là hàm để đổi theo ngôn ngữ khi ảnh đang phóng to
+  bindAttr(img, "alt", typeof alt === "function" ? alt : () => alt || t("guide.lightbox"));
   box.classList.add("open");
   const close = document.getElementById("lightboxClose");
   if (close) close.focus();
@@ -78,18 +64,19 @@ function wireLightbox() {
 
 // ---------------------------------------------------------------- Chương hướng dẫn
 
-function stepCard(step, index) {
+function stepCard(image, index) {
+  const step = { image, text: stepText(image) };
   const card = document.createElement("article");
   card.className = "step-card";
 
   const thumb = document.createElement("button");
   thumb.type = "button";
   thumb.className = "step-thumb";
-  thumb.setAttribute("aria-label", `Phóng to ảnh bước ${index + 1}`);
+  thumb.setAttribute("aria-label", t("guide.zoom_step", { n: index + 1 }));
 
   const num = document.createElement("span");
   num.className = "step-num";
-  num.textContent = `Bước ${index + 1}`;
+  num.textContent = t("guide.step_n", { n: index + 1 });
 
   const img = document.createElement("img");
   img.src = IMG + step.image;
@@ -100,7 +87,7 @@ function stepCard(step, index) {
   img.decoding = "async";
 
   thumb.append(num, img);
-  thumb.addEventListener("click", () => openLightbox(img.src, step.text));
+  thumb.addEventListener("click", () => openLightbox(img.src, () => stepText(step.image)));
 
   const body = document.createElement("div");
   body.className = "step-body";
@@ -116,8 +103,10 @@ export function initTutorial(tabsHost, gridHost) {
   if (!tabsHost || !gridHost) return;
   const categories = Object.keys(tutorialSteps);
   const tabs = [];
+  let shown = categories[0];
 
   function show(cat) {
+    shown = cat;
     for (const tab of tabs) {
       const active = tab.dataset.cat === cat;
       tab.classList.toggle("active", active);
@@ -134,7 +123,7 @@ export function initTutorial(tabsHost, gridHost) {
     tab.dataset.cat = cat;
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-controls", gridHost.id);
-    tab.textContent = `${i + 1}. ${cat}`;
+    tab.textContent = `${i + 1}. ${t("guide.cat." + cat)}`;
     tab.addEventListener("click", () => show(cat));
     // Mũi tên trái/phải chuyển chương (mẫu tablist)
     tab.addEventListener("keydown", (event) => {
@@ -149,4 +138,8 @@ export function initTutorial(tabsHost, gridHost) {
 
   show(categories[0]);
   wireLightbox();
+  onLang(() => {
+    tabs.forEach((tab, i) => { tab.textContent = `${i + 1}. ${t("guide.cat." + tab.dataset.cat)}`; });
+    show(shown);
+  });
 }

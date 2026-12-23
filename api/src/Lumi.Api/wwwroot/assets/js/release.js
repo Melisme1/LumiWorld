@@ -1,5 +1,5 @@
 // Stable snapshot copied from the release store. No game API is required.
-import { snapshot } from "./release-config.js?v=12";
+import { snapshot } from "./release-config.js?v=30";
 const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 export async function releaseInfo() {
   if (!snapshot) return null;

@@ -14,7 +14,7 @@ foreach($folder in 'assets','topup'){
 foreach($file in 'favicon.ico','robots.txt','sw.js','watch-ad.html'){
     Copy-Item -LiteralPath (Join-Path $src $file) -Destination $out -Force
 }
-& (Join-Path $PSScriptRoot 'build-site-pages.ps1') -Version 11 -Root $out -SiteUrl $SiteUrl
+& (Join-Path $PSScriptRoot 'build-site-pages.ps1') -Version 30 -Root $out -SiteUrl $SiteUrl
 $bad = Get-ChildItem $out -File -Recurse -Force | Where-Object {
     $_.Extension -notmatch '^\.(html|txt|js|css|webp|png|jpg|svg|ico|woff2|xml)$' -or $_.FullName -match '\\admin\\'
 }

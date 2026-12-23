@@ -6,8 +6,8 @@
 ---
   <div class="page-head">
     <div class="section-eyebrow">LumiWorld Account</div>
-    <h1 class="section-title">Tài khoản của tôi</h1>
-    <button type="button" class="btn btn-primary btn-sm" data-admin-entry hidden>Vào trang quản trị</button>
+    <h1 class="section-title" data-i18n="nav.my_account">Tài khoản của tôi</h1>
+    <button type="button" class="btn btn-primary btn-sm" data-admin-entry hidden data-i18n="nav.admin">Vào trang quản trị</button>
   </div>
 
   <p id="accountLoading" class="loading" role="status">Đang tải thông tin tài khoản...</p>
@@ -15,22 +15,22 @@
   <div id="accountContent" hidden>
     <div class="account-grid">
       <section class="glass-card" aria-labelledby="profileTitle">
-        <h2 id="profileTitle">Hồ sơ</h2>
+        <h2 id="profileTitle" data-i18n="acc.profile">Hồ sơ</h2>
         <dl class="info-list">
-          <dt>Tên hiển thị</dt><dd id="profileName">—</dd>
-          <dt>Tên tài khoản</dt><dd id="profileUsername">—</dd>
-          <dt>Ngày tạo</dt><dd id="profileCreated">—</dd>
+          <dt data-i18n="acc.display_name">Tên hiển thị</dt><dd id="profileName">—</dd>
+          <dt data-i18n="acc.username">Tên tài khoản</dt><dd id="profileUsername">—</dd>
+          <dt data-i18n="acc.created">Ngày tạo</dt><dd id="profileCreated">—</dd>
         </dl>
         <div class="card-actions">
-          <button id="accountLogout" class="btn btn-ghost" type="button">Đăng xuất</button>
+          <button id="accountLogout" class="btn btn-ghost" type="button" data-i18n="nav.logout">Đăng xuất</button>
         </div>
       </section>
 
       <section class="glass-card" aria-labelledby="gemTitle">
-        <h2 id="gemTitle">Số dư Gem</h2>
+        <h2 id="gemTitle" data-i18n="acc.gem_balance">Số dư Gem</h2>
         <p class="gem-balance"><span aria-hidden="true">💎 </span><span id="gemBalance">--</span></p>
         <div class="card-actions">
-          <a class="btn btn-gold" href="/topup/">Nạp Gem</a>
+          <a class="btn btn-gold" href="/topup/" data-i18n="nav.topup">Nạp Gem</a>
         </div>
       </section>
     </div>
@@ -38,16 +38,16 @@
     <section class="section glass-card devices" aria-labelledby="devicesTitle">
       <div class="device-head">
         <div>
-          <div class="section-eyebrow">Bảo mật tài khoản</div>
-          <h2 id="devicesTitle">Phiên đăng nhập <span id="deviceCount"></span></h2>
+          <div class="section-eyebrow" data-i18n="acc.security">Bảo mật tài khoản</div>
+          <h2 id="devicesTitle"><span data-i18n="acc.sessions">Phiên đăng nhập</span> <span id="deviceCount"></span></h2>
         </div>
-        <button id="deviceRefresh" type="button" class="btn btn-ghost btn-sm">Làm mới</button>
+        <button id="deviceRefresh" type="button" class="btn btn-ghost btn-sm" data-i18n="acc.refresh">Làm mới</button>
       </div>
-      <p>Mỗi lần đăng nhập tạo một phiên riêng. Nếu không nhận ra một phiên, bạn có thể đăng xuất từ xa.</p>
-      <ul id="deviceRows" aria-label="Danh sách phiên"></ul>
+      <p data-i18n="acc.sessions_text">Mỗi lần đăng nhập tạo một phiên riêng. Nếu không nhận ra một phiên, bạn có thể đăng xuất từ xa.</p>
+      <ul id="deviceRows" aria-label="Danh sách phiên" data-i18n-attr="aria-label:acc.sessions_list"></ul>
       <div class="device-foot">
         <p id="deviceStatus" role="status">Đang kiểm tra các phiên…</p>
-        <button id="deviceAll" type="button" class="btn btn-ghost btn-sm">Đăng xuất tất cả</button>
+        <button id="deviceAll" type="button" class="btn btn-ghost btn-sm" data-i18n="acc.logout_all">Đăng xuất tất cả</button>
       </div>
     </section>
 
@@ -56,12 +56,12 @@
         <h2 id="deviceTitle"></h2>
         <strong id="deviceTarget"></strong>
         <p id="deviceImpact"></p>
-        <label class="field" id="devicePasswordField">Xác nhận mật khẩu
+        <label class="field" id="devicePasswordField"><span data-i18n="login.confirm">Xác nhận mật khẩu</span>
           <input id="devicePassword" type="password" autocomplete="current-password" maxlength="128">
         </label>
         <p id="deviceError" role="alert"></p>
         <div class="card-actions">
-          <button id="deviceCancel" type="button" class="btn btn-ghost" autofocus>Hủy</button>
+          <button id="deviceCancel" type="button" class="btn btn-ghost" autofocus data-i18n="common.cancel">Hủy</button>
           <button id="deviceConfirm" type="submit" class="btn btn-primary">Đăng xuất</button>
         </div>
       </form>
@@ -70,26 +70,26 @@
     <section class="section" aria-labelledby="ordersTitle">
       <div class="section-head">
         <div>
-          <div class="section-eyebrow">Lịch sử</div>
-          <h2 id="ordersTitle" class="section-title">Đơn nạp Gem gần đây</h2>
-          <p class="section-sub">20 đơn mới nhất của tài khoản.</p>
+          <div class="section-eyebrow" data-i18n="acc.history">Lịch sử</div>
+          <h2 id="ordersTitle" class="section-title" data-i18n="acc.orders">Đơn nạp Gem gần đây</h2>
+          <p class="section-sub" data-i18n="acc.orders_sub">20 đơn mới nhất của tài khoản.</p>
         </div>
       </div>
       <p id="ordersError" class="auth-status err" role="alert" hidden></p>
       <div class="glass-card table-wrap">
         <table class="data">
-          <caption class="sr-only">Lịch sử đơn nạp Gem</caption>
+          <caption class="sr-only" data-i18n="orders.caption">Lịch sử đơn nạp Gem</caption>
           <thead>
             <tr>
-              <th scope="col">Mã đơn</th>
+              <th scope="col" data-i18n="orders.code">Mã đơn</th>
               <th scope="col" class="num">Gem</th>
-              <th scope="col" class="num">Số tiền</th>
-              <th scope="col">Kênh</th>
-              <th scope="col">Trạng thái</th>
-              <th scope="col">Thời gian tạo</th>
+              <th scope="col" class="num" data-i18n="orders.amount">Số tiền</th>
+              <th scope="col" data-i18n="orders.channel">Kênh</th>
+              <th scope="col" data-i18n="orders.status">Trạng thái</th>
+              <th scope="col" data-i18n="orders.created">Thời gian tạo</th>
             </tr>
           </thead>
-          <tbody id="orders"><tr><td colspan="6" class="muted">Đang tải...</td></tr></tbody>
+          <tbody id="orders"><tr><td colspan="6" class="muted" data-i18n="common.loading">Đang tải...</td></tr></tbody>
         </table>
       </div>
     </section>

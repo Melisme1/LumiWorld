@@ -120,7 +120,7 @@ public sealed class SiteMediaTests(LumiApiFactory factory)
     {
         string html = await (await NoRedirectClient().GetAsync(path)).Content.ReadAsStringAsync();
 
-        Assert.Contains("<html lang=\"vi\">", html);
+        Assert.Contains("<html lang=\"vi\"", html); // thẻ html còn có data-page cho song ngữ
         Assert.Contains(canonical, html);
         Assert.Contains("og:image\" content=\"/assets/img/og-cover.jpg\"", html);
         Assert.Contains("twitter:card", html);

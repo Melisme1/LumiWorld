@@ -4,6 +4,8 @@
 // Server tự kiểm tra đủ thời gian; phần thưởng nhận trong game, trang này không cộng gì.
 // Trang mở từ game, tách khỏi phiên đăng nhập web: không nạp session.js/api.js, không gửi cookie,
 // không đọc hay đổi phiên web, nên đăng nhập/đăng xuất ở tab khác không ảnh hưởng lượt đang đếm.
+// Chỉ nạp i18n.js (từ điển), không nạp gì liên quan đến phiên: đổi ngôn ngữ không làm gián đoạn bộ đếm.
+import { t, bind } from "./i18n.js?v=30";
 
 const $ = (id) => document.getElementById(id);
 const TICKET_KEY = "lumiAdTicket";
@@ -14,11 +16,9 @@ const startButton = $("adStart");
 const skipButton = $("adSkip");
 let busy = false;
 
-const MESSAGES = {
-  NETWORK: "Không kết nối được máy chủ LumiWorld. Kiểm tra mạng rồi thử lại.",
-  TOO_MANY_REQUESTS: "Bạn đã thử quá nhiều lần. Vui lòng chờ khoảng 1 phút rồi thử lại.",
-  SERVER_ERROR: "Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút."
-};
+// Lỗi chung (dùng chung khoá err.* với các trang khác); mã lạ thì báo như lỗi máy chủ
+const GENERAL = new Set(["NETWORK", "TOO_MANY_REQUESTS", "SERVER_ERROR"]);
+const failure = (code) => ({ code, get message() { return t("err." + (GENERAL.has(code) ? code : "SERVER_ERROR")); } });
 
 /** Gọi API vé không kèm cookie hay phiên web; lỗi trả về dạng { code, message }. */
 async function post(path, body) {
@@ -31,17 +31,23 @@ async function post(path, body) {
     });
     data = await response.json().catch(() => null);
   } catch {
-    throw { code: "NETWORK", message: MESSAGES.NETWORK };
+    throw failure("NETWORK");
   }
   if (response.ok && data) return data;
   const code = data?.code || (response.status === 429 ? "TOO_MANY_REQUESTS" : response.ok || response.status >= 500 ? "SERVER_ERROR" : "HTTP_" + response.status);
-  throw { code, message: MESSAGES[code] || MESSAGES.SERVER_ERROR };
+  throw failure(code);
 }
 
-function setStatus(text, kind) {
-  status.textContent = text;
+/** Câu trạng thái theo khoá (tự đổi khi đổi ngôn ngữ). */
+function setStatus(key, kind) {
+  bind(status, () => t(key));
   status.classList.toggle("err", kind === "error");
   status.classList.toggle("ok", kind === "ok");
+}
+function showError(error) {
+  bind(status, () => error.message);
+  status.classList.add("err");
+  status.classList.remove("ok");
 }
 
 // sessionStorage có thể bị chặn: khi đó vé chỉ giữ trong trang, tải lại thì cần mở lại từ game.
@@ -78,19 +84,12 @@ window.addEventListener("hashchange", () => {
   if (location.hash) clearHash();
 });
 
-// Lỗi vé: thông báo tiếng Việt theo mã server, không cho bấm tiếp
-const TICKET_ERRORS = {
-  AD_TICKET_NOT_FOUND: "Liên kết xem quảng cáo không hợp lệ. Hãy mở lại từ trong game (Creation Lab → Speed Up → Watch Ad).",
-  AD_TICKET_EXPIRED: "Liên kết đã hết hạn. Hãy quay lại game và bấm xem quảng cáo lần nữa.",
-  AD_TICKET_USED: "Lượt quảng cáo này đã được nhận thưởng rồi.",
-  ADS_DISABLED: "Tính năng xem quảng cáo nhận thưởng đang tạm tắt. Vui lòng thử lại sau.",
-  GAME_SESSION_REPLACED: "Phiên chơi trong game đã thay đổi. Hãy quay lại game và bấm xem quảng cáo lần nữa."
-};
+// Lỗi vé: thông báo theo mã server (khoá ad.err.<MÃ>), không cho bấm tiếp
+const TICKET_ERRORS = new Set(["AD_TICKET_NOT_FOUND", "AD_TICKET_EXPIRED", "AD_TICKET_USED", "ADS_DISABLED", "GAME_SESSION_REPLACED"]);
 
 function failTicket(error) {
   if (switching) return;
-  const text = TICKET_ERRORS[error.code] || error.message;
-  setStatus(text, "error");
+  setStatus("ad.err." + error.code, "error");
   startButton.hidden = skipButton.hidden = true;
   if (error.code !== "ADS_DISABLED") store.drop(ticket);
 }
@@ -101,9 +100,9 @@ function showDone() {
   startButton.hidden = skipButton.hidden = true;
   $("adSponsor").hidden = true;
   $("adProgress").hidden = false;
-  $("adCountdown").textContent = "Hoàn tất ✓";
+  bind($("adCountdown"), () => t("ad.done_badge"));
   setBar(1);
-  setStatus("Đã đủ thời gian! Quay lại LumiWorld và bấm Claim Reward để tăng tốc ấp trứng.", "ok");
+  setStatus("ad.done", "ok");
 }
 
 function setBar(fraction) {
@@ -124,21 +123,21 @@ async function complete() {
     } catch (error) {
       if (switching) return;
       if (error.code === "AD_NOT_FINISHED") {
-        setStatus("Gần xong rồi, chờ thêm vài giây...", null);
+        setStatus("ad.almost", null);
         await wait(3000);
         continue;
       }
       if (error.code === "TOO_MANY_REQUESTS") {
-        setStatus("Máy chủ đang bận, đang thử lại sau ít giây...", null);
+        setStatus("ad.busy", null);
         await wait(20000);
         continue;
       }
-      if (TICKET_ERRORS[error.code]) { failTicket(error); return; }
-      setStatus(error.message, "error");
+      if (TICKET_ERRORS.has(error.code)) { failTicket(error); return; }
+      showError(error);
       await wait(3000);
     }
   }
-  setStatus("Chưa báo được cho máy chủ. Kiểm tra mạng, chờ một lát rồi tải lại trang này.", "error");
+  setStatus("ad.report_failed", "error");
 }
 
 function countdown(total, remaining) {
@@ -147,6 +146,7 @@ function countdown(total, remaining) {
     const end = Date.now() + remaining * 1000;
     const tick = () => {
       const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      bind($("adCountdown"), null);
       $("adCountdown").textContent = left + "s";
       setBar((total - left) / total);
       if (left <= 0) resolve();
@@ -161,8 +161,8 @@ function openSponsorTab() {
   const tab = window.open("about:blank", "_blank");
   if (tab) {
     tab.opener = null;
-    tab.document.title = "LumiWorld · Quảng cáo";
-    tab.document.body.textContent = "Đang lấy liên kết quảng cáo từ LumiWorld…";
+    tab.document.title = t("ad.tab_title");
+    tab.document.body.textContent = t("ad.tab_loading");
     const meta = tab.document.createElement("meta");
     meta.name = "referrer";
     meta.content = "no-referrer";
@@ -178,7 +178,7 @@ async function start(withSponsor) {
   let tab;
   try {
     if (withSponsor) tab = openSponsorTab();
-    setStatus("Đang xác nhận lượt tăng tốc…", null);
+    setStatus("ad.confirming", null);
     const info = await post("/api/v1/ads/tickets/start", { ticket });
     if (info.status === "Completed") { showDone(); return; }
 
@@ -191,28 +191,27 @@ async function start(withSponsor) {
         const link = tab.document.createElement("a");
         link.href = info.adUrl;
         link.rel = "sponsored noopener noreferrer";
-        link.textContent = "Mở quảng cáo";
+        link.textContent = t("ad.open");
         tab.document.body.replaceChildren(link);
         link.click();
         tab = null;
-        setStatus("Giữ trang này mở trong khi xem quảng cáo ở tab mới.", null);
+        setStatus("ad.keep_open_watching", null);
       } else {
-        setStatus("Tab quảng cáo chưa mở. Bấm liên kết bên dưới để mở lại. Bộ đếm vẫn chạy.", null);
+        setStatus("ad.tab_blocked", null);
       }
     } else {
       tab?.close();
       tab = null;
       $("adPromo").hidden = !withSponsor;
-      setStatus(withSponsor ? "Hiện chưa có quảng cáo. Giữ trang này mở đến khi hết giờ." :
-        "Giữ trang này mở đến khi hết giờ.", null);
+      setStatus(withSponsor ? "ad.no_ad" : "ad.keep_open", null);
     }
     await countdown(info.watchSeconds, info.remainingSeconds);
-    setStatus("Đang xác nhận với máy chủ...", null);
+    setStatus("ad.reporting", null);
     await complete();
   } catch (error) {
-    if (TICKET_ERRORS[error.code]) failTicket(error);
+    if (TICKET_ERRORS.has(error.code)) failTicket(error);
     else {
-      setStatus(error.message, "error");
+      showError(error);
       startButton.disabled = skipButton.disabled = false;
       startButton.hidden = skipButton.hidden = false;
     }
@@ -223,9 +222,9 @@ async function start(withSponsor) {
 }
 
 if (!ticket) {
-  setStatus("Hãy mở trang này từ trong game: Creation Lab → Speed Up → Watch Ad.", "error");
+  setStatus("ad.open_from_game", "error");
 } else {
-  setStatus("Bấm Xem quảng cáo để mở tab mới và bắt đầu đếm giờ. Giữ trang này mở đến khi có xác nhận.", null);
+  setStatus("ad.ready", null);
   startButton.hidden = skipButton.hidden = false;
   startButton.addEventListener("click", () => start(true));
   skipButton.addEventListener("click", () => start(false));

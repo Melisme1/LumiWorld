@@ -1,29 +1,25 @@
 // Trang /tai-khoan/: hồ sơ (auth/me), số Gem, lịch sử đơn nạp. Chưa đăng nhập thì sang /dang-nhap/.
-import { api, getSession, assertSession, notifyRevoked, endAll, logoutSession } from "./api.js?v=12";
-import { ready, loginUrl } from "./session.js?v=12";
+import { api, getSession, assertSession, notifyRevoked, endAll, logoutSession } from "./api.js?v=30";
+import { ready, loginUrl } from "./session.js?v=30";
+import { t, say, bind, fmt, onLang, TextError } from "./i18n.js?v=30";
 
 const $ = (id) => document.getElementById(id);
-const number = new Intl.NumberFormat("vi-VN");
-const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
-const dateOnly = new Intl.DateTimeFormat("vi-VN", { dateStyle: "long" });
+const dateTime = { dateStyle: "medium", timeStyle: "short" };
+const dateOnly = { dateStyle: "long" };
 
-const STATUS_TEXT = {
-  Pending: "Chờ thanh toán",
-  Paid: "Đã thanh toán",
-  Failed: "Thất bại",
-  Cancelled: "Đã huỷ",
-  Expired: "Hết hạn"
-};
+const STATUSES = ["Pending", "Paid", "Failed", "Cancelled", "Expired"];
+const statusText = (status) => STATUSES.includes(status) ? t("orders.state." + status) : status;
 const PROVIDER_TEXT = { vnpay: "VNPay", sepay: "SePay" };
+let lastOrders = null, profile = null;
+
+say($("accountLoading"), "acc.loading");
+say($("deviceStatus"), "acc.devices_checking");
 
 function goToLogin() {
   location.replace(loginUrl(location.search === "?admin=1" ? "/tai-khoan/?admin=1" : "/tai-khoan/"));
 }
 
-function formatDate(value, format) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : format.format(date);
-}
+const formatDate = (value, options) => fmt.date(value, options);
 
 function cell(text, className) {
   const td = document.createElement("td");
@@ -33,11 +29,12 @@ function cell(text, className) {
 }
 
 function renderOrders(orders) {
+  lastOrders = orders;
   const rows = $("orders");
   rows.replaceChildren();
   if (!orders.length) {
     const tr = document.createElement("tr");
-    const td = cell("Bạn chưa có đơn nạp Gem nào.", "muted");
+    const td = cell(t("orders.empty"), "muted");
     td.colSpan = 6;
     tr.append(td);
     rows.append(tr);
@@ -47,13 +44,13 @@ function renderOrders(orders) {
     const tr = document.createElement("tr");
     const statusCell = document.createElement("td");
     const chip = document.createElement("span");
-    chip.className = "status-chip status-" + (STATUS_TEXT[order.status] ? order.status : "Other");
-    chip.textContent = STATUS_TEXT[order.status] || order.status;
+    chip.className = "status-chip status-" + (STATUSES.includes(order.status) ? order.status : "Other");
+    chip.textContent = statusText(order.status);
     statusCell.append(chip);
     tr.append(
       cell(order.orderCode),
-      cell(number.format(order.gems), "num"),
-      cell(number.format(order.amountVnd) + " ₫", "num"),
+      cell(fmt.num(order.gems), "num"),
+      cell(fmt.money(order.amountVnd), "num"),
       cell(PROVIDER_TEXT[order.provider] || order.provider),
       statusCell,
       cell(formatDate(order.createdAt, dateTime))
@@ -65,12 +62,12 @@ function renderOrders(orders) {
 async function loadGemsAndOrders() {
   try {
     const [gems, orders] = await Promise.all([api("/api/v1/gems/me"), api("/api/v1/payments/orders")]);
-    $("gemBalance").textContent = number.format(gems.balance);
+    bind($("gemBalance"), () => fmt.num(gems.balance));
     renderOrders(orders.items || []);
     $("ordersError").hidden = true;
   } catch (error) {
     if (error.status === 401) return; // lumi:signed-out sẽ chuyển trang
-    $("ordersError").textContent = error.message;
+    bind($("ordersError"), () => error.message);
     $("ordersError").hidden = false;
   }
 }
@@ -79,15 +76,16 @@ async function start() {
   const me = await ready;
   if (!me) {
     if (getSession()) {
-      $("accountLoading").textContent = "Chưa kiểm tra được tài khoản. Hãy tải lại trang khi có mạng.";
+      say($("accountLoading"), "acc.check_failed");
       return;
     }
     goToLogin();
     return;
   }
+  profile = me;
   $("profileName").textContent = me.displayName;
   $("profileUsername").textContent = me.username;
-  $("profileCreated").textContent = formatDate(me.createdAt, dateOnly);
+  bind($("profileCreated"), () => formatDate(me.createdAt, dateOnly));
   $("accountLoading").hidden = true;
   $("accountContent").hidden = false;
   await Promise.all([loadGemsAndOrders(), loadDevices()]);
@@ -108,7 +106,8 @@ document.addEventListener("visibilitychange", () => {
 });
 
 const dialog = $("deviceDialog");
-const labels = { web: "Website", launcher: "Launcher", game: "Game", admin: "Quản trị" };
+const CHANNELS = ["web", "launcher", "game", "admin"];
+const channelName = (channel) => CHANNELS.includes(channel) ? t("acc.channel." + channel) : channel;
 let selection, sending = false, sequence = 0, devices = [];
 
 function element(tag, text, css) {
@@ -119,7 +118,7 @@ function element(tag, text, css) {
 }
 
 function deviceName(item) {
-  const label = labels[item.channel] || item.channel;
+  const label = channelName(item.channel);
   const name = item.deviceLabel && item.deviceLabel !== item.channel ? label + " · " + item.deviceLabel : label;
   // Distinguish tabs opened on the same browser within the same minute.
   return item.channel === "web" ? name + " · #" + item.id.slice(0, 6).toUpperCase() : name;
@@ -132,13 +131,12 @@ function renderDevice(item) {
   icon.dataset.type = item.channel;
   const info = element("div", "", "device-info");
   const heading = element("strong", deviceName(item));
-  if (item.current) heading.append(element("span", "Phiên hiện tại", "device-badge"));
-  const state = item.channel !== "game" ? "" : !item.activeGame ? "Đang chờ vào game" :
-      item.stale ? "Mất kết nối" : "Đang chơi";
-  const seen = "Hoạt động gần nhất " + formatDate(item.lastSeenAt, dateTime);
+  if (item.current) heading.append(element("span", t("acc.current_session"), "device-badge"));
+  const state = item.channel !== "game" ? "" : t(!item.activeGame ? "acc.game_waiting" : item.stale ? "acc.game_lost" : "acc.game_playing");
+  const seen = t("acc.last_seen", { time: formatDate(item.lastSeenAt, dateTime) });
   info.append(heading, element("p", state ? state + " · " + seen : seen));
-  info.append(element("p", "Đăng nhập " + formatDate(item.createdAt, dateTime)));
-  const button = element("button", item.current ? "Đăng xuất phiên này" : "Đăng xuất", "btn btn-ghost btn-sm");
+  info.append(element("p", t("acc.signed_in_at", { time: formatDate(item.createdAt, dateTime) })));
+  const button = element("button", t(item.current ? "acc.logout_this" : "nav.logout"), "btn btn-ghost btn-sm");
   button.type = "button";
   button.setAttribute("aria-label", button.textContent + " · " + deviceName(item));
   button.addEventListener("click", () => confirmEnd(item, button));
@@ -153,37 +151,45 @@ async function loadDevices() {
     const { items } = await api("/api/v1/auth/sessions");
     if (request !== sequence) return;
     const session = getSession();
-    if (!items.some(x => x.current && x.id === session?.sessionId)) throw new Error("Vui lòng tải lại để xác minh phiên hiện tại.");
+    if (!items.some(x => x.current && x.id === session?.sessionId)) throw new TextError("acc.reload_verify");
     devices = items.sort((a,b) => Number(b.current) - Number(a.current));
-    $("deviceRows").replaceChildren(...devices.map(renderDevice));
-    $("deviceCount").textContent = devices.length + " phiên";
-    $("deviceStatus").textContent = "";
+    renderDevices();
+    say($("deviceStatus"), null);
   } catch (error) {
-    if (request === sequence) $("deviceStatus").textContent = error.message;
+    if (request === sequence) bind($("deviceStatus"), () => error.message);
   } finally {
     if (request === sequence) $("deviceRefresh").disabled = false;
   }
+}
+
+function renderDevices() {
+  $("deviceRows").replaceChildren(...devices.map(renderDevice));
+  $("deviceCount").textContent = t("acc.session_count", { count: fmt.num(devices.length) });
+}
+
+function renderDialog() {
+  if (!selection) return;
+  const { item } = selection;
+  const current = item?.current, all = !item;
+  $("deviceTitle").textContent = t(all ? "acc.dlg.all_title" : current ? "acc.dlg.this_title" : "acc.dlg.remote_title");
+  $("deviceTarget").textContent = all ? t("acc.dlg.all_target", { user: $("profileUsername").textContent }) :
+      current ? t("acc.dlg.this_target") : deviceName(item) + " · " + formatDate(item.createdAt, dateTime);
+  $("deviceImpact").textContent = t(all ? "acc.dlg.all_impact" : current ? "acc.dlg.this_impact"
+    : item.channel === "game" ? "acc.dlg.game_impact"
+    : item.channel === "launcher" ? "acc.dlg.launcher_impact" : "acc.dlg.other_impact");
+  $("deviceConfirm").textContent = t(all ? "acc.logout_all" : "nav.logout");
 }
 
 function confirmEnd(item, trigger) {
   if (sending || dialog.open || !getSession()) return;
   const session = getSession();
   selection = { item, session, trigger };
-  const current = item?.current, all = !item;
-  $("deviceTitle").textContent = all ? "Đăng xuất tất cả?" : current ? "Đăng xuất phiên này?" : "Đăng xuất từ xa?";
-  $("deviceTarget").textContent = all ? "Tất cả thiết bị của " + $("profileUsername").textContent :
-      current ? "Website · Tab hiện tại" : deviceName(item) + " · " + formatDate(item.createdAt, dateTime);
-  $("deviceImpact").textContent = all
-    ? "Tất cả phiên web, launcher, game và quản trị sẽ kết thúc. Tiến độ game chưa đồng bộ có thể không có trên máy khác."
-    : current ? "Chỉ tab này và quyền phụ thuộc sẽ kết thúc. Những phiên đăng nhập độc lập vẫn hoạt động."
-    : item.channel === "game" ? "Game trên máy đó sẽ dừng đồng bộ. Bản lưu chưa gửi vẫn nằm trên thiết bị cũ."
-    : item.channel === "launcher" ? "Vé chưa dùng sẽ hết hiệu lực. Game đã mở vẫn tiếp tục."
-    : "Phiên đã chọn và quyền phụ thuộc sẽ kết thúc. Các phiên độc lập khác vẫn hoạt động.";
+  const current = item?.current;
+  renderDialog();
   $("devicePasswordField").hidden = !!current;
   $("devicePassword").required = !current;
   $("devicePassword").value = "";
-  $("deviceError").textContent = "";
-  $("deviceConfirm").textContent = all ? "Đăng xuất tất cả" : "Đăng xuất";
+  say($("deviceError"), null);
   dialog.showModal();
   $("deviceCancel").focus();
 }
@@ -203,14 +209,14 @@ $("deviceForm").addEventListener("submit", async event => {
   const { session, item } = selection;
   sending = true;
   $("deviceCancel").disabled = $("deviceConfirm").disabled = true;
-  $("deviceError").textContent = "";
+  say($("deviceError"), null);
   try {
     assertSession(session);
     if (item?.current) {
       await logoutSession();
       return;
     }
-    if (item && !devices.some(x => x.id === item.id && !x.current)) throw new Error("Phiên này đã kết thúc.");
+    if (item && !devices.some(x => x.id === item.id && !x.current)) throw new TextError("acc.session_ended");
     const path = item ? "/api/v1/auth/sessions/" + item.id + "/revoke" : "/api/v1/auth/logout-all";
     await api(path, { method: "POST", body: { password: $("devicePassword").value } });
     if (!item) {
@@ -220,10 +226,10 @@ $("deviceForm").addEventListener("submit", async event => {
     notifyRevoked(item.id);
     dialog.close();
     await loadDevices();
-    if (!$("deviceStatus").textContent) $("deviceStatus").textContent = "Đã đăng xuất " + deviceName(item) + ".";
+    if (!$("deviceStatus").textContent) bind($("deviceStatus"), () => t("acc.logged_out_device", { device: deviceName(item) }));
   } catch (error) {
     if (selection?.session === session) {
-      $("deviceError").textContent = error.status === 404 ? "Phiên này đã kết thúc. Hãy làm mới danh sách." : error.message;
+      bind($("deviceError"), () => error.status === 404 ? t("acc.session_ended_refresh") : error.message);
       if (error.status === 404) await loadDevices();
       $("devicePassword").focus();
     }
@@ -232,5 +238,11 @@ $("deviceForm").addEventListener("submit", async event => {
     $("devicePassword").value = "";
     $("deviceCancel").disabled = $("deviceConfirm").disabled = false;
   }
+});
+// Đổi ngôn ngữ: vẽ lại bảng đơn, danh sách phiên và hộp thoại đang mở
+onLang(() => {
+  if (lastOrders) renderOrders(lastOrders);
+  if (devices.length) renderDevices();
+  renderDialog();
 });
 start();

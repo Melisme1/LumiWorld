@@ -1,9 +1,9 @@
 // Phiên đăng nhập dùng chung mọi trang (và với /topup): thanh tài khoản trên menu, menu di động,
 // đăng xuất. Mở trang thì kiểm tra token bằng /api/v1/auth/me. Chữ từ server đưa vào bằng textContent.
-import { api, getSession, contextReady, logoutSession, setSignedOutHandler } from "./api.js?v=12";
+import { api, getSession, contextReady, logoutSession, setSignedOutHandler } from "./api.js?v=30";
+import { t, say, bind, bindAttr, fmt } from "./i18n.js?v=30";
 
 const $ = (id) => document.getElementById(id);
-const gemFormat = new Intl.NumberFormat("vi-VN");
 
 /** Chỉ nhận đường dẫn nội bộ ("/..."), không nhận "//host" hay "/\host" (trình duyệt hiểu là trang khác). */
 export function safeNext(raw, fallback = "/") {
@@ -33,10 +33,10 @@ const flowKey = "lumi.admin.intent";
 const grant = new URLSearchParams(location.hash.slice(1));
 const returning = location.pathname === "/tai-khoan/" && grant.has("challenge");
 if (returning) history.replaceState(null,"",location.pathname);
-function adminNotice(message) {
+function adminNotice(key) {
   if (!status) return;
-  status.hidden = !message;
-  status.textContent = message;
+  status.hidden = !key;
+  say(status, key);
 }
 function showAdmin(profile) {
   for (const button of adminButtons) button.hidden = profile?.role !== "admin";
@@ -62,13 +62,12 @@ async function enterAdmin() {
     const profile = await api("/api/v1/auth/me");
     showAdmin(profile);
     const target = callback(profile);
-    if (!target) return adminNotice(profile.role === "admin"
-      ? "Cổng quản trị đang bảo trì. Vui lòng thử lại sau." : "Tài khoản này không có quyền quản trị.");
+    if (!target) return adminNotice(profile.role === "admin" ? "admin.maintenance" : "admin.no_access");
     const state = nonce();
     sessionStorage.setItem(flowKey, JSON.stringify({state, id:getSession().sessionId, target}));
     // The admin page returns to this exact website origin; it accepts only origins the server lists.
     location.assign(target + "#" + new URLSearchParams({start:state, web:location.origin}));
-  } catch { showAdmin(null); adminNotice("Chưa kiểm tra được quyền. Hãy tải lại trang để thử lại."); }
+  } catch { showAdmin(null); adminNotice("admin.check_failed"); }
   finally { for (const button of adminButtons) button.disabled = false; }
 }
 for (const button of adminButtons) button.addEventListener("click",enterAdmin);
@@ -83,7 +82,7 @@ async function finishTransfer(profile) {
     const {code} = await api("/api/v1/auth/admin-transfer", {method:"POST",
       body:{challenge:grant.get("challenge"),state:intent.state,callback:target}});
     location.replace(target+"#"+new URLSearchParams({code,state:intent.state}));
-  } catch { adminNotice("Yêu cầu không hợp lệ hoặc đã hết hạn. Hãy bấm Vào trang quản trị để thử lại."); }
+  } catch { adminNotice("admin.transfer_failed"); }
 }
 document.addEventListener("lumi:profile", event => showAdmin(event.detail));
 document.addEventListener("lumi:forbidden", () => showAdmin(null));
@@ -98,7 +97,7 @@ function renderAccountBar() {
   chip.hidden = !user;
   guest.hidden = !!user;
   $("userNameLabel").textContent = user ? user.displayName || user.username : "";
-  if (!user && $("userGemPill")) $("userGemPill").textContent = "";
+  if (!user && $("userGemPill")) bind($("userGemPill"), null);
 }
 
 async function refreshGems() {
@@ -106,10 +105,10 @@ async function refreshGems() {
   if (!pill || !user) return;
   try {
     const gems = await api("/api/v1/gems/me");
-    pill.textContent = "💎 " + gemFormat.format(gems.balance);
-    pill.setAttribute("aria-label", gemFormat.format(gems.balance) + " Gem");
+    bind(pill, () => "💎 " + fmt.num(gems.balance));
+    bindAttr(pill, "aria-label", () => fmt.gems(gems.balance));
   } catch {
-    pill.textContent = "💎 --";
+    bind(pill, () => "💎 --");
   }
 }
 
@@ -124,7 +123,7 @@ function handleSignedOut(manual) {
 export async function signOut() {
   try { await logoutSession(); }
   catch (error) {
-    if (getSession()) window.alert("Chưa xác nhận được đăng xuất trên máy chủ. " + error.message);
+    if (getSession()) window.alert(t("session.logout_failed") + " " + error.message);
   }
 }
 
@@ -189,7 +188,7 @@ async function start() {
   renderAccountBar();
   if (returning) await finishTransfer(user);
   else if (user && new URLSearchParams(location.search).has("admin"))
-    adminNotice(user.role === "admin" ? "Chọn Vào trang quản trị để tiếp tục." : "Tài khoản này không có quyền quản trị. Bạn vẫn có thể dùng website.");
+    adminNotice(user.role === "admin" ? "admin.choose" : "admin.no_access_web");
   if (user) refreshGems();
   return user;
 }

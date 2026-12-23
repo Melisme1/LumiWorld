@@ -1,7 +1,8 @@
 // Trang nạp Gem /topup: HTML/JS tĩnh do LumiServer phục vụ. Đăng nhập bằng tài khoản game,
 // chọn gói (giá do server quyết định), chọn kênh, tạo đơn rồi chuyển sang trang thanh toán của kênh.
-import { api, assertSession, contextReady, getSession, logoutSession, setSignedOutHandler, webLogin } from "/assets/js/api.js?v=12";
-import { packageName, orderStatus, num } from "./labels.js?v=1";
+import { api, assertSession, contextReady, getSession, logoutSession, setSignedOutHandler, webLogin } from "/assets/js/api.js?v=30";
+import { packageName, orderStatus, num } from "./labels.js?v=30";
+import { t, bind, say, fmt, onLang } from "/assets/js/i18n.js?v=30";
 const $ = (id) => document.getElementById(id);
 
 let packages = [];
@@ -10,44 +11,50 @@ let chosen = null;
 let busy = false;
 
 let displayed = null;
+let lastOrders = null;
+say($("package-status"), "topup.loading_packages");
 function playerLabel(me) {
   return me.displayName && me.displayName !== me.username ? me.displayName + " (@" + me.username + ")" : me.username;
 }
 function signedIn() { return !!displayed && displayed === getSession(); }
 
-function signOut(message) {
+/** render: () => chuỗi theo ngôn ngữ hiện tại, hoặc null để xoá. */
+function loginError(render) { bind($("login-error"), render); }
+
+function signOut(messageKey) {
   displayed = null;
   busy = false;
   chosen = null;
   $("who").textContent = "";
   $("login-user").value = "";
-  $("chosen").textContent = "";
+  bind($("chosen"), null);
   if (packages.length) renderPackages();
   $("login-pass").value = "";
-  $("balance").textContent = "—";
+  bind($("balance"), () => "—");
+  lastOrders = null;
   $("orders").replaceChildren();
   $("providers").replaceChildren();
-  $("checkout-status").textContent = "";
+  bind($("checkout-status"), null);
   $("minor-note").hidden = true;
   $("account").hidden = true;
   $("history-section").hidden = true;
   $("login").hidden = false;
   $("login-button").disabled = false;
-  $("login-error").textContent = message || "";
+  loginError(messageKey ? () => t(messageKey) : null);
   renderCheckout();
 }
 
 async function signIn(event) {
   event.preventDefault();
   $("login-button").disabled = true;
-  $("login-error").textContent = "";
+  loginError(null);
   try {
     const auth = await webLogin("login", { username: $("login-user").value.trim(), password: $("login-pass").value });
     $("login-pass").value = "";
     $("who").textContent = playerLabel(auth);
     await showAccount();
   } catch (error) {
-    if (!displayed) $("login-error").textContent = error.message + (getSession() ? " Hãy tải lại trang để thử lại." : "");
+    if (!displayed) loginError(() => error.message + (getSession() ? " " + t("topup.reload_retry") : ""));
   } finally {
     $("login-button").disabled = !!getSession() && !displayed;
   }
@@ -67,7 +74,8 @@ async function showAccount() {
   catch {
     if (owner === displayed) {
       const row = document.createElement("tr");
-      const td = cell("Could not load balance and orders. Hãy tải lại trang để thử lại.", "muted");
+      const td = cell("", "muted");
+      say(td, "topup.account_failed");
       td.colSpan = 6;
       row.append(td);
       $("orders").replaceChildren(row);
@@ -80,7 +88,7 @@ async function refreshAccount() {
   assertSession(owner);
   const [gems, orders] = await Promise.all([api("/api/v1/gems/me"), api("/api/v1/payments/orders")]);
   assertSession(owner);
-  $("balance").textContent = num.format(gems.balance);
+  bind($("balance"), () => fmt.gems(gems.balance));
   renderOrders(orders.items);
 }
 
@@ -105,22 +113,22 @@ function renderPackages() {
     name.textContent = packageName(pack);
     const amount = document.createElement("strong");
     amount.className = "amount";
-    amount.textContent = num.format(pack.totalGems) + " Gem";
+    amount.textContent = fmt.gems(pack.totalGems);
     const bonus = document.createElement("span");
     bonus.className = "bonus";
-    bonus.textContent = num.format(pack.gems) + " cơ bản";
+    bonus.textContent = t("topup.base", { gems: fmt.num(pack.gems) });
     if (pack.bonusGems > 0) {
       const extra = document.createElement("b");
-      extra.textContent = " + " + num.format(pack.bonusGems) + " thưởng";
+      extra.textContent = " + " + t("topup.bonus", { gems: fmt.num(pack.bonusGems) });
       bonus.append(extra);
     }
     details.append(name, amount, bonus);
     const price = document.createElement("span");
     price.className = "price";
-    price.textContent = num.format(pack.priceVnd) + " ₫";
+    price.textContent = fmt.money(pack.priceVnd);
     const selected = document.createElement("span");
     selected.className = "selected";
-    selected.textContent = "✓ Đã chọn";
+    selected.textContent = t("topup.selected");
 
     card.append(icon, details, price, selected);
     card.addEventListener("click", () => {
@@ -133,29 +141,31 @@ function renderPackages() {
   }
 }
 
-function renderCheckout() {
+/** relabel = chỉ vẽ lại nút theo ngôn ngữ mới, giữ nguyên dòng trạng thái (ví dụ lỗi vừa báo). */
+function renderCheckout(relabel = false) {
   const section = $("checkout");
   section.hidden = !chosen;
   if (!chosen) return;
-  $("chosen").textContent = `${packageName(chosen)} · ${num.format(chosen.totalGems)} Gem · ${num.format(chosen.priceVnd)} ₫`;
+  const pack = chosen;
+  bind($("chosen"), () => `${packageName(pack)} · ${fmt.gems(pack.totalGems)} · ${fmt.money(pack.priceVnd)}`);
   $("payment-note").hidden = !signedIn() || busy;
-  $("checkout-status").className = busy ? "processing" : "";
+  if (!relabel) $("checkout-status").className = busy ? "processing" : "";
 
   const host = $("providers");
   host.replaceChildren();
   if (!signedIn()) {
-    $("checkout-status").textContent = "Hãy đăng nhập ở trên để nạp gói này.";
+    if (!relabel) say($("checkout-status"), "topup.login_first");
     return;
   }
   for (const provider of providers) {
     const button = document.createElement("button");
     button.className = provider.available ? "btn btn-primary" : "btn unavailable";
-    button.textContent = provider.available ? "Thanh toán qua " + provider.name : provider.name + " (chưa khả dụng)";
+    button.textContent = t(provider.available ? "topup.pay_with" : "topup.unavailable", { name: provider.name });
     button.disabled = !provider.available || busy;
     button.addEventListener("click", () => pay(provider.id));
     host.append(button);
   }
-  $("checkout-status").textContent = busy ? "Đang tạo đơn…" : "";
+  if (!relabel) say($("checkout-status"), busy ? "topup.creating" : null);
 }
 
 async function pay(providerId) {
@@ -173,24 +183,15 @@ async function pay(providerId) {
     assertSession(owner);
     const checkout = await api(`/api/v1/payments/orders/${order.id}/checkout`);
     assertSession(owner);
-    $("checkout-status").textContent = `Đã tạo đơn ${order.orderCode}. Đang mở trang thanh toán…`;
+    say($("checkout-status"), "topup.redirecting", { code: order.orderCode });
     window.location.assign(checkout.redirectUrl);
   } catch (error) {
     if (owner !== displayed) return;
     busy = false;
     renderCheckout();
     $("checkout-status").className = "error";
-    const messages = {
-      IDEMPOTENCY_KEY_MISSING: "Yêu cầu thiếu mã chống trùng. Hãy tải lại trang rồi thử lại.",
-      OPERATION_IN_PROGRESS: "Đơn nạp này đang được xử lý. Vui lòng chờ.",
-      PAYMENT_PROVIDER_UNKNOWN: "Phương thức thanh toán không hợp lệ.",
-      PAYMENT_PROVIDER_UNAVAILABLE: "Phương thức thanh toán này tạm thời không khả dụng.",
-      GEM_PACKAGE_NOT_FOUND: "Gói Gem này không còn khả dụng. Hãy tải lại trang.",
-      PAYMENT_PENDING_LIMIT: "Bạn đã đạt giới hạn đơn chờ thanh toán. Hãy hoàn tất đơn cũ hoặc chờ đơn hết hạn.",
-      PAYMENT_ORDER_NOT_FOUND: "Không tìm thấy đơn nạp.",
-      PAYMENT_ORDER_CLOSED: "Đơn này không còn chờ thanh toán. Hãy kiểm tra lịch sử nạp."
-    };
-    $("checkout-status").textContent = messages[error.code] ?? error.message;
+    // Mã lỗi thanh toán có câu riêng trong từ điển (err.<MÃ>), api.js đã chọn sẵn
+    bind($("checkout-status"), () => error.message);
   }
 }
 
@@ -204,11 +205,12 @@ function cell(text, className) {
 }
 
 function renderOrders(orders) {
+  lastOrders = orders;
   const rows = $("orders");
   rows.replaceChildren();
   if (!orders.length) {
     const tr = document.createElement("tr");
-    const td = cell("Bạn chưa có đơn nạp Gem nào.", "muted");
+    const td = cell(t("orders.empty"), "muted");
     td.colSpan = 6;
     tr.append(td);
     rows.append(tr);
@@ -224,11 +226,11 @@ function renderOrders(orders) {
     status.append(chip);
     tr.append(
       cell(order.orderCode),
-      cell(num.format(order.gems)),
-      cell(num.format(order.amountVnd) + " ₫"),
+      cell(fmt.num(order.gems)),
+      cell(fmt.money(order.amountVnd)),
       cell(order.provider === "vnpay" ? "VNPay" : "SePay"),
       status,
-      cell(new Date(order.createdAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }))
+      cell(fmt.date(order.createdAt, { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }))
     );
     headings.forEach((heading, i) => { tr.cells[i].dataset.label = heading.textContent; });
     rows.append(tr);
@@ -239,11 +241,17 @@ function renderOrders(orders) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   $("login-form").addEventListener("submit", signIn);
-  setSignedOutHandler(manual => signOut(manual ? "" : "Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại."));
+  setSignedOutHandler(manual => signOut(manual ? "" : "topup.session_ended"));
+  // Đổi ngôn ngữ: vẽ lại gói, nút thanh toán và bảng đơn (chữ đang gõ trong ô đăng nhập giữ nguyên)
+  onLang(() => {
+    if (packages.length) renderPackages();
+    renderCheckout(true);
+    if (lastOrders) renderOrders(lastOrders);
+  });
   $("logout").addEventListener("click", async () => {
     $("logout").disabled = true;
     try { await logoutSession(); }
-    catch { if (displayed) window.alert("Chưa xác nhận được việc đăng xuất. Hãy thử lại."); }
+    catch { if (displayed) window.alert(t("topup.logout_failed")); }
     finally { $("logout").disabled = false; }
   });
   await contextReady;
@@ -259,11 +267,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     ]);
     packages = packageList.items;
     providers = providerList.items;
-    $("package-status").textContent = packages.length ? "" : "Hiện chưa có gói Gem nào.";
+    say($("package-status"), packages.length ? null : "topup.no_packages");
     renderPackages();
   } catch (error) {
     $("package-status").className = "error";
-    $("package-status").textContent = "Không tải được các gói Gem. " + error.message;
+    bind($("package-status"), () => t("topup.packages_failed") + " " + error.message);
   }
 
   if (!getSession()) {
@@ -275,11 +283,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("who").textContent = playerLabel(me);
     await showAccount();
   } catch (error) {
-    if (error.status === 401) signOut("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.");
+    if (error.status === 401) signOut("topup.session_expired");
     else {
       $("login").hidden = false;
       $("login-button").disabled = !!getSession();
-      $("login-error").textContent = error.message + " Reload to retry.";
+      loginError(() => error.message + " " + t("topup.reload_retry"));
     }
   }
 });

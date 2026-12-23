@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-page="chinh-sach">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chính sách bảo mật — LumiWorld</title>
 <meta name="description" content="Chính sách bảo mật của LumiWorld: dữ liệu được thu thập, mục đích, thời gian lưu, bên thứ ba và quyền của người chơi.">
 <meta name="theme-color" content="#041513">
+<script src="/assets/js/i18n-boot.js?v=30"></script>
 <link rel="canonical" href="/chinh-sach/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LumiWorld">
@@ -22,12 +23,12 @@
 <link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css?v=12">
-<script type="module" src="/assets/js/bg.js?v=12"></script>
-<script type="module" src="/assets/js/session.js?v=12"></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=30">
+<script type="module" src="/assets/js/bg.js?v=30"></script>
+<script type="module" src="/assets/js/session.js?v=30"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<a class="skip-link" href="#main" data-i18n="layout.skip">Bỏ qua, tới nội dung chính</a>
 <canvas id="bio-canvas" aria-hidden="true"></canvas>
 <div class="aurora" aria-hidden="true"></div>
 
@@ -38,25 +39,33 @@
       <span class="brand-hex" aria-hidden="true">⬡</span>
       <span>LumiWorld</span>
     </a>
-    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu">☰</button>
-    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính">
-      <a href="/#features">Thế giới</a>
-      <a href="/huong-dan/">Hướng dẫn</a>
-      <a href="/tai-game/">Tải game</a>
-      <a href="/xep-hang/">Xếp hạng</a>
-      <button type="button" class="btn btn-ghost btn-sm admin-mobile" data-admin-entry hidden>Vào trang quản trị</button>
+    <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Mở menu" data-i18n-attr="aria-label:layout.menu">☰</button>
+    <nav id="mainNav" class="nav-links" aria-label="Điều hướng chính" data-i18n-attr="aria-label:layout.nav_label">
+      <a href="/#features" data-i18n="nav.world">Thế giới</a>
+      <a href="/huong-dan/" data-i18n="nav.guide">Hướng dẫn</a>
+      <a href="/tai-game/" data-i18n="nav.download">Tải game</a>
+      <a href="/xep-hang/" data-i18n="nav.ranking">Xếp hạng</a>
+      <button type="button" class="btn btn-ghost btn-sm admin-mobile" data-admin-entry hidden data-i18n="nav.admin">Vào trang quản trị</button>
+      <div class="lang-switch lang-switch-mobile" role="group" aria-label="Ngôn ngữ / Language">
+        <button type="button" data-lang-set="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button>
+        <button type="button" data-lang-set="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
     </nav>
     <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="Ngôn ngữ / Language">
+        <button type="button" data-lang-set="vi" lang="vi" aria-label="Tiếng Việt" aria-pressed="true">VI</button>
+        <button type="button" data-lang-set="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
       <div id="userChip" class="user-chip show" hidden>
-        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi">Player</a>
+        <a id="userNameLabel" class="user-name" href="/tai-khoan/" title="Tài khoản của tôi" data-i18n-attr="title:nav.my_account">Player</a>
         <span id="userGemPill" class="gem-pill">💎 --</span>
-        <a class="btn btn-gold btn-sm" href="/topup/">Nạp Gem</a>
-        <button type="button" class="btn btn-ghost btn-sm admin-desktop" data-admin-entry hidden>Vào trang quản trị</button>
-        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Đăng xuất</button>
+        <a class="btn btn-gold btn-sm" href="/topup/" data-i18n="nav.topup">Nạp Gem</a>
+        <button type="button" class="btn btn-ghost btn-sm admin-desktop" data-admin-entry hidden data-i18n="nav.admin">Vào trang quản trị</button>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="nav.logout">Đăng xuất</button>
       </div>
       <div id="guestActions" class="guest-actions">
-        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login">Đăng nhập</a>
-        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register">Đăng ký</a>
+        <a class="btn btn-ghost" href="/dang-nhap/" data-auth-link="login" data-i18n="nav.login">Đăng nhập</a>
+        <a class="btn btn-primary" href="/dang-nhap/?tab=dang-ky" data-auth-link="register" data-i18n="nav.register">Đăng ký</a>
       </div>
     </div>
   </div>
@@ -65,110 +74,111 @@
 
 <main id="main" class="wrap">
   <div class="page-head">
-    <div class="section-eyebrow">Pháp lý</div>
-    <h1 class="section-title">Chính sách bảo mật</h1>
+    <div class="section-eyebrow" data-i18n="legal.eyebrow">Pháp lý</div>
+    <h1 class="section-title" data-i18n="privacy.title">Chính sách bảo mật</h1>
     <div class="legal-meta">
-      <span class="meta-chip">Hiệu lực từ: <strong>11/12/2026</strong></span>
-      <span class="meta-chip">Áp dụng cho: <strong>website, game PC và máy chủ LumiWorld</strong></span>
+      <span class="meta-chip"><span data-i18n="legal.effective">Hiệu lực từ:</span> <strong data-i18n="privacy.effective_date">24/12/2026</strong></span>
+      <span class="meta-chip"><span data-i18n="legal.applies">Áp dụng cho:</span> <strong data-i18n="legal.applies_value">website, game PC và máy chủ LumiWorld</strong></span>
     </div>
   </div>
 
   <div class="legal-layout">
-    <nav class="glass-card legal-toc" aria-label="Mục lục">
-      <h2>Mục lục</h2>
+    <nav class="glass-card legal-toc" aria-label="Mục lục" data-i18n-attr="aria-label:legal.toc">
+      <h2 data-i18n="legal.toc">Mục lục</h2>
       <ol>
-        <li><a href="#gioi-thieu">Giới thiệu</a></li>
-        <li><a href="#du-lieu">Dữ liệu chúng tôi thu thập</a></li>
-        <li><a href="#muc-dich">Mục đích sử dụng</a></li>
-        <li><a href="#cong-khai">Thông tin người khác nhìn thấy</a></li>
-        <li><a href="#ben-thu-ba">Chia sẻ với bên thứ ba</a></li>
-        <li><a href="#thoi-gian">Thời gian lưu trữ</a></li>
-        <li><a href="#bao-mat">Biện pháp bảo mật</a></li>
-        <li><a href="#quyen">Quyền của bạn</a></li>
-        <li><a href="#tre-em">Người dưới 18 tuổi</a></li>
-        <li><a href="#thay-doi">Thay đổi chính sách</a></li>
+        <li><a href="#gioi-thieu" data-i18n="privacy.toc.gioi-thieu">Giới thiệu</a></li>
+        <li><a href="#du-lieu" data-i18n="privacy.toc.du-lieu">Dữ liệu chúng tôi thu thập</a></li>
+        <li><a href="#muc-dich" data-i18n="privacy.toc.muc-dich">Mục đích sử dụng</a></li>
+        <li><a href="#cong-khai" data-i18n="privacy.toc.cong-khai">Thông tin người khác nhìn thấy</a></li>
+        <li><a href="#ben-thu-ba" data-i18n="privacy.toc.ben-thu-ba">Chia sẻ với bên thứ ba</a></li>
+        <li><a href="#thoi-gian" data-i18n="privacy.toc.thoi-gian">Thời gian lưu trữ</a></li>
+        <li><a href="#bao-mat" data-i18n="privacy.toc.bao-mat">Biện pháp bảo mật</a></li>
+        <li><a href="#quyen" data-i18n="privacy.toc.quyen">Quyền của bạn</a></li>
+        <li><a href="#tre-em" data-i18n="privacy.toc.tre-em">Người dưới 18 tuổi</a></li>
+        <li><a href="#thay-doi" data-i18n="privacy.toc.thay-doi">Thay đổi chính sách</a></li>
       </ol>
     </nav>
 
     <article class="glass-card legal-body">
-      <p class="notice-box">LumiWorld là sản phẩm đồ án của nhóm sinh viên, không phải dịch vụ thương mại. Thanh toán qua VNPay đang chạy ở môi trường thử nghiệm (sandbox): không có tiền thật bị trừ.</p>
+      <p class="notice-box lang-note" data-i18n="legal.lang_note"></p>
+      <p class="notice-box" data-i18n="privacy.intro.notice">LumiWorld là sản phẩm đồ án của nhóm sinh viên, không phải dịch vụ thương mại. Thanh toán qua VNPay đang chạy ở môi trường thử nghiệm (sandbox): không có tiền thật bị trừ.</p>
 
-      <h2 id="gioi-thieu">1. Giới thiệu</h2>
-      <p>Chính sách này cho biết LumiWorld thu thập những dữ liệu nào khi bạn dùng website, game PC và máy chủ của chúng tôi, dùng chúng vào việc gì và bạn có những quyền gì. Khi tạo tài khoản, bạn xác nhận đã đọc và đồng ý với chính sách này.</p>
+      <h2 id="gioi-thieu" data-i18n="privacy.gioi-thieu.h">1. Giới thiệu</h2>
+      <p data-i18n="privacy.gioi-thieu.1">Chính sách này cho biết LumiWorld thu thập những dữ liệu nào khi bạn dùng website, game PC và máy chủ của chúng tôi, dùng chúng vào việc gì và bạn có những quyền gì. Khi tạo tài khoản, bạn xác nhận đã đọc và đồng ý với chính sách này.</p>
 
-      <h2 id="du-lieu">2. Dữ liệu chúng tôi thu thập</h2>
+      <h2 id="du-lieu" data-i18n="privacy.du-lieu.h">2. Dữ liệu chúng tôi thu thập</h2>
       <ul>
-        <li><strong>Tài khoản:</strong> tên tài khoản (username), tên hiển thị, mật khẩu ở dạng đã băm (chúng tôi không lưu và không xem được mật khẩu gốc), ngày tạo tài khoản, lần đăng nhập gần nhất.</li>
-        <li><strong>Năm sinh</strong> bạn khai khi đăng ký và thời điểm bạn đồng ý Điều khoản sử dụng.</li>
-        <li><strong>Tiến trình chơi:</strong> bản lưu đảo (ô lục giác, sinh vật, tài nguyên, điểm Harmony), thành tựu, thẻ bài, lô hàng trên chợ và đề nghị trao đổi.</li>
-        <li><strong>Gem và thanh toán:</strong> số dư Gem, lịch sử cộng/trừ Gem, đơn nạp (mã đơn, gói, số tiền, kênh thanh toán, trạng thái, thời gian). Chúng tôi không nhận và không lưu số thẻ hay thông tin ngân hàng của bạn.</li>
-        <li><strong>Nhật ký kỹ thuật:</strong> địa chỉ IP, thời gian và đường dẫn của mỗi yêu cầu tới máy chủ, cùng nhật ký hành động trong game (đăng nhập, mua bán, nạp Gem...).</li>
+        <li data-i18n="privacy.du-lieu.1_html"><strong>Tài khoản:</strong> tên tài khoản (username), tên hiển thị, mật khẩu ở dạng đã băm (chúng tôi không lưu và không xem được mật khẩu gốc), ngày tạo tài khoản, lần đăng nhập gần nhất.</li>
+        <li data-i18n="privacy.du-lieu.2_html"><strong>Năm sinh</strong> bạn khai khi đăng ký và thời điểm bạn đồng ý Điều khoản sử dụng.</li>
+        <li data-i18n="privacy.du-lieu.3_html"><strong>Tiến trình chơi:</strong> bản lưu đảo (ô lục giác, sinh vật, tài nguyên, điểm Harmony), thành tựu, thẻ bài, lô hàng trên chợ và đề nghị trao đổi.</li>
+        <li data-i18n="privacy.du-lieu.4_html"><strong>Gem và thanh toán:</strong> số dư Gem, lịch sử cộng/trừ Gem, đơn nạp (mã đơn, gói, số tiền, kênh thanh toán, trạng thái, thời gian). Chúng tôi không nhận và không lưu số thẻ hay thông tin ngân hàng của bạn.</li>
+        <li data-i18n="privacy.du-lieu.5_html"><strong>Nhật ký kỹ thuật:</strong> địa chỉ IP, thời gian và đường dẫn của mỗi yêu cầu tới máy chủ, cùng nhật ký hành động trong game (đăng nhập, mua bán, nạp Gem...).</li>
       </ul>
-      <p>Website lưu phiên đăng nhập trong <code>sessionStorage</code> của trình duyệt (tự xoá khi đóng tab). Chúng tôi không dùng cookie quảng cáo hay công cụ theo dõi.</p>
+      <p data-i18n="privacy.du-lieu.6_html">Website lưu phiên đăng nhập trong một cookie <code>HttpOnly</code> của LumiWorld, dùng chung cho mọi tab của trình duyệt (cookie phiên, thường bị xoá khi đóng trình duyệt; đăng xuất cũng kết thúc phiên). Lựa chọn ngôn ngữ (tiếng Việt / tiếng Anh) được lưu trong <code>localStorage</code> của trình duyệt trên máy bạn. Chúng tôi không dùng cookie quảng cáo hay công cụ theo dõi.</p>
 
-      <h2 id="muc-dich">3. Mục đích sử dụng</h2>
+      <h2 id="muc-dich" data-i18n="privacy.muc-dich.h">3. Mục đích sử dụng</h2>
       <ul>
-        <li>Tạo và bảo vệ tài khoản, đồng bộ tiến trình giữa các máy.</li>
-        <li>Vận hành chợ, trao đổi, bảng xếp hạng và ghé thăm đảo.</li>
-        <li>Xử lý đơn nạp Gem và hỗ trợ khi giao dịch lỗi.</li>
-        <li>Phát hiện gian lận, giới hạn số lần thử đăng nhập, điều tra sự cố.</li>
-        <li>Áp dụng quy định cho người dưới 18 tuổi (xem <a href="/dieu-khoan/#do-tuoi">Độ tuổi và giờ chơi</a>).</li>
-        <li>Thống kê tổng hợp (số người chơi hoạt động, số giao dịch) để đánh giá đồ án.</li>
-      </ul>
-
-      <h2 id="cong-khai">4. Thông tin người khác nhìn thấy</h2>
-      <p>Tên hiển thị và điểm của bạn có thể hiện trên bảng xếp hạng công khai, trên chợ và khi người chơi khác ghé thăm đảo bạn đã chia sẻ. Khi đăng ký, tên hiển thị mặc định trùng với tên tài khoản. Username, ID, năm sinh và số Gem của bạn không hiển thị cho người khác.</p>
-
-      <h2 id="ben-thu-ba">5. Chia sẻ với bên thứ ba</h2>
-      <p>Chúng tôi không bán hay cho thuê dữ liệu của bạn. Dữ liệu chỉ đi tới bên thứ ba trong các trường hợp:</p>
-      <ul>
-        <li><strong>VNPay</strong> — khi bạn nạp Gem: mã đơn và số tiền được gửi sang cổng thanh toán; bạn nhập thông tin thanh toán trực tiếp trên trang của VNPay.</li>
-        <li><strong>Monetag</strong> — khi bạn chọn xem quảng cáo nhận thưởng: trang quảng cáo do Monetag cung cấp có thể ghi nhận địa chỉ IP và thông tin trình duyệt theo chính sách của họ.</li>
-        <li><strong>Cloudflare</strong> — máy chủ được truy cập qua đường hầm (tunnel) của Cloudflare nên lưu lượng đi qua hạ tầng của họ.</li>
-        <li>Khi cơ quan nhà nước có thẩm quyền yêu cầu theo quy định pháp luật.</li>
+        <li data-i18n="privacy.muc-dich.1">Tạo và bảo vệ tài khoản, đồng bộ tiến trình giữa các máy.</li>
+        <li data-i18n="privacy.muc-dich.2">Vận hành chợ, trao đổi, bảng xếp hạng và ghé thăm đảo.</li>
+        <li data-i18n="privacy.muc-dich.3">Xử lý đơn nạp Gem và hỗ trợ khi giao dịch lỗi.</li>
+        <li data-i18n="privacy.muc-dich.4">Phát hiện gian lận, giới hạn số lần thử đăng nhập, điều tra sự cố.</li>
+        <li data-i18n="privacy.muc-dich.5_html">Áp dụng quy định cho người dưới 18 tuổi (xem <a href="/dieu-khoan/#do-tuoi">Độ tuổi và giờ chơi</a>).</li>
+        <li data-i18n="privacy.muc-dich.6">Thống kê tổng hợp (số người chơi hoạt động, số giao dịch) để đánh giá đồ án.</li>
       </ul>
 
-      <h2 id="thoi-gian">6. Thời gian lưu trữ</h2>
+      <h2 id="cong-khai" data-i18n="privacy.cong-khai.h">4. Thông tin người khác nhìn thấy</h2>
+      <p data-i18n="privacy.cong-khai.1">Tên hiển thị và điểm của bạn có thể hiện trên bảng xếp hạng công khai, trên chợ và khi người chơi khác ghé thăm đảo bạn đã chia sẻ. Khi đăng ký, tên hiển thị mặc định trùng với tên tài khoản. Username, ID, năm sinh và số Gem của bạn không hiển thị cho người khác.</p>
+
+      <h2 id="ben-thu-ba" data-i18n="privacy.ben-thu-ba.h">5. Chia sẻ với bên thứ ba</h2>
+      <p data-i18n="privacy.ben-thu-ba.1">Chúng tôi không bán hay cho thuê dữ liệu của bạn. Dữ liệu chỉ đi tới bên thứ ba trong các trường hợp:</p>
       <ul>
-        <li>Tài khoản, tiến trình chơi và lịch sử Gem: lưu đến khi bạn yêu cầu xoá tài khoản hoặc khi đồ án kết thúc và máy chủ ngừng hoạt động.</li>
-        <li>Nhật ký máy chủ (có địa chỉ IP): giữ 14 ngày rồi tự xoá.</li>
-        <li>Đơn nạp Gem: lưu cùng tài khoản để đối soát khi có khiếu nại.</li>
+        <li data-i18n="privacy.ben-thu-ba.2_html"><strong>VNPay</strong> — khi bạn nạp Gem: mã đơn và số tiền được gửi sang cổng thanh toán; bạn nhập thông tin thanh toán trực tiếp trên trang của VNPay.</li>
+        <li data-i18n="privacy.ben-thu-ba.3_html"><strong>Monetag</strong> — khi bạn chọn xem quảng cáo nhận thưởng: trang quảng cáo do Monetag cung cấp có thể ghi nhận địa chỉ IP và thông tin trình duyệt theo chính sách của họ.</li>
+        <li data-i18n="privacy.ben-thu-ba.4_html"><strong>Cloudflare</strong> — máy chủ được truy cập qua đường hầm (tunnel) của Cloudflare nên lưu lượng đi qua hạ tầng của họ.</li>
+        <li data-i18n="privacy.ben-thu-ba.5">Khi cơ quan nhà nước có thẩm quyền yêu cầu theo quy định pháp luật.</li>
       </ul>
 
-      <h2 id="bao-mat">7. Biện pháp bảo mật</h2>
+      <h2 id="thoi-gian" data-i18n="privacy.thoi-gian.h">6. Thời gian lưu trữ</h2>
       <ul>
-        <li>Mật khẩu được băm bằng thuật toán của ASP.NET Core Identity (PBKDF2), không lưu dạng gốc.</li>
-        <li>Kết nối từ trình duyệt và game tới máy chủ đi qua HTTPS (đường hầm Cloudflare).</li>
-        <li>Đăng nhập dùng token có hạn; đăng xuất thu hồi token trên mọi thiết bị. Số lần thử đăng nhập bị giới hạn theo IP.</li>
-        <li>Website chặn nhúng vào trang khác và chỉ chạy mã của chính LumiWorld (Content Security Policy).</li>
-      </ul>
-      <p>Không hệ thống nào an toàn tuyệt đối. Hãy dùng mật khẩu riêng cho LumiWorld và không chia sẻ tài khoản.</p>
-
-      <h2 id="quyen">8. Quyền của bạn</h2>
-      <ul>
-        <li>Xem thông tin tài khoản, số Gem và lịch sử đơn nạp tại trang <a href="/tai-khoan/">Tài khoản</a>.</li>
-        <li>Yêu cầu bản sao dữ liệu, sửa thông tin sai hoặc xoá tài khoản qua <a href="/ho-tro/">trang Hỗ trợ</a>. Khi xoá, tiến trình đảo và số Gem còn lại cũng bị xoá và không khôi phục được.</li>
-        <li>Rút lại sự đồng ý bằng cách ngừng sử dụng và yêu cầu xoá tài khoản.</li>
+        <li data-i18n="privacy.thoi-gian.1">Tài khoản, tiến trình chơi và lịch sử Gem: lưu đến khi bạn yêu cầu xoá tài khoản hoặc khi đồ án kết thúc và máy chủ ngừng hoạt động.</li>
+        <li data-i18n="privacy.thoi-gian.2">Nhật ký máy chủ (có địa chỉ IP): giữ 14 ngày rồi tự xoá.</li>
+        <li data-i18n="privacy.thoi-gian.3">Đơn nạp Gem: lưu cùng tài khoản để đối soát khi có khiếu nại.</li>
       </ul>
 
-      <h2 id="tre-em">9. Người dưới 18 tuổi</h2>
-      <p>Người dưới 18 tuổi nên có cha mẹ hoặc người giám hộ cùng đọc chính sách này. Người dưới 18 tuổi cần được phụ huynh đồng ý trước khi nạp Gem. Phụ huynh có thể yêu cầu xem hoặc xoá tài khoản của con qua trang Hỗ trợ.</p>
+      <h2 id="bao-mat" data-i18n="privacy.bao-mat.h">7. Biện pháp bảo mật</h2>
+      <ul>
+        <li data-i18n="privacy.bao-mat.1">Mật khẩu được băm bằng thuật toán của ASP.NET Core Identity (PBKDF2), không lưu dạng gốc.</li>
+        <li data-i18n="privacy.bao-mat.2">Kết nối từ trình duyệt và game tới máy chủ đi qua HTTPS (đường hầm Cloudflare).</li>
+        <li data-i18n="privacy.bao-mat.3">Đăng nhập dùng token có hạn; đăng xuất thu hồi token trên mọi thiết bị. Số lần thử đăng nhập bị giới hạn theo IP.</li>
+        <li data-i18n="privacy.bao-mat.4">Website chặn nhúng vào trang khác và chỉ chạy mã của chính LumiWorld (Content Security Policy).</li>
+      </ul>
+      <p data-i18n="privacy.bao-mat.5">Không hệ thống nào an toàn tuyệt đối. Hãy dùng mật khẩu riêng cho LumiWorld và không chia sẻ tài khoản.</p>
 
-      <h2 id="thay-doi">10. Thay đổi chính sách</h2>
-      <p>Khi chính sách thay đổi, chúng tôi cập nhật ngày hiệu lực ở đầu trang. Nếu thay đổi quan trọng, chúng tôi thông báo trên website trước khi áp dụng.</p>
+      <h2 id="quyen" data-i18n="privacy.quyen.h">8. Quyền của bạn</h2>
+      <ul>
+        <li data-i18n="privacy.quyen.1_html">Xem thông tin tài khoản, số Gem và lịch sử đơn nạp tại trang <a href="/tai-khoan/">Tài khoản</a>.</li>
+        <li data-i18n="privacy.quyen.2_html">Yêu cầu bản sao dữ liệu, sửa thông tin sai hoặc xoá tài khoản qua <a href="/ho-tro/">trang Hỗ trợ</a>. Khi xoá, tiến trình đảo và số Gem còn lại cũng bị xoá và không khôi phục được.</li>
+        <li data-i18n="privacy.quyen.3">Rút lại sự đồng ý bằng cách ngừng sử dụng và yêu cầu xoá tài khoản.</li>
+      </ul>
+
+      <h2 id="tre-em" data-i18n="privacy.tre-em.h">9. Người dưới 18 tuổi</h2>
+      <p data-i18n="privacy.tre-em.1">Người dưới 18 tuổi nên có cha mẹ hoặc người giám hộ cùng đọc chính sách này. Người dưới 18 tuổi cần được phụ huynh đồng ý trước khi nạp Gem. Phụ huynh có thể yêu cầu xem hoặc xoá tài khoản của con qua trang Hỗ trợ.</p>
+
+      <h2 id="thay-doi" data-i18n="privacy.thay-doi.h">10. Thay đổi chính sách</h2>
+      <p data-i18n="privacy.thay-doi.1">Khi chính sách thay đổi, chúng tôi cập nhật ngày hiệu lực ở đầu trang. Nếu thay đổi quan trọng, chúng tôi thông báo trên website trước khi áp dụng.</p>
     </article>
   </div>
 
   <footer>
     <div>© 2026 LumiWorld Studio · Bio-Tech Nature Sanctuary</div>
-    <nav class="footer-links" aria-label="Liên kết cuối trang">
-      <a href="/huong-dan/">Hướng dẫn</a>
-      <a href="/tai-game/">Tải game</a>
-      <a href="/xep-hang/">Xếp hạng</a>
-      <a href="/ho-tro/">Hỗ trợ</a>
-      <a href="/chinh-sach/">Chính sách bảo mật</a>
-      <a href="/dieu-khoan/">Điều khoản sử dụng</a>
-      <a href="/dieu-khoan/#do-tuoi">Độ tuổi &amp; giờ chơi</a>
+    <nav class="footer-links" aria-label="Liên kết cuối trang" data-i18n-attr="aria-label:footer.label">
+      <a href="/huong-dan/" data-i18n="nav.guide">Hướng dẫn</a>
+      <a href="/tai-game/" data-i18n="nav.download">Tải game</a>
+      <a href="/xep-hang/" data-i18n="nav.ranking">Xếp hạng</a>
+      <a href="/ho-tro/" data-i18n="footer.support">Hỗ trợ</a>
+      <a href="/chinh-sach/" data-i18n="footer.privacy">Chính sách bảo mật</a>
+      <a href="/dieu-khoan/" data-i18n="footer.terms">Điều khoản sử dụng</a>
+      <a href="/dieu-khoan/#do-tuoi" data-i18n="footer.age_html">Độ tuổi &amp; giờ chơi</a>
     </nav>
   </footer>
 </main>
