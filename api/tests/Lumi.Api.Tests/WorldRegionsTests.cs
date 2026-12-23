@@ -136,4 +136,36 @@ public sealed class WorldRegionsTests(LumiApiFactory factory)
         Assert.DoesNotContain((await Get(visitor, "/regions")).GetProperty("regions").EnumerateArray(),
             r => r.GetProperty("regionId").GetString() == "desert");
     }
+
+    [Fact]
+    public async Task Frost_island_saves_shares_and_groups_as_its_own_region()
+    {
+        // The game's IslandCatalog sends "frost" for its fourth island (centre q 135).
+        var viewer = factory.As(await factory.CreateClient().RegisterAsync());
+        var owner = await factory.CreateClient().RegisterAsync();
+        var published = await (await factory.As(owner).PutAsJsonAsync(Worlds + "/me", Snapshot(" Frost ", 5)))
+            .EnsureSuccessStatusCode().JsonAsync();
+        Assert.Equal("frost", published.GetProperty("highestIslandId").GetString());
+        var one = await Get(viewer, "/" + owner.PlayerId);
+        Assert.Equal("frost", one.GetProperty("highestIslandId").GetString());
+        Assert.Contains((await Get(viewer, "?region=frost")).GetProperty("items").EnumerateArray(),
+            pin => pin.GetProperty("playerId").GetString() == owner.PlayerId);
+        Assert.DoesNotContain((await Get(viewer, "?region=starter&pageSize=100")).GetProperty("items").EnumerateArray(),
+            pin => pin.GetProperty("playerId").GetString() == owner.PlayerId);
+        Assert.Contains((await Get(viewer, "/regions")).GetProperty("regions").EnumerateArray(),
+            r => r.GetProperty("regionId").GetString() == "frost");
+
+        // Sharing through the save keeps the frost region instead of falling back to starter.
+        var sharer = await factory.CreateClient().RegisterAsync();
+        var client = factory.As(sharer);
+        (await client.PutAsJsonAsync(Worlds + "/me", Snapshot("starter"))).EnsureSuccessStatusCode();
+        var save = await client.PutAsJsonAsync("/api/v1/saves/me", new
+        {
+            baseRevision = 0, islandRegion = "frost", islandScore = 30,
+            world = new { version = 1, tiles = new[] { new { q = 135, r = 0 } }, placements = Array.Empty<object>() },
+            economy = new { coins = 10 }
+        });
+        Assert.Equal("updated", (await save.EnsureSuccessStatusCode().JsonAsync()).GetProperty("sharing").GetString());
+        Assert.Equal("frost", (await Get(viewer, "/" + sharer.PlayerId)).GetProperty("highestIslandId").GetString());
+    }
 }

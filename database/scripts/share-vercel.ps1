@@ -18,19 +18,41 @@ function Read-LumiSetting([string]$name) {
 }
 # Exact public website hosts. Both stay valid while players move from the Vercel link to the domain.
 $siteHosts=@('https://lumiworld-tanh.vercel.app','https://lumiworld.id.vn')
-$site=Read-LumiSetting 'LUMI_PUBLIC_SITE'
-if(!$site){$site=$siteHosts[0]}
-if($site -cnotin $siteHosts){throw 'Unexpected public site.'}
-$siteAliases=@($siteHosts | Where-Object {$_ -cne $site})
 # Route checks always use the Vercel alias, which keeps working before and after the DNS move.
 $webCheck='https://lumiworld-tanh.vercel.app'
 $apiCheck='https://lumiworld-api-tanh.vercel.app'
+# The custom domain is verified on its own; its state never changes the Vercel routes.
+$domainCheck='https://lumiworld.id.vn'
 $local="http://127.0.0.1:$Port"
-# A named tunnel runs only when the local .env provides its token; otherwise keep the Quick Tunnel.
-$namedTunnel=[bool](Read-LumiSetting 'CLOUDFLARE_TUNNEL_TOKEN')
 $namedOrigin='https://origin.lumiworld.id.vn'
 $quickArgs="tunnel --url $local --no-autoupdate --logfile $root\tunnel.log"
 $namedArgs="tunnel --no-autoupdate --logfile $root\tunnel.log run"
+# The named host is public: Vercel sends this secret header and the API refuses calls without it.
+function Get-LumiOriginSecret {
+    $value=Read-LumiSetting 'LUMI_ORIGIN_SECRET'
+    if($value -cnotmatch '^[A-Za-z0-9_-]{32,256}$'){throw 'Named tunnel needs LUMI_ORIGIN_SECRET (32+ URL-safe characters) in .env.'}
+    return $value
+}
+function Resolve-LumiConfig([switch]$ForStop) {
+    # Starting requires a complete, valid .env. Stopping must work while .env is being edited,
+    # incomplete or unreadable: it only sets maintenance routes, which never carry the secret.
+    try{
+        $s=Read-LumiSetting 'LUMI_PUBLIC_SITE'
+        if(!$s){$s=$siteHosts[0]}
+        if($s -cnotin $siteHosts){throw 'Unexpected public site.'}
+        # A named tunnel runs only when the local .env provides its token; otherwise keep the Quick Tunnel.
+        $named=[bool](Read-LumiSetting 'CLOUDFLARE_TUNNEL_TOKEN')
+        if($named){$null=Get-LumiOriginSecret}
+        return @{site=$s;named=$named}
+    }catch{
+        if(!$ForStop){throw}
+        return @{site=$siteHosts[0];named=$false}
+    }
+}
+$config=Resolve-LumiConfig -ForStop:$Stop
+$site=$config.site
+$namedTunnel=$config.named
+$siteAliases=@($siteHosts | Where-Object {$_ -cne $site})
 $node='C:\Program Files\nodejs\node.exe'
 $router=Join-Path $PSScriptRoot 'routes.mjs'
 $cloud=Join-Path (Split-Path $PSScriptRoot) 'tools\cloudflared.exe'
@@ -63,6 +85,8 @@ function Set-LumiStatus([string]$name,[string]$origin) {
     $mode=if($origin){'online'}else{'offline'}
     $env:LUMI_VERIFIED_ORIGIN=$origin
     try {
+        # Only the routing tool receives the secret, only for the named host, only for this call.
+        if($origin -ceq $namedOrigin){$env:LUMI_ORIGIN_SECRET=Get-LumiOriginSecret}
         for($attempt=0;$attempt -lt 2;$attempt++){
             $reply=& $node $router $mode $name $runId
             if($LASTEXITCODE -eq 0){
@@ -76,7 +100,7 @@ function Set-LumiStatus([string]$name,[string]$origin) {
         }
         Report "$name ERROR $code - check Vercel login, route diff and health."
     } catch {Report "$name ERROR - routing tool unavailable."}
-    finally {$env:LUMI_VERIFIED_ORIGIN=$null}
+    finally {$env:LUMI_VERIFIED_ORIGIN=$null;$env:LUMI_ORIGIN_SECRET=$null}
     return $false
 }
 function Set-LumiOffline {
@@ -86,9 +110,32 @@ function Set-LumiOffline {
 }
 function Test-LumiHealth([string]$url) {
     try {
-        $r=Invoke-RestMethod "$url/health?check=$([guid]::NewGuid().ToString('N'))" -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 5
+        $headers=@{}
+        if($url -ceq $namedOrigin){$headers['X-Lumi-Origin']=Get-LumiOriginSecret}
+        $r=Invoke-RestMethod "$url/health?check=$([guid]::NewGuid().ToString('N'))" -Headers $headers -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 5
         return ($r.status -eq 'ok' -and $r.instance -ceq $runId)
     }catch{return $false}
+}
+function Test-LumiOriginGuard {
+    # Proves locally, before the fixed host goes public, that this API refuses the named host without the secret.
+    Add-Type -AssemblyName System.Net.Http
+    $client=[Net.Http.HttpClient]::new()
+    $client.Timeout=[TimeSpan]::FromSeconds(5)
+    try{
+        $send={param($secret)
+            $req=[Net.Http.HttpRequestMessage]::new('GET',"$local/health?check=$([guid]::NewGuid().ToString('N'))")
+            $req.Headers.Host='origin.lumiworld.id.vn'
+            if($secret){$null=$req.Headers.TryAddWithoutValidation('X-Lumi-Origin',$secret)}
+            $client.SendAsync($req).GetAwaiter().GetResult()
+        }
+        $denied=& $send ''
+        if([int]$denied.StatusCode -ne 404){return $false}
+        $allowed=& $send (Get-LumiOriginSecret)
+        if([int]$allowed.StatusCode -ne 200){return $false}
+        $body=$allowed.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json
+        return ($body.status -eq 'ok' -and $body.instance -ceq $runId)
+    }catch{return $false}
+    finally{$client.Dispose()}
 }
 function Wait-LumiHealth([string]$url) {
     # A new Quick Tunnel name may still be negatively cached after registration.
@@ -107,12 +154,13 @@ function Wait-LumiHealth([string]$url) {
     }
     return $false
 }
-function Start-LumiApi {
-    $before = [Environment]::GetEnvironmentVariables()
-    try {
+function Set-LumiApiEnv {
         . (Join-Path $PSScriptRoot '_env.ps1')
         $env:CLOUDFLARE_TUNNEL_TOKEN=$null
+        $env:LUMI_ORIGIN_SECRET=$null
         if (!$env:LUMI_JWT_KEY -or !$env:LUMI_APP_PASSWORD) {throw 'Missing API settings in local .env.'}
+        # The API refuses shorter keys at startup (Program.cs); refuse here, before a running API is replaced.
+        if ($env:LUMI_JWT_KEY.Length -lt 32) {throw 'LUMI_JWT_KEY in local .env must be at least 32 characters.'}
         $env:ASPNETCORE_ENVIRONMENT='Production'
         $env:Urls=$local
         # Keep Play Mode and the public tunnel on one API and one session policy.
@@ -131,16 +179,71 @@ function Start-LumiApi {
         $env:AdminPortal__Web=$site
         $env:AdminPortal__WebAliases=($siteAliases -join ',')
         $env:AdminPortal__Origin='https://lumiworld-admin-tanh.vercel.app'
+        # Guard the fixed public host only when the named tunnel runs; Quick Tunnel and localhost stay as before.
+        $env:LUMI_ORIGIN_SECRET=$null
+        if($namedTunnel){
+            $env:OriginGuard__Host='origin.lumiworld.id.vn'
+            $env:OriginGuard__Secret=Get-LumiOriginSecret
+        }
         $env:Sessions__Enabled='true'
         $env:Demo__PreviewAds='false'
+}
+function Restore-LumiEnv($before) {
+    # Keep the DB and API settings out of subsequent tunnel and Vercel CLI processes.
+    foreach ($key in [Environment]::GetEnvironmentVariables().Keys) {
+        if ($before[$key] -cne [Environment]::GetEnvironmentVariable($key)) {
+            [Environment]::SetEnvironmentVariable($key, $before[$key], 'Process')
+        }
+    }
+}
+# Fingerprint of the settings an API gets from .env and this script: a keyed hash with a random salt,
+# so the state file never holds a value. The run id and the listen URLs change on every start and are left out.
+# Counted: every variable .env or this script sets, and every inherited variable the API reads as configuration
+# (sections with "__" or ":", ASPNETCORE_, DOTNET_, LUMI_ and VNPAY_ names, top-level keys of the API's appsettings files
+# such as AllowedHosts). Other inherited variables (PATH, TEMP...) are not.
+# A file that cannot be read stops the check (before the running API is taken over), never a silent shorter list.
+function Get-LumiConfigRoots {
+    # The API runs in $ServerDir and reads its configuration there (content root), Production included.
+    # Each file must hold one JSON object; anything else stops the check instead of giving a shorter list.
+    $read={param($name)
+        $json=Get-Content -LiteralPath (Join-Path $ServerDir $name) -Raw -ErrorAction Stop | ConvertFrom-Json
+        if($json -isnot [Management.Automation.PSCustomObject]){throw "Cannot read API $name."}
+        return @($json.PSObject.Properties.Name | Where-Object {![string]::IsNullOrWhiteSpace($_)})
+    }
+    $names=@(& $read 'appsettings.json')
+    if(!$names.Count){throw 'Cannot read API appsettings.json.'}
+    if(Test-Path -LiteralPath (Join-Path $ServerDir 'appsettings.Production.json')){$names+=@(& $read 'appsettings.Production.json')}
+    return @($names | Sort-Object -Unique)
+}
+function Get-LumiEnvPrint($before, [string]$salt) {
+    $after=[Environment]::GetEnvironmentVariables()
+    $names=@($after.Keys) + @($before.Keys) | ForEach-Object {[string]$_} | Sort-Object -Unique
+    $roots=@(Get-LumiConfigRoots)
+    $config={param($key) $key.Contains('__') -or $key.Contains(':') -or $key -match '^(ASPNETCORE_|DOTNET_|LUMI_|VNPAY_)' -or $key -in $roots}
+    $lines=foreach($key in ($names | Where-Object {$_ -cnotin 'Demo__Instance','Urls' -and ($after[$_] -cne $before[$_] -or (& $config $_))} | Sort-Object -CaseSensitive)){
+        "$key=$($after[$key])"
+    }
+    $hmac=[Security.Cryptography.HMACSHA256]::new([Convert]::FromBase64String($salt))
+    try{return [Convert]::ToBase64String($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))))}
+    finally{$hmac.Dispose()}
+}
+function Get-LumiApiPrint([string]$salt) {
+    $before=[Environment]::GetEnvironmentVariables()
+    try{Set-LumiApiEnv;return Get-LumiEnvPrint $before $salt}
+    finally{Restore-LumiEnv $before}
+}
+function Start-LumiApi {
+    $before = [Environment]::GetEnvironmentVariables()
+    try {
+        Set-LumiApiEnv
+        $salt=New-Object byte[] 32
+        $rng=[Security.Cryptography.RandomNumberGenerator]::Create()
+        try{$rng.GetBytes($salt)}finally{$rng.Dispose()}
+        $script:apiSalt=[Convert]::ToBase64String($salt)
+        $script:apiPrint=Get-LumiEnvPrint $before $apiSalt
         Start-Process dotnet -WorkingDirectory $ServerDir -WindowStyle Hidden -ArgumentList "$root\AdminRemote\api\Lumi.Api.dll" -PassThru -RedirectStandardOutput "$root\api.log" -RedirectStandardError "$root\api.err"
     } finally {
-        # Keep the DB and API settings out of subsequent tunnel and Vercel CLI processes.
-        foreach ($key in [Environment]::GetEnvironmentVariables().Keys) {
-            if ($before[$key] -cne [Environment]::GetEnvironmentVariable($key)) {
-                [Environment]::SetEnvironmentVariable($key, $before[$key], 'Process')
-            }
-        }
+        Restore-LumiEnv $before
     }
 }
 function Start-LumiAdmin {
@@ -150,6 +253,7 @@ function Start-LumiAdmin {
     try {
         . (Join-Path $PSScriptRoot '_env.ps1')
         $env:CLOUDFLARE_TUNNEL_TOKEN=$null
+        $env:LUMI_ORIGIN_SECRET=$null
         if (!$env:LUMI_APP_PASSWORD -or $env:PGHOST -notin @('localhost','127.0.0.1') -or $env:PGPORT -ne '5432'){throw 'Unexpected admin DB configuration'}
         $connection="Host=$env:PGHOST;Port=$env:PGPORT;Database=lumi;Username=lumi_app;Password=$env:LUMI_APP_PASSWORD"
     } finally {
@@ -169,7 +273,7 @@ function Confirm-LumiAdmin {
     try{Start-LumiAdmin}catch{Report 'Admin startup error. Player service continues.'}
 }
 function Save-LumiState {
-    $state=@{instance=$runId;apiId=$server.Id;apiTicks=$server.StartTime.ToUniversalTime().Ticks.ToString();tunnelId=0;tunnelTicks=''}
+    $state=@{instance=$runId;apiId=$server.Id;apiTicks=$server.StartTime.ToUniversalTime().Ticks.ToString();tunnelId=0;tunnelTicks='';apiSalt=$apiSalt;apiPrint=$apiPrint}
     if($tunnel){$state.tunnelId=$tunnel.Id;$state.tunnelTicks=$tunnel.StartTime.ToUniversalTime().Ticks.ToString()}
     [IO.File]::WriteAllText("$stateFile.new",($state|ConvertTo-Json -Compress))
     if(Test-Path $stateFile){[IO.File]::Replace("$stateFile.new",$stateFile,"$stateFile.bak")}
@@ -222,6 +326,15 @@ function Get-LumiOrigin {
         if($match){return $match.Matches[0].Value}
     }
 }
+function Update-LumiDomainStatus {
+    # READY for the domain only after its own /health answers with this instance. A failing domain
+    # is reported when its state changes and never sends the Vercel links to maintenance.
+    $ok=Test-LumiHealth $domainCheck
+    if($ok -eq $script:domainReady){return}
+    $script:domainReady=$ok
+    if($ok){Report "READY domain $domainCheck (health verified)"}
+    else{Report "Domain $domainCheck not verified (DNS, certificate or route). Vercel links stay online."}
+}
 function Watch-LumiTunnel([string]$origin) {
     $apiOk=$false
     $webOk=$false
@@ -238,8 +351,10 @@ function Watch-LumiTunnel([string]$origin) {
             if(!$webOk -or !(Test-LumiHealth $webCheck)){
                 $webOk=Set-LumiStatus 'web' $origin
             }
-            if($apiOk -and $webOk -and !$ready){Report "READY $site"}
+            # These checks go through the Vercel links only; the custom domain is reported separately.
+            if($apiOk -and $webOk -and !$ready){Report "READY Vercel links ($webCheck, $apiCheck)"}
             $ready=$apiOk -and $webOk
+            if($ready){Update-LumiDomainStatus}
             $retryAt=[DateTime]::UtcNow.AddMinutes(2)
         }
         for($i=0;$i -lt 15 -and !$tunnel.HasExited -and !$server.HasExited -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
@@ -325,9 +440,29 @@ try{
     }
     if($listener -and (!$server -or $listener.OwningProcess -ne $server.Id -or $listener.LocalAddress -ne '127.0.0.1')){throw 'Unknown listener on player port.'}
     if($server -and !$Stop -and !(Test-LumiHealth $local)){throw 'Cannot confirm API instance.'}
+    $same=$false
+    if($server -and !$Stop){
+        # Read .env before taking charge: settings that cannot be read stop here and leave the running API alone.
+        # An API left from an earlier run is adopted only if .env and this script would give it the same settings
+        # now; an older state file without a fingerprint restarts it once.
+        $salt=[string]$state.apiSalt
+        $known=$salt -match '^[A-Za-z0-9+/]{43}=$'
+        $print=Get-LumiApiPrint $(if($known){$salt}else{[Convert]::ToBase64String((New-Object byte[] 32))})
+        $same=$known -and ([string]$state.apiPrint -ceq $print)
+    }
     $manage=$true
     if(!$Stop){
         if(Test-Path $stopFile){Remove-Item -LiteralPath $stopFile}
+        if($server){
+            if($same){$script:apiSalt=$salt;$script:apiPrint=[string]$state.apiPrint}
+            else{
+                Report 'API settings changed since it started. Restarting the API.'
+                if($tunnel){$null=Set-LumiOffline;Stop-LumiChild $tunnel;$tunnel=$null}
+                Stop-LumiChild $server
+                $server=$null
+                $runId=[guid]::NewGuid().ToString('N')
+            }
+        }
         if(!$server){
             if($tunnel){$null=Set-LumiOffline;Stop-LumiChild $tunnel;$tunnel=$null}
             Report "Starting player API on port $Port"
@@ -339,6 +474,11 @@ try{
         Report "API ready. PID $($server.Id)"
         Confirm-LumiAdmin
         Report 'Admin requires separate encrypted relay and Vercel Authentication.'
+        if($namedTunnel -and !(Test-LumiOriginGuard)){
+            # An API adopted from a Quick Tunnel run has no guard. Never expose it on the fixed host.
+            Report 'ERROR origin guard inactive. Stop and start LumiWorld again.'
+            throw 'Origin guard inactive. Stop and start LumiWorld again.'
+        }
         Invoke-LumiTunnelLoop
     }
 }finally{

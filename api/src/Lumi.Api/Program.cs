@@ -219,7 +219,13 @@ bool swaggerEnabled = builder.Configuration.GetValue("Swagger:Enabled", builder.
 if (swaggerEnabled)
     builder.Services.AddLumiSwagger();
 
+// Validate at startup: a wrong host or a weak secret stops the server instead of leaving the origin open.
+var originGuard = OriginGuard.Create(builder.Configuration);
+
 var app = builder.Build();
+
+// First in the pipeline: direct calls to the named tunnel host never reach any other middleware.
+if (originGuard != null) app.Use(originGuard.Protect);
 
 // The public demo tunnel exposes only player APIs and the payment callbacks.
 var demoInstance = app.Configuration["Demo:Instance"];
@@ -243,6 +249,9 @@ if (portal?.AdminOnly==true) app.Use(portal.Separate);
 app.Use(AdminAudit.Observe);
 if (portal is { AdminOnly:false }) app.Use(portal.Separate);
 if (portal?.AdminOnly!=true) app.UseForwardedHeaders();
+// Behind Vercel and the named tunnel, the loopback hop is cloudflared and the last forwarded address is Vercel.
+// Requests proven by the origin secret take the visitor address Vercel recorded, so limits are per player.
+if (originGuard != null && portal?.AdminOnly!=true) app.Use(OriginGuard.ApplyVisitor);
 app.UseExceptionHandler();
 // Lỗi không có body: /api trả problem+json như trước, đường dẫn web không tồn tại trả wwwroot/404.html
 if (portal?.AdminOnly!=true) app.UseSiteStatusCodePages(app.Environment.WebRootFileProvider);

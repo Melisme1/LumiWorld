@@ -55,6 +55,45 @@ internal sealed record SettingRule(string Group, string Type, int? Min=null, int
             "card.creature_otter",
             "card.creature_parrot",
             "card.creature_peacock",
+            "card.creature_agavethorn",
+            "card.creature_ambersting",
+            "card.creature_ashplume",
+            "card.creature_auroradon",
+            "card.creature_breezehorn",
+            "card.creature_calderoise",
+            "card.creature_cinderlotl",
+            "card.creature_cresselune",
+            "card.creature_floradiloph",
+            "card.creature_florawisp",
+            "card.creature_gildscarab",
+            "card.creature_glacistalk",
+            "card.creature_karstshell",
+            "card.creature_koipetal",
+            "card.creature_laprism",
+            "card.creature_lotelle",
+            "card.creature_mesamoth",
+            "card.creature_miragelynx",
+            "card.creature_miraray",
+            "card.creature_mossycrab",
+            "card.creature_narvelis",
+            "card.creature_pinepang",
+            "card.creature_prismagale",
+            "card.creature_prismfin",
+            "card.creature_pyrohawk",
+            "card.creature_pyrosable",
+            "card.creature_quetzalcroak",
+            "card.creature_reedle",
+            "card.creature_rilljay",
+            "card.creature_rimechime",
+            "card.creature_seraphin",
+            "card.creature_silenepuff",
+            "card.creature_smilofrost",
+            "card.creature_sparkrunner",
+            "card.creature_sunquill",
+            "card.creature_sylvaegis",
+            "card.creature_tropiflora",
+            "card.creature_vapormel",
+            "card.creature_yukiveil",
             "flower",
             "herb",
             "resource.bloomfield.dandelion_flowers",
@@ -105,12 +144,25 @@ internal sealed record SettingRule(string Group, string Type, int? Min=null, int
             "int" => int.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out int n) && n>=Min && n<=Max,
             "factor" => decimal.TryParse(value,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var d)
                 && d>0 && d<=Max && value.Length<=16,
-            "kinds" => value is "ForestFire" or "Cyclone" or "ForestFire,Cyclone" or "Cyclone,ForestFire",
+            "kinds" => IsObstacleKindList(value),
             "url" => value=="" || Uri.TryCreate(value,UriKind.Absolute,out var u)
                 && u.Scheme=="https" && u.Host.Length>0 && u.UserInfo.Length==0 && !value.Any(char.IsWhiteSpace),
             "bool" => value is "true" or "false",
             _ => false
         };
+    }
+
+    /// <summary>Tên trùng DisasterKind phía client: thiên tai đảo đầu và thiên tai riêng của Ember Dune / Frostveil.</summary>
+    internal static readonly string[] ObstacleKinds =
+        ["ForestFire", "Cyclone", "Drought", "Sandstorm", "Heatwave", "VolcanicEruption", "FrostGale", "Blizzard", "Hailstorm"];
+
+    /// <summary>Danh sách cách nhau bằng dấu phẩy, ít nhất một loại, không trùng, không khoảng trắng.</summary>
+    internal static bool IsObstacleKindList(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        string[] parts = value.Split(',');
+        return parts.All(p => ObstacleKinds.Contains(p, StringComparer.Ordinal))
+            && parts.Distinct(StringComparer.Ordinal).Count() == parts.Length;
     }
 
     internal static string[] Related(string key) => key switch {

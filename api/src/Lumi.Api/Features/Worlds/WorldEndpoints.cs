@@ -33,13 +33,14 @@ public static class WorldEndpoints
         "starter" => "starter",
         "wet" => "wet",
         "desert" => "desert",
+        "frost" => "frost",
         _ => null
     };
 
     // Old snapshots without a known region belong to the starter group.
     private const string RegionSql = """
         case lower(btrim(w.data->>'highestIslandId', E' \t\r\n'))
-            when 'wet' then 'wet' when 'desert' then 'desert' else 'starter'
+            when 'wet' then 'wet' when 'desert' then 'desert' when 'frost' then 'frost' else 'starter'
         end
         """;
 

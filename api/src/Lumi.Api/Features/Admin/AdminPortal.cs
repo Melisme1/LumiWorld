@@ -91,9 +91,11 @@ internal sealed class AdminPortal
             if (AdminOnly || req.Path.StartsWithSegments("/api/v1/auth/admin-transfer"))
             {
                 ctx.Response.Headers.CacheControl="private, no-store";
+                // Each mode has its own allowed origins; both modes require the same browser headers.
+                var sentOrigin = req.Headers.Origin.ToString();
+                bool knownOrigin = AdminOnly ? sentOrigin == Origin : Webs.Contains(sentOrigin, StringComparer.Ordinal);
                 if (req.Headers.ContainsKey("Authorization") ||
-                    (!HttpMethods.IsGet(req.Method) && (AdminOnly ? req.Headers.Origin.ToString()!=Origin
-                        : !Webs.Contains(req.Headers.Origin.ToString(), StringComparer.Ordinal)
+                    (!HttpMethods.IsGet(req.Method) && (!knownOrigin
                       || req.Headers["Sec-Fetch-Site"]!="same-origin" || req.Headers["X-Lumi-Web"]!="1")))
                 {
                     await ApiProblem.Create(403,"ORIGIN","Invalid request origin.").ExecuteAsync(ctx);

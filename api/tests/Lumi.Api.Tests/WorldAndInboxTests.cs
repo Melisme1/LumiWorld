@@ -83,7 +83,7 @@ public sealed class WorldAndInboxTests(LumiApiFactory factory)
     {
         var config = await (await factory.CreateClient().GetAsync("/api/v1/config")).JsonAsync();
         Assert.Equal(5, config.GetProperty("marketFeePercent").GetInt32());
-        Assert.Equal(2, config.GetProperty("obstacleAllowedKinds").GetArrayLength());
+        Assert.Equal(8, config.GetProperty("obstacleAllowedKinds").GetArrayLength()); // migration 030
         Assert.Equal(60, config.GetProperty("syncInboxSeconds").GetInt32());
     }
 }

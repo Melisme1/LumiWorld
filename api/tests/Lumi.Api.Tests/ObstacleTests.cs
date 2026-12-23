@@ -110,6 +110,22 @@ public sealed class ObstacleTests(LumiApiFactory factory)
         Assert.Equal("WORLD_NOT_FOUND", await missing.CodeAsync());
     }
 
+    [Theory]
+    [InlineData("Sandstorm")]
+    [InlineData("Heatwave")]
+    [InlineData("VolcanicEruption")]
+    [InlineData("FrostGale")]
+    [InlineData("Blizzard")]
+    [InlineData("Hailstorm")]
+    public async Task Ember_Dune_and_Frostveil_disasters_pass_the_kind_check(string kind)
+    {
+        // Từ migration 030: qua bước kiểm tra loại, dừng ở ô không tồn tại (không tạo vật cản thật).
+        var owner = await OwnerAsync();
+        var client = factory.As(await factory.CreateClient().RegisterAsync());
+        var response = await SendAsync(client, owner.PlayerId, new { kind, q = 99, r = 99 }, Key());
+        Assert.Equal("OBSTACLE_TILE_NOT_FOUND", await response.CodeAsync());
+    }
+
     [Fact]
     public async Task New_players_worlds_are_protected()
     {

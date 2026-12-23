@@ -199,13 +199,15 @@ public sealed class AdminPlayerTests(LumiApiFactory factory)
     {
         var admin = await AdminAsync();
         var target = await factory.CreateClient().RegisterAsync();
-        var db = factory.Services.GetRequiredService<NpgsqlDataSource>();
         // Only the generated test target is affected. Exercise the real commit path.
+        // The table owner adds and drops the test constraint; the API itself still runs as lumi_app.
         var id = Guid.Parse(target.PlayerId);
-        await using var install = db.CreateCommand($"""
+        await using var owner = new NpgsqlConnection(LumiApiFactory.OwnerConnectionString);
+        await owner.OpenAsync();
+        await using var install = new NpgsqlCommand($"""
             alter table action_log add constraint qa_audit_failure
             check (action <> 'admin.suspend' or details->>'playerId' <> '{id:D}') not valid
-            """);
+            """, owner);
         await install.ExecuteNonQueryAsync();
         try
         {
@@ -217,7 +219,7 @@ public sealed class AdminPlayerTests(LumiApiFactory factory)
         }
         finally
         {
-            await using var cleanup = db.CreateCommand("alter table action_log drop constraint qa_audit_failure");
+            await using var cleanup = new NpgsqlCommand("alter table action_log drop constraint if exists qa_audit_failure", owner);
             await cleanup.ExecuteNonQueryAsync();
         }
     }

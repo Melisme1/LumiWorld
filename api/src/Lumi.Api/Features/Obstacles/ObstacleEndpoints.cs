@@ -74,6 +74,17 @@ public static class ObstacleEndpoints
             if (!HasTile(snapshot, q, r))
                 return ApiProblem.Create(400, ErrorCodes.ObstacleTileNotFound, "That tile is not in this world.");
 
+            // Each disaster belongs to one island; the owner's game drops a mismatched one, so refuse it here
+            // (the sender's game refunds the fee on a 4xx). Nothing is written for a refused request.
+            string island = IslandOf(q, r);
+            if (!KindFitsIsland(kind, island))
+                return ApiProblem.Create(400, ErrorCodes.ObstacleKindNotAllowed,
+                    $"'{kind}' cannot be sent to a tile on the {island} island.");
+            // The game never erupts the volcano on its own crater tile (the desert centre).
+            if (kind == "VolcanicEruption" && IsIslandCenter("desert", q, r))
+                return ApiProblem.Create(400, ErrorCodes.ObstacleKindNotAllowed,
+                    "'VolcanicEruption' cannot be sent to the volcano at the centre of the desert island.");
+
             long sentToday = await CountSentTodayAsync(conn, tx, senderId, ct);
             if (sentToday >= cfg.ObstacleDailyLimit)
                 return ApiProblem.Create(409, ErrorCodes.ObstacleDailyLimit,
@@ -135,6 +146,38 @@ public static class ObstacleEndpoints
         cmd.Parameters.AddWithValue("p", playerId);
         return (string?)await cmd.ExecuteScalarAsync(ct);
     }
+
+    /// <summary>Island centres, same ids and order as the game's IslandCatalog.asset.</summary>
+    internal static readonly (string Id, int Q, int R)[] IslandCenters =
+        [("starter", 0, 0), ("wet", 45, 0), ("desert", 90, 0), ("frost", 135, 0)];
+
+    /// <summary>The island whose centre is nearest in hex steps (axial q, r); a tie goes to the earlier island.</summary>
+    internal static string IslandOf(int q, int r)
+    {
+        string best = IslandCenters[0].Id;
+        long bestDistance = long.MaxValue;
+        foreach (var (id, cq, cr) in IslandCenters)
+        {
+            long dq = (long)q - cq, dr = (long)r - cr;
+            long distance = (Math.Abs(dq) + Math.Abs(dr) + Math.Abs(dq + dr)) / 2;
+            if (distance < bestDistance) { best = id; bestDistance = distance; }
+        }
+        return best;
+    }
+
+    internal static bool IsIslandCenter(string island, int q, int r) =>
+        IslandCenters.Any(c => c.Id == island && c.Q == q && c.R == r);
+
+    /// <summary>Which island each disaster kind may target (names match the game's DisasterKind).</summary>
+    internal static bool KindFitsIsland(string kind, string island) => kind switch
+    {
+        "Obstacle" => true,
+        "ForestFire" => island == "starter",
+        "Cyclone" or "Drought" or "BarrenLand" => island is "starter" or "wet",
+        "Sandstorm" or "Heatwave" or "VolcanicEruption" => island == "desert",
+        "FrostGale" or "Blizzard" or "Hailstorm" => island == "frost",
+        _ => false
+    };
 
     /// <summary>Ô (q, r) có trong snapshot không. Snapshot đã được kiểm tra khung khi đăng lên.</summary>
     private static bool HasTile(string snapshotJson, int q, int r)
