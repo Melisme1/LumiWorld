@@ -523,6 +523,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool cleared = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var sunbreakManager) &&
                 sunbreakManager.TryUseRainbowSunbreak(currentHoverHex, targetTileObj, placementFee);
+            if (cleared) GameAudioManager.Instance?.PlayRainbowSunbreak();
             CancelPreview();
             return cleared;
         }
@@ -531,6 +532,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool shifted = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var shiftManager) &&
                 shiftManager.TryUseSolumbraShift(currentHoverHex, targetTileObj, placementFee);
+            if (shifted) GameAudioManager.Instance?.PlaySolumbraShift();
             CancelPreview();
             return shifted;
         }

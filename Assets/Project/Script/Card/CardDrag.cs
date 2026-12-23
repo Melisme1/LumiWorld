@@ -342,6 +342,8 @@ public class CardDrag : MonoBehaviour,
                 draggedCard.IsRainCard() ||
                 draggedCard.IsWindSweep() ||
                 draggedCard.IsThermalWarmth() ||
+                draggedCard.IsRainbowSunbreak() ||
+                draggedCard.IsSolumbraShift() ||
                 draggedCard.IsDivineRevival() ||
                 draggedCard.IsRestoreCard() ||
                 draggedCard.IsTerraformTool() ||
@@ -351,6 +353,10 @@ public class CardDrag : MonoBehaviour,
             {
                 if (string.Equals(draggedCard.islandId, "frost", System.StringComparison.OrdinalIgnoreCase))
                     GameAudioManager.Instance?.PlayFrostBiomePlace();
+                else if (string.Equals(draggedCard.islandId, "solumbra", System.StringComparison.OrdinalIgnoreCase) ||
+                         LumiWorld.Acs.LumiWorldUITheme.IsSolumbraName(draggedCard.cardID) ||
+                         LumiWorld.Acs.LumiWorldUITheme.IsSolumbraName(draggedCard.cardName))
+                    GameAudioManager.Instance?.PlaySolumbraBiomePlace($"{draggedCard.cardID} {draggedCard.cardName}");
                 else
                     GameAudioManager.Instance?.PlayPlace();
             }
