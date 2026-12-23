@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ using UnityEngine.UI;
 public class GemTopupUI : MonoBehaviour
 {
     private const float PanelWidth = 680f;
-    private const float PanelHeight = 600f;
+    private const float PanelHeight = 524f;
     private const float PollSeconds = 5f;
     private const float WaitMinutes = 15f;
 
@@ -169,7 +170,7 @@ public class GemTopupUI : MonoBehaviour
         packages.Clear();
         packages.AddRange(list.items);
         providers.Clear();
-        providers.AddRange(kinds.items);
+        providers.AddRange(kinds.items.Where(p => p != null && p.available)); // kênh chưa mở (SePay) thì không hiện nút
         if (chosen != null) chosen = packages.Find(p => p.id == chosen.id);
         RenderPackages();
         RenderProviders();
@@ -207,16 +208,16 @@ public class GemTopupUI : MonoBehaviour
         {
             PaymentProviderDto provider = providers[i];
             // Đang chờ một đơn vẫn bấm được: người chơi có thể đã đóng trang VNPay, chọn gói khác để thanh toán lại
-            bool usable = provider.available && chosen != null && !busy && AuthSession.IsLoggedIn;
+            bool usable = chosen != null && !busy && AuthSession.IsLoggedIn;
             RectTransform rect = EconomyHUD.CreateRect("Pay_" + provider.id, providerRow);
             SetTopLeft(rect, new Vector2(i * 228f, 0f), new Vector2(214f, 46f));
-            Button button = EconomyHUD.AddButton(rect, provider.available ? AccentColor : DisabledColor);
+            Button button = EconomyHUD.AddButton(rect, AccentColor);
             button.interactable = usable;
             string id = provider.id;
             button.onClick.AddListener(() => StartCoroutine(Pay(id)));
             TextMeshProUGUI label = EconomyHUD.CreateText("Label", rect, 17f, Color.white, TextAlignmentOptions.Center);
             EconomyHUD.Stretch(label.rectTransform);
-            label.text = provider.available ? "Pay with " + provider.name : provider.name + " (soon)";
+            label.text = "Pay with " + provider.name;
         }
     }
 
@@ -250,8 +251,7 @@ public class GemTopupUI : MonoBehaviour
         waiting = order;
         RenderProviders();
         Application.OpenURL(order.payUrl);
-        SetStatus($"Order {order.orderCode}: finish the payment in your browser, then come back. Waiting…\n" +
-                  "Closed the payment page? Choose another package or press \"Choose another package\".", false);
+        SetStatus(string.Empty, false); // hai nút bên dưới đủ cho biết đang chờ, không cần dòng chữ
         checkButton.gameObject.SetActive(true);
         stopWaitingButton.gameObject.SetActive(true);
         if (pollRoutine != null) StopCoroutine(pollRoutine);
@@ -360,11 +360,11 @@ public class GemTopupUI : MonoBehaviour
         SetTopLeft(providerRow, new Vector2(26f, -392f), new Vector2(PanelWidth - 52f, 46f));
 
         statusText = EconomyHUD.CreateText("Status", panel, 15f, MutedColor, TextAlignmentOptions.TopLeft);
-        SetTopLeft(statusText.rectTransform, new Vector2(26f, -452f), new Vector2(PanelWidth - 52f, 70f));
+        SetTopLeft(statusText.rectTransform, new Vector2(26f, -456f), new Vector2(PanelWidth - 52f, 56f));
         statusText.textWrappingMode = TextWrappingModes.Normal;
 
         RectTransform check = EconomyHUD.CreateRect("CheckAgain", panel);
-        SetTopLeft(check, new Vector2(26f, -532f), new Vector2(260f, 42f));
+        SetTopLeft(check, new Vector2(26f, -456f), new Vector2(260f, 42f));
         checkButton = EconomyHUD.AddButton(check, AccentColor);
         checkButton.onClick.AddListener(CheckNow);
         TextMeshProUGUI checkLabel = EconomyHUD.CreateText("Label", check, 16f, Color.white, TextAlignmentOptions.Center);
@@ -373,7 +373,7 @@ public class GemTopupUI : MonoBehaviour
         check.gameObject.SetActive(false);
 
         RectTransform stop = EconomyHUD.CreateRect("StopWaiting", panel);
-        SetTopLeft(stop, new Vector2(300f, -532f), new Vector2(260f, 42f));
+        SetTopLeft(stop, new Vector2(300f, -456f), new Vector2(260f, 42f));
         stopWaitingButton = EconomyHUD.AddButton(stop, DisabledColor);
         stopWaitingButton.onClick.AddListener(() => StopWaiting(null));
         TextMeshProUGUI stopLabel = EconomyHUD.CreateText("Label", stop, 16f, TextColor, TextAlignmentOptions.Center);
@@ -395,7 +395,7 @@ public class GemTopupUI : MonoBehaviour
         rect.anchoredPosition = new Vector2(0f, y);
         rect.sizeDelta = new Vector2(-12f, height);
         line.textWrappingMode = TextWrappingModes.NoWrap;
-        line.overflowMode = TextOverflowModes.Ellipsis;
+        line.overflowMode = TextOverflowModes.Overflow; // Ellipsis ẩn cả dòng khi font cao hơn khung (mất giá và số Gem)
         line.text = text;
     }
 
