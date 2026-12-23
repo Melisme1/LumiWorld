@@ -17,3 +17,15 @@ MonoBehaviour:
     art: {fileID: -143684995, guid: 24b88ace8dd554c4f9bd3f289a9b33a3, type: 3}
   - kind: Cyclone
     art: {fileID: -1736480165, guid: 24b88ace8dd554c4f9bd3f289a9b33a3, type: 3}
+  - kind: Sandstorm
+    art: {fileID: 21300000, guid: 373a69819665ab148b66f84ad4171c65, type: 3}
+  - kind: Heatwave
+    art: {fileID: 21300000, guid: 28c5a64f781443340bd9cdcabda2e7a2, type: 3}
+  - kind: VolcanicEruption
+    art: {fileID: 21300000, guid: 6edc196c84554f44cb98c24c3db8d4b6, type: 3}
+  - kind: FrostGale
+    art: {fileID: 21300000, guid: f426cab33c1352543ae74cc6d080e1a5, type: 3}
+  - kind: Blizzard
+    art: {fileID: 21300000, guid: ec30c2c38c945f14aa801b16ba6432d3, type: 3}
+  - kind: Hailstorm
+    art: {fileID: 21300000, guid: 8f0f3bfced575de4faedbf33c9d01912, type: 3}
