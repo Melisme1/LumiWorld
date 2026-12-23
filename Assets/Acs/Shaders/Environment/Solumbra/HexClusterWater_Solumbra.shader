@@ -4,6 +4,7 @@ Shader "LumiWorld/Solumbra/HexClusterWater_Solumbra"
     {
         [Header(Dual Phase Control)]
         _NightBlend("Night Phase Blend (0=Astrolabe Day, 1=Nebula Night)", Range(0.0, 1.0)) = 0.0
+        _DormantBlend("Dormant Slumber Blend (0=Active, 1=Sleeping)", Range(0.0, 1.0)) = 0.0
         _UseGlobalNightBlend("Use Global Solumbra Night Blend (0=Local, 1=Global)", Float) = 0.0
 
         [Header(Water Mask and Shoreline)]
@@ -111,6 +112,7 @@ Shader "LumiWorld/Solumbra/HexClusterWater_Solumbra"
 
             CBUFFER_START(UnityPerMaterial)
                 float _NightBlend;
+                float _DormantBlend;
                 float _UseGlobalNightBlend;
 
                 float _WaterThreshold;
@@ -322,6 +324,14 @@ Shader "LumiWorld/Solumbra/HexClusterWater_Solumbra"
                 }
 
                 half3 finalRGB = lerp(dayWaterRGB, nightWaterRGB, nightT);
+                half dormantT = saturate((half)_DormantBlend);
+                if (dormantT > 0.001h)
+                {
+                    half luma = dot(finalRGB, half3(0.299h, 0.587h, 0.114h));
+                    half3 slumberTint = lerp(half3(0.84h, 0.90h, 1.02h), half3(0.88h, 0.90h, 0.98h), nightT);
+                    half3 muted = lerp(finalRGB, half3(luma, luma, luma) * slumberTint, dormantT * 0.36h);
+                    finalRGB = lerp(finalRGB, muted * 0.66h, dormantT);
+                }
                 finalRGB = MixFog(finalRGB, i.fogFactor);
                 return half4(finalRGB, (half)shoreFeather);
             }

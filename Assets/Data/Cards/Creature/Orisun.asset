@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b12995f0b94ac36498b536349c9d9af6, type: 3}
+  m_Name: Orisun
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  cardID: creature_orisun
+  cardName: Orisun
+  cardImage: {fileID: 21300000, guid: 97933b2e06873e044ab6679b6b7ff7cf, type: 3}
+  cardType: 0
+  rarity: 0
+  islandId: solumbra
+  sharedAcrossRainIslands: 0
+  sharedAcrossUnlockedIslands: 0
+  onePerIsland: 0
+  reusable: 0
+  elevationChange: 0
+  isTriangleRain: 0
+  isTerraformTool: 0
+  isRestoreCard: 0
+  alternatePhaseCard: {fileID: 0}
+  primaryPhaseCard: {fileID: 0}
+  baseScore: 4
+  alwaysBaseScore: 0
+  shopPrice: 140
+  shopGemPrice: 0
+  gemPrice: 0
+  unlockInShopByDefault: 0
+  isBreedingCatalyst: 0
+  placementFee: 25
+  prefabToPlace: {fileID: 7756452870030374325, guid: c4166af258a4c70499e68950c62721db, type: 3}
+  useEffectPrefab: {fileID: 0}
+  useEffectOffset: {x: 0, y: 0.1, z: 0}
+  useEffectScale: 1
+  placementOffset: {x: 0, y: 0, z: 0}
+  replacesTile: 0
+  clearPropsOnTransform: 1
+  occupiesTile: 1
+  isRiverCard: 0
+  isSettlementCard: 0
+  buildingTypeId: 
+  buildingDisplayName: 
+  buildingUpgradeMethod: 0
+  buildingFunctionKind: 1
+  buildingMaxLevel: 5
+  animalSpeciesData: {fileID: 11400000, guid: 48c9df1ff1a79f44db5a6635acc377af, type: 2}
+  producedResource: {fileID: 0}
+  landResourceBonus: 0
+  biomeCycleDuration: 30
+  maxBiomeTilesOverride: 0
+  transformRules: []
+  habitatSpawnMargin: 0.85
+  habitatProps: []
+  groundCoverPrefabs: []
+  groundCoverCountRange: {x: 80, y: 120}
+  groundCoverScaleRange: {x: 0.9, y: 1.3}
+  allowedTilePrefabs: []

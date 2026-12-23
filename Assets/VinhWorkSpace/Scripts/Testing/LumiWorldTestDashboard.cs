@@ -545,6 +545,53 @@ namespace LumiWorld.Testing
             }
             GUILayout.EndHorizontal();
 
+            GUILayout.Space(8);
+            int instab = DisasterRuntimeManager.Instance != null ? DisasterRuntimeManager.Instance.GetSolumbraInstabilityCount() : 0;
+            int overflipLimit = DisasterRuntimeManager.Instance?.Balance != null ? DisasterRuntimeManager.Instance.Balance.solumbraOverflipThreshold : 3;
+            GUILayout.Label($"<b>🌗 THIÊN TAI ĐẢO 5 — SOLUMBRA (Bất ổn Overflip: {instab}/{overflipLimit}):</b>", headerStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🌑 Nhật Thực (All Ngày)", btnOrange))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnSolumbraDisaster(DisasterKind.SolarEclipse);
+            }
+            if (GUILayout.Button("🩸 Nguyệt Thực (All Đêm)", btnPurple))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnSolumbraDisaster(DisasterKind.LunarEclipse);
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("☄️ Bão Mặt Trời (1 Cụm Ngày)", btnRed))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnSolumbraDisaster(DisasterKind.SolarStorm);
+            }
+            if (GUILayout.Button("🕳️ Bóng Tối Xâm Thực (1 Cụm Đêm)", btnPurple))
+            {
+                DisasterRuntimeManager.Instance?.TestSpawnSolumbraDisaster(DisasterKind.UmbralCorruption);
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🃏 +3 SolumbraShift", btnGreen))
+            {
+                GiveCardById("SolumbraShift", 3);
+            }
+            if (GUILayout.Button("✨ +3 Divine Revival (Legend)", btnGreen))
+            {
+                GiveCardById("DivineRevival", 3);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Label("Xem nhanh viền màn hình động Đảo 5", headerStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Viền Nhật Thực", btnOrange))
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.SolarEclipse);
+            if (GUILayout.Button("Viền Nguyệt Thực", btnPurple))
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.LunarEclipse);
+            if (GUILayout.Button("Viền Bão Mặt Trời", btnRed))
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.SolarStorm);
+            if (GUILayout.Button("Viền Bóng Tối", btnPurple))
+                IslandAtmosphericEdgeOverlayUI.TryPreviewOverlay(DisasterKind.UmbralCorruption);
+            GUILayout.EndHorizontal();
+
             GUILayout.EndVertical();
             GUILayout.EndScrollView();
         }
@@ -559,9 +606,10 @@ namespace LumiWorld.Testing
             var prod = ResourceProductionRuntime.Instance;
             bool heatUnlocked = ResourceProductionRuntime.IsHeatFeverUnlocked();
             bool frostUnlocked = ResourceProductionRuntime.IsFrostColdUnlocked();
+            bool solumbraUnlocked = ResourceProductionRuntime.IsSolumbraIllnessUnlocked();
 
             GUILayout.BeginVertical(sectionStyle);
-            GUILayout.Label("<b>🩺 BỆNH SINH VẬT 4 ĐẢO (PHASE 5C)</b>", headerStyle);
+            GUILayout.Label("<b>🩺 BỆNH SINH VẬT 5 ĐẢO</b>", headerStyle);
 
             if (prod == null)
             {
@@ -572,8 +620,9 @@ namespace LumiWorld.Testing
             }
 
             GUILayout.Label(
-                $"<b>Cổng mở bệnh:</b>  Sốt nóng (Đảo 3): {(heatUnlocked ? "<color=#4ADE80>ĐÃ MỞ</color>" : "<color=#F87171>CHƯA MỞ</color>")}   |   " +
-                $"Cảm lạnh (Đảo 4): {(frostUnlocked ? "<color=#4ADE80>ĐÃ MỞ</color>" : "<color=#F87171>CHƯA MỞ</color>")}",
+                $"<b>Cổng mở bệnh:</b>  Sốt nóng (I3): {(heatUnlocked ? "<color=#4ADE80>MỞ</color>" : "<color=#F87171>KHÓA</color>")} | " +
+                $"Cảm lạnh (I4): {(frostUnlocked ? "<color=#4ADE80>MỞ</color>" : "<color=#F87171>KHÓA</color>")} | " +
+                $"Bệnh Nhật Thực (I5): {(solumbraUnlocked ? "<color=#4ADE80>MỞ</color>" : "<color=#F87171>KHÓA</color>")}",
                 statusStyle);
 
             illnessBypassIslandGate = GUILayout.Toggle(
@@ -607,6 +656,13 @@ namespace LumiWorld.Testing
             if (GUILayout.Button("🌧️ Ốm Ẩm / Cảm Thường (Đảo 1-2)", btnNormal))
             {
                 TriggerCheatInfect(prod, CreatureIllnessKind.GeneralDamp, CreatureIllnessSeverity.Normal, HabitatIsland.Starter);
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🌘 Bệnh Nhật Thực (EclipseSickness · Đảo 5)", btnPurple))
+            {
+                TriggerCheatInfect(prod, CreatureIllnessKind.EclipseSickness, CreatureIllnessSeverity.Severe, HabitatIsland.Solumbra);
             }
             GUILayout.EndHorizontal();
 
@@ -823,6 +879,23 @@ namespace LumiWorld.Testing
                 GUILayout.EndHorizontal();
             }
             GUI.enabled = enabledBefore;
+
+            GUILayout.Space(4);
+            GUILayout.BeginHorizontal();
+#if UNITY_EDITOR
+            if (GUILayout.Button("🌙 Discover Solumbra", btnPurple))
+            {
+                LumiWorld.Acs.Islands.IslandRuntimeManager.Instance?.DiscoverForEditor("solumbra");
+            }
+#endif
+            if (GUILayout.Button("🃏 +6 Solumbra Natures", btnGreen))
+            {
+                GiveCardById("eden_day_001", 6);
+                GiveCardById("mothhaven_day_001", 6);
+                GiveCardById("starwell_day_001", 6);
+                GiveCardById("SolumbraShift", 3);
+            }
+            GUILayout.EndHorizontal();
             GUILayout.EndVertical();
         }
 

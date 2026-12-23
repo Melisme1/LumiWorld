@@ -152,9 +152,9 @@ namespace LumiWorld.Acs
                 if (record.CardType != CardType.Terrain || !catalog.TryGetHabitat(record.CardID, out var definition)) continue;
                 if (record.GetComponentInParent<SettlementTile>() != null) continue;
                 var identity = identities[record];
-                // Ô đã cháy không còn là môi trường: không tính vào biome (cụm nối cũng đã bỏ qua ô cháy).
+                // Ô đã cháy/đóng băng vỡ/tàn tích Solumbra không còn là môi trường hoạt động cho tới khi hồi phục.
                 if (worldGenerator.MapTiles.TryGetValue(identity.HomeHex, out var burnedGround) && burnedGround != null &&
-                    TileDisasterState.TryGet(burnedGround, out var burnState) && burnState.isBurned) continue;
+                    TileDisasterState.TryGet(burnedGround, out var burnState) && burnState.IsDestroyed) continue;
                 if (terrainByHex.ContainsKey(identity.HomeHex))
                 { diagnostics.Add("Hai Nature cards tại " + identity.HomeHex + "; kiểm tra placement."); continue; }
                 if (record.clusterId <= 0) HexBiomeClusterConnector.Instance.AssignCluster(record);
@@ -299,7 +299,7 @@ namespace LumiWorld.Acs
             }
             else
             {
-                reason = habitat.island == HabitatIsland.Wet
+                reason = HabitatDataRules.UsesTriangleFormation(habitat.island)
                     ? "Form a 3, 6, or 10-hex biome triangle first to house a creature."
                     : "Connect at least 3 matching biome tiles to house a creature.";
                 return false;
@@ -313,7 +313,9 @@ namespace LumiWorld.Acs
             if (habitat == null) return false;
             if (worldGenerator == null) worldGenerator = FindAnyObjectByType<HexWorldGenerator>();
             if (worldGenerator == null || worldGenerator.MapTiles == null)
-                return habitat.island == HabitatIsland.Wet && habitat.affinity == BiomeAffinity.Lilywater;
+                return (habitat.island == HabitatIsland.Wet && habitat.affinity == BiomeAffinity.Lilywater)
+                    || habitat.affinity == BiomeAffinity.StarwellDay
+                    || habitat.affinity == BiomeAffinity.StarwellNight;
 
             bool foundAnyBiomeSurface = false;
 

@@ -280,6 +280,7 @@ public class AchievementManager : MonoBehaviour
             case HabitatIsland.Wet: return "wet";
             case HabitatIsland.Arid: return "desert";
             case HabitatIsland.Frost: return "frost";
+            case HabitatIsland.Solumbra: return "solumbra";
             default: return "starter";
         }
     }
@@ -289,6 +290,7 @@ public class AchievementManager : MonoBehaviour
         if (string.Equals(chapterId, "wet", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Wet;
         if (string.Equals(chapterId, "desert", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Arid;
         if (string.Equals(chapterId, "frost", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Frost;
+        if (string.Equals(chapterId, "solumbra", StringComparison.OrdinalIgnoreCase)) return HabitatIsland.Solumbra;
         return HabitatIsland.Starter;
     }
 
@@ -311,7 +313,7 @@ public class AchievementManager : MonoBehaviour
 
     private static string GoalKey(string island, string id) => island == "starter" ? id : island + ":" + id;
 
-    private static readonly string[] IslandChapterIds = { "starter", "wet", "desert", "frost" };
+    private static readonly string[] IslandChapterIds = { "starter", "wet", "desert", "frost", "solumbra" };
 
     private void InitializeIslandChapters()
     {
@@ -350,6 +352,7 @@ public class AchievementManager : MonoBehaviour
         }
         EnsureCapstone19HexAchievements();
         EnsureFrostveilEpicAchievements();
+        EnsureSolumbraLegendAchievements();
     }
 
     // Mốc Capstone mỗi đảo: mở rộng trọn Vòng 1 (1 cụm trung tâm + 6 cụm kề = 7 cụm = 133 hex) để nhận Gacha Epic/Legend.
@@ -361,7 +364,10 @@ public class AchievementManager : MonoBehaviour
         {
             string key = GoalKey(isl, "ACH_CAPSTONE_19HEX");
             if (achievements.Exists(g => g.id == key)) continue;
-            string islName = isl == "starter" ? "Starter Island" : (isl == "wet" ? "Wet Island" : (isl == "desert" ? "Ember Dune" : "Frostveil"));
+            string islName = isl == "starter" ? "Starter Island"
+                : (isl == "wet" ? "Wet Island"
+                : (isl == "desert" ? "Ember Dune"
+                : (isl == "frost" ? "Frostveil" : "Solumbra")));
             var goal = new AchievementGoal
             {
                 islandId = isl,
@@ -420,6 +426,49 @@ public class AchievementManager : MonoBehaviour
                 rewardSpecificCardId = "creature_cresselune",
                 rewardBonusLabel = "Cresselune",
                 isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(cresseluneKey)
+            });
+        }
+    }
+
+    private void EnsureSolumbraLegendAchievements()
+    {
+        const string seraphleoKey = "solumbra:ACH_SOLUMBRA_LEGEND_SERAPHLEO";
+        if (!achievements.Exists(g => g.id == seraphleoKey))
+        {
+            achievements.Add(new AchievementGoal
+            {
+                islandId = "solumbra",
+                id = seraphleoKey,
+                title = "Solar Sovereign",
+                description = "Establish all 3 Solumbra Day Biomes (Eden, Mothhaven, Starwell Day, 3+ hex each) to awaken Legend Seraphleo",
+                targetCount = 3,
+                currentCount = Mathf.Min(3, SavedProgress?.achievementProgress.Find(r => r.id == seraphleoKey)?.count ?? 0),
+                rewardCoins = 160,
+                harmonyPoints = 45,
+                rewardGems = 4,
+                rewardSpecificCardId = "creature_seraphleo",
+                rewardBonusLabel = "Seraphleo",
+                isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(seraphleoKey)
+            });
+        }
+
+        const string eclipsarKey = "solumbra:ACH_SOLUMBRA_LEGEND_ECLIPSAR";
+        if (!achievements.Exists(g => g.id == eclipsarKey))
+        {
+            achievements.Add(new AchievementGoal
+            {
+                islandId = "solumbra",
+                id = eclipsarKey,
+                title = "Umbral Eclipse",
+                description = "Establish all 3 Solumbra Night Biomes (Eden, Mothhaven, Starwell Night, 3+ hex each) to awaken Legend Eclipsar",
+                targetCount = 3,
+                currentCount = Mathf.Min(3, SavedProgress?.achievementProgress.Find(r => r.id == eclipsarKey)?.count ?? 0),
+                rewardCoins = 160,
+                harmonyPoints = 45,
+                rewardGems = 4,
+                rewardSpecificCardId = "creature_eclipsar",
+                rewardBonusLabel = "Eclipsar",
+                isClaimed = SavedProgress != null && SavedProgress.claimedAchievementIds.Contains(eclipsarKey)
             });
         }
     }
@@ -662,6 +711,20 @@ public class AchievementManager : MonoBehaviour
                 if (groups.Exists(h => h.affinity == BiomeAffinity.Driftfloe && h.HexCount >= 3)) mainBiomesFormed++;
                 UpdateObservedGoal("frost", "ACH_FROST_EPIC_AURORADON", mainBiomesFormed);
                 UpdateObservedGoal("frost", "ACH_FROST_EPIC_CRESSELUNE", creatures);
+            }
+            else if (chapter == "solumbra")
+            {
+                int dayBiomesFormed = 0;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.EdenDay && h.HexCount >= 3)) dayBiomesFormed++;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.MothhavenDay && h.HexCount >= 3)) dayBiomesFormed++;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.StarwellDay && h.HexCount >= 3)) dayBiomesFormed++;
+                UpdateObservedGoal("solumbra", "ACH_SOLUMBRA_LEGEND_SERAPHLEO", dayBiomesFormed);
+
+                int nightBiomesFormed = 0;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.EdenNight && h.HexCount >= 3)) nightBiomesFormed++;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.MothhavenNight && h.HexCount >= 3)) nightBiomesFormed++;
+                if (groups.Exists(h => h.affinity == BiomeAffinity.StarwellNight && h.HexCount >= 3)) nightBiomesFormed++;
+                UpdateObservedGoal("solumbra", "ACH_SOLUMBRA_LEGEND_ECLIPSAR", nightBiomesFormed);
             }
         }
 
@@ -1016,7 +1079,7 @@ public class AchievementManager : MonoBehaviour
             var resource = manager.Catalog.FindResource(item.ResourceId);
             if (resource == null) continue;
             var island = HabitatDataRules.GetIsland(resource.affinity);
-            if (island == HabitatIsland.Starter || island == HabitatIsland.Wet || island == HabitatIsland.Arid || island == HabitatIsland.Frost)
+            if (island == HabitatIsland.Starter || island == HabitatIsland.Wet || island == HabitatIsland.Arid || island == HabitatIsland.Frost || island == HabitatIsland.Solumbra)
                 ReportProgress("ACH_HARVEST_10", 1, ResolveChapterId(island));
         }
     }

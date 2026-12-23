@@ -362,6 +362,12 @@ public static class HabitatCreaturePanelStyle
             case BiomeAffinity.Frostspire: return "Frostspire";
             case BiomeAffinity.Driftfloe: return "Driftfloe";
             case BiomeAffinity.Aurorafield: return "Aurorafield";
+            case BiomeAffinity.EdenDay: return "Eden (Day)";
+            case BiomeAffinity.EdenNight: return "Eden (Night)";
+            case BiomeAffinity.MothhavenDay: return "Mothhaven (Day)";
+            case BiomeAffinity.MothhavenNight: return "Mothhaven (Night)";
+            case BiomeAffinity.StarwellDay: return "Starwell (Day)";
+            case BiomeAffinity.StarwellNight: return "Starwell (Night)";
             default: return "Leafwood";
         }
     }

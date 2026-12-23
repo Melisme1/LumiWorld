@@ -109,6 +109,7 @@ public class DisasterSaveData
     public bool saved;
     public int instanceCounter;
     public List<double> windUseAges = new List<double>();
+    public List<double> solumbraShiftUseAges = new List<double>();
     public double nextSpawnInSeconds = -1;   // -1: chưa có lịch
     public double nextFrostIceSpawnInSeconds = -1; // -1: chưa có lịch mọc băng Frostveil
     public List<string> appliedInboxObstacleIds = new List<string>();
@@ -123,6 +124,7 @@ public class DisasterTileRecord
     public bool hasObstacle;
     public bool isBurned;
     public bool isFrozenRuins;
+    public bool isSolumbraRuins;
     public float aridity;
     public bool hasReceivedWater;
     public float health = -1f;

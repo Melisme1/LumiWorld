@@ -84,11 +84,14 @@ namespace LumiWorld.Acs
 
                 if (entry.root != null && (verticalBobAmplitude > 0f || lateralSwayAmplitude > 0f))
                 {
-                    float phaseRad = (t * organicMotionFrequency + entry.phaseOffset) * Mathf.PI * 2f;
+                    bool isSleeping = clipName.IndexOf("Sleep", StringComparison.OrdinalIgnoreCase) >= 0;
+                    float ampScale = isSleeping ? 0.28f : 1f;
+                    float freqScale = isSleeping ? 0.60f : 1f;
+                    float phaseRad = (t * organicMotionFrequency * freqScale + entry.phaseOffset) * Mathf.PI * 2f;
                     Vector3 offset = new Vector3(
-                        Mathf.Sin(phaseRad * 0.75f) * lateralSwayAmplitude,
-                        Mathf.Sin(phaseRad) * verticalBobAmplitude,
-                        Mathf.Cos(phaseRad * 0.65f) * lateralSwayAmplitude * 0.5f);
+                        Mathf.Sin(phaseRad * 0.75f) * lateralSwayAmplitude * ampScale,
+                        Mathf.Sin(phaseRad) * verticalBobAmplitude * ampScale,
+                        Mathf.Cos(phaseRad * 0.65f) * lateralSwayAmplitude * 0.5f * ampScale);
                     entry.root.localPosition = entry.baseLocalPos + offset;
                 }
             }

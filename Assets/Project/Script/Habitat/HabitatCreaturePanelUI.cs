@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using LumiWorld.Acs;
+using LumiWorld.Acs.TimeSystem;
 using LumiWorld.Economy.Crafting;
 using LumiWorld.WildIncident;
 
@@ -63,6 +64,9 @@ public class HabitatCreaturePanelUI : MonoBehaviour
     private bool lastDisasterBannerVisible;
     private RectTransform wildPackAlertRect;
     private RectTransform harmonyDiscordRect;
+    private RectTransform dormantPhaseAlertRect;
+    private TextMeshProUGUI dormantPhaseTitleText;
+    private TextMeshProUGUI dormantPhaseSubtitleText;
     private RectTransform residentsHeaderRect;
     private TextMeshProUGUI residentsHeaderText;
     private RectTransform creatureGridRoot;
@@ -532,6 +536,33 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         harmonyDiscordRect = CreateProductionAlert("HarmonyDiscordBanner", "Ecological Discord (-100%)",
             "Separate Passive and Aggressive creatures to resume", P05ResidentsWidth - 48f);
 
+        dormantPhaseAlertRect = CreateProductionAlert("DormantPhaseBanner", "Dormant Phase (0%)",
+            "Resting off-phase — wait or cast Solumbra Shift to awaken", P05ResidentsWidth - 48f);
+        if (dormantPhaseAlertRect != null)
+        {
+            var bgImg = dormantPhaseAlertRect.GetComponent<Image>();
+            if (bgImg != null)
+            {
+                bgImg.sprite = LumiWorldUITheme.GetBorderedSurfaceSprite(
+                    "P05_DormantAlert_R14",
+                    new Color(0.93f, 0.94f, 0.99f, 1f),
+                    new Color(0.55f, 0.58f, 0.84f, 1f),
+                    14, 1.4f);
+            }
+            var tTr = dormantPhaseAlertRect.Find("Title");
+            var sTr = dormantPhaseAlertRect.Find("Subtitle");
+            if (tTr != null)
+            {
+                dormantPhaseTitleText = tTr.GetComponent<TextMeshProUGUI>();
+                if (dormantPhaseTitleText != null) dormantPhaseTitleText.color = new Color(0.24f, 0.27f, 0.58f, 1f);
+            }
+            if (sTr != null)
+            {
+                dormantPhaseSubtitleText = sTr.GetComponent<TextMeshProUGUI>();
+                if (dormantPhaseSubtitleText != null) dormantPhaseSubtitleText.color = new Color(0.32f, 0.35f, 0.56f, 1f);
+            }
+        }
+
         Button wpLocateBtn = LumiWorldUITheme.CreatePillButton(
             wildPackAlertRect,
             "LocateAlphaBtn",
@@ -793,7 +824,15 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         return rect;
     }
 
-    private void UpdatePanel1DynamicLayout(int residentCount, bool isDisrupted, bool discord, bool hasDisaster, float auraSectionHeight)
+    private bool IsCurrentSolumbraHabitatDormant()
+    {
+        if (currentHabitat == null || currentHabitat.island != HabitatIsland.Solumbra) return false;
+        var dayNight = GlobalDayNightRuntime.Instance;
+        if (dayNight == null) return false;
+        return !HabitatDataRules.IsBiomeActiveForPhase(currentHabitat.affinity, dayNight.IsNight);
+    }
+
+    private void UpdatePanel1DynamicLayout(int residentCount, bool isDisrupted, bool discord, bool hasDisaster, float auraSectionHeight, bool isDormant = false)
     {
         if (disasterAlertRect != null)
             disasterAlertRect.gameObject.SetActive(hasDisaster);
@@ -801,9 +840,25 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             wildPackAlertRect.gameObject.SetActive(isDisrupted && !hasDisaster);
         if (harmonyDiscordRect != null)
             harmonyDiscordRect.gameObject.SetActive(discord && !isDisrupted && !hasDisaster);
+
+        bool showDormant = isDormant && !hasDisaster && !isDisrupted && !discord;
+        if (dormantPhaseAlertRect != null)
+        {
+            dormantPhaseAlertRect.gameObject.SetActive(showDormant);
+            if (showDormant)
+            {
+                bool isNight = GlobalDayNightRuntime.Instance != null && GlobalDayNightRuntime.Instance.IsNight;
+                if (dormantPhaseTitleText != null)
+                    dormantPhaseTitleText.text = isNight ? "Dormant at Night (0%)" : "Dormant at Day (0%)";
+                if (dormantPhaseSubtitleText != null)
+                    dormantPhaseSubtitleText.text = isNight
+                        ? "Day biome sleeping — wait for Dawn or cast Solumbra Shift"
+                        : "Night biome sleeping — wait for Dusk or cast Solumbra Shift";
+            }
+        }
         lastDisasterBannerVisible = hasDisaster;
 
-        float alertY = (hasDisaster || isDisrupted || discord) ? P05AlertHeight : 0f;
+        float alertY = (hasDisaster || isDisrupted || discord || showDormant) ? P05AlertHeight : 0f;
         float baseOffset = P05HealthRowHeight + alertY;
         float extraY = residentCount >= 4 ? P05ResidentsExtraRowHeight : 0f;
         float auraDelta = auraSectionHeight > 0.5f ? auraSectionHeight + 10f : 0f;
@@ -2239,7 +2294,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             EcologicalHarmonyRules.EvaluateHabitat(currentHabitat,
                 id => EcologicalHarmonyRules.ResolveTemperament(id, manager.Catalog)).isDiscord;
         bool hasDisaster = RefreshBiomeHealthStrip();
-        UpdatePanel1DynamicLayout(currentResidents, isDisrupted, discord, hasDisaster, auraSectionHeight);
+        bool isDormant = IsCurrentSolumbraHabitatDormant();
+        UpdatePanel1DynamicLayout(currentResidents, isDisrupted, discord, hasDisaster, auraSectionHeight, isDormant);
 
         foreach (var old in spawnedSlotButtons)
         {
@@ -2425,6 +2481,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         bool isLow = hunger != null && !isHungry && hunger.Satiety <= feedThreshold + 1e-4;
         bool isIll = illness != null && illness.IsIll;
         bool isRecovering = illness != null && illness.IsRecovering;
+        bool isSleeping = IsCurrentSolumbraHabitatDormant();
 
         Color statusCol;
         string statusText;
@@ -2441,6 +2498,12 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             statusCol = new Color(0.12f, 0.54f, 0.46f, 1f);
             int recSec = Mathf.Max(1, Mathf.CeilToInt((float)illness.RecoverySecondsRemaining));
             statusText = $"Healing · {recSec}s";
+            showAlertBadge = false;
+        }
+        else if (isSleeping)
+        {
+            statusCol = new Color(0.36f, 0.40f, 0.74f, 1f);
+            statusText = "Sleeping · 0%";
             showAlertBadge = false;
         }
         else if (isHungry)
@@ -2978,6 +3041,8 @@ public class HabitatCreaturePanelUI : MonoBehaviour
                     : new Color(0.16f, 0.45f, 0.72f, 1f);
             case CreatureIllnessKind.HeatFever:
                 return new Color(0.82f, 0.27f, 0.12f, 1f);
+            case CreatureIllnessKind.EclipseSickness:
+                return new Color(0.50f, 0.24f, 0.72f, 1f);
             default:
                 return LumiWorldUITheme.Error;
         }

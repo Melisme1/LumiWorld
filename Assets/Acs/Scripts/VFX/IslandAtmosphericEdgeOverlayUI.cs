@@ -197,6 +197,20 @@ namespace LumiWorld.Acs
                     framePath = "VFX/Textures/T_Overlay_Monsoon_Frame";
                     emissivePath = "VFX/Textures/T_Overlay_Monsoon_Emissive";
                     break;
+                case DisasterKind.SolarEclipse:
+                    framePath = "VFX/Textures/T_Overlay_SolarEclipse_Frame";
+                    break;
+                case DisasterKind.LunarEclipse:
+                    framePath = "VFX/Textures/T_Overlay_LunarEclipse_Frame";
+                    break;
+                case DisasterKind.SolarStorm:
+                    framePath = "VFX/Textures/T_Overlay_SolarStorm_Frame";
+                    emissivePath = "VFX/Textures/T_Overlay_SolarStorm_Emissive";
+                    break;
+                case DisasterKind.UmbralCorruption:
+                    framePath = "VFX/Textures/T_Overlay_UmbralCorruption_Frame";
+                    emissivePath = "VFX/Textures/T_Overlay_UmbralCorruption_Emissive";
+                    break;
                 default:
                     overlayImage.color = Color.white;
                     return;
@@ -264,6 +278,22 @@ namespace LumiWorld.Acs
                 case DisasterKind.MonsoonTempest:
                     shaderMode = 10f;
                     requiredIslandId = "wet";
+                    return true;
+                case DisasterKind.SolarEclipse:
+                    shaderMode = 11f;
+                    requiredIslandId = "solumbra";
+                    return true;
+                case DisasterKind.LunarEclipse:
+                    shaderMode = 12f;
+                    requiredIslandId = "solumbra";
+                    return true;
+                case DisasterKind.SolarStorm:
+                    shaderMode = 13f;
+                    requiredIslandId = "solumbra";
+                    return true;
+                case DisasterKind.UmbralCorruption:
+                    shaderMode = 14f;
+                    requiredIslandId = "solumbra";
                     return true;
                 default:
                     shaderMode = 0f;

@@ -22,6 +22,12 @@ namespace LumiWorld.Acs
                 case BiomeAffinity.Driftfloe:
                 case BiomeAffinity.Crystalglade:
                 case BiomeAffinity.Frostspire:
+                case BiomeAffinity.EdenDay:
+                case BiomeAffinity.EdenNight:
+                case BiomeAffinity.MothhavenDay:
+                case BiomeAffinity.MothhavenNight:
+                case BiomeAffinity.StarwellDay:
+                case BiomeAffinity.StarwellNight:
                     return true;
                 // Aurorafield (Frostveil Secret Biome) and Starter/Arid biomes allow any valid elevation.
                 default:
@@ -52,6 +58,17 @@ namespace LumiWorld.Acs
                 case BiomeAffinity.Aurorafield:
                     return elevation >= LowElevation && elevation <= HighElevation;
 
+                // Solumbra (Island 5): Low = Starwell, Med = Mothhaven, High = Eden (both Day & Night variants)
+                case BiomeAffinity.StarwellDay:
+                case BiomeAffinity.StarwellNight:
+                    return elevation == LowElevation;
+                case BiomeAffinity.MothhavenDay:
+                case BiomeAffinity.MothhavenNight:
+                    return elevation == MedElevation;
+                case BiomeAffinity.EdenDay:
+                case BiomeAffinity.EdenNight:
+                    return elevation == HighElevation;
+
                 default:
                     return true;
             }
@@ -67,6 +84,15 @@ namespace LumiWorld.Acs
                     return "Crystalglade can only be placed on Medium elevation tiles.";
                 case BiomeAffinity.Frostspire:
                     return "Frostspire can only be placed on High elevation tiles.";
+                case BiomeAffinity.StarwellDay:
+                case BiomeAffinity.StarwellNight:
+                    return "Starwell can only be placed on Low elevation tiles.";
+                case BiomeAffinity.MothhavenDay:
+                case BiomeAffinity.MothhavenNight:
+                    return "Mothhaven can only be placed on Medium elevation tiles.";
+                case BiomeAffinity.EdenDay:
+                case BiomeAffinity.EdenNight:
+                    return "Eden can only be placed on High elevation tiles.";
                 default:
                     return "This Nature needs a different elevation.";
             }

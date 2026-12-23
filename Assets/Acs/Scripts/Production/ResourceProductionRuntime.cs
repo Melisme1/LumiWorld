@@ -29,6 +29,7 @@ namespace LumiWorld.Acs
         private ProductionLedger ledger;
         private CareProductionSimulation simulation;
         private GameTimeRuntime timeRuntime;
+        private GlobalDayNightRuntime dayNightRuntime;
         private GameClock clock;
         private double ProductionSeconds => clock.Read().GameSeconds;
         private string settingsFingerprint;
@@ -106,6 +107,12 @@ namespace LumiWorld.Acs
             timeRuntime = GameTimeRuntime.Instance;
             clock = timeRuntime.Clock;
             timeRuntime.PauseChanged += OnPauseChanged;
+            dayNightRuntime = GlobalDayNightRuntime.Instance;
+            if (dayNightRuntime != null)
+            {
+                dayNightRuntime.PhaseChanged -= OnGlobalDayNightPhaseChanged;
+                dayNightRuntime.PhaseChanged += OnGlobalDayNightPhaseChanged;
+            }
             if (habitatManager == null) habitatManager = GetComponent<HabitatRuntimeManager>();
             worldGenerator = FindAnyObjectByType<HexWorldGenerator>();
             if (ledger == null) ledger = new ProductionLedger();
@@ -259,6 +266,27 @@ namespace LumiWorld.Acs
                 return rates;
             }
 
+            float phaseMultiplier = 1f;
+            bool isSolumbraActivePhase = false;
+            if (habitat.island == HabitatIsland.Solumbra)
+            {
+                if (dayNightRuntime == null) dayNightRuntime = GlobalDayNightRuntime.Instance;
+                bool isNight = dayNightRuntime != null && dayNightRuntime.IsNight;
+                phaseMultiplier = HabitatDataRules.GetPhaseProductivityMultiplier(habitat.affinity, isNight);
+                if (phaseMultiplier <= 0.0001f)
+                {
+                    string sleepReason = isNight ? "Sleeping · Active during Day." : "Sleeping · Active during Night.";
+                    foreach (ProductionSlotRate rate in rates)
+                    {
+                        if (rate == null) continue;
+                        rate.unitsPerMinute = 0;
+                        rate.reason = sleepReason;
+                    }
+                    return rates;
+                }
+                isSolumbraActivePhase = phaseMultiplier > 1.001f;
+            }
+
             float multiplier = 1f;
             if (habitat.members != null && worldGenerator != null &&
                 DisasterRuntimeManager.TryGetActive(out var disasterManager))
@@ -274,7 +302,7 @@ namespace LumiWorld.Acs
 
             bool hasRiverBuff = RiverProductivityBonus > 0f && HabitatHasRiverBuff(habitat);
             float riverFactor = hasRiverBuff ? (1f + RiverProductivityBonus) : 1f;
-            float effectiveMultiplier = multiplier * riverFactor;
+            float effectiveMultiplier = multiplier * riverFactor * phaseMultiplier;
 
             if (Mathf.Abs(effectiveMultiplier - 1f) < 0.001f) return rates;
             foreach (ProductionSlotRate rate in rates)
@@ -287,6 +315,15 @@ namespace LumiWorld.Acs
                     {
                         rate.reason = "Cyclone làm giảm năng suất môi trường còn " +
                             (effectiveMultiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%.";
+                    }
+                    else if (isSolumbraActivePhase && hasRiverBuff)
+                    {
+                        rate.reason = "Active phase (+30%) + Stream boost (+" +
+                            (RiverProductivityBonus * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%).";
+                    }
+                    else if (isSolumbraActivePhase)
+                    {
+                        rate.reason = "Active phase (+30%).";
                     }
                     else if (hasRiverBuff)
                     {
@@ -323,6 +360,8 @@ namespace LumiWorld.Acs
 
             var fingerprint = new StringBuilder();
             fingerprint.Append("RB=").Append(Mathf.RoundToInt(RiverProductivityBonus * 1000f)).Append(';');
+            bool isNightNow = (dayNightRuntime ?? GlobalDayNightRuntime.Instance)?.IsNight == true;
+            fingerprint.Append("GN=").Append(isNightNow ? '1' : '0').Append(';');
             foreach (HabitatState habitat in habitatManager.Habitats)
             {
                 if (habitat == null || habitat.members == null) continue;
@@ -926,6 +965,14 @@ namespace LumiWorld.Acs
             }
         }
 
+        private void OnGlobalDayNightPhaseChanged(DayNightPhase previous, DayNightPhase current, bool manual)
+        {
+            if (!Application.isPlaying || ledger == null || simulation == null || habitatManager == null) return;
+            // Settle elapsed production at the previous phase rates before toggling Solumbra Active/Dormant multipliers.
+            simulation.AdvanceTo(ProductionSeconds);
+            Synchronize();
+        }
+
         private void OnFoodConsumed(string individualId, string speciesId, string foodId, int unitsConsumed)
         {
             if (!Application.isPlaying || WorldLaunch.IsVisit || unitsConsumed <= 0) return;
@@ -944,6 +991,11 @@ namespace LumiWorld.Acs
             if (simulation != null) simulation.FoodConsumed -= OnFoodConsumed;
             if (Application.isPlaying && clock != null) simulation?.Stop(ProductionSeconds);
             if (timeRuntime != null) timeRuntime.PauseChanged -= OnPauseChanged;
+            if (dayNightRuntime != null)
+            {
+                dayNightRuntime.PhaseChanged -= OnGlobalDayNightPhaseChanged;
+                dayNightRuntime = null;
+            }
             if (subscribed && habitatManager != null)
             {
                 habitatManager.BeforeStateChanged -= BeforeHabitatChange;

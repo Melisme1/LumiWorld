@@ -454,7 +454,7 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
                     outRgb = cycCol + half3(0.88, 0.99, 1.0) * spray * 1.05;
                     outAlpha = saturate(max(cA.a, cB.a * 0.85) * 0.94 + spray * 0.70);
                 }
-                else
+                else if (_Mode < 10.5)
                 {
                     // ================================================================
                     // MODE 10: MONSOON TEMPEST (Wet T3 Boss) — Dark thunderclouds + torrential rain + crackling cyan lightning pulses
@@ -488,6 +488,38 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
                     outRgb = lerp(haloCol, stormCol, frameA);
                     outRgb += half3(0.70, 0.95, 1.0) * rainFlash * 1.30;
                     outAlpha = saturate(max(frameA * 0.98, cornerHalo) + rainFlash * 0.80);
+                }
+
+                else
+                {
+                    // Solumbra shares the dynamic texture pair with modes 6..10.
+                    bool boss = _Mode > 12.5;
+                    bool solar = _Mode < 11.5 || (_Mode > 12.5 && _Mode < 13.5);
+                    float scale = boss ? lerp(1.09, 1.00, _Intensity) : lerp(1.04, 1.00, _Intensity);
+                    float pulse = 0.5 + 0.5 * sin(angle * 4.0 - t * (solar ? 1.5 : 0.85));
+                    float drift = boss && solar ? sin(t * 26.0) * 0.0013 : (pulse - 0.5) * 0.007;
+                    float2 p = saturate(centered * scale + 0.5 + float2(drift, -drift) * edgePin);
+                    half4 paint = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, p);
+                    half3 energy = SAMPLE_TEXTURE2D(_Island12EmissiveTex, sampler_Island12EmissiveTex, p).rgb;
+
+                    float flarePulse = pow(saturate(0.5 + 0.5 * sin(t * 7.2 + angle * 2.0)), 3.0);
+                    float breathPulse = 0.5 + 0.5 * cos(t * 2.65 + angle * 3.0);
+                    float boost = solar ? lerp(0.50, 2.15, flarePulse) : lerp(0.45, 2.05, breathPulse);
+                    half3 hue = solar ? half3(1,0.54,0.12) :
+                        (boss ? half3(0.61,0.22,1.0) : half3(1,0.52,0.72));
+                    float2 flow = aspectP * (boss ? 17.0 : 23.0);
+                    if (boss && solar) flow = float2(flow.x + 0.87 * flow.y, flow.y);
+                    flow += (boss && solar) ? float2(0,t*6.5) : float2(-t*0.23, t*0.51);
+                    float2 seed = Hash22(floor(flow));
+                    float2 d = frac(flow) - 0.25 - 0.5*seed;
+                    if (boss && solar) d *= float2(2.4,0.37);
+                    float speck = (1.0-smoothstep(0.008,boss ? 0.12 : 0.074,length(d))) *
+                        step(boss ? 0.61 : 0.78,seed.x) * (0.52+0.48*sin(6.28*seed.y + t*3.5));
+                    speck *= smoothstep(0.34,0.48,max(abs(centered.x),abs(centered.y)));
+                    outRgb = paint.rgb * (0.87 + 0.24*pulse);
+                    outRgb += boss ? energy * boost : hue * (0.04 + 0.16*pulse) * (1.0-paint.a*0.75);
+                    outRgb += (hue + 0.35) * speck;
+                    outAlpha = saturate(paint.a * (boss ? 0.96 : 0.83 + 0.10*pulse) + speck);
                 }
 
                 half finalAlpha = saturate(outAlpha * _Intensity * _EdgeScale * IN.color.a);

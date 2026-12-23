@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: SunFigHoneyTartlet
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.food.sun_fig_honey_tartlet
+  resourceName: Sun-Fig Honey Tartlet
+  description: A golden fluted tartlet crowned with sliced Eden sun-figs, spun-gold
+    honey, and fragrant sun-rose petals.
+  icon: {fileID: 21300000, guid: 1a3b1aaae555dd24983dc7e4f272a696, type: 3}
+  resourceColor: {r: 1, g: 0.72156864, b: 0.2, a: 1}
+  hexColor: '#FFB833'
+  baseValue: 260
+  maxStackSize: 999

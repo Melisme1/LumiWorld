@@ -1712,6 +1712,7 @@ public class CardShopUI : MonoBehaviour
             case HabitatIsland.Wet: return "Rainy marsh";
             case HabitatIsland.Arid: return "Ember Dune";
             case HabitatIsland.Frost: return "Frostveil";
+            case HabitatIsland.Solumbra: return "Solumbra";
             default: return "Starter plain";
         }
     }
@@ -1735,6 +1736,12 @@ public class CardShopUI : MonoBehaviour
             case BiomeAffinity.Frostspire: return new Color(0.84f, 0.89f, 0.94f, 1f);
             case BiomeAffinity.Driftfloe: return new Color(0.80f, 0.94f, 0.98f, 1f);
             case BiomeAffinity.Aurorafield: return new Color(0.91f, 0.86f, 0.98f, 1f);
+            case BiomeAffinity.EdenDay: return new Color(0.97f, 0.86f, 0.86f, 1f);
+            case BiomeAffinity.EdenNight: return new Color(0.86f, 0.84f, 0.95f, 1f);
+            case BiomeAffinity.MothhavenDay: return new Color(0.93f, 0.92f, 0.80f, 1f);
+            case BiomeAffinity.MothhavenNight: return new Color(0.80f, 0.93f, 0.95f, 1f);
+            case BiomeAffinity.StarwellDay: return new Color(0.80f, 0.94f, 0.90f, 1f);
+            case BiomeAffinity.StarwellNight: return new Color(0.84f, 0.85f, 0.97f, 1f);
             default: return LumiWorldUITheme.Window;
         }
     }

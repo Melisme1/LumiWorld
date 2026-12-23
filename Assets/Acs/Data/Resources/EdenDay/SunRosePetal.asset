@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: SunRosePetal
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.edenday.sun_rose_petal
+  resourceName: Sun-Rose Petal
+  description: Velvety peach-gold petals warmed beneath Eden's rose stained-glass
+    sanctuary.
+  icon: {fileID: 21300000, guid: ef04f1fabea0f3a4381f7a79f69ffc8f, type: 3}
+  resourceColor: {r: 1, g: 0.5568628, b: 0.41960785, a: 1}
+  hexColor: '#FF8E6B'
+  baseValue: 8
+  maxStackSize: 999

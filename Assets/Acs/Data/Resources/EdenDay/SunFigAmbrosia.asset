@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: SunFigAmbrosia
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.edenday.sun_fig_ambrosia
+  resourceName: Sun-Fig Ambrosia
+  description: Honeyed golden-amber Eden figs bursting with glistening ruby-peach
+    nectar.
+  icon: {fileID: 21300000, guid: 3076d97617b251e45adbcee459b176e6, type: 3}
+  resourceColor: {r: 0.9490196, g: 0.7137255, b: 0.28627452, a: 1}
+  hexColor: '#F2B649'
+  baseValue: 28
+  maxStackSize: 999

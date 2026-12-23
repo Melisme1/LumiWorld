@@ -150,7 +150,11 @@ namespace LumiWorld.Acs
         }
 
         // Coroutine dừng khi component bị tắt: bỏ dấu để lần cháy sau còn hẹn được giờ thú hoang bỏ chạy.
-        private void OnDisable() => wildPackFleeRoutine = null;
+        private void OnDisable()
+        {
+            wildPackFleeRoutine = null;
+            DisconnectSolumbraPhaseHook();
+        }
 
         private void OnEnable()
         {
@@ -193,6 +197,7 @@ namespace LumiWorld.Acs
             Island4WeatherVfxManager.AttachWhenReady(this);
             RainCardVfxManager.AttachWhenReady(this);
             Island12WeatherVfxManager.AttachWhenReady(this);
+            Island5SolumbraVfxManager.AttachWhenReady(this);
             IslandAtmosphericEdgeOverlayUI.AttachWhenReady(this);
 
             // Mọi thay đổi thiên tai đều đánh dấu cần lưu đảo (WorldSaveSystem tự bỏ qua khi đang thăm đảo)
@@ -210,6 +215,7 @@ namespace LumiWorld.Acs
                 InitializeFrostThermal();
             }
 
+            ConnectSolumbraPhaseHook();
             runtimeReady = true;
         }
 
@@ -257,6 +263,8 @@ namespace LumiWorld.Acs
                 string visitId = $"visit-{shown.q}-{shown.r}";
                 state.coordinates = hex;
                 state.hasObstacle = shown.hasObstacle;
+                state.isFrozenRuins = shown.isFrozenRuins;
+                state.isSolumbraRuins = shown.isSolumbraRuins;
                 state.aridity = Mathf.Clamp01(shown.aridity);
                 if (shown.kinds != null)
                     foreach (string name in shown.kinds)
@@ -311,18 +319,20 @@ namespace LumiWorld.Acs
             data.appliedInboxObstacleIds.AddRange(appliedInboxObstacleIds);
             double now = clock.NowSeconds;
             data.windUseAges = windUses.ConvertAll(time => Math.Max(0, now - time));
+            CaptureSolumbraForSave(data, now);
             data.nextSpawnInSeconds = nextSpawnAt >= double.MaxValue / 2 ? -1 : Math.Max(0, nextSpawnAt - now);
             CaptureFrostThermalForSave(data);
 
             foreach (var state in TileDisasterState.All)
             {
                 if (state == null) continue;
-                bool hasData = state.hasObstacle || state.isBurned || state.isFrozenRuins || state.aridity > 0f ||
+                bool hasData = state.hasObstacle || state.isBurned || state.isFrozenRuins || state.isSolumbraRuins || state.aridity > 0f ||
                                state.hasReceivedWater || state.HasAnyDisaster || state.health < 99.5f ||
                                state.chillExposureSeconds > 0.01f || state.warmthShieldRemainingSeconds > 0.01f;
                 if (!hasData) continue;
                 var tile = new DisasterTileRecord { q = state.coordinates.Q, r = state.coordinates.R,
                     hasObstacle = state.hasObstacle, isBurned = state.isBurned, isFrozenRuins = state.isFrozenRuins,
+                    isSolumbraRuins = state.isSolumbraRuins,
                     aridity = state.aridity, hasReceivedWater = state.hasReceivedWater, health = state.health,
                     chillExposureSeconds = state.chillExposureSeconds,
                     warmthShieldRemainingSeconds = state.warmthShieldRemainingSeconds };
@@ -380,6 +390,7 @@ namespace LumiWorld.Acs
             if (data.windUseAges != null)
                 foreach (double age in data.windUseAges)
                     if (age >= 0 && age <= balance.sandstormWindWindowSeconds) windUses.Add(now - age);
+            RestoreSolumbraFromSave(data, now);
 
             // 1. Dấu trên từng ô
             foreach (var tileRecord in data.tiles)
@@ -393,15 +404,16 @@ namespace LumiWorld.Acs
                 state.hasObstacle = tileRecord.hasObstacle;
                 state.isBurned = tileRecord.isBurned;
                 state.isFrozenRuins = tileRecord.isFrozenRuins;
+                state.isSolumbraRuins = tileRecord.isSolumbraRuins;
                 state.aridity = Mathf.Clamp01(tileRecord.aridity);
                 state.hasReceivedWater = tileRecord.hasReceivedWater;
                 state.health = tileRecord.health >= 0f
                     ? Mathf.Clamp(tileRecord.health, 0f, 100f)
-                    : ((state.isBurned || state.isFrozenRuins) ? 0f : 100f);
+                    : (state.IsDestroyed ? 0f : 100f);
                 foreach (var mark in tileRecord.marks)
                     if (mark != null && Enum.TryParse(mark.kind, out DisasterKind markKind))
                         state.Mark(markKind, mark.instanceId);
-                if (state.isBurned || state.isFrozenRuins) SuppressHabitatOnTile(tileObj);
+                if (state.IsDestroyed) SuppressHabitatOnTile(tileObj);
                 state.RefreshVisual();
             }
             HabitatRuntimeManager.NotifyWorldChanged();
@@ -685,6 +697,12 @@ namespace LumiWorld.Acs
                     SpawnDisaster(kind, frostOrigin);
                 return;
             }
+            if (IsSolumbraDisasterKind(kind))
+            {
+                if (TryPickSolumbraSpawnTile(kind, out HexCoordinates solOrigin))
+                    SpawnDisaster(kind, solOrigin);
+                return;
+            }
             if (kind == DisasterKind.RainSquall || kind == DisasterKind.Drought)
             {
                 if (TryPickStarterWeatherSpawnTile(kind, out HexCoordinates starterOrigin, allowBareFallback: false))
@@ -749,7 +767,7 @@ namespace LumiWorld.Acs
             foreach (var pair in worldGenerator.MapTiles)
             {
                 if (pair.Value == null) continue;
-                if (OnEmberDune(pair.Key) || OnFrostveil(pair.Key)) continue;
+                if (OnEmberDune(pair.Key) || OnFrostveil(pair.Key) || OnSolumbra(pair.Key)) continue;
                 if (!IsBiomeTile(pair.Key, pair.Value)) continue;
 
                 var state = pair.Value.GetComponent<TileDisasterState>();
@@ -1070,6 +1088,10 @@ namespace LumiWorld.Acs
             {
                 if (!CanCoverFrostTile(kind, origin, originTile)) return null;
             }
+            else if (IsSolumbraDisasterKind(kind))
+            {
+                if (!CanCoverSolumbraTile(kind, origin, originTile, checkLegendWard: false)) return null;
+            }
             else if (kind == DisasterKind.RainSquall || kind == DisasterKind.Drought)
             {
                 if (!CanCoverStarterWeatherTile(kind, origin, originTile, checkLegendWard: false)) return null;
@@ -1079,8 +1101,8 @@ namespace LumiWorld.Acs
                 if (!CanCoverWetWeatherTile(kind, origin, originTile, checkLegendWard: false)) return null;
             }
             else if (!IsBiomeTile(origin, originTile)) return null;
-            if (kind == DisasterKind.ForestFire && (IsFireProofTile(origin, originTile) || OnFrostveil(origin))) return null;
-            if (kind == DisasterKind.BarrenLand && (OnEmberDune(origin) || OnFrostveil(origin)))
+            if (kind == DisasterKind.ForestFire && (IsFireProofTile(origin, originTile) || OnFrostveil(origin) || OnSolumbra(origin))) return null;
+            if (kind == DisasterKind.BarrenLand && (OnEmberDune(origin) || OnFrostveil(origin) || OnSolumbra(origin)))
                 return null;
 
             if (HybridAuraResolver.TryGetActive(out var auraResolver) &&
@@ -1142,6 +1164,16 @@ namespace LumiWorld.Acs
             {
                 lastTick[instance.instanceId] = clock.NowSeconds;
                 CoverStarterOrWetCluster(instance);
+            }
+            else if (DisasterCatalog.IsSolumbraEclipse(kind))
+            {
+                lastTick[instance.instanceId] = clock.NowSeconds;
+                CoverSolumbraEclipseAllMatchingBiomes(instance);
+            }
+            else if (kind == DisasterKind.SolarStorm || kind == DisasterKind.UmbralCorruption)
+            {
+                lastTick[instance.instanceId] = clock.NowSeconds;
+                CoverSolumbraLocalCluster(instance);
             }
 
             // Ô gốc cũng trải qua thời gian khói báo trước như mọi ô lửa lan tới.
@@ -1340,7 +1372,7 @@ namespace LumiWorld.Acs
             {
                 var st = TileDisasterState.All[i];
                 if (st == null) continue;
-                if (st.isBurned || st.isFrozenRuins)
+                if (st.IsDestroyed)
                 {
                     st.health = 0f;
                     continue;
@@ -1432,6 +1464,18 @@ namespace LumiWorld.Acs
                     minHealthFloor = 25f;
                     destroysAtZero = false;
                     break;
+                case DisasterKind.SolarEclipse:
+                case DisasterKind.LunarEclipse:
+                    drainPerSec = 2.1f; // Nhật thực / Nguyệt thực Đảo 5 (Cấp 2): phủ toàn bộ cụm cùng pha, dừng sản xuất, sàn HP 25%, KHÔNG phá hủy ô
+                    minHealthFloor = 25f;
+                    destroysAtZero = false;
+                    break;
+                case DisasterKind.SolarStorm:
+                case DisasterKind.UmbralCorruption:
+                    drainPerSec = 3.9f; // Bão Mặt Trời / Bóng Tối Xâm Thực Đảo 5 (Cấp 3, ~25.6s): phá hủy cụm ô về 0% thành Solumbra Ruins -> Divine Revival Legend
+                    minHealthFloor = 0f;
+                    destroysAtZero = true;
+                    break;
                 default:
                     return;
             }
@@ -1440,7 +1484,7 @@ namespace LumiWorld.Acs
             for (int i = 0; i < TileDisasterState.All.Count; i++)
             {
                 var st = TileDisasterState.All[i];
-                if (st == null || st.isBurned || st.isFrozenRuins || !st.HasInstance(instance.kind, instance.instanceId)) continue;
+                if (st == null || st.IsDestroyed || !st.HasInstance(instance.kind, instance.instanceId)) continue;
 
                 st.health = Mathf.Max(minHealthFloor, st.health - drainPerSec * delta);
                 if (destroysAtZero && st.health <= 0.01f)
@@ -1452,9 +1496,11 @@ namespace LumiWorld.Acs
             if (toDestroy != null)
             {
                 bool frostDestroy = IsFrostDisasterKind(instance.kind);
+                bool solumbraDestroy = IsSolumbraDisasterKind(instance.kind);
                 for (int i = 0; i < toDestroy.Count; i++)
                 {
                     if (frostDestroy) DestroyTileByFrost(instance, toDestroy[i]);
+                    else if (solumbraDestroy) DestroyTileBySolumbra(instance, toDestroy[i]);
                     else DestroyTileFromOptionB(instance, toDestroy[i]);
                 }
             }
@@ -2606,6 +2652,18 @@ namespace LumiWorld.Acs
                     case DisasterKind.FrostGale:
                         summary.ActionHint = "Warm biome with Thermal Warmth";
                         break;
+                    case DisasterKind.SolarEclipse:
+                        summary.ActionHint = "Dispel Solar Eclipse & shift phase with Solumbra Shift!";
+                        break;
+                    case DisasterKind.LunarEclipse:
+                        summary.ActionHint = "Dispel Lunar Eclipse & shift phase with Solumbra Shift!";
+                        break;
+                    case DisasterKind.SolarStorm:
+                        summary.ActionHint = "Stop Solar Storm with Solumbra Shift before HP hits 0%!";
+                        break;
+                    case DisasterKind.UmbralCorruption:
+                        summary.ActionHint = "Cleanse Umbral Corruption with Solumbra Shift before HP hits 0%!";
+                        break;
                     default:
                         summary.ActionHint = "Clear disaster to resume production";
                         break;
@@ -2618,23 +2676,13 @@ namespace LumiWorld.Acs
             return summary;
         }
 
-        /// <summary>Kiểm tra thẻ Divine Revival có thể hồi nguyên ô bị cháy/phá hủy/đang tổn hại không (áp dụng mọi đảo).</summary>
-        public bool CanReviveTile(HexCoordinates hex, GameObject tile, out string reason)
+        private bool IsSingleTileRevivable(GameObject tile)
         {
-            reason = "Use Divine Revival on a destroyed, burned, or damaged tile.";
-            if (!runtimeReady || WorldLaunch.IsVisit || SaveSync.SavesSuspended ||
-                WorldSaveSystem.Instance?.SavesBlocked == true || tile == null ||
-                worldGenerator == null || !worldGenerator.MapTiles.TryGetValue(hex, out var target) || target != tile)
-            {
-                return false;
-            }
-
+            if (tile == null) return false;
             var state = tile.GetComponent<TileDisasterState>();
-            bool pendingFireTile = IsTilePendingFire(tile);
-            bool revivable = pendingFireTile || (state != null && (
-                state.isBurned ||
-                state.isFrozenRuins ||
-                state.health < 99.5f ||
+            if (IsTilePendingFire(tile)) return true;
+            if (state == null) return false;
+            return state.IsDamaged ||
                 state.Has(DisasterKind.ForestFire) ||
                 state.Has(DisasterKind.VolcanicEruption) ||
                 state.Has(DisasterKind.Sandstorm) ||
@@ -2647,7 +2695,35 @@ namespace LumiWorld.Acs
                 state.Has(DisasterKind.Cyclone) ||
                 state.Has(DisasterKind.MonsoonTempest) ||
                 state.Has(DisasterKind.Drought) ||
-                state.Has(DisasterKind.BarrenLand)));
+                state.Has(DisasterKind.BarrenLand) ||
+                state.Has(DisasterKind.SolarEclipse) ||
+                state.Has(DisasterKind.LunarEclipse) ||
+                state.Has(DisasterKind.SolarStorm) ||
+                state.Has(DisasterKind.UmbralCorruption);
+        }
+
+        /// <summary>Kiểm tra thẻ Divine Revival (Legend) có thể hồi nguyên cả cụm Biome (hoặc ô đơn lẻ) đang bị phá hủy/tổn hại không (áp dụng mọi đảo).</summary>
+        public bool CanReviveTile(HexCoordinates hex, GameObject tile, out string reason)
+        {
+            reason = "Use Divine Revival on a destroyed, burned, or damaged biome.";
+            if (!runtimeReady || WorldLaunch.IsVisit || SaveSync.SavesSuspended ||
+                WorldSaveSystem.Instance?.SavesBlocked == true || tile == null ||
+                worldGenerator == null || !worldGenerator.MapTiles.TryGetValue(hex, out var target) || target != tile)
+            {
+                return false;
+            }
+
+            var cluster = new List<(HexCoordinates hex, GameObject tile)>();
+            CollectBiomeRevivalCluster(hex, tile, cluster);
+            bool revivable = false;
+            for (int i = 0; i < cluster.Count; i++)
+            {
+                if (IsSingleTileRevivable(cluster[i].tile))
+                {
+                    revivable = true;
+                    break;
+                }
+            }
 
             if (!revivable) return false;
             reason = string.Empty;
@@ -2655,8 +2731,8 @@ namespace LumiWorld.Acs
         }
 
         /// <summary>
-        /// Thẻ Divine Revival: hoàn nguyên ô đã bị phá hủy/cháy xém (Starter Fire, Island 3 Volcano/Heatwave...)
-        /// trở lại nguyên trạng trước khi bị phá hủy kèm hiệu ứng ánh sáng thần thánh.
+        /// Thẻ Divine Revival (bậc Legend): hoàn nguyên TOÀN BỘ cụm Biome liên thông (hoặc ô đơn lẻ nếu không thuộc biome)
+        /// trở lại 100% sinh lực trên cả 5 đảo kèm hiệu ứng ánh sáng thần thánh phủ trọn cụm.
         /// </summary>
         public bool TryReviveTile(HexCoordinates hex, GameObject tile, int fee)
         {
@@ -2666,81 +2742,101 @@ namespace LumiWorld.Acs
                 return false;
             }
 
-            HabitatRuntimeManager.PrepareForWorldChange();
-            var state = TileDisasterState.Ensure(tile);
-            state.coordinates = hex;
+            var cluster = new List<(HexCoordinates hex, GameObject tile)>();
+            CollectBiomeRevivalCluster(hex, tile, cluster);
+            if (cluster.Count == 0) cluster.Add((hex, tile));
 
-            // 1. Dập sạch mọi thiên tai đang bám trên ô (hoặc đang chờ bén lửa)
-            if (pendingFire.Count > 0)
+            HabitatRuntimeManager.PrepareForWorldChange();
+            var revivedTiles = new List<GameObject>(cluster.Count);
+
+            for (int c = 0; c < cluster.Count; c++)
             {
-                var fireIds = new List<string>(pendingFire.Keys);
-                for (int i = 0; i < fireIds.Count; i++)
+                HexCoordinates tileHex = cluster[c].hex;
+                GameObject tileObj = cluster[c].tile;
+                if (tileObj == null) continue;
+                revivedTiles.Add(tileObj);
+
+                var state = TileDisasterState.Ensure(tileObj);
+                state.coordinates = tileHex;
+
+                // 1. Dập sạch mọi thiên tai đang bám trên ô (hoặc đang chờ bén lửa)
+                if (pendingFire.Count > 0)
                 {
-                    string fid = fireIds[i];
-                    if (pendingFire.TryGetValue(fid, out var q) && q.ContainsKey(hex))
+                    var fireIds = new List<string>(pendingFire.Keys);
+                    for (int i = 0; i < fireIds.Count; i++)
                     {
-                        SuppressFireTile(fid, hex);
-                        if (disasters.TryGetValue(fid, out var fireInst) && !FireStillActive(fireInst))
+                        string fid = fireIds[i];
+                        if (pendingFire.TryGetValue(fid, out var q) && q.ContainsKey(tileHex))
+                        {
+                            SuppressFireTile(fid, tileHex);
+                            if (disasters.TryGetValue(fid, out var fireInst) && !FireStillActive(fireInst))
+                                EndDisaster(fireInst);
+                        }
+                    }
+                }
+
+                var activeKinds = new List<DisasterKind>(state.ActiveDisasters.Keys);
+                for (int i = 0; i < activeKinds.Count; i++)
+                {
+                    DisasterKind kind = activeKinds[i];
+                    if (!state.ActiveDisasters.TryGetValue(kind, out string instId)) continue;
+
+                    if (kind == DisasterKind.ForestFire)
+                    {
+                        SuppressFireTile(instId, tileHex);
+                        if (disasters.TryGetValue(instId, out var fireInst) && !FireStillActive(fireInst))
                             EndDisaster(fireInst);
                     }
-                }
-            }
-
-            var activeKinds = new List<DisasterKind>(state.ActiveDisasters.Keys);
-            for (int i = 0; i < activeKinds.Count; i++)
-            {
-                DisasterKind kind = activeKinds[i];
-                if (!state.ActiveDisasters.TryGetValue(kind, out string instId)) continue;
-
-                if (kind == DisasterKind.ForestFire)
-                {
-                    SuppressFireTile(instId, hex);
-                    if (disasters.TryGetValue(instId, out var fireInst) && !FireStillActive(fireInst))
-                        EndDisaster(fireInst);
-                }
-                else if (kind == DisasterKind.Obstacle)
-                {
-                    if (disasters.TryGetValue(instId, out var obsInst))
-                        EndDisaster(obsInst);
-                    else
-                        state.Clear(kind, instId);
-                    state.hasObstacle = false;
-                }
-                else
-                {
-                    state.Clear(kind, instId);
-                    if (disasters.TryGetValue(instId, out var inst))
+                    else if (kind == DisasterKind.Obstacle)
                     {
-                        if (CountTiles(instId) == 0) EndDisaster(inst);
-                        else DisasterChanged?.Invoke(inst);
+                        if (disasters.TryGetValue(instId, out var obsInst))
+                            EndDisaster(obsInst);
+                        else
+                            state.Clear(kind, instId);
+                        state.hasObstacle = false;
+                    }
+                    else
+                    {
+                        state.Clear(kind, instId);
+                        if (disasters.TryGetValue(instId, out var inst))
+                        {
+                            if (CountTiles(instId) == 0) EndDisaster(inst);
+                            else DisasterChanged?.Invoke(inst);
+                        }
                     }
                 }
+
+                ClearParticlesOnTile(tileHex);
+
+                // 2. Hoàn nguyên trạng thái đất & toàn bộ props biome đã bị ẩn lúc phá hủy
+                bool wasFrozenRuins = state.isFrozenRuins;
+                bool wasSolumbraRuins = state.isSolumbraRuins;
+                state.isBurned = false;
+                state.isFrozenRuins = false;
+                state.isSolumbraRuins = false;
+                state.aridity = 0f;
+                state.hasReceivedWater = true;
+                state.health = 100f;
+                if (wasFrozenRuins) FrostTileRestored?.Invoke(tileHex, tileObj);
+                if (wasSolumbraRuins) SolumbraTileRestored?.Invoke(tileHex, tileObj);
+
+                RestoreSuppressedHabitatOnTile(tileObj);
+
+                if (tileObj.GetComponent<SettlementTile>() != null)
+                    SettlementClusterManager.Instance?.RefreshSettlementAt(tileHex);
+                state.RefreshVisual();
             }
 
-            ClearParticlesOnTile(hex);
-
-            // 2. Hoàn nguyên trạng thái đất & toàn bộ props biome đã bị ẩn lúc phá hủy
-            bool wasFrozenRuins = state.isFrozenRuins;
-            state.isBurned = false;
-            state.isFrozenRuins = false;
-            state.aridity = 0f;
-            state.hasReceivedWater = true;
-            state.health = 100f;
-            if (wasFrozenRuins) FrostTileRestored?.Invoke(hex, tile);
-
-            RestoreSuppressedHabitatOnTile(tile);
-
-            if (tile.GetComponent<SettlementTile>() != null)
-                SettlementClusterManager.Instance?.RefreshSettlementAt(hex);
             HexBiomeClusterConnector.Instance?.RestoreMissingBridges();
-
-            state.RefreshVisual();
-            DivineRevivalVfx.Show(tile);
+            DivineRevivalVfx.ShowCluster(revivedTiles);
+            BiomeRevived?.Invoke(revivedTiles);
 
             HabitatRuntimeManager.NotifyWorldChanged();
             if (HabitatRuntimeManager.TryGetActive(out var hm)) hm.RefreshNow();
             WorldSaveSystem.MarkDirty();
-            HexPlacementPreviewHUD.ShowFeedbackToast("Divine Revival restored the tile to full vitality!");
+            HexPlacementPreviewHUD.ShowFeedbackToast(revivedTiles.Count > 1
+                ? $"Divine Revival restored the entire biome ({revivedTiles.Count} tiles) to full vitality!"
+                : "Divine Revival restored the tile to full vitality!");
             return true;
         }
 
@@ -3170,6 +3266,7 @@ namespace LumiWorld.Acs
             }
 
             for (int i = 0; i < windUses.Count; i++) windUses[i] += pausedDelta;
+            ShiftSolumbraClocksDuringPause(pausedDelta);
             for (int i = 0; i < rainTimestamps.Count; i++)
             {
                 rainTimestamps[i] += pausedDelta;

@@ -157,11 +157,28 @@ public sealed class WorldMapRegionCatalog : ScriptableObject
             },
             new RegionEntry
             {
+                regionId = "solumbra",
+                displayName = "Solumbra",
+                spriteResourcePath = "UI/Production/WorldMap/W06_island_solumbra",
+                normalizedPos = new Vector2(0.790f, 0.268f),
+                heightRatio = 0.35f,
+                isAvailableInGame = true,
+                labelOffsetY = -0.49f,
+                pinOffsets = new[]
+                {
+                    new Vector2(-0.36f,  0.28f),
+                    new Vector2( 0.36f,  0.24f),
+                    new Vector2(-0.38f, -0.18f),
+                    new Vector2( 0.38f, -0.18f)
+                }
+            },
+            new RegionEntry
+            {
                 regionId = "coral",
                 displayName = "Coral Deep",
                 spriteResourcePath = "UI/Production/WorldMap/W04_island_coral",
-                normalizedPos = new Vector2(0.790f, 0.268f),
-                heightRatio = 0.34f,
+                normalizedPos = new Vector2(0.585f, 0.825f),
+                heightRatio = 0.28f,
                 isAvailableInGame = false,
                 labelOffsetY = -0.49f,
                 pinOffsets = new[]
@@ -176,10 +193,11 @@ public sealed class WorldMapRegionCatalog : ScriptableObject
 
         cat.routes = new List<SeaRoute>
         {
-            new SeaRoute { fromRegionId = "starter", toRegionId = "wet",    activeRoute = true,  curveBend = -0.07f },
-            new SeaRoute { fromRegionId = "wet",     toRegionId = "desert", activeRoute = true,  curveBend =  0.04f },
-            new SeaRoute { fromRegionId = "desert",  toRegionId = "frost",  activeRoute = true,  curveBend = -0.05f },
-            new SeaRoute { fromRegionId = "wet",     toRegionId = "coral",  activeRoute = false, curveBend =  0.04f }
+            new SeaRoute { fromRegionId = "starter", toRegionId = "wet",      activeRoute = true,  curveBend = -0.07f },
+            new SeaRoute { fromRegionId = "wet",     toRegionId = "desert",   activeRoute = true,  curveBend =  0.04f },
+            new SeaRoute { fromRegionId = "desert",  toRegionId = "frost",    activeRoute = true,  curveBend = -0.05f },
+            new SeaRoute { fromRegionId = "frost",   toRegionId = "solumbra", activeRoute = true,  curveBend =  0.06f },
+            new SeaRoute { fromRegionId = "wet",     toRegionId = "coral",    activeRoute = false, curveBend =  0.04f }
         };
 
         return cat;

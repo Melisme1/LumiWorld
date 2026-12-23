@@ -23,7 +23,8 @@ namespace LumiWorld.Acs
         None = 0,
         GeneralDamp = 1,
         HeatFever = 2,
-        FrostCold = 3
+        FrostCold = 3,
+        EclipseSickness = 4
     }
 
     /// <summary>

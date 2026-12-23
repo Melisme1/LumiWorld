@@ -207,9 +207,15 @@ namespace LumiWorld.Acs.Islands
                 int elevation = 0;
                 if (habitats != null && habitats.Catalog.TryGetHabitat(nature.cardID, out var definition))
                 {
-                    elevation = (definition.affinity == BiomeAffinity.Streamstone || definition.affinity == BiomeAffinity.Frostspire)
+                    elevation = (definition.affinity == BiomeAffinity.Streamstone
+                              || definition.affinity == BiomeAffinity.Frostspire
+                              || definition.affinity == BiomeAffinity.EdenDay
+                              || definition.affinity == BiomeAffinity.EdenNight)
                         ? 2
-                        : ((definition.affinity == BiomeAffinity.Rainleaf || definition.affinity == BiomeAffinity.Crystalglade) ? 1 : 0);
+                        : ((definition.affinity == BiomeAffinity.Rainleaf
+                         || definition.affinity == BiomeAffinity.Crystalglade
+                         || definition.affinity == BiomeAffinity.MothhavenDay
+                         || definition.affinity == BiomeAffinity.MothhavenNight) ? 1 : 0);
                 }
                 world.CreateIslandCenter(island.center, island.clusterRadius, island.dryTiles, elevation, island.terrainZones?.Length > 0 ? island.TerrainAt : null, initialLush: !island.allowsRain);
                 HexPlacementController.Instance?.RegisterClusterCenter(island.center);

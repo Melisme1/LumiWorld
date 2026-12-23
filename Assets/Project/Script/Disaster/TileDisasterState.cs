@@ -31,6 +31,9 @@ namespace LumiWorld.Acs
         [Tooltip("Ô bị Mưa Đá/Bão Tuyết Frostveil phá sập về 0% HP thành băng vỡ tối (chờ Divine Revival).")]
         public bool isFrozenRuins;
 
+        [Tooltip("Ô Solumbra bị Bão Mặt Trời / Bóng Tối Xâm Thực phá sập về 0% HP (chờ Divine Revival bậc Legend hồi sinh trọn cụm).")]
+        public bool isSolumbraRuins;
+
         [Tooltip("Mức khô cằn 0..1. Ô chưa từng nhận nước nên mưa nhỏ không thấm.")]
         [Range(0f, 1f)] public float aridity;
 
@@ -58,8 +61,8 @@ namespace LumiWorld.Acs
         public IReadOnlyDictionary<DisasterKind, string> ActiveDisasters => activeDisasters;
         public bool HasAnyDisaster => activeDisasters.Count > 0;
         public bool IsArid => aridity >= 0.5f && !hasReceivedWater;
-        public bool IsDestroyed => isBurned || isFrozenRuins;
-        public bool IsDamaged => isBurned || isFrozenRuins || health < 99.5f;
+        public bool IsDestroyed => isBurned || isFrozenRuins || isSolumbraRuins;
+        public bool IsDamaged => isBurned || isFrozenRuins || isSolumbraRuins || health < 99.5f;
         public bool IsWarmthShielded => warmthShieldRemainingSeconds > 0f;
         public bool IsChilled => isChilled && !IsWarmthShielded;
 
@@ -101,7 +104,7 @@ namespace LumiWorld.Acs
         {
             get
             {
-                if (isBurned || isFrozenRuins) return false;
+                if (isBurned || isFrozenRuins || isSolumbraRuins) return false;
                 return HasHabitatOnTile;
             }
         }

@@ -4,6 +4,7 @@ Shader "LumiWorld/Solumbra/SolumbraProp"
     {
         [Header(Dual Phase Control)]
         _NightBlend("Night Phase Blend (0=Day, 1=Night)", Range(0.0, 1.0)) = 0.0
+        _DormantBlend("Dormant Slumber Blend (0=Active, 1=Sleeping)", Range(0.0, 1.0)) = 0.0
         _UseGlobalNightBlend("Use Global Solumbra Night Blend (0=Local, 1=Global)", Float) = 0.0
 
         [Header(Base PBR Maps)]
@@ -62,6 +63,7 @@ Shader "LumiWorld/Solumbra/SolumbraProp"
 
         CBUFFER_START(UnityPerMaterial)
             float _NightBlend;
+            float _DormantBlend;
             float _UseGlobalNightBlend;
 
             float4 _BaseMap_ST;
@@ -99,7 +101,8 @@ Shader "LumiWorld/Solumbra/SolumbraProp"
         // Seam-invariant continuous spatial wind (zero tearing across Meshy split UV vertices!)
         float3 ApplySolumbraWindWS(float3 positionOS, float3 positionWS)
         {
-            if (_WindAmplitude <= 0.0001) return positionWS;
+            float effAmp = _WindAmplitude * (1.0 - saturate(_DormantBlend) * 0.65);
+            if (effAmp <= 0.0001) return positionWS;
             float h = saturate((positionOS.y - _WindPinHeight) / max(0.05, _WindTopHeight - _WindPinHeight));
             float w = h * h;
             if (w <= 0.0005) return positionWS;
@@ -109,7 +112,7 @@ Shader "LumiWorld/Solumbra/SolumbraProp"
             float phase = dot(pivotWS.xz, float2(0.45, 0.35)) + dot(positionWS.xz, float2(0.85, 0.65));
             float gust = sin(t + phase) * 0.7 + sin(t * 0.57 + phase * 0.8 + 1.2) * 0.3;
             float crossWave = cos(t * 0.83 + phase * 1.1 + 0.5) * 0.35;
-            return positionWS + float3(gust * _WindAmplitude * w, -abs(gust) * _WindAmplitude * 0.16 * w, crossWave * _WindAmplitude * w);
+            return positionWS + float3(gust * effAmp * w, -abs(gust) * effAmp * 0.16 * w, crossWave * effAmp * w);
         }
         ENDHLSL
 
@@ -255,11 +258,20 @@ Shader "LumiWorld/Solumbra/SolumbraProp"
                 half3 rimCol = lerp(_DayRimColor.rgb * (half)_DayRimStrength, _NightRimColor.rgb * (half)_NightRimStrength, nightT);
                 color += rimCol * rim * (0.45h + 0.55h * saturate(N.y * 0.5h + 0.5h));
 
-                // Dual-Phase Smooth Emission (with gentle storybook breathing pulse!)
+                // Dual-Phase Smooth Emission (with gentle storybook breathing pulse + dormant slumber dim!)
+                half dormantT = saturate((half)_DormantBlend);
                 half3 emTex = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, IN.uv).rgb;
-                half emInt = lerp((half)_DayEmissionIntensity, (half)_NightEmissionIntensity, nightT);
-                half pulse = 1.0h + (half)(sin(_Time.y * _EmissionPulseSpeed) * _EmissionPulseAmp);
+                half emInt = lerp((half)_DayEmissionIntensity, (half)_NightEmissionIntensity, nightT) * (1.0h - dormantT * 0.84h);
+                half pulse = 1.0h + (half)(sin(_Time.y * _EmissionPulseSpeed) * _EmissionPulseAmp * (1.0h - dormantT * 0.75h));
                 color += emTex * _EmissionColor.rgb * (emInt * pulse);
+
+                if (dormantT > 0.001h)
+                {
+                    half luma = dot(color, half3(0.299h, 0.587h, 0.114h));
+                    half3 slumberTint = lerp(half3(0.86h, 0.90h, 1.02h), half3(0.92h, 0.90h, 0.96h), nightT);
+                    half3 muted = lerp(color, half3(luma, luma, luma) * slumberTint, dormantT * 0.32h);
+                    color = lerp(color, muted * 0.74h, dormantT);
+                }
 
                 color = MixFog(color, IN.fogFactor);
                 return half4(color, 1.0h);

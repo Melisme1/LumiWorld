@@ -1258,6 +1258,9 @@ public class CardDeskController : MonoBehaviour
             return;
         }
 
+        // Normalize dual-phase alternate cards (e.g. restored EdenNight) back into their shared base inventory stack (EdenDay).
+        cardData = cardData.GetInventoryCard();
+
         if (cardPrefab == null || cardContainer == null)
         {
             return;
@@ -1450,6 +1453,7 @@ public class CardDeskController : MonoBehaviour
     public static string GetCardKey(CardData data)
     {
         if (data == null) return string.Empty;
+        data = data.GetInventoryCard();
         if (!string.IsNullOrEmpty(data.cardID))
         {
             if (string.Equals(data.cardID, "creature_lotusswan", StringComparison.OrdinalIgnoreCase) ||

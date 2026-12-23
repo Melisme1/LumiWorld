@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: PrismGlassBrassFrameRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.refined.prism_glass_brass_frame
+  recipeName: Prism-Glass Brass Frame
+  description: An arched cathedral frame forged from burnished brass rings and glowing
+    rose-amber stained glass.
+  category: 1
+  recipeIcon: {fileID: 21300000, guid: d2126be77bd9dec41a21f335a262ab18, type: 3}
+  outputResource: {fileID: 11400000, guid: c6915bfc26f73dd40991c880e7bc6c45, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.edenday.vitraux_glass_ribbon
+    amount: 4
+  - resourceId: resource.starwellday.sunchime_brass_ring
+    amount: 3
+  - resourceId: resource.refined.desert_crystal_glass
+    amount: 1
+  - resourceId: resource.ember.ember_charcoal
+    amount: 2
+  isEdible: 0
+  craftDurationSeconds: 22
+  feedingExpBonus: 0

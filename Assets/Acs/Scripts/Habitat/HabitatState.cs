@@ -56,7 +56,7 @@ namespace LumiWorld.Acs
         /// True only when this cluster has formed an actual biome (Wet: explicitly confirmed 3/6/10; Starter: 3+ hexes).
         /// Unformed tiles (&lt;3 hex or unconfirmed Wet placements) must not behave as biomes or open Biome HUD.
         /// </summary>
-        public bool IsFormedBiome => island == HabitatIsland.Wet
+        public bool IsFormedBiome => HabitatDataRules.UsesTriangleFormation(island)
             ? (confirmedFormation && HexCount >= 3)
             : HexCount >= 3;
 
