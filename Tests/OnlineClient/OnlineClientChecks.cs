@@ -122,7 +122,7 @@ public static class OnlineClientChecks
     // -------------------------------------------------------------------------
     private static void RunWorldMapAndSnapshotChecks()
     {
-        Run("TC-22-01", "M", "[TC-F10-01] SnapshotPlacement.From strips private IDs & WorldMapLayout maps 10-col grid", () =>
+        Run("TC-22-01", "M", "[TC-F10-01] SnapshotPlacement.From keeps placementId for habitats, strips animalId & WorldMapLayout maps 10-col grid", () =>
         {
             var rec = new PlacementRecord
             {
@@ -135,8 +135,8 @@ public static class OnlineClientChecks
             AssertEqual(2, snap.qualityRank, "Preserves display rank");
             AssertEqual("Bambi", snap.animalName, "Preserves display name");
             var restored = snap.ToRecord();
-            AssertTrue(string.IsNullOrEmpty(restored.placementId) && string.IsNullOrEmpty(restored.animalId),
-                "Visitor restore has zero owner internal IDs");
+            AssertEqual("SECRET_UUID_999", restored.placementId, "Preserves placementId for biome habitat matching");
+            AssertTrue(string.IsNullOrEmpty(restored.animalId), "Visitor restore strips private animalId");
 
             AssertEqual(10, WorldMapLayout.Columns, "10-column World Map grid");
             var pos1 = WorldMapLayout.SlotPosition(1, 1);
@@ -403,15 +403,15 @@ public static class OnlineClientChecks
             return desk;
         }
 
-        Run("TC-19-01/06", "M,F", "TC_19_01_06_buy_charges_price_only: Buy 3x20 charges 60 (placementFee 10 not charged at shop)", () =>
+        Run("TC-19-01/06", "M,F", "TC_19_01_06_buy_charges_escalating_price_only: Buy 3x from base 20 charges 69 (20+23+26; placementFee 10 not charged at shop)", () =>
         {
             var desk = ResetShopEnv(coins: 200, wetUnlocked: true);
             var card = ScriptableObject.CreateInstance<CardData>();
-            card.cardID = "leafwood_001"; card.cardName = "Leafwood"; card.shopPrice = 20; card.placementFee = 10; card.islandId = "starter";
+            card.cardID = "leafwood_001"; card.cardName = "Leafwood"; card.cardType = CardType.Terrain; card.shopPrice = 20; card.placementFee = 10; card.islandId = "starter";
 
-            AssertEqual(60, CardShop.GetRequiredCoins(card, 3), "RequiredCoins = price * qty (60)");
+            AssertEqual(69, CardShop.GetRequiredCoins(card, 3), "RequiredCoins escalates +15%/buy (20+23+26=69)");
             AssertTrue(CardShop.TryBuy(card, 3), "Purchase 3x succeeds");
-            AssertEqual(140, CurrencyWallet.Instance.Balance, "Wallet loses 60 Coins only (placementFee not charged)");
+            AssertEqual(131, CurrencyWallet.Instance.Balance, "Wallet loses 69 Coins only (placementFee not charged)");
             AssertEqual(3, desk.GetHeldCount("leafwood_001"), "3 cards added to hand");
         });
 
@@ -428,16 +428,16 @@ public static class OnlineClientChecks
             AssertTrue(!CardShop.TryBuy(wetCard, 1), "Cannot buy Wet card while locked");
         });
 
-        Run("TC-19-03/04", "E", "TC_19_03_04_visit_and_coins: Visit blocks shop; Coins < price*qty refused cleanly", () =>
+        Run("TC-19-03/04", "E", "TC_19_03_04_visit_and_coins: Visit blocks shop; Coins < escalating price refused cleanly", () =>
         {
-            var desk = ResetShopEnv(coins: 59, wetUnlocked: false);
+            var desk = ResetShopEnv(coins: 68, wetUnlocked: false);
             var card = ScriptableObject.CreateInstance<CardData>();
-            card.cardID = "bloom_001"; card.islandId = "starter"; card.shopPrice = 20; card.placementFee = 10;
+            card.cardID = "bloom_001"; card.cardType = CardType.Terrain; card.islandId = "starter"; card.shopPrice = 20; card.placementFee = 10;
 
-            // Current build checks price * qty (owner override removing placementFee check from CanBuy)
-            AssertTrue(!CardShop.CanBuy(card, 3), "59 < 60 (price*qty) refused");
-            CurrencyWallet.Instance.Balance = 60;
-            AssertTrue(CardShop.CanBuy(card, 3), "60 == 60 succeeds (no extra fee required in shop)");
+            // Escalating +15%/buy from base 20: 20 + 23 + 26 = 69 (placementFee not checked in shop)
+            AssertTrue(!CardShop.CanBuy(card, 3), "68 < 69 (escalating price for 3x) refused");
+            CurrencyWallet.Instance.Balance = 69;
+            AssertTrue(CardShop.CanBuy(card, 3), "69 == 69 succeeds (no extra fee required in shop)");
 
             WorldLaunch.IsVisit = true;
             AssertTrue(!CardShop.IsAvailable(card) && !CardShop.TryBuy(card, 1), "Visit mode blocks CardShop");
@@ -449,7 +449,7 @@ public static class OnlineClientChecks
         {
             var desk = ResetShopEnv(coins: 500, wetUnlocked: false);
             var tool = ScriptableObject.CreateInstance<CardData>();
-            tool.cardID = "RaiseLand"; tool.reusable = true; tool.shopPrice = 50; tool.islandId = "starter";
+            tool.cardID = "RaiseLand"; tool.cardType = CardType.Special; tool.reusable = true; tool.shopPrice = 50; tool.islandId = "starter";
 
             AssertTrue(!CardShop.CanBuy(tool, 2), "Reusable qty=2 refused");
             AssertTrue(CardShop.TryBuy(tool, 1), "First reusable qty=1 succeeds");

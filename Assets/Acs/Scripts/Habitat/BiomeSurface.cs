@@ -31,6 +31,13 @@ namespace LumiWorld.Acs
                 {
                     var filter = child.GetComponent<MeshFilter>();
                     if (filter == null || filter.sharedMesh == null) continue;
+                    // Solumbra basins already have their final elevation. Keep the imported
+                    // mesh (including read-only single hexes) owned by its asset.
+                    if (elevationOffset == 0f && TryGetComponent<SolumbraClusterPhaseVisual>(out _))
+                    {
+                        AddSurface(filter, isWater: false, useAuthoredBasin: true);
+                        continue;
+                    }
                     groundMesh = Instantiate(filter.sharedMesh);
                     var vertices = groundMesh.vertices;
                     for (int i = 0; i < vertices.Length; i++)
@@ -51,9 +58,9 @@ namespace LumiWorld.Acs
             }
         }
 
-        private void AddSurface(MeshFilter filter, bool isWater)
+        private void AddSurface(MeshFilter filter, bool isWater, bool useAuthoredBasin = false)
         {
-            if (filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable) return;
+            if (filter == null || filter.sharedMesh == null || (!useAuthoredBasin && !filter.sharedMesh.isReadable)) return;
             var collider = filter.GetComponent<MeshCollider>();
             if (collider == null) collider = filter.gameObject.AddComponent<MeshCollider>();
             collider.sharedMesh = filter.sharedMesh;

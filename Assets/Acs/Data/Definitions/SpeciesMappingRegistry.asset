@@ -481,3 +481,129 @@ MonoBehaviour:
     tertiaryAffinity: 0
     integrationStatus: 0
     ecologicalTemperament: 0
+  - gddKey: aurekit
+    displayName: Aurekit
+    species: {fileID: 11400000, guid: e29446854dfa2944c878c1f18a03130e, type: 2}
+    creatureCard: {fileID: 11400000, guid: 509f2108a61609940955cc76d6b3ee9e, type: 2}
+    primaryAffinity: 16
+    secondaryAffinity: 18
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: ophadove
+    displayName: Ophadove
+    species: {fileID: 11400000, guid: a33a66d6255608e4e9dbaa8eb0a00fde, type: 2}
+    creatureCard: {fileID: 11400000, guid: 06bff538ae126ae489e0532989765260, type: 2}
+    primaryAffinity: 16
+    secondaryAffinity: 20
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: seraphleo
+    displayName: Seraphleo
+    species: {fileID: 11400000, guid: fc39ac94f3afa1b47ba9c228ec782087, type: 2}
+    creatureCard: {fileID: 11400000, guid: 2c666067645ea084caaf123bcde85e02, type: 2}
+    primaryAffinity: 16
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: triumbra
+    displayName: Triumbra
+    species: {fileID: 11400000, guid: fe939af999039694e90e7e88d402af45, type: 2}
+    creatureCard: {fileID: 11400000, guid: a1c8d1020dfc7594398ec003cc9a7e6e, type: 2}
+    primaryAffinity: 17
+    secondaryAffinity: 21
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: somnursa
+    displayName: Somnursa
+    species: {fileID: 11400000, guid: 10c8ef1c1fca1854097ea6ed95dbb031, type: 2}
+    creatureCard: {fileID: 11400000, guid: bbe1079e07ca0f14185d017a5f1fe090, type: 2}
+    primaryAffinity: 17
+    secondaryAffinity: 19
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: cocoshell
+    displayName: Cocoshell
+    species: {fileID: 11400000, guid: ddeb0975776d11846b21b06954d978e8, type: 2}
+    creatureCard: {fileID: 11400000, guid: 699b432091a60e74e9a46e832e22ea59, type: 2}
+    primaryAffinity: 18
+    secondaryAffinity: 16
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: aurekirin
+    displayName: Aurekirin
+    species: {fileID: 11400000, guid: 6ae74af76176e3b45b22bb226fde6341, type: 2}
+    creatureCard: {fileID: 11400000, guid: a1d73876277b0094fa3214209b018dda, type: 2}
+    primaryAffinity: 18
+    secondaryAffinity: 20
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: faeluna
+    displayName: Faeluna
+    species: {fileID: 11400000, guid: 2cf7c85c501e185428b4abe049cc0fb0, type: 2}
+    creatureCard: {fileID: 11400000, guid: 1259658cfd893ef41a2fd09915083b4a, type: 2}
+    primaryAffinity: 19
+    secondaryAffinity: 17
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: bakudrift
+    displayName: Bakudrift
+    species: {fileID: 11400000, guid: 711c9afe75c61694dbbf7ccec13b878b, type: 2}
+    creatureCard: {fileID: 11400000, guid: 909640450efd0d54fae309c674b4d04a, type: 2}
+    primaryAffinity: 19
+    secondaryAffinity: 21
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: eclipsar
+    displayName: Eclipsar
+    species: {fileID: 11400000, guid: b31d84dc273f7dd4093b5f6cc40f1cab, type: 2}
+    creatureCard: {fileID: 11400000, guid: e198565c7bd6abe4da8afb786157aec0, type: 2}
+    primaryAffinity: 21
+    secondaryAffinity: 0
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: orisun
+    displayName: Orisun
+    species: {fileID: 11400000, guid: 48c9df1ff1a79f44db5a6635acc377af, type: 2}
+    creatureCard: {fileID: 11400000, guid: 9fd7a1df1b550b84282352964a4c15ea, type: 2}
+    primaryAffinity: 20
+    secondaryAffinity: 16
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: astrabell
+    displayName: Astrabell
+    species: {fileID: 11400000, guid: 70ac7ebb8ace342488c74d9af483d6df, type: 2}
+    creatureCard: {fileID: 11400000, guid: 9e62fbb58a06f3e49a1e26a4bc78e712, type: 2}
+    primaryAffinity: 20
+    secondaryAffinity: 18
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: auremedusa
+    displayName: Auremedusa
+    species: {fileID: 11400000, guid: 3353888cce912cd42836f3bd8c9cb394, type: 2}
+    creatureCard: {fileID: 11400000, guid: 5fec96476fe660f4a920e36c50d08607, type: 2}
+    primaryAffinity: 21
+    secondaryAffinity: 19
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0
+  - gddKey: astralevi
+    displayName: Astralevi
+    species: {fileID: 11400000, guid: 6af892239c2ec2c47bde9a3d14912aa1, type: 2}
+    creatureCard: {fileID: 11400000, guid: 2d695b93bfe3c4244a857feb21964c84, type: 2}
+    primaryAffinity: 21
+    secondaryAffinity: 17
+    tertiaryAffinity: 0
+    integrationStatus: 0
+    ecologicalTemperament: 0

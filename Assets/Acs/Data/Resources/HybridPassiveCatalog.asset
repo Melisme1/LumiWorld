@@ -103,8 +103,8 @@ MonoBehaviour:
     rareDropDisplayName: Prism Feather
     rareDropChance: 0.22
     effectTitle: Prismatic Gale Ward
-    effectShortDesc: '1-Biome Aura: Blocks Rain Squall, Cyclone & Obstacle, +15% Production
-      speed & drops Prism Feather.'
+    effectShortDesc: '1-Biome Aura: Blocks Rain Squall, Cyclone & Obstacle, +15%
+      Production speed & drops Prism Feather.'
     vfxTheme:
       primaryColor: {r: 0.27058825, g: 0.8509804, b: 0.78431374, a: 1}
       secondaryColor: {r: 1, g: 0.8862745, b: 0.47843137, a: 1}
@@ -157,3 +157,51 @@ MonoBehaviour:
       primaryColor: {r: 0.6117647, g: 0.9098039, b: 0.28235295, a: 1}
       secondaryColor: {r: 1, g: 0.8784314, b: 0.33333334, a: 1}
       accentColor: {r: 1, g: 0.61960787, b: 0.26666668, a: 1}
+  - speciesId: seraphleo
+    displayName: Seraphleo
+    rarity: 2
+    primaryAffinity: 16
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 1
+    blockedDisasters: 0e00000010000000
+    blocksDisease: 0
+    hungerDecayMultiplier: 1
+    productionSpeedBonus: 0.15
+    doubleHarvestChance: 0
+    vipOrderChanceBonus: 0
+    starterOrderCoinBonus: 0
+    orderRefillCooldownMultiplier: 1
+    rareDropResourceId: 
+    rareDropDisplayName: 
+    rareDropChance: 0
+    effectTitle: Solar Sovereign Ward
+    effectShortDesc: '1-Biome Aura: Blocks Solar Eclipse & Solar Storm and grants
+      +15% Production speed (Active Day).'
+    vfxTheme:
+      primaryColor: {r: 1, g: 0.8509804, b: 0.4, a: 1}
+      secondaryColor: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+      accentColor: {r: 0.96862745, g: 0.5803922, b: 0.6431373, a: 1}
+  - speciesId: eclipsar
+    displayName: Eclipsar
+    rarity: 2
+    primaryAffinity: 21
+    requiresPrimaryBiome: 1
+    affectsAdjacentBiomes: 1
+    blockedDisasters: 0f00000011000000
+    blocksDisease: 0
+    hungerDecayMultiplier: 1
+    productionSpeedBonus: 0.15
+    doubleHarvestChance: 0
+    vipOrderChanceBonus: 0
+    starterOrderCoinBonus: 0
+    orderRefillCooldownMultiplier: 1
+    rareDropResourceId: 
+    rareDropDisplayName: 
+    rareDropChance: 0
+    effectTitle: Umbral Eclipse Ward
+    effectShortDesc: '1-Biome Aura: Blocks Lunar Eclipse & Umbral Corruption and
+      grants +15% Production speed (Active Night).'
+    vfxTheme:
+      primaryColor: {r: 0.60784316, g: 0.41960785, b: 1, a: 1}
+      secondaryColor: {r: 1, g: 0.8862745, b: 0.5411765, a: 1}
+      accentColor: {r: 0.2901961, g: 0.19607843, b: 0.52156866, a: 1}

@@ -60,6 +60,12 @@ namespace LumiWorld.Acs
         Crystalglade = 12,
         Frostspire = 13,
         Driftfloe = 14,
-        Aurorafield = 15
+        Aurorafield = 15,
+        EdenDay = 16,
+        EdenNight = 17,
+        MothhavenDay = 18,
+        MothhavenNight = 19,
+        StarwellDay = 20,
+        StarwellNight = 21
     }
 }

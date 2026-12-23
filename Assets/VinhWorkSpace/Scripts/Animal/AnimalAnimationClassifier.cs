@@ -45,6 +45,14 @@ public static class AnimalAnimationClassifier
                 continue;
             }
 
+            // Tách riêng clip Sleep (Island 5 Solumbra Dormant cycle) khỏi idleClips để không phát nhầm khi đang thức
+            // và không làm sinh vật bay có HasGroundCapabilities == true.
+            if (IsSleepAnimation(cName))
+            {
+                state.wrapMode = WrapMode.Loop;
+                continue;
+            }
+
             if (IsMovementAnimation(cName))
             {
                 state.wrapMode = WrapMode.Loop;
@@ -88,12 +96,47 @@ public static class AnimalAnimationClassifier
             {
                 if (state.name.IndexOf("Rest", StringComparison.OrdinalIgnoreCase) < 0 &&
                     state.name.IndexOf("Death", StringComparison.OrdinalIgnoreCase) < 0 &&
-                    state.name.IndexOf("Die", StringComparison.OrdinalIgnoreCase) < 0)
+                    state.name.IndexOf("Die", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    !IsSleepAnimation(state.name))
                 {
                     idleClips.Add(state.name);
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Kiểm tra xem tên animation có phải clip ngủ (Sleep) dành riêng cho pha Dormant (Island 5 Solumbra) hay không.
+    /// </summary>
+    public static bool IsSleepAnimation(string name)
+    {
+        return !string.IsNullOrEmpty(name) &&
+               name.IndexOf("Sleep", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    /// <summary>
+    /// Tìm và cấu hình Loop cho clip Sleep (nếu model có), tách biệt hoàn toàn với idleClips.
+    /// </summary>
+    public static string GetSleepClip(Animation anim)
+    {
+        if (anim == null) return string.Empty;
+
+        string fallback = string.Empty;
+        foreach (AnimationState state in anim)
+        {
+            if (state == null || string.IsNullOrEmpty(state.name)) continue;
+            if (string.Equals(state.name, "Sleep", StringComparison.OrdinalIgnoreCase))
+            {
+                state.wrapMode = WrapMode.Loop;
+                return state.name;
+            }
+            if (string.IsNullOrEmpty(fallback) && IsSleepAnimation(state.name))
+            {
+                state.wrapMode = WrapMode.Loop;
+                fallback = state.name;
+            }
+        }
+        return fallback;
     }
 
     /// <summary>

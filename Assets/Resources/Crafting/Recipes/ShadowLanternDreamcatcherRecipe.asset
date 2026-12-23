@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: ShadowLanternDreamcatcherRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.paper.shadow_lantern_dreamcatcher
+  recipeName: Shadow-Lantern Dreamcatcher
+  description: A cozy nocturnal shadow-lantern lined in Sol-Silk Brocade with iridescent
+    luna-moth scale chimes.
+  category: 3
+  recipeIcon: {fileID: 21300000, guid: 90009657315195841859574e08b4e598, type: 3}
+  outputResource: {fileID: 11400000, guid: 0213657551a2cd34ba104a31205a1e8f, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.edennight.shadow_lantern_wax
+    amount: 2
+  - resourceId: resource.refined.sol_silk_brocade
+    amount: 1
+  - resourceId: resource.mothhavennight.lunamoth_wingscale
+    amount: 3
+  - resourceId: resource.mothhavennight.dream_mist_sporepod
+    amount: 2
+  - resourceId: resource.craft.frost_blossom_windchime
+    amount: 1
+  isEdible: 0
+  craftDurationSeconds: 34
+  feedingExpBonus: 0

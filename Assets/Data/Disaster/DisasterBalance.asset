@@ -108,7 +108,7 @@ MonoBehaviour:
     spawnByTime: 0
     weight: 0
     restrictToBiomes: 0
-    affectedBiomes:
+    affectedBiomes: 
     spreadRadius: 1
     spreadIntervalSeconds: 0
     maxTiles: 7
@@ -180,13 +180,112 @@ MonoBehaviour:
     durationSeconds: 40
     rainToCure: 1
     harvestSpeedMultiplier: 0
-  sandstormWindThreshold: 4
-  sandstormWindWindowSeconds: 10
+  - kind: 0
+    enabled: 1
+    rainCanCure: 1
+    spawnByTime: 1
+    weight: 0
+    restrictToBiomes: 0
+    affectedBiomes: 
+    spreadRadius: 0
+    spreadIntervalSeconds: 0
+    maxTiles: 1
+    durationSeconds: 120
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
+  - kind: 1
+    enabled: 1
+    rainCanCure: 1
+    spawnByTime: 1
+    weight: 1
+    restrictToBiomes: 0
+    affectedBiomes: 
+    spreadRadius: 0
+    spreadIntervalSeconds: 0
+    maxTiles: 1
+    durationSeconds: 90
+    rainToCure: 1
+    harvestSpeedMultiplier: 0.5
+  - kind: 14
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 0.95
+    restrictToBiomes: 1
+    affectedBiomes: 100000001200000014000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 30
+    durationSeconds: 45
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
+  - kind: 15
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 0.95
+    restrictToBiomes: 1
+    affectedBiomes: 110000001300000015000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 30
+    durationSeconds: 45
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
+  - kind: 16
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 0.8
+    restrictToBiomes: 1
+    affectedBiomes: 100000001200000014000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 10
+    durationSeconds: 42
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
+  - kind: 17
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 0.8
+    restrictToBiomes: 1
+    affectedBiomes: 110000001300000015000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 10
+    durationSeconds: 42
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
   cycloneRainThreshold: 6
   cycloneRainWindowSeconds: 10
   spawnCycloneOnRainOverdose: 1
   forestFirePreIsland3WeightScale: 0.35
   forestFirePostIsland3WeightScale: 1.75
+  sandstormWindThreshold: 4
+  sandstormWindWindowSeconds: 10
+  enableFrostIceAutoGrowth: 1
+  frostIceMaxActiveBlocks: 6
+  frostIceMinGrowthMinutes: 3
+  frostIceMaxGrowthMinutes: 4
+  frostIceInitialCount: 2
+  frostIceExpansionSpawnChance: 0.45
+  frostIceExpansionMaxPerCluster: 2
+  frostChillAuraRadius: 1
+  frostChillHarvestMultiplier: 0.75
+  frostChillExposureRatePerSource: 1
+  frostChillMaxExposureRate: 2
+  frostChillDecayRatePerSecond: 1.5
+  frostChillIllnessThresholdSeconds: 90
+  thermalWarmthShieldSeconds: 90
+  thermalWarmthAreaRadius: 1
+  frostGaleColdSources: 1
+  blizzardColdSources: 2
+  hailstormColdSources: 2
+  solumbraOverflipThreshold: 3
+  solumbraOverflipWindowSeconds: 45
+  spawnSolumbraCalamityOnOverflip: 1
   defaultDurationSeconds: 60
   defaultMaxTiles: 1
   defaultRainToCure: 1

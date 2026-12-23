@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: UmbralEclipseReliquaryRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.paper.umbral_eclipse_reliquary
+  recipeName: Umbral Eclipse Reliquary
+  description: The grand cosmic reliquary honoring Eclipsar, suspending an Umbral
+    Eclipse Tear amid pulsar nebula filaments.
+  category: 3
+  recipeIcon: {fileID: 21300000, guid: ffcf0b53a91ba5946b06ce5be5151178, type: 3}
+  outputResource: {fileID: 11400000, guid: eae5fde60ec1b5949ae038e555672d83, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.starwellnight.umbral_eclipse_tear
+    amount: 2
+  - resourceId: resource.refined.nocturnal_star_ink
+    amount: 1
+  - resourceId: resource.starwellnight.pulsar_star_filament
+    amount: 3
+  - resourceId: resource.starwellnight.star_lantern_seed
+    amount: 3
+  - resourceId: resource.craft.celestial_moon_reliquary
+    amount: 1
+  isEdible: 0
+  craftDurationSeconds: 56
+  feedingExpBonus: 0

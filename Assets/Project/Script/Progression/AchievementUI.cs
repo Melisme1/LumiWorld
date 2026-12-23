@@ -71,10 +71,11 @@ public class AchievementUI : MonoBehaviour
 
     private static readonly ChapterTabDef[] Chapters =
     {
-        new ChapterTabDef { IslandId = "starter", Label = "Starter",    DisplayName = "Starter Island", GlyphId = "I-01", IsUnlocked = true, Width = 108f },
-        new ChapterTabDef { IslandId = "wet",     Label = "Wet",        DisplayName = "Wet Island",     GlyphId = "I-02", IsUnlocked = true, Width = 92f },
-        new ChapterTabDef { IslandId = "desert",  Label = "Ember Dune", DisplayName = "Ember Dune",     GlyphId = "I-03", IsUnlocked = true, Width = 126f },
-        new ChapterTabDef { IslandId = "frost",   Label = "Frostveil",  DisplayName = "Frostveil",      GlyphId = "I-04", IsUnlocked = true, Width = 112f }
+        new ChapterTabDef { IslandId = "starter",  Label = "Starter",    DisplayName = "Starter Island", GlyphId = "I-01", IsUnlocked = true, Width = 104f },
+        new ChapterTabDef { IslandId = "wet",      Label = "Wet",        DisplayName = "Wet Island",     GlyphId = "I-02", IsUnlocked = true, Width = 86f },
+        new ChapterTabDef { IslandId = "desert",   Label = "Ember Dune", DisplayName = "Ember Dune",     GlyphId = "I-03", IsUnlocked = true, Width = 122f },
+        new ChapterTabDef { IslandId = "frost",    Label = "Frostveil",  DisplayName = "Frostveil",      GlyphId = "I-04", IsUnlocked = true, Width = 108f },
+        new ChapterTabDef { IslandId = "solumbra", Label = "Solumbra",   DisplayName = "Solumbra",       GlyphId = "I-05", IsUnlocked = true, Width = 116f }
     };
 
     private sealed class ChapterTabView
@@ -394,8 +395,8 @@ public class AchievementUI : MonoBehaviour
             LumiWorldUITheme.Display, TextAlignmentOptions.MidlineLeft);
         LumiWorldUITheme.PlaceTopLeft(title.rectTransform, InnerPadX, 13f, 190f, 40f);
 
-        // 2. Island Chapter Segmented Switcher (Starter | Wet | Ember Dune | Frostveil)
-        const float swW = 458f;
+        // 2. Island Chapter Segmented Switcher (Starter | Wet | Ember Dune | Frostveil | Solumbra)
+        const float swW = 560f;
         const float swH = 38f;
         RoundedCapsuleGraphic swTrack = CreateVectorBox(
             _windowRect, "ChapterSwitcher",
@@ -1629,6 +1630,8 @@ public class AchievementUI : MonoBehaviour
             case "ACH_FIRST_CARE":
             case "ACH_FROST_EPIC_AURORADON":
             case "ACH_FROST_EPIC_CRESSELUNE":
+            case "ACH_SOLUMBRA_LEGEND_SERAPHLEO":
+            case "ACH_SOLUMBRA_LEGEND_ECLIPSAR":
                 return AchievementCategory.Creatures;
 
             case "M4_ISLAND_STORY":
@@ -1658,6 +1661,8 @@ public class AchievementUI : MonoBehaviour
             case "ACH_HARVEST_10": return "A-11";
             case "ACH_FROST_EPIC_AURORADON": return "A-02";
             case "ACH_FROST_EPIC_CRESSELUNE": return "A-04";
+            case "ACH_SOLUMBRA_LEGEND_SERAPHLEO": return "A-02";
+            case "ACH_SOLUMBRA_LEGEND_ECLIPSAR": return "A-04";
             default:
                 int slot = isMilestone ? Mathf.Clamp(fallbackIndex + 1, 1, 4) : Mathf.Clamp(fallbackIndex + 5, 5, 11);
                 return $"A-{slot:00}";

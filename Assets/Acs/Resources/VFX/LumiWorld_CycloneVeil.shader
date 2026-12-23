@@ -9,7 +9,7 @@ Shader "LumiWorld/VFX/CycloneVeil"
     }
     SubShader
     {
-        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent+8" "RenderType"="Transparent" }
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent+12" "RenderType"="Transparent" }
         Pass
         {
             Blend SrcAlpha OneMinusSrcAlpha

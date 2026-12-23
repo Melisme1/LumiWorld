@@ -152,7 +152,18 @@ public static class AnimalLocomotionRunner
         ai.currentWorldY = Mathf.MoveTowards(ai.currentWorldY, targetWorldY, verticalSpeed * Time.deltaTime);
 
         float bobbing = 0f;
-        if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne)
+        if (ai.IsDormantSleeping)
+        {
+            if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.SleepBobbingAmplitude > 0.0001f)
+            {
+                bobbing = Mathf.Sin(Time.time * 1.15f + (ai.GetEntityId().GetHashCode() & 0xFF) * 0.17f) * ai.SleepBobbingAmplitude;
+            }
+            else if (ai.IsInWater)
+            {
+                bobbing = Mathf.Sin(Time.time * 1.25f + (ai.GetEntityId().GetHashCode() & 0xFF) * 0.13f) * 0.008f;
+            }
+        }
+        else if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne)
         {
             bobbing = Mathf.Sin(Time.time * ai.FlightBobbingFrequency) * ai.FlightBobbingAmplitude;
         }
@@ -163,7 +174,7 @@ public static class AnimalLocomotionRunner
 
         ai.transform.position = new Vector3(flatPos.x, ai.currentWorldY + bobbing, flatPos.z);
 
-        if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne && moveDir.sqrMagnitude > 0.001f)
+        if (!ai.IsDormantSleeping && ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne && moveDir.sqrMagnitude > 0.001f)
         {
             float turnAngle = Vector3.SignedAngle(ai.transform.forward, moveDir, Vector3.up);
             float targetBank = Mathf.Clamp(-turnAngle * 0.45f, -ai.MaxBankAngle, ai.MaxBankAngle);
@@ -172,7 +183,7 @@ public static class AnimalLocomotionRunner
         else
         {
             ai.currentBankAngle = Mathf.MoveTowards(ai.currentBankAngle, 0f, ai.BankSpeed * 20f * Time.deltaTime);
-            if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne && !ai.IsMoving)
+            if (ai.LocomotionType == AnimalLocomotionType.Flying && (ai.IsAirborne || ai.IsDormantSleeping) && !ai.IsMoving)
             {
                 Vector3 rot = ai.transform.eulerAngles;
                 if (Mathf.Abs(Mathf.DeltaAngle(rot.z, ai.currentBankAngle)) > 0.01f)
@@ -396,7 +407,7 @@ public static class AnimalLocomotionRunner
 
         ai.PlayMoveAnimation(activeMoveClip);
 
-        while (ai.IsMoving && !ai.HasPendingFlee && elapsed < maxDuration && ai.IsPointTraversable(targetWorldPos))
+        while (ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping() && elapsed < maxDuration && ai.IsPointTraversable(targetWorldPos))
         {
             float dt = Time.deltaTime;
             if (dt <= 0.00001f)
@@ -618,7 +629,7 @@ public static class AnimalLocomotionRunner
         }
 
         float landTimer = 0f;
-        while (!ai.HasPendingFlee && Mathf.Abs(ai.currentAltitudeOffset - ai.YOffset) > 0.06f && landTimer < 2.5f)
+        while (!ai.HasPendingFlee && !ai.ShouldBeDormantSleeping() && Mathf.Abs(ai.currentAltitudeOffset - ai.YOffset) > 0.06f && landTimer < 2.5f)
         {
             if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
             landTimer += Time.deltaTime;
@@ -658,7 +669,7 @@ public static class AnimalLocomotionRunner
 
         float takeoffTimer = 0f;
         float targetY = ai.FlightAltitude - 0.15f;
-        while (ai.currentAltitudeOffset < targetY && takeoffTimer < 2.0f)
+        while (!ai.ShouldBeDormantSleeping() && ai.currentAltitudeOffset < targetY && takeoffTimer < 2.0f)
         {
             if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
             takeoffTimer += Time.deltaTime;
@@ -678,7 +689,7 @@ public static class AnimalLocomotionRunner
         float elapsed = 0f;
         Quaternion startRot = ai.transform.rotation;
 
-        while (elapsed < duration && !ai.IsMoving && !ai.HasPendingFlee)
+        while (elapsed < duration && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
         {
             if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
             elapsed += Time.deltaTime;
@@ -702,7 +713,7 @@ public static class AnimalLocomotionRunner
 
                 float groundWait = Random.Range(ai.MinIdleTime, ai.MaxIdleTime);
                 float elapsed = 0f;
-                while (elapsed < groundWait && !ai.IsMoving && !ai.HasPendingFlee)
+                while (elapsed < groundWait && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
                 {
                     if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                     elapsed += Time.deltaTime;
@@ -727,7 +738,7 @@ public static class AnimalLocomotionRunner
 
                 float hoverTime = Random.Range(1.8f, 3.5f);
                 float elapsed = 0f;
-                while (elapsed < hoverTime && !ai.IsMoving && !ai.HasPendingFlee)
+                while (elapsed < hoverTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
                 {
                     if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                     elapsed += Time.deltaTime;
@@ -756,7 +767,7 @@ public static class AnimalLocomotionRunner
 
                 float waitTime = Random.Range(ai.MinIdleTime, ai.MaxIdleTime);
                 float elapsed = 0f;
-                while (elapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee)
+                while (elapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
                 {
                     if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                     elapsed += Time.deltaTime;
@@ -800,7 +811,7 @@ public static class AnimalLocomotionRunner
             }
 
             float idleElapsed = 0f;
-            while (idleElapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee)
+            while (idleElapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
             {
                 if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                 idleElapsed += Time.deltaTime;
@@ -820,13 +831,95 @@ public static class AnimalLocomotionRunner
             }
 
             float idleElapsed = 0f;
-            while (idleElapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee)
+            while (idleElapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
             {
                 if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                 idleElapsed += Time.deltaTime;
                 UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
                 yield return null;
             }
+        }
+    }
+
+    /// <summary>
+    /// Chu trình ngủ Dormant của sinh vật Island 5 (Solumbra) khi cụm Biome bước sang pha trái buổi.
+    /// Hạ độ cao mượt xuống sleepAltitude (0m chạm đất hoặc 0.20–0.35m low-hover), ổn định góc bank về 0°,
+    /// lặp mượt clip "Sleep", và thức dậy mượt khi pha Active quay lại.
+    /// </summary>
+    public static IEnumerator DormantSleepRoutine(AnimalMovementAI ai)
+    {
+        ai.isDormantSleeping = true;
+        ai.isMoving = false;
+
+        // 1. Sinh vật bay/lơ lửng: hạ mượt độ cao từ flightAltitude xuống sleepAltitude
+        if (ai.LocomotionType == AnimalLocomotionType.Flying)
+        {
+            ai.targetAltitudeOffset = ai.SleepAltitude;
+            string descentClip = AnimalAnimationClassifier.GetFlightClip(ai.moveClips, preferHover: true);
+            if (ai.anim != null && !string.IsNullOrEmpty(descentClip) && ai.anim.GetClip(descentClip) != null)
+            {
+                ai.anim.CrossFade(descentClip, 0.22f);
+                ai.currentAnimationClip = descentClip;
+            }
+
+            float descendTimer = 0f;
+            while (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee &&
+                   Mathf.Abs(ai.currentAltitudeOffset - ai.SleepAltitude) > 0.025f && descendTimer < 2.5f)
+            {
+                descendTimer += Time.deltaTime;
+                UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
+                yield return null;
+            }
+
+            if (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+            {
+                ai.currentAltitudeOffset = ai.SleepAltitude;
+                ai.isAirborne = ai.SleepAltitude > 0.01f;
+            }
+        }
+
+        // 2. Phát lặp mượt clip "Sleep" trong suốt pha Dormant
+        if (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+        {
+            ai.PlaySleepAnimation(0.35f);
+
+            while (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+            {
+                if (ai.anim != null && ai.HasSleepClip && !ai.anim.IsPlaying(ai.sleepClip))
+                {
+                    ai.PlaySleepAnimation(0.25f);
+                }
+                UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
+                yield return null;
+            }
+        }
+
+        // 3. Thức dậy mượt (Dormant -> Active)
+        ai.isDormantSleeping = false;
+        if (ai.LocomotionType == AnimalLocomotionType.Flying)
+        {
+            string wakeClip = AnimalAnimationClassifier.GetFlightClip(ai.moveClips, preferHover: true);
+            if (ai.anim != null && !string.IsNullOrEmpty(wakeClip) && ai.anim.GetClip(wakeClip) != null)
+            {
+                ai.anim.CrossFade(wakeClip, 0.25f);
+                ai.currentAnimationClip = wakeClip;
+            }
+
+            ai.isAirborne = true;
+            ai.targetAltitudeOffset = ai.FlightAltitude;
+
+            float ascendTimer = 0f;
+            float wakeTarget = ai.FlightAltitude - 0.12f;
+            while (!ai.ShouldBeDormantSleeping() && ai.currentAltitudeOffset < wakeTarget && ascendTimer < 2.0f)
+            {
+                ascendTimer += Time.deltaTime;
+                UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
+                yield return null;
+            }
+        }
+        else
+        {
+            ai.PlayStationaryAnimation();
         }
     }
 
@@ -838,6 +931,13 @@ public static class AnimalLocomotionRunner
         while (true)
         {
             if (ai.anim == null) yield break;
+
+            // Island 5 (Solumbra) Dormant/Sleep cycle: khi cụm Biome đang ngủ trái buổi -> vào DormantSleepRoutine
+            if (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+            {
+                yield return ai.StartCoroutine(DormantSleepRoutine(ai));
+                continue;
+            }
 
             // A layout can change around a resident. Ease back to the nearest legal point,
             // while normal roaming and placement nudges are confined on every step.

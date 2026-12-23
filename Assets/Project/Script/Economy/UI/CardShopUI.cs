@@ -63,7 +63,8 @@ public class CardShopUI : MonoBehaviour
         Biome = 1,
         Building = 2,
         Island = 3,
-        SpecialGroup = 4
+        SpecialGroup = 4,
+        CreatureIsland = 5   // mọi thú sống được ở ít nhất một biome của đảo
     }
 
     private readonly struct RegionFilterOption : IEquatable<RegionFilterOption>
@@ -142,6 +143,19 @@ public class CardShopUI : MonoBehaviour
         public TextMeshProUGUI label;
     }
 
+    /// <summary>Tab Creatures: một thanh dropdown cho mỗi đảo, bên trong là các biome của đảo đó.</summary>
+    private class IslandDropdownView
+    {
+        public HabitatIsland island;
+        public string islandLabel;
+        public readonly List<BiomeAffinity> biomes = new List<BiomeAffinity>();
+        public RectTransform rect;
+        public Button button;
+        public RoundedCapsuleGraphic bg;
+        public TextMeshProUGUI label;
+        public Image chevron;
+    }
+
     private class TabView
     {
         public ShopTab tab;
@@ -160,6 +174,9 @@ public class CardShopUI : MonoBehaviour
 
     private readonly List<TabView> tabViews = new List<TabView>();
     private readonly List<FilterChipView> filterChips = new List<FilterChipView>();
+    private readonly List<IslandDropdownView> islandDropdowns = new List<IslandDropdownView>();
+    private IslandDropdownView openDropdown;
+    private GameObject dropdownLayer;
     private readonly List<TileView> allTiles = new List<TileView>();
     private readonly List<TileView> visibleTiles = new List<TileView>();
     private readonly Dictionary<CardData, ShopCardRegionInfo> regionInfoCache = new Dictionary<CardData, ShopCardRegionInfo>();
@@ -318,6 +335,7 @@ public class CardShopUI : MonoBehaviour
     {
         if (!IsOpen) return;
         HideIslandPopover();
+        CloseIslandDropdown();
         window.SetActive(false);
         EconomyHUD.MarkWindowClosed();
     }
@@ -402,6 +420,7 @@ public class CardShopUI : MonoBehaviour
     {
         activeFilter = nextFilter;
         HideIslandPopover();
+        CloseIslandDropdown();
 
         foreach (FilterChipView chip in filterChips)
         {
@@ -1602,8 +1621,10 @@ public class CardShopUI : MonoBehaviour
     private void RebuildFilterChipsForActiveTab()
     {
         if (filterBarRect == null) return;
+        CloseIslandDropdown();
         EconomyHUD.ClearChildren(filterBarRect);
         filterChips.Clear();
+        islandDropdowns.Clear();
 
         var options = new List<RegionFilterOption>();
 
@@ -1630,25 +1651,9 @@ public class CardShopUI : MonoBehaviour
         }
         else if (activeTab == ShopTab.Creatures)
         {
-            // Tab Creatures: lọc theo Biome affinity để dễ tìm thú cho từng vùng
-            var biomes = new HashSet<BiomeAffinity>();
-            foreach (TileView tile in allTiles)
-            {
-                if (tile == null || tile.card == null) continue;
-                if (ClassifyShopCard(tile.card) != ShopTab.Creatures || !CardShop.IsAvailable(tile.card)) continue;
-                ShopCardRegionInfo info = GetRegionInfo(tile.card);
-                if (info.primaryBiome != BiomeAffinity.None) biomes.Add(info.primaryBiome);
-                if (info.secondaryBiome != BiomeAffinity.None) biomes.Add(info.secondaryBiome);
-                if (info.tertiaryBiome != BiomeAffinity.None) biomes.Add(info.tertiaryBiome);
-            }
-            if (biomes.Count > 0)
-            {
-                options.Add(new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All"));
-                var sortedBiomes = new List<BiomeAffinity>(biomes);
-                sortedBiomes.Sort((a, b) => ((int)a).CompareTo((int)b));
-                foreach (BiomeAffinity b in sortedBiomes)
-                    options.Add(new RegionFilterOption(RegionFilterKind.Biome, b, FormatBiomeName(b)));
-            }
+            // Tab Creatures: 5 thanh dropdown theo đảo, chọn biome bên trong
+            BuildIslandDropdowns();
+            return;
         }
         else if (activeTab == ShopTab.Special)
         {
@@ -1732,6 +1737,197 @@ public class CardShopUI : MonoBehaviour
         LumiWorldUITheme.PlaceTopLeft(filterBarRect, 24f, FilterBarTop, GridAreaWidth, activeFilterBarHeight);
     }
 
+    // =========================================================
+    // TAB CREATURES: DROPDOWN THEO ĐẢO
+    // =========================================================
+
+    private static readonly (HabitatIsland island, string label)[] DropdownIslands =
+    {
+        (HabitatIsland.Starter, "Starter"),
+        (HabitatIsland.Wet, "Wet Island"),
+        (HabitatIsland.Arid, "Ember Dune"),
+        (HabitatIsland.Frost, "Frostveil"),
+        (HabitatIsland.Solumbra, "Solumbra")
+    };
+
+    private static bool IsBiomeOnIsland(BiomeAffinity biome, string islandKey) =>
+        biome != BiomeAffinity.None &&
+        string.Equals(HabitatDataRules.GetIsland(biome).ToString(), islandKey, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>"MothhavenDay" -> "Mothhaven Day".</summary>
+    private static string FormatBiomeMenuName(BiomeAffinity biome) =>
+        System.Text.RegularExpressions.Regex.Replace(FormatBiomeName(biome), "(?<=[a-z])(?=[A-Z])", " ");
+
+    private void BuildIslandDropdowns()
+    {
+        const float barH = 28f;
+        const float gap = 6f;
+        float w = (GridAreaWidth - gap * (DropdownIslands.Length - 1)) / DropdownIslands.Length;
+
+        // Chỉ liệt kê biome đang có thú mua được
+        var biomes = new HashSet<BiomeAffinity>();
+        foreach (TileView tile in allTiles)
+        {
+            if (tile == null || tile.card == null) continue;
+            if (ClassifyShopCard(tile.card) != ShopTab.Creatures || !CardShop.IsAvailable(tile.card)) continue;
+            ShopCardRegionInfo info = GetRegionInfo(tile.card);
+            biomes.Add(info.primaryBiome);
+            biomes.Add(info.secondaryBiome);
+            biomes.Add(info.tertiaryBiome);
+        }
+        biomes.Remove(BiomeAffinity.None);
+
+        filterBarRect.gameObject.SetActive(true);
+        for (int i = 0; i < DropdownIslands.Length; i++)
+        {
+            var view = new IslandDropdownView { island = DropdownIslands[i].island, islandLabel = DropdownIslands[i].label };
+            foreach (BiomeAffinity biome in biomes)
+                if (HabitatDataRules.GetIsland(biome) == view.island) view.biomes.Add(biome);
+            view.biomes.Sort((x, y) => ((int)x).CompareTo((int)y));
+
+            view.bg = LumiWorldUITheme.CreateVectorSurface(
+                filterBarRect, "Dropdown_" + view.island, LumiWorldUITheme.Slot, LumiWorldUITheme.Edge,
+                radius: barH * 0.5f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f,
+                fullCapsule: true, raycastTarget: true);
+            view.rect = view.bg.rectTransform;
+            LumiWorldUITheme.PlaceTopLeft(view.rect, i * (w + gap), 0f, w, barH);
+
+            view.label = LumiWorldUITheme.CreateLabel(
+                view.rect, "Label", view.islandLabel, 11.5f, LumiWorldUITheme.Text, false, TextAlignmentOptions.MidlineLeft);
+            view.label.rectTransform.anchorMin = Vector2.zero;
+            view.label.rectTransform.anchorMax = Vector2.one;
+            view.label.rectTransform.offsetMin = new Vector2(12f, 0f);
+            view.label.rectTransform.offsetMax = new Vector2(-24f, 0f);
+            view.label.textWrappingMode = TextWrappingModes.NoWrap;
+            view.label.enableAutoSizing = true;
+            view.label.fontSizeMin = 8.5f;
+            view.label.fontSizeMax = 11.5f;
+
+            RectTransform chevronRt = EconomyHUD.CreateRect("Chevron", view.rect);
+            chevronRt.anchorMin = chevronRt.anchorMax = new Vector2(1f, 0.5f);
+            chevronRt.pivot = new Vector2(1f, 0.5f);
+            chevronRt.anchoredPosition = new Vector2(-10f, 0f);
+            chevronRt.sizeDelta = new Vector2(10f, 10f);
+            view.chevron = chevronRt.gameObject.AddComponent<Image>();
+            view.chevron.preserveAspect = true;
+            view.chevron.raycastTarget = false;
+
+            view.button = view.bg.gameObject.AddComponent<Button>();
+            view.button.targetGraphic = view.bg;
+            LumiWorldUITheme.ApplyButtonDisabledNeutral(view.button);
+            view.button.interactable = view.biomes.Count > 0;   // đảo chưa mở: chưa có thú nào để lọc
+            IslandDropdownView captured = view;
+            view.button.onClick.AddListener(() => ToggleIslandDropdown(captured));
+            islandDropdowns.Add(view);
+        }
+
+        activeFilterBarHeight = barH;
+        LumiWorldUITheme.PlaceTopLeft(filterBarRect, 24f, FilterBarTop, GridAreaWidth, barH);
+        RefreshIslandDropdowns();
+    }
+
+    /// <summary>Thanh của đảo đang lọc được tô đậm và ghi tên biome đã chọn.</summary>
+    private void RefreshIslandDropdowns()
+    {
+        foreach (IslandDropdownView view in islandDropdowns)
+        {
+            if (view.bg == null) continue;
+            bool byBiome = activeFilter.kind == RegionFilterKind.Biome && view.biomes.Contains(activeFilter.biome);
+            bool selected = byBiome || (activeFilter.kind == RegionFilterKind.CreatureIsland &&
+                string.Equals(activeFilter.key, view.island.ToString(), StringComparison.OrdinalIgnoreCase));
+            Color fill = selected ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot;
+            view.bg.ConfigurePill(fill, selected ? fill : LumiWorldUITheme.Edge, radius: 14f, fullCapsule: true,
+                borderWidth: 1.2f, shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f);
+            Color ink = selected ? Color.white : LumiWorldUITheme.Text;
+            if (!view.button.interactable) ink = LumiWorldUITheme.Muted;
+            view.label.text = byBiome ? FormatBiomeMenuName(activeFilter.biome) : view.islandLabel;
+            view.label.color = ink;
+            view.label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+            view.chevron.sprite = LumiWorldUITheme.Glyph(view == openDropdown ? "ChevronUp" : "ChevronDown");
+            view.chevron.enabled = view.chevron.sprite != null;
+            view.chevron.color = ink;
+        }
+    }
+
+    private void ToggleIslandDropdown(IslandDropdownView view)
+    {
+        bool reopen = openDropdown != view;
+        CloseIslandDropdown();
+        if (!reopen || view.biomes.Count == 0) return;
+        openDropdown = view;
+
+        // Lớp trong suốt phủ cả bảng: bấm ra ngoài thì đóng danh sách
+        RectTransform layer = EconomyHUD.CreateRect("IslandDropdownLayer", panel);
+        LumiWorldUITheme.Stretch(layer);
+        layer.SetAsLastSibling();
+        dropdownLayer = layer.gameObject;
+        Image catcher = dropdownLayer.AddComponent<Image>();
+        catcher.color = Color.clear;
+        Button catcherBtn = dropdownLayer.AddComponent<Button>();
+        catcherBtn.transition = Selectable.Transition.None;
+        catcherBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        catcherBtn.onClick.AddListener(CloseIslandDropdown);
+
+        var options = new List<RegionFilterOption>
+        {
+            new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All islands"),
+            new RegionFilterOption(RegionFilterKind.CreatureIsland, BiomeAffinity.None, "All " + view.islandLabel, view.island.ToString())
+        };
+        foreach (BiomeAffinity biome in view.biomes)
+            options.Add(new RegionFilterOption(RegionFilterKind.Biome, biome, FormatBiomeMenuName(biome)));
+
+        const float itemH = 28f;
+        const float itemGap = 2f;
+        const float pad = 6f;
+        const float listW = 150f;
+        float listH = pad * 2f + options.Count * itemH + (options.Count - 1) * itemGap;
+        float x = Mathf.Min(24f + view.rect.anchoredPosition.x - view.rect.pivot.x * view.rect.sizeDelta.x, 24f + GridAreaWidth - listW);
+        Image list = LumiWorldUITheme.CreateRoundedSurface(
+            layer, "List", LumiWorldUITheme.Slot, LumiWorldUITheme.Edge, 12, 1.2f, 4f, 0.2f, raycastTarget: true);
+        LumiWorldUITheme.PlaceTopLeft(list.rectTransform, x, FilterBarTop + activeFilterBarHeight + 4f, listW, listH);
+
+        for (int i = 0; i < options.Count; i++)
+        {
+            RegionFilterOption option = options[i];
+            bool selected = option.Equals(activeFilter);
+            Color fill = selected ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot;
+            RoundedCapsuleGraphic item = LumiWorldUITheme.CreateVectorSurface(
+                list.rectTransform, "Option_" + option.label, fill, fill,
+                radius: 9f, borderThickness: 0f, shadowDepth: 0f, shadowAlpha: 0f,
+                fullCapsule: false, raycastTarget: true);
+            LumiWorldUITheme.PlaceTopLeft(item.rectTransform, pad, pad + i * (itemH + itemGap), listW - pad * 2f, itemH);
+            TextMeshProUGUI text = LumiWorldUITheme.CreateLabel(
+                item.rectTransform, "Label", option.label, 11.5f, selected ? Color.white : LumiWorldUITheme.Text,
+                false, TextAlignmentOptions.MidlineLeft);
+            LumiWorldUITheme.StretchHorizontal(text.rectTransform, 10f);
+            text.margin = Vector4.zero;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+
+            Button itemBtn = item.gameObject.AddComponent<Button>();
+            itemBtn.targetGraphic = item;
+            ColorBlock colors = itemBtn.colors;
+            colors.highlightedColor = new Color(0.92f, 0.90f, 0.86f, 1f);
+            colors.pressedColor = new Color(0.86f, 0.83f, 0.78f, 1f);
+            colors.selectedColor = Color.white;
+            itemBtn.colors = colors;
+            itemBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            itemBtn.onClick.AddListener(() => ApplyRegionFilter(option));
+        }
+        RefreshIslandDropdowns();
+    }
+
+    private void CloseIslandDropdown()
+    {
+        openDropdown = null;
+        if (dropdownLayer != null)
+        {
+            dropdownLayer.SetActive(false);
+            Destroy(dropdownLayer);
+            dropdownLayer = null;
+        }
+        RefreshIslandDropdowns();
+    }
+
     private bool MatchesRegionFilter(CardData card, RegionFilterOption filter)
     {
         if (filter.kind == RegionFilterKind.All) return true;
@@ -1741,6 +1937,9 @@ public class CardShopUI : MonoBehaviour
             return string.Equals(ResolveSpecialGroupKey(card), filter.key, StringComparison.OrdinalIgnoreCase);
         ShopCardRegionInfo info = GetRegionInfo(card);
         if (filter.kind == RegionFilterKind.Building) return info.isBuilding;
+        if (filter.kind == RegionFilterKind.CreatureIsland)
+            return IsBiomeOnIsland(info.primaryBiome, filter.key) || IsBiomeOnIsland(info.secondaryBiome, filter.key) ||
+                   IsBiomeOnIsland(info.tertiaryBiome, filter.key);
         return info.HasBiome(filter.biome);
     }
 
@@ -1750,6 +1949,7 @@ public class CardShopUI : MonoBehaviour
         if (raw.Contains("wet")) return "wet";
         if (raw.Contains("desert") || raw.Contains("ember")) return "desert";
         if (raw.Contains("frost")) return "frost";
+        if (raw.Contains("solumbra")) return "solumbra";
         return "starter";
     }
 
@@ -1760,6 +1960,7 @@ public class CardShopUI : MonoBehaviour
             "wet" => "Wet Island",
             "desert" => "Ember Dune",
             "frost" => "Frostveil",
+            "solumbra" => "Solumbra",
             _ => "Starter"
         };
     }
@@ -1772,6 +1973,7 @@ public class CardShopUI : MonoBehaviour
             "wet" => 1,
             "desert" => 2,
             "frost" => 3,
+            "solumbra" => 4,
             _ => 9
         };
     }
@@ -1935,6 +2137,7 @@ public class CardShopUI : MonoBehaviour
             case HabitatIsland.Wet: return "Rainy marsh";
             case HabitatIsland.Arid: return "Ember Dune";
             case HabitatIsland.Frost: return "Frostveil";
+            case HabitatIsland.Solumbra: return "Solumbra";
             default: return "Starter plain";
         }
     }
@@ -1958,6 +2161,12 @@ public class CardShopUI : MonoBehaviour
             case BiomeAffinity.Frostspire: return new Color(0.84f, 0.89f, 0.94f, 1f);
             case BiomeAffinity.Driftfloe: return new Color(0.80f, 0.94f, 0.98f, 1f);
             case BiomeAffinity.Aurorafield: return new Color(0.91f, 0.86f, 0.98f, 1f);
+            case BiomeAffinity.EdenDay: return new Color(0.97f, 0.86f, 0.86f, 1f);
+            case BiomeAffinity.EdenNight: return new Color(0.86f, 0.84f, 0.95f, 1f);
+            case BiomeAffinity.MothhavenDay: return new Color(0.93f, 0.92f, 0.80f, 1f);
+            case BiomeAffinity.MothhavenNight: return new Color(0.80f, 0.93f, 0.95f, 1f);
+            case BiomeAffinity.StarwellDay: return new Color(0.80f, 0.94f, 0.90f, 1f);
+            case BiomeAffinity.StarwellNight: return new Color(0.84f, 0.85f, 0.97f, 1f);
             default: return LumiWorldUITheme.Window;
         }
     }

@@ -78,6 +78,15 @@ public class HexPlacementValidator : MonoBehaviour
             }
             return sunbreakManager.CanUseRainbowSunbreak(coords, tileObj, out lastValidationError);
         }
+        if (cardData != null && cardData.IsSolumbraShift())
+        {
+            if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var shiftManager))
+            {
+                lastValidationError = "Solumbra Shift is unavailable.";
+                return false;
+            }
+            return shiftManager.CanUseSolumbraShift(coords, tileObj, out lastValidationError);
+        }
         if (cardData != null && cardData.IsDivineRevival())
         {
             if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager))

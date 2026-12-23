@@ -35,7 +35,8 @@ namespace LumiWorld.Acs
         private void LateUpdate()
         {
             if (changed) { changed = false; RefreshVisuals(); candidates = habitats.GetFormationCandidates(); }
-            if (habitats == null || WorldLaunch.IsVisit || IslandRuntimeManager.Instance?.ActiveIslandId != "wet" ||
+            string activeIsland = IslandRuntimeManager.Instance?.ActiveIslandId;
+            if (habitats == null || WorldLaunch.IsVisit || (activeIsland != "wet" && activeIsland != "solumbra") ||
                 HexCameraController.Instance?.IsCardDragging == true ||
                 (HexSinglePlacementController.Instance != null && HexSinglePlacementController.Instance.IsPreviewing)) return;
 
@@ -80,7 +81,7 @@ namespace LumiWorld.Acs
             RestoreGround();
             foreach (var habitat in habitats.Habitats)
             {
-                if (habitat.island != HabitatIsland.Wet) continue;
+                if (!HabitatDataRules.UsesTriangleFormation(habitat.island)) continue;
                 var prefab = catalog.Visuals(habitat.natureCardId)?.ForSize(habitat.HexCount);
                 if (prefab == null || !TryPose(habitat, out var position, out var rotation)) continue;
                 string key = habitat.natureCardId + ":" + habitat.members[0].elevationLevel + ":" + string.Join("|", habitat.members.Select(m => m.placementId).OrderBy(id => id));
@@ -91,7 +92,11 @@ namespace LumiWorld.Acs
                     visual.name = $"Biome_{habitat.affinity}_{habitat.HexCount}_{habitat.habitatId}";
                     var home = world.MapTiles[habitat.members[0].hex];
                     var (top, _, _) = HexBiomeClusterConnector.GetTileHeightLevels(home);
-                    visual.AddComponent<BiomeSurface>().Configure(top - home.transform.position.y - 1f, habitat.habitatId);
+                    // Solumbra triangle prefabs are pre-authored at their exact target tier elevation (Low 1.0m / Mid 1.8m / High 2.6m).
+                    float elevOffset = visual.GetComponent<SolumbraClusterPhaseVisual>() != null
+                        ? 0f
+                        : (top - home.transform.position.y - 1f);
+                    visual.AddComponent<BiomeSurface>().Configure(elevOffset, habitat.habitatId);
                     visuals.Add(key, visual);
                     StartCoroutine(Reveal(visual.transform));
                 }

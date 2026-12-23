@@ -155,6 +155,12 @@ public class CardDrag : MonoBehaviour,
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        // Clicking the bottom-left Day/Night phase flip button should never start a card drag.
+        if (cardUI != null && eventData != null && cardUI.IsPhaseFlipButton(eventData.pointerPressRaycast.gameObject ?? eventData.pointerEnter))
+        {
+            return;
+        }
+
         // 0. Kiểm tra trạng thái khóa (Escrow, Breeding, Account-bound)
         if (cardUI != null && cardUI.IsLocked)
         {
@@ -209,7 +215,7 @@ public class CardDrag : MonoBehaviour,
 
         if (!draggingTerraform && singlePlacementController != null && cardUI != null)
         {
-            singlePlacementController.StartPreview(cardUI.CardData);
+            singlePlacementController.StartPreview(cardUI.ActivePlacementCardData);
         }
 
         if (returnCoroutine != null)
@@ -313,7 +319,7 @@ public class CardDrag : MonoBehaviour,
         }
 
         bool placedSuccessfully = false;
-        CardData draggedCard = cardUI != null ? cardUI.CardData : null;
+        CardData draggedCard = cardUI != null ? cardUI.ActivePlacementCardData : null;
         bool isPreviewing = singlePlacementController != null && singlePlacementController.IsPreviewing;
         bool lacksCoins = draggedCard != null && draggedCard.placementFee > 0 && !CurrencyWallet.Instance.CanAfford(draggedCard.placementFee);
 

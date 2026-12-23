@@ -177,6 +177,8 @@ namespace UnityEngine
 
 namespace LumiWorld.Acs
 {
+    public enum EcologicalTemperament { Neutral = 0, Passive = 1, Aggressive = 2 }
+
     public class SpeciesMappingEntry
     {
         public string gddKey;
@@ -198,15 +200,40 @@ namespace LumiWorld.Acs
     }
 
     public class BiomeSurface { }
+    public enum DisasterKind
+    {
+        None = 0, Drought = 1, ForestFire = 2, Flood = 3, BarrenLand = 4,
+        Cyclone = 5, Sandstorm = 6, Heatwave = 7, VolcanicEruption = 8,
+        Blizzard = 9, Frostbite = 10
+    }
+
     public class TileDisasterState
     {
         public bool HasAnyDisaster;
         public bool isBurned;
         public bool hasObstacle;
+        public bool isFrozenRuins;
+        public bool isChilled;
+        public int chillSourceCount;
+        public float chillIntensity;
+        public float chillExposureSeconds;
+        public float warmthShieldRemainingSeconds;
         public float aridity;
         public bool hasReceivedWater;
         public BiomeAffinity affinity;
+        public HexCoordinates coordinates;
+        public bool IsArid => aridity > 0.01f;
+        public bool Has(DisasterKind kind) => false;
+        public void RefreshVisual() { }
         public static TileDisasterState Ensure(UnityEngine.GameObject go) => go.GetComponent<TileDisasterState>() ?? go.AddComponent<TileDisasterState>();
+    }
+
+    public static class DisasterRuntimeManager
+    {
+        public static bool IsReclamation(TileDisasterState state) => false;
+        public static bool IsFrostIceBlock(TileDisasterState state) => false;
+        public static bool HasActiveSunbreakCurableDisaster(TileDisasterState state) => false;
+        public static bool HasActiveFrostDisaster(TileDisasterState state) => false;
     }
     public class HabitatDefStub { public BiomeAffinity affinity; public HabitatIsland island = HabitatIsland.Wet; }
     public class HabitatCatalogStub

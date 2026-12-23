@@ -162,6 +162,14 @@ namespace LumiWorld.Acs
         [Tooltip("Mức độ nguồn lạnh tương đương do Hailstorm đóng góp vào ThermalExposureCore.")]
         [Range(1, 3)] public int hailstormColdSources = 2;
 
+        [Header("Solumbra / Phase Disasters & Overflip Instability")]
+        [Tooltip("Số lần dùng thẻ SolumbraShift thủ công trên đảo sạch trong cửa sổ thời gian sẽ gây bất ổn và sinh thiên tai pha mới.")]
+        [Min(2)] public int solumbraOverflipThreshold = 3;
+        [Tooltip("Cửa sổ thời gian tích lũy rủi ro Overflip (giây chơi hợp lệ). Hết cửa sổ, số lần lật cũ tự tan.")]
+        [Min(5f)] public float solumbraOverflipWindowSeconds = 45f;
+        [Tooltip("Bật/Tắt tự sinh thiên tai Solumbra khi lật pha liên tục quá ngưỡng Overflip.")]
+        public bool spawnSolumbraCalamityOnOverflip = true;
+
         [Header("Mặc định cho loại thiên tai thiếu Rule")]
         [Min(1f)] public float defaultDurationSeconds = 60f;
         [Min(1)] public int defaultMaxTiles = 1;
@@ -496,6 +504,66 @@ namespace LumiWorld.Acs
                     rule.spreadIntervalSeconds = 0f;
                     rule.maxTiles = 5;
                     rule.durationSeconds = 40f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0f;
+                    break;
+
+                case DisasterKind.SolarEclipse:
+                    rule.weight = 0.95f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.EdenDay, BiomeAffinity.MothhavenDay, BiomeAffinity.StarwellDay };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 30; // Covers ALL active Day biomes on Solumbra
+                    rule.durationSeconds = 45f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0f;
+                    break;
+
+                case DisasterKind.LunarEclipse:
+                    rule.weight = 0.95f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.EdenNight, BiomeAffinity.MothhavenNight, BiomeAffinity.StarwellNight };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 30; // Covers ALL active Night biomes on Solumbra
+                    rule.durationSeconds = 45f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0f;
+                    break;
+
+                case DisasterKind.SolarStorm:
+                    rule.weight = 0.80f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.EdenDay, BiomeAffinity.MothhavenDay, BiomeAffinity.StarwellDay };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 10; // Local to 1 Day biome cluster
+                    rule.durationSeconds = 42f;
+                    rule.rainToCure = 1;
+                    rule.harvestSpeedMultiplier = 0f;
+                    break;
+
+                case DisasterKind.UmbralCorruption:
+                    rule.weight = 0.80f;
+                    rule.spawnByTime = true;
+                    rule.rainCanCure = false;
+                    rule.restrictToBiomes = true;
+                    rule.affectedBiomes = new List<BiomeAffinity>
+                        { BiomeAffinity.EdenNight, BiomeAffinity.MothhavenNight, BiomeAffinity.StarwellNight };
+                    rule.spreadRadius = 2;
+                    rule.spreadIntervalSeconds = 0f;
+                    rule.maxTiles = 10; // Local to 1 Night biome cluster
+                    rule.durationSeconds = 42f;
                     rule.rainToCure = 1;
                     rule.harvestSpeedMultiplier = 0f;
                     break;

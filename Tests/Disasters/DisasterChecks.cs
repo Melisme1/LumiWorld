@@ -208,6 +208,52 @@ public static class DisasterChecks
             AssertTrue(postWeight >= preWeight * 4f, $"Post-I3 weight at least 4x pre-I3 ({preWeight} -> {postWeight})");
         });
 
+        Run("TC-I5-01", "M", "[Island 5] Solumbra enum stability (14..17), phase classification & destruction rules", () =>
+        {
+            AssertEqual(14, (int)DisasterKind.SolarEclipse, "SolarEclipse enum = 14");
+            AssertEqual(15, (int)DisasterKind.LunarEclipse, "LunarEclipse enum = 15");
+            AssertEqual(16, (int)DisasterKind.SolarStorm, "SolarStorm enum = 16");
+            AssertEqual(17, (int)DisasterKind.UmbralCorruption, "UmbralCorruption enum = 17");
+
+            AssertTrue(DisasterCatalog.IsSolumbraDisaster(DisasterKind.SolarEclipse), "SolarEclipse is Solumbra");
+            AssertTrue(DisasterCatalog.IsSolumbraDayDisaster(DisasterKind.SolarEclipse), "SolarEclipse is Day");
+            AssertTrue(DisasterCatalog.IsSolumbraDayDisaster(DisasterKind.SolarStorm), "SolarStorm is Day");
+            AssertTrue(DisasterCatalog.IsSolumbraNightDisaster(DisasterKind.LunarEclipse), "LunarEclipse is Night");
+            AssertTrue(DisasterCatalog.IsSolumbraNightDisaster(DisasterKind.UmbralCorruption), "UmbralCorruption is Night");
+            AssertTrue(DisasterCatalog.IsSolumbraEclipse(DisasterKind.SolarEclipse), "SolarEclipse is Eclipse");
+            AssertTrue(DisasterCatalog.IsSolumbraEclipse(DisasterKind.LunarEclipse), "LunarEclipse is Eclipse");
+            AssertTrue(!DisasterCatalog.IsSolumbraEclipse(DisasterKind.SolarStorm), "SolarStorm is local, not global Eclipse");
+
+            AssertTrue(DisasterCatalog.BlocksHarvest(DisasterKind.SolarEclipse), "SolarEclipse halts harvest");
+            AssertTrue(DisasterCatalog.BlocksHarvest(DisasterKind.LunarEclipse), "LunarEclipse halts harvest");
+            AssertTrue(DisasterCatalog.BlocksHarvest(DisasterKind.SolarStorm), "SolarStorm halts harvest");
+            AssertTrue(DisasterCatalog.BlocksHarvest(DisasterKind.UmbralCorruption), "UmbralCorruption halts harvest");
+
+            AssertTrue(!DisasterCatalog.DestroysTiles(DisasterKind.SolarEclipse), "SolarEclipse non-destructive (25% HP floor)");
+            AssertTrue(!DisasterCatalog.DestroysTiles(DisasterKind.LunarEclipse), "LunarEclipse non-destructive (25% HP floor)");
+            AssertTrue(DisasterCatalog.DestroysTiles(DisasterKind.SolarStorm), "SolarStorm destroys tiles at 0% HP");
+            AssertTrue(DisasterCatalog.DestroysTiles(DisasterKind.UmbralCorruption), "UmbralCorruption destroys tiles at 0% HP");
+        });
+
+        Run("TC-I5-02", "M,E", "[Island 5] DisasterBalance FillMissingRules populates Solumbra Day/Night biome scoping & Overflip defaults", () =>
+        {
+            var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
+            bal.FillMissingRules();
+            AssertTrue(bal.IsValid(out string err), "Filled balance valid: " + err);
+            AssertEqual(3, bal.solumbraOverflipThreshold, "Default Overflip threshold = 3");
+            AssertTrue(bal.spawnSolumbraCalamityOnOverflip, "Overflip calamity trigger enabled");
+
+            AssertTrue(bal.AffectsBiome(DisasterKind.SolarEclipse, BiomeAffinity.EdenDay), "SolarEclipse affects EdenDay");
+            AssertTrue(!bal.AffectsBiome(DisasterKind.SolarEclipse, BiomeAffinity.EdenNight), "SolarEclipse ignores EdenNight");
+            AssertTrue(bal.AffectsBiome(DisasterKind.LunarEclipse, BiomeAffinity.StarwellNight), "LunarEclipse affects StarwellNight");
+            AssertTrue(!bal.AffectsBiome(DisasterKind.LunarEclipse, BiomeAffinity.StarwellDay), "LunarEclipse ignores StarwellDay");
+            AssertTrue(bal.AffectsBiome(DisasterKind.SolarStorm, BiomeAffinity.MothhavenDay), "SolarStorm affects MothhavenDay");
+            AssertTrue(!bal.AffectsBiome(DisasterKind.SolarStorm, BiomeAffinity.Leafwood), "SolarStorm never affects Starter");
+            AssertTrue(bal.AffectsBiome(DisasterKind.UmbralCorruption, BiomeAffinity.MothhavenNight), "UmbralCorruption affects MothhavenNight");
+            AssertTrue(!bal.CanBeCuredByRain(DisasterKind.SolarEclipse), "Rain cannot cure Solumbra calamities");
+            AssertTrue(bal.ResolveMaxTiles(DisasterKind.SolarEclipse) >= 30, "SolarEclipse spans all Day biomes");
+        });
+
         int passed = 0;
         foreach (var r in Results)
         {

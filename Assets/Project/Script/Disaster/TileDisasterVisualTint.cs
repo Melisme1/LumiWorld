@@ -43,6 +43,12 @@ namespace LumiWorld.Acs
         [SerializeField] private Color burnedTint = new Color(0.28f, 0.22f, 0.18f, 1f);
         [Tooltip("Ô bị Mưa Đá/Bão Tuyết phá hủy về 0% HP: đá băng tối xanh chàm, khác tro cháy đen.")]
         [SerializeField] private Color frozenRuinsTint = new Color(0.46f, 0.56f, 0.68f, 1f);
+        [Tooltip("Ô Solumbra bị Bão Mặt Trời / Bóng Tối Xâm Thực phá sập về 0% HP: tím than nhật thực, chờ Divine Revival.")]
+        [SerializeField] private Color solumbraRuinsTint = new Color(0.36f, 0.28f, 0.44f, 1f);
+        [SerializeField] private Color solarEclipseTint = new Color(0.78f, 0.64f, 0.48f, 1f);
+        [SerializeField] private Color lunarEclipseTint = new Color(0.78f, 0.48f, 0.56f, 1f);
+        [SerializeField] private Color solarStormTint = new Color(1.00f, 0.66f, 0.36f, 1f);
+        [SerializeField] private Color umbralCorruptionTint = new Color(0.54f, 0.42f, 0.72f, 1f);
         [SerializeField] private Color aridTint = new Color(1.00f, 0.80f, 0.52f, 1f);
         [SerializeField] private Color droughtTint = new Color(1.00f, 0.88f, 0.62f, 1f);
         [SerializeField] private Color heatwaveTint = new Color(1.00f, 0.85f, 0.62f, 1f);
@@ -241,10 +247,27 @@ namespace LumiWorld.Acs
                 galeColor.a = 1f;
                 return galeColor;
             }
+            if (state.Has(DisasterKind.SolarStorm))
+            {
+                Color c = solarStormTint; c.a = 1f; return c;
+            }
+            if (state.Has(DisasterKind.UmbralCorruption))
+            {
+                Color c = umbralCorruptionTint; c.a = 1f; return c;
+            }
+            if (state.Has(DisasterKind.SolarEclipse))
+            {
+                Color c = solarEclipseTint; c.a = 1f; return c;
+            }
+            if (state.Has(DisasterKind.LunarEclipse))
+            {
+                Color c = lunarEclipseTint; c.a = 1f; return c;
+            }
 
             Color tint = Color.white;
             if (state.isBurned) tint *= burnedTint;
             if (state.isFrozenRuins) tint *= frozenRuinsTint;
+            if (state.isSolumbraRuins) tint *= solumbraRuinsTint;
             if (state.IsArid) tint *= aridTint;
             if (state.Has(DisasterKind.Drought)) tint *= droughtTint;
             if (state.IsChilled)

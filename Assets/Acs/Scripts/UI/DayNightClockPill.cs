@@ -15,6 +15,7 @@ namespace LumiWorld.Acs
         private GlobalDayNightRuntime cycle;
         private bool visiting, night, paused;
         private int displayedSeconds = -1;
+        private int displayedInstability = -1;
         private double nextRefresh;
 
         public static void Create(RectTransform parent, bool visiting)
@@ -49,12 +50,15 @@ namespace LumiWorld.Acs
             fill.rectTransform.pivot = new Vector2(0f, 0.5f);
             fill.rectTransform.anchoredPosition = new Vector2(-27, 0);
 
-            var tip = ImageAt("PhaseTooltip", root, 0, -45, 238, 30);
+            var tip = ImageAt("PhaseTooltip", root, 0, -45, 290, 30);
             tip.sprite = LumiWorldUITheme.PillSprite;
             tip.type = Image.Type.Sliced;
             tip.color = LumiWorldUITheme.Surface;
             tooltip = EconomyHUD.CreateText("Label", tip.rectTransform, 13, LumiWorldUITheme.Text, TextAlignmentOptions.Center);
-            EconomyHUD.Stretch(tooltip.rectTransform);
+            tooltip.enableAutoSizing = true;
+            tooltip.fontSizeMin = 10.5f;
+            tooltip.fontSizeMax = 13f;
+            LumiWorldUITheme.Stretch(tooltip.rectTransform, 8f);
             tip.gameObject.SetActive(false);
             Refresh();
         }
@@ -88,19 +92,32 @@ namespace LumiWorld.Acs
                 : hud.rect.width >= 1620f ? new Vector2(-582, -24) : new Vector2(-185, -80);
             fill.rectTransform.localScale = new Vector3(cycle.PhaseProgress01, 1, 1);
             int seconds = (int)Math.Ceiling(cycle.RemainingSeconds);
-            if (seconds == displayedSeconds && night == cycle.IsNight && paused == cycle.IsPaused) return;
-            if (displayedSeconds < 0 || night != cycle.IsNight)
+            int instability = (!visiting && DisasterRuntimeManager.Instance != null)
+                ? DisasterRuntimeManager.Instance.GetSolumbraInstabilityCount()
+                : 0;
+            int threshold = (!visiting && DisasterRuntimeManager.Instance != null && DisasterRuntimeManager.Instance.Balance != null)
+                ? Mathf.Max(2, DisasterRuntimeManager.Instance.Balance.solumbraOverflipThreshold)
+                : 3;
+
+            if (seconds == displayedSeconds && night == cycle.IsNight && paused == cycle.IsPaused && instability == displayedInstability) return;
+            if (displayedSeconds < 0 || night != cycle.IsNight || instability != displayedInstability)
             {
                 night = cycle.IsNight;
                 icon.sprite = LumiWorldUITheme.PhaseFlipIcon(night);
-                fill.color = night ? new Color32(128, 132, 226, 255) : new Color32(238, 169, 55, 255);
+                if (instability >= threshold - 1)
+                    fill.color = new Color32(232, 108, 72, 255);
+                else
+                    fill.color = night ? new Color32(128, 132, 226, 255) : new Color32(238, 169, 55, 255);
             }
 
             displayedSeconds = seconds;
+            displayedInstability = instability;
             paused = cycle.IsPaused;
             countdown.text = $"{seconds / 60:00}:{seconds % 60:00}";
+            string riskSuffix = instability > 0 ? $" · Shift Risk {instability}/{threshold}" : string.Empty;
             tooltip.text = $"{(night ? "Night" : "Day")} · {countdown.text} until {(night ? "Day" : "Night")}"
-                + (paused ? " · Paused" : "");
+                + (paused ? " · Paused" : "")
+                + riskSuffix;
         }
 
         public void OnPointerEnter(PointerEventData eventData) => tooltip.transform.parent.gameObject.SetActive(true);
