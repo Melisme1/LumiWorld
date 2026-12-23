@@ -35,6 +35,26 @@ public class CollapsibleHUDToolbar : MonoBehaviour
     private Image toolbarPanelImage;
 
     private RectTransform topRightContainer;
+
+    /// <summary>
+    /// Space taken on the top row by the expanded left toolbar and by the right utility bar, measured from each
+    /// screen edge in HUD units (1280x720 fit). The island pill centres itself in the gap between them.
+    /// Uses the expanded width on purpose, so the pill does not jump when the toolbar is collapsed.
+    /// </summary>
+    public bool TryGetTopRowInsets(out float left, out float right)
+    {
+        left = right = 0f;
+        if (toolbarPanelRect == null || topRightContainer == null) return false;
+
+        left = toolbarPosition.x + buttonSize + 8f + targetPanelWidth;
+        foreach (RectTransform child in topRightContainer)
+        {
+            if (!child.name.StartsWith("Btn_", StringComparison.Ordinal)) continue;
+            float childLeft = child.anchoredPosition.x - child.sizeDelta.x * child.pivot.x;
+            right = Mathf.Max(right, -topRightContainer.anchoredPosition.x - childLeft);
+        }
+        return right > 0f;
+    }
     private RectTransform hoverTooltipRect;
     private TextMeshProUGUI hoverTooltipText;
 
