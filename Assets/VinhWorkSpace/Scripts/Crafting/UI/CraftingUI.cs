@@ -119,17 +119,7 @@ namespace LumiWorld.Economy.Crafting
                 ClaimAllCompletedJobs
             );
 
-            subscribedInventory = ResourceInventory.Instance;
-            if (subscribedInventory != null) subscribedInventory.OnInventoryChanged += HandleInventoryChanged;
-
-            subscribedQueue = CraftingQueueSystem.Instance;
-            if (subscribedQueue != null)
-            {
-                subscribedQueue.OnJobStarted += HandleJobUpdated;
-                subscribedQueue.OnJobCompleted += HandleJobUpdated;
-                subscribedQueue.OnJobClaimed += HandleJobUpdated;
-                subscribedQueue.OnQueueChanged += Refresh;
-            }
+            EnsureRuntimeSubscriptions();
 
             if (CraftingCatalog.All.Count > 0)
                 SelectRecipe(CraftingCatalog.All[0]);
@@ -137,8 +127,41 @@ namespace LumiWorld.Economy.Crafting
             Refresh();
         }
 
+        private void EnsureRuntimeSubscriptions()
+        {
+            var inv = ResourceInventory.Instance;
+            if (subscribedInventory != inv)
+            {
+                if (subscribedInventory != null) subscribedInventory.OnInventoryChanged -= HandleInventoryChanged;
+                subscribedInventory = inv;
+                if (subscribedInventory != null) subscribedInventory.OnInventoryChanged += HandleInventoryChanged;
+            }
+
+            var queue = CraftingQueueSystem.Instance;
+            if (subscribedQueue != queue)
+            {
+                if (subscribedQueue != null)
+                {
+                    subscribedQueue.OnJobStarted -= HandleJobUpdated;
+                    subscribedQueue.OnJobCompleted -= HandleJobUpdated;
+                    subscribedQueue.OnJobClaimed -= HandleJobUpdated;
+                    subscribedQueue.OnQueueChanged -= Refresh;
+                }
+                subscribedQueue = queue;
+                if (subscribedQueue != null)
+                {
+                    subscribedQueue.OnJobStarted += HandleJobUpdated;
+                    subscribedQueue.OnJobCompleted += HandleJobUpdated;
+                    subscribedQueue.OnJobClaimed += HandleJobUpdated;
+                    subscribedQueue.OnQueueChanged += Refresh;
+                }
+                RefreshBadge();
+            }
+        }
+
         private void Update()
         {
+            EnsureRuntimeSubscriptions();
             if (!IsOpen) return;
             if (popRoutine == null && ui != null && ui.panel != null)
             {

@@ -118,6 +118,8 @@ public class AutoFeedUI : MonoBehaviour
     private GameObject missingFoodRecipeModal;
 
     private float nextAutoTickTime;
+    private float nextBuildTimerRefreshTime;
+    private bool wasActiveClusterUnderConstruction;
     private static Sprite s_SelectionBorderSprite;
 
     private void Awake()
@@ -170,6 +172,28 @@ public class AutoFeedUI : MonoBehaviour
         {
             float scale = ComputePanelScale();
             panel.localScale = new Vector3(scale, scale, 1f);
+
+            if (Time.unscaledTime >= nextBuildTimerRefreshTime)
+            {
+                nextBuildTimerRefreshTime = Time.unscaledTime + 0.5f;
+                var cluster = FindClusterByKey(activeClusterKey);
+                bool underConst = IsClusterLockedForUpgrade(cluster, out float buildRem);
+                if (underConst)
+                {
+                    wasActiveClusterUnderConstruction = true;
+                    if (clusterStatusPillText != null && cluster != null)
+                    {
+                        clusterStatusPillText.text = cluster.IsInitialConstruction
+                            ? $"Building Lv.1 · {BuildingRules.FormatDurationCompact(buildRem)}"
+                            : $"Upgrading → Lv.{cluster.TargetLevel} · {BuildingRules.FormatDurationCompact(buildRem)}";
+                    }
+                }
+                else if (wasActiveClusterUnderConstruction)
+                {
+                    wasActiveClusterUnderConstruction = false;
+                    RefreshSlotsAndBudgetUI();
+                }
+            }
         }
 
         // Background auto-feeding tick every 3 seconds for Granary Post clusters with remaining budget
