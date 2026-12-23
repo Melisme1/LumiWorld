@@ -20,6 +20,8 @@ namespace LumiWorld.Acs
         public const string DesertMyrrhIncenseId = "resource.herbal.desert_myrrh_incense";
         public const string HearthBellWarmingTonicId = "resource.herbal.hearth_bell_warming_tonic";
         public const string AuroraPanaceaElixirId = "resource.herbal.aurora_panacea_elixir";
+        public const string LunarMistCalmingDraughtId = "resource.herbal.lunar_mist_calming_draught";
+        public const string GoldenDawnVitalityElixirId = "resource.herbal.golden_dawn_vitality_elixir";
 
         [Header("Master Toggle")]
         [Tooltip("Enable/disable the 4-island creature illness & contagion system.")]
@@ -76,6 +78,8 @@ namespace LumiWorld.Acs
             double contagion;
             if (kind == CreatureIllnessKind.FrostCold && severity == CreatureIllnessSeverity.Severe)
                 contagion = Math.Max(10.0, severeFrostContagionIntervalSeconds);
+            else if (kind == CreatureIllnessKind.EclipseSickness && severity == CreatureIllnessSeverity.Severe)
+                contagion = Math.Max(10.0, heatFeverContagionIntervalSeconds);
             else if (kind == CreatureIllnessKind.HeatFever)
                 contagion = Math.Max(10.0, heatFeverContagionIntervalSeconds);
             else
@@ -146,7 +150,17 @@ namespace LumiWorld.Acs
                     "Hearth-Bell Warming Tonic",
                     new[] { CreatureIllnessKind.FrostCold }),
 
-                // Island 4 Endgame Panacea (Instant 0s cure for ALL illnesses across all 4 islands + Care bonus)
+                // Island 5 Specific Medicines (EclipseSickness — BOTH Night S7 & Day S8 cure EclipseSickness!)
+                new CreatureMedicineRule(
+                    LunarMistCalmingDraughtId,
+                    "Lunar Mist Calming Draught",
+                    new[] { CreatureIllnessKind.EclipseSickness }),
+                new CreatureMedicineRule(
+                    GoldenDawnVitalityElixirId,
+                    "Golden Dawn Vitality Elixir",
+                    new[] { CreatureIllnessKind.EclipseSickness }),
+
+                // Island 4 Endgame Panacea (Instant 0s cure for ALL illnesses across all 5 islands + Care bonus)
                 new CreatureMedicineRule(
                     AuroraPanaceaElixirId,
                     "Aurora Panacea Elixir",
@@ -154,7 +168,8 @@ namespace LumiWorld.Acs
                     {
                         CreatureIllnessKind.GeneralDamp,
                         CreatureIllnessKind.HeatFever,
-                        CreatureIllnessKind.FrostCold
+                        CreatureIllnessKind.FrostCold,
+                        CreatureIllnessKind.EclipseSickness
                     },
                     isInstantCure: true,
                     careBonus: Math.Max(0, panaceaCareBonus),
@@ -174,6 +189,8 @@ namespace LumiWorld.Acs
                     return "Heat Fever";
                 case CreatureIllnessKind.FrostCold:
                     return severity == CreatureIllnessSeverity.Severe ? "Severe Cold" : "Cold";
+                case CreatureIllnessKind.EclipseSickness:
+                    return "Eclipse Sickness";
                 default:
                     return "Healthy";
             }
@@ -189,6 +206,8 @@ namespace LumiWorld.Acs
                     return "Heat Fever";
                 case CreatureIllnessKind.FrostCold:
                     return severity == CreatureIllnessSeverity.Severe ? "Severe Cold" : "Cold";
+                case CreatureIllnessKind.EclipseSickness:
+                    return "Eclipse";
                 default:
                     return "Healthy";
             }
@@ -204,6 +223,8 @@ namespace LumiWorld.Acs
                     return "Cure with Saffron Cactus Elixir, Desert Myrrh Incense, or Aurora Panacea.";
                 case CreatureIllnessKind.FrostCold:
                     return "Cure with Hearth-Bell Warming Tonic (F6) or Aurora Panacea Elixir (F7).";
+                case CreatureIllnessKind.EclipseSickness:
+                    return "Cure with Lunar Mist Calming Draught (S7), Golden Dawn Vitality Elixir (S8), or Aurora Panacea (F7).";
                 default:
                     return string.Empty;
             }

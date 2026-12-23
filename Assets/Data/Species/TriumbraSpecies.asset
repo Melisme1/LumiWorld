@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
+  m_Name: TriumbraSpecies
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
+  speciesID: triumbra
+  speciesName: Triumbra
+  ecologicalTemperament: 0
+  description: "B\u1ED9 ba qu\u1EA1 \u0111\xEAm \u0111eo m\u1EB7t n\u1EA1 b\u1EA1c
+    Tr\u0103ng\u2013Nh\u1EADt Th\u1EF1c\u2013Sao l\u01B0\u1EE3n \u0111\u1ED3ng b\u1ED9
+    v\u1EDBi \u0111\xF4i c\xE1nh s\u1EAFt r\xE8n ph\xE1t s\xE1ng v\xE0ng quanh l\u1EA7u
+    \u0111\xE8n b\xF3ng \u0111\xEAm."
+  locomotionType: 1
+  baseWalkSpeed: 0.45
+  baseRunSpeed: 0.9
+  flightAltitude: 1.02
+  personalRadius: 0.36
+  yOffset: 0
+  baseResourceAmount: 1
+  baseProductionInterval: 25
+  weight1Star: 50
+  weight2Star: 28
+  weight3Star: 14
+  weight4Star: 6
+  weight5Star: 2
+  traitPool: 000000000100000002000000030000000400000005000000

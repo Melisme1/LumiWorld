@@ -301,6 +301,7 @@ public class HexSinglePlacementController : MonoBehaviour
             }
 
             bool isTriangleRain = currentCardData != null && currentCardData.isTriangleRain;
+            bool isDivineRevivalCluster = currentCardData != null && currentCardData.IsDivineRevival();
             bool isValid;
             if (isTriangleRain && validator != null)
             {
@@ -309,6 +310,19 @@ public class HexSinglePlacementController : MonoBehaviour
             else
             {
                 isValid = isTileInMap && validator != null && validator.ValidatePlacement(targetHex, worldGenerator, currentCardData, out _) && canAffordFee;
+                if (isDivineRevivalCluster && isTileInMap && tileObj != null)
+                {
+                    cachedTriangleSlots.Clear();
+                    var revivalCluster = new List<(HexCoordinates hex, GameObject tile)>();
+                    if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revMgr))
+                        revMgr.CollectBiomeRevivalCluster(targetHex, tileObj, revivalCluster);
+                    else
+                        revivalCluster.Add((targetHex, tileObj));
+                    for (int i = 0; i < revivalCluster.Count; i++)
+                    {
+                        cachedTriangleSlots.Add((revivalCluster[i].hex, revivalCluster[i].tile, isValid));
+                    }
+                }
             }
             bool hexChanged = !hasValidPreviousHex || targetHex != currentHoverHex || (isTriangleRain && lastPreviewTriangleRotation != triangleRainRotation);
 
@@ -360,6 +374,18 @@ public class HexSinglePlacementController : MonoBehaviour
                         currentActiveTileObj = tileObj;
                         lastPreviewTriangleRotation = triangleRainRotation;
                         ghostVisual.SyncTriangleHologramShells(cachedTriangleSlots, canAffordFee);
+                    }
+                    else
+                    {
+                        ghostVisual.AnimatePulseVisuals(isValid);
+                    }
+                }
+                else if (isDivineRevivalCluster && cachedTriangleSlots.Count > 1)
+                {
+                    if (hexChanged)
+                    {
+                        currentActiveTileObj = tileObj;
+                        ghostVisual.SyncTriangleHologramShells(cachedTriangleSlots, isValid && canAffordFee);
                     }
                     else
                     {
@@ -499,6 +525,14 @@ public class HexSinglePlacementController : MonoBehaviour
                 sunbreakManager.TryUseRainbowSunbreak(currentHoverHex, targetTileObj, placementFee);
             CancelPreview();
             return cleared;
+        }
+
+        if (cardData != null && cardData.IsSolumbraShift())
+        {
+            bool shifted = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var shiftManager) &&
+                shiftManager.TryUseSolumbraShift(currentHoverHex, targetTileObj, placementFee);
+            CancelPreview();
+            return shifted;
         }
 
         if (cardData != null && cardData.IsDivineRevival())

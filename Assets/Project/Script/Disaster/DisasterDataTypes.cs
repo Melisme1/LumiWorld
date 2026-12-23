@@ -22,7 +22,11 @@ namespace LumiWorld.Acs
         Hailstorm = 10,   // Mưa đá đảo 4 (Cấp 3 — Mạnh): mây giông + mưa đá tinh thể, phá ô về 0% thành Frozen Ruins
         RainSquall = 11,  // Mưa giông đảo 1 (Cấp 1 — Nhẹ): làm chậm sản xuất, sàn HP 25%, mở đảo 2 có xác suất nhỏ gây bệnh ẩm
         DampMist = 12,    // Sương ẩm đầm lầy đảo 2 (Cấp 1 — Nhẹ): làm chậm sản xuất, sàn HP 25%, gây phơi nhiễm ẩm nhẹ
-        MonsoonTempest = 13 // Giông bão nhiệt đới đảo 2 (Cấp 3 — Mạnh): dừng sản xuất, rút HP về 0% phá hủy ô nếu không giải bằng Rainbow Sunbreak
+        MonsoonTempest = 13, // Giông bão nhiệt đới đảo 2 (Cấp 3 — Mạnh): dừng sản xuất, rút HP về 0% phá hủy ô nếu không giải bằng Rainbow Sunbreak
+        SolarEclipse = 14,   // Nhật thực đảo 5 (Ban Ngày — Cấp 2): phủ TOÀN BỘ cụm biome Ngày trên Solumbra, dừng sản xuất, sàn HP 25%, giải bằng SolumbraShift
+        LunarEclipse = 15,   // Nguyệt thực đảo 5 (Ban Đêm — Cấp 2): phủ TOÀN BỘ cụm biome Đêm trên Solumbra, dừng sản xuất, sàn HP 25%, giải bằng SolumbraShift
+        SolarStorm = 16,     // Bão Mặt Trời đảo 5 (Ban Ngày — Cấp 3): đánh cục bộ 1 cụm biome Ngày, rút HP về 0% phá hủy ô + gây bệnh EclipseSickness
+        UmbralCorruption = 17 // Bóng Tối Xâm Thực đảo 5 (Ban Đêm — Cấp 3): đánh cục bộ 1 cụm biome Đêm, rút HP về 0% phá hủy ô + gây bệnh EclipseSickness
     }
 
     /// <summary>
@@ -104,6 +108,10 @@ namespace LumiWorld.Acs
                 case DisasterKind.RainSquall: return "Rain Squall";
                 case DisasterKind.DampMist: return "Damp Mist";
                 case DisasterKind.MonsoonTempest: return "Monsoon Tempest";
+                case DisasterKind.SolarEclipse: return "Solar Eclipse";
+                case DisasterKind.LunarEclipse: return "Lunar Eclipse";
+                case DisasterKind.SolarStorm: return "Solar Storm";
+                case DisasterKind.UmbralCorruption: return "Umbral Corruption";
                 default: return "Disaster";
             }
         }
@@ -126,6 +134,10 @@ namespace LumiWorld.Acs
                 case DisasterKind.RainSquall: return "SQUALL";
                 case DisasterKind.DampMist: return "DAMP MIST";
                 case DisasterKind.MonsoonTempest: return "MONSOON";
+                case DisasterKind.SolarEclipse: return "SOLAR ECLIPSE";
+                case DisasterKind.LunarEclipse: return "LUNAR ECLIPSE";
+                case DisasterKind.SolarStorm: return "SOLAR STORM";
+                case DisasterKind.UmbralCorruption: return "UMBRAL CORRUPTION";
                 default: return "!";
             }
         }
@@ -149,6 +161,10 @@ namespace LumiWorld.Acs
                 case DisasterKind.RainSquall: return new Color(0.46f, 0.78f, 0.96f, 1f);
                 case DisasterKind.DampMist: return new Color(0.56f, 0.88f, 0.78f, 1f);
                 case DisasterKind.MonsoonTempest: return new Color(0.24f, 0.46f, 0.88f, 1f);
+                case DisasterKind.SolarEclipse: return new Color(0.92f, 0.62f, 0.22f, 1f);
+                case DisasterKind.LunarEclipse: return new Color(0.82f, 0.24f, 0.34f, 1f);
+                case DisasterKind.SolarStorm: return new Color(1.00f, 0.48f, 0.14f, 1f);
+                case DisasterKind.UmbralCorruption: return new Color(0.46f, 0.22f, 0.74f, 1f);
                 default: return Color.white;
             }
         }
@@ -171,6 +187,10 @@ namespace LumiWorld.Acs
                 case DisasterKind.RainSquall: return new Color(0.36f, 0.70f, 0.94f, 1f);
                 case DisasterKind.DampMist: return new Color(0.40f, 0.80f, 0.68f, 1f);
                 case DisasterKind.MonsoonTempest: return new Color(0.22f, 0.42f, 0.86f, 1f);
+                case DisasterKind.SolarEclipse: return new Color(0.86f, 0.52f, 0.18f, 1f);
+                case DisasterKind.LunarEclipse: return new Color(0.78f, 0.18f, 0.30f, 1f);
+                case DisasterKind.SolarStorm: return new Color(0.98f, 0.40f, 0.12f, 1f);
+                case DisasterKind.UmbralCorruption: return new Color(0.42f, 0.18f, 0.68f, 1f);
                 default: return new Color(0.70f, 0.72f, 0.78f, 1f);
             }
         }
@@ -196,9 +216,31 @@ namespace LumiWorld.Acs
                 case DisasterKind.RainSquall: return new Color(0.82f, 0.90f, 0.98f, 1f); // mưa giông nhẹ: xanh mưa dịu
                 case DisasterKind.DampMist: return new Color(0.84f, 0.96f, 0.92f, 1f);   // sương ẩm: xanh ngọc nhạt
                 case DisasterKind.MonsoonTempest: return new Color(0.60f, 0.70f, 0.86f, 1f); // giông nhiệt đới: chàm mây bão
+                case DisasterKind.SolarEclipse: return new Color(0.78f, 0.64f, 0.48f, 1f);   // nhật thực: đồng hổ phách tối
+                case DisasterKind.LunarEclipse: return new Color(0.78f, 0.48f, 0.56f, 1f);   // nguyệt thực: ánh trăng máu rượu vang
+                case DisasterKind.SolarStorm: return new Color(1.00f, 0.66f, 0.36f, 1f);     // bão mặt trời: cam plasma cháy
+                case DisasterKind.UmbralCorruption: return new Color(0.54f, 0.42f, 0.72f, 1f); // bóng tối xâm thực: tím mực u ám
                 default: return Color.white;
             }
         }
+
+        public static bool IsSolumbraDisaster(DisasterKind kind) =>
+            kind == DisasterKind.SolarEclipse ||
+            kind == DisasterKind.LunarEclipse ||
+            kind == DisasterKind.SolarStorm ||
+            kind == DisasterKind.UmbralCorruption;
+
+        public static bool IsSolumbraDayDisaster(DisasterKind kind) =>
+            kind == DisasterKind.SolarEclipse ||
+            kind == DisasterKind.SolarStorm;
+
+        public static bool IsSolumbraNightDisaster(DisasterKind kind) =>
+            kind == DisasterKind.LunarEclipse ||
+            kind == DisasterKind.UmbralCorruption;
+
+        public static bool IsSolumbraEclipse(DisasterKind kind) =>
+            kind == DisasterKind.SolarEclipse ||
+            kind == DisasterKind.LunarEclipse;
 
         public static bool IsFrostDisaster(DisasterKind kind) =>
             kind == DisasterKind.FrostGale ||
@@ -237,12 +279,14 @@ namespace LumiWorld.Acs
                 kind == DisasterKind.VolcanicEruption || kind == DisasterKind.ForestFire ||
                 kind == DisasterKind.FrostGale || kind == DisasterKind.Blizzard || kind == DisasterKind.Hailstorm ||
                 kind == DisasterKind.Cyclone || kind == DisasterKind.Drought || kind == DisasterKind.BarrenLand ||
-                kind == DisasterKind.RainSquall || kind == DisasterKind.DampMist || kind == DisasterKind.MonsoonTempest;
+                kind == DisasterKind.RainSquall || kind == DisasterKind.DampMist || kind == DisasterKind.MonsoonTempest ||
+                kind == DisasterKind.SolarEclipse || kind == DisasterKind.LunarEclipse ||
+                kind == DisasterKind.SolarStorm || kind == DisasterKind.UmbralCorruption;
         }
 
         /// <summary>
         /// Thiên tai mạnh có khả năng phá hủy ô khi sinh lực về 0% (trả thẻ Thú, ẩn môi trường chờ hồi phục).
-        /// Thiên tai nhẹ &amp; trung bình ở 2 đảo đầu (RainSquall, Drought, DampMist, Cyclone) dừng ở sàn HP 25% và không phá ô.
+        /// Thiên tai nhẹ &amp; trung bình (RainSquall, Drought, DampMist, Cyclone, SolarEclipse, LunarEclipse) dừng ở sàn HP 25% và không phá ô.
         /// </summary>
         public static bool DestroysTiles(DisasterKind kind) =>
             kind == DisasterKind.ForestFire ||
@@ -250,7 +294,9 @@ namespace LumiWorld.Acs
             kind == DisasterKind.Sandstorm ||
             kind == DisasterKind.Blizzard ||
             kind == DisasterKind.Hailstorm ||
-            kind == DisasterKind.MonsoonTempest;
+            kind == DisasterKind.MonsoonTempest ||
+            kind == DisasterKind.SolarStorm ||
+            kind == DisasterKind.UmbralCorruption;
 
         /// <summary>
         /// Cường độ mưa tối thiểu để dập.

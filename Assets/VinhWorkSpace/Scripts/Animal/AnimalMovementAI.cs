@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using LumiWorld.Acs;
+using LumiWorld.Acs.TimeSystem;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -70,6 +71,13 @@ public class AnimalMovementAI : MonoBehaviour
 
     [Tooltip("Tốc độ chuyển đổi độ cao bay (mét/giây)")]
     [SerializeField] private float altitudeSmoothSpeed = 2.8f;
+
+    [Header("Solumbra Day/Night Sleep Settings (Island 5)")]
+    [Tooltip("Độ cao khi vào pha ngủ Dormant (0m chạm đất cho Ground/Faeluna/Bakudrift; 0.20–0.35m cho low-hover flyers)")]
+    [SerializeField] private float sleepAltitude = 0f;
+
+    [Tooltip("Biên độ nhấp nhô siêu dịu khi low-hover ngủ (tự động về 0 nếu sleepAltitude <= 0.01m)")]
+    [SerializeField] private float sleepBobbingAmplitude = 0.015f;
 
     [Header("Rotation Settings")]
     [Tooltip("Tốc độ xoay hướng (độ/giây). Càng lớn quay càng nhanh.")]
@@ -178,10 +186,17 @@ public class AnimalMovementAI : MonoBehaviour
     // Danh sách phân loại animation
     internal readonly List<string> moveClips = new List<string>();
     internal readonly List<string> idleClips = new List<string>();
+    internal string sleepClip = string.Empty;
+    internal bool isDormantSleeping = false;
+    private GlobalDayNightRuntime subscribedDayNight;
 
     public static List<AnimalMovementAI> GetActiveAnimals() => ActiveAnimals;
     public bool IsMoving => isMoving;
     public bool IsInWater => isInWater;
+    public bool IsDormantSleeping => isDormantSleeping;
+    public float SleepAltitude => sleepAltitude;
+    public float SleepBobbingAmplitude => sleepAltitude > 0.01f ? sleepBobbingAmplitude : 0f;
+    public bool HasSleepClip => !string.IsNullOrEmpty(sleepClip);
     public AnimalWaterCapability WaterCapability => waterCapability;
     public float YOffset => yOffset;
     public AnimalLocomotionType LocomotionType => locomotionType;
@@ -353,11 +368,109 @@ public class AnimalMovementAI : MonoBehaviour
         {
             ActiveAnimals.Add(this);
         }
+        SubscribeDayNightPhase();
     }
 
     private void OnDisable()
     {
         ActiveAnimals.Remove(this);
+        UnsubscribeDayNightPhase();
+    }
+
+    private void SubscribeDayNightPhase()
+    {
+        if (!Application.isPlaying) return;
+        var dayNight = GlobalDayNightRuntime.Instance;
+        if (dayNight == null || subscribedDayNight == dayNight) return;
+        UnsubscribeDayNightPhase();
+        subscribedDayNight = dayNight;
+        subscribedDayNight.PhaseChanged += HandleGlobalPhaseChanged;
+    }
+
+    private void UnsubscribeDayNightPhase()
+    {
+        if (subscribedDayNight != null)
+        {
+            subscribedDayNight.PhaseChanged -= HandleGlobalPhaseChanged;
+            subscribedDayNight = null;
+        }
+    }
+
+    private void HandleGlobalPhaseChanged(DayNightPhase previous, DayNightPhase current, bool manual)
+    {
+        if (ShouldBeDormantSleeping())
+        {
+            InterruptWandering();
+        }
+    }
+
+    /// <summary>
+    /// Cấu hình độ cao & biên độ nhấp nhô khi sinh vật Island 5 bước vào pha ngủ Dormant.
+    /// </summary>
+    public void SetSleepAltitude(float altitude, float bobAmplitude = -1f)
+    {
+        sleepAltitude = Mathf.Max(0f, altitude);
+        if (bobAmplitude >= 0f)
+        {
+            sleepBobbingAmplitude = bobAmplitude;
+        }
+        else
+        {
+            sleepBobbingAmplitude = sleepAltitude > 0.01f ? 0.015f : 0f;
+        }
+    }
+
+    /// <summary>
+    /// Kiểm tra sinh vật có đang nằm trong cụm Biome Island 5 (Solumbra) ở trạng thái trái buổi (Dormant/Sleep) hay không.
+    /// Đảm bảo trả về false 100% cho Đảo 1–4.
+    /// </summary>
+    public bool ShouldBeDormantSleeping()
+    {
+        var dayNight = subscribedDayNight != null ? subscribedDayNight : GlobalDayNightRuntime.Instance;
+        if (dayNight == null) return false;
+
+        BiomeAffinity affinity = BiomeAffinity.None;
+        HabitatState hab = GetMyHabitat();
+        if (hab != null && hab.affinity != BiomeAffinity.None)
+        {
+            affinity = hab.affinity;
+        }
+        else if (worldGen != null && worldGen.MapTiles != null &&
+                 worldGen.MapTiles.TryGetValue(ResidenceHex, out GameObject tileObj) && tileObj != null)
+        {
+            PlacedCard natCard = HexBiomeClusterConnector.GetHabitatCardOnTile(tileObj);
+            if (natCard != null && natCard.cardData != null && HabitatRuntimeManager.TryGetActive(out var mgr) && mgr.Catalog != null)
+            {
+                if (mgr.Catalog.TryGetHabitat(natCard.cardData.EffectiveCardId, out var def) && def != null)
+                    affinity = def.affinity;
+            }
+        }
+
+        if (HabitatDataRules.GetIsland(affinity) != HabitatIsland.Solumbra)
+            return false;
+
+        return !HabitatDataRules.IsBiomeActiveForPhase(affinity, dayNight.IsNight);
+    }
+
+    internal void PlaySleepAnimation(float fadeLength = 0.35f)
+    {
+        if (anim == null) return;
+        if (string.IsNullOrEmpty(sleepClip))
+            sleepClip = AnimalAnimationClassifier.GetSleepClip(anim);
+
+        if (!string.IsNullOrEmpty(sleepClip) && anim.GetClip(sleepClip) != null)
+        {
+            AnimationState st = anim[sleepClip];
+            if (st != null) st.wrapMode = WrapMode.Loop;
+            if (!string.Equals(currentAnimationClip, sleepClip, StringComparison.Ordinal) || !anim.IsPlaying(sleepClip))
+            {
+                anim.CrossFade(sleepClip, fadeLength);
+                currentAnimationClip = sleepClip;
+            }
+            return;
+        }
+
+        PlayStationaryAnimation();
     }
 
     private void Awake()
@@ -413,6 +526,9 @@ public class AnimalMovementAI : MonoBehaviour
             anim, moveClips, idleClips,
             ref locomotionType, ref isAirborne, ref targetAltitudeOffset, ref currentAltitudeOffset,
             yOffset, flightAltitude, autoDetectFlying);
+
+        sleepClip = AnimalAnimationClassifier.GetSleepClip(anim);
+        SubscribeDayNightPhase();
 
         // Fallback: Nếu model có animation nhưng tên không khớp quy chuẩn regex, vẫn nạp vào idleClips để luôn luôn chạy animation
         if (anim != null && idleClips.Count == 0 && moveClips.Count == 0)
@@ -824,7 +940,7 @@ public class AnimalMovementAI : MonoBehaviour
 
     public float ComputeTargetWorldYAt(Vector3 flatPos)
     {
-        if (locomotionType == AnimalLocomotionType.Flying && isAirborne)
+        if (locomotionType == AnimalLocomotionType.Flying && (isAirborne || isDormantSleeping))
         {
             return GetSurfaceYAt(flatPos) + currentAltitudeOffset;
         }

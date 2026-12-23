@@ -24,17 +24,17 @@ namespace LumiWorld.Acs
     {
         public static bool AllowsElevation(BiomeAffinity affinity, int elevation)
         {
-            return HabitatDataRules.GetIsland(affinity) == HabitatIsland.Wet &&
+            return HabitatDataRules.UsesTriangleFormation(HabitatDataRules.GetIsland(affinity)) &&
                    BiomeElevationRules.AllowsElevation(affinity, elevation);
         }
 
         public static List<BiomeFormationCandidate> FindCandidates(IEnumerable<HabitatHexMember> source,
             IReadOnlyList<HabitatState> existing, bool validateFootprintOnly = false)
         {
-            var all = source.Where(m => m != null && m.island == HabitatIsland.Wet).ToList();
+            var all = source.Where(m => m != null && HabitatDataRules.UsesTriangleFormation(m.island)).ToList();
             var owners = new Dictionary<string, HabitatState>(StringComparer.Ordinal);
             foreach (var habitat in existing)
-                if (habitat != null && habitat.confirmedFormation && habitat.island == HabitatIsland.Wet)
+                if (habitat != null && habitat.confirmedFormation && HabitatDataRules.UsesTriangleFormation(habitat.island))
                     foreach (var member in habitat.members) owners[member.placementId] = habitat;
             var result = new List<BiomeFormationCandidate>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -123,7 +123,7 @@ namespace LumiWorld.Acs
             var byId = members.ToDictionary(m => m.placementId, StringComparer.Ordinal);
             foreach (var old in previous.OrderBy(h => h?.habitatId, StringComparer.Ordinal))
             {
-                if (old == null || old.island != HabitatIsland.Wet || !old.confirmedFormation) continue;
+                if (old == null || !HabitatDataRules.UsesTriangleFormation(old.island) || !old.confirmedFormation) continue;
                 var restored = new List<HabitatHexMember>();
                 foreach (var member in old.members)
                     if (byId.TryGetValue(member.placementId, out var live) && !visited.Contains(live) &&

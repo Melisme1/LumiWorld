@@ -36,6 +36,8 @@ public class SnapshotDisasterTile
 {
     public int q, r;
     public bool hasObstacle;
+    public bool isFrozenRuins;
+    public bool isSolumbraRuins;
     public float aridity;
     public List<string> kinds = new List<string>(); // tên DisasterKind đang đánh dấu ô này
 }

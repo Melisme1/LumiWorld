@@ -322,6 +322,46 @@ namespace LumiWorld.Acs
                         secondaryColor = HexColor("#FFE055"),
                         accentColor = HexColor("#FF9E44")
                     }
+                },
+
+                // --- 2 SOLUMBRA LEGEND GUARDIANS (Island 5 Day/Night Symmetry — 1-Biome Adjacent Aura) ---
+                new HybridPassiveDefinition
+                {
+                    speciesId = "seraphleo",
+                    displayName = "Seraphleo",
+                    rarity = CardRarity.Legend,
+                    primaryAffinity = BiomeAffinity.EdenDay,
+                    requiresPrimaryBiome = true,
+                    affectsAdjacentBiomes = true,
+                    blockedDisasters = new List<DisasterKind> { DisasterKind.SolarEclipse, DisasterKind.SolarStorm },
+                    productionSpeedBonus = 0.15f,
+                    effectTitle = "Solar Sovereign Ward",
+                    effectShortDesc = "1-Biome Aura: Blocks Solar Eclipse & Solar Storm and grants +15% Production speed (Active Day).",
+                    vfxTheme = new LegendVfxTheme
+                    {
+                        primaryColor = HexColor("#FFD966"),
+                        secondaryColor = HexColor("#FFF8E6"),
+                        accentColor = HexColor("#F794A4")
+                    }
+                },
+                new HybridPassiveDefinition
+                {
+                    speciesId = "eclipsar",
+                    displayName = "Eclipsar",
+                    rarity = CardRarity.Legend,
+                    primaryAffinity = BiomeAffinity.StarwellNight,
+                    requiresPrimaryBiome = true,
+                    affectsAdjacentBiomes = true,
+                    blockedDisasters = new List<DisasterKind> { DisasterKind.LunarEclipse, DisasterKind.UmbralCorruption },
+                    productionSpeedBonus = 0.15f,
+                    effectTitle = "Umbral Eclipse Ward",
+                    effectShortDesc = "1-Biome Aura: Blocks Lunar Eclipse & Umbral Corruption and grants +15% Production speed (Active Night).",
+                    vfxTheme = new LegendVfxTheme
+                    {
+                        primaryColor = HexColor("#9B6BFF"),
+                        secondaryColor = HexColor("#FFE28A"),
+                        accentColor = HexColor("#4A3285")
+                    }
                 }
             };
         }

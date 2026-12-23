@@ -175,6 +175,39 @@ MonoBehaviour:
     - {fileID: 1463593139279689794, guid: ca0fe0b7ca16ae547824d27858d72440, type: 3}
     - {fileID: 5806338949678016294, guid: 40a123d4ad687024289a25001f283590, type: 3}
     lushTiles: []
+  - id: solumbra
+    displayName: Solumbra
+    habitatIsland: 5
+    center:
+      q: 180
+      r: 0
+    expansionRadius: 4
+    clusterRadius: 2
+    unlockCoins: 500
+    prerequisiteIsland: frost
+    discoveryBiomes: 0c0000000d0000000e000000
+    discoveryCreatures: 0
+    allowsRain: 0
+    allowsTerraform: 1
+    allowsSharedSettlements: 1
+    grantAllStartingNature: 1
+    startingTools:
+    - {fileID: 11400000, guid: 6a426ea4810f9e646ab48ba4c1b13224, type: 2}
+    terrainZones: []
+    centerLandmark: {fileID: 0}
+    reclamationObstacles: []
+    startingNature:
+    - {fileID: 11400000, guid: fb3ad78952fafb64a80a8203193b79ea, type: 2}
+    - {fileID: 11400000, guid: 4a5d679e1458b23478d63ecced7aac03, type: 2}
+    - {fileID: 11400000, guid: 1a7135c765e439f408595fa0e9bc0394, type: 2}
+    startingKitNature: []
+    rainCard: {fileID: 0}
+    startingRain: 4
+    dryTiles:
+    - {fileID: 339303225146672373, guid: b1aaa3872bd6dd64b8ceb52aff51f833, type: 3}
+    - {fileID: 8176560419611216241, guid: e59a7e17f4ba74c4bbf419660ef0cda3, type: 3}
+    - {fileID: 5485072355296003124, guid: 548056b0b2265bf42ba6880394bfd6fa, type: 3}
+    lushTiles: []
   biomeVisuals:
   - nature: {fileID: 11400000, guid: 30968363e4ee01e44969f52482d6a2ad, type: 2}
     single: {fileID: 4959696007203282830, guid: 43cf873c13c2a0d4fa9335d63f05ecb5, type: 3}
@@ -196,3 +229,33 @@ MonoBehaviour:
     three: {fileID: 7312094236689240900, guid: 9a110342c706e544fa55aa4fee1901e5, type: 3}
     six: {fileID: 7409728638637452594, guid: d04de247357d98048972937a2d86e415, type: 3}
     ten: {fileID: 2641284273088855178, guid: 9111875f55e6236488ae6e0a4766a487, type: 3}
+  - nature: {fileID: 11400000, guid: fb3ad78952fafb64a80a8203193b79ea, type: 2}
+    single: {fileID: 6862864174588570130, guid: c8e5afde7db915d41bb3861880654577, type: 3}
+    three: {fileID: 2253638879459472691, guid: 6987b9680a1e3cf4d906e01d26b650b3, type: 3}
+    six: {fileID: 2577071922755631656, guid: 75581d95c100bbe45a59246d25e019d1, type: 3}
+    ten: {fileID: 7049079780357387933, guid: 7c3da029de11aea43b94109289859dd6, type: 3}
+  - nature: {fileID: 11400000, guid: bbd2e0c08d63c7247bd5245e6338e072, type: 2}
+    single: {fileID: 7947672812884525021, guid: 39a7e7759df31d14ba63c75f4ad250d8, type: 3}
+    three: {fileID: 380432940719547597, guid: 0732842467484d547ba7d6c9c74b9f09, type: 3}
+    six: {fileID: 128992436606037236, guid: 308c3de6cd114ae47827976f0e34eb92, type: 3}
+    ten: {fileID: 4059307884945299056, guid: f99fc4180ef2449439d543bca408b675, type: 3}
+  - nature: {fileID: 11400000, guid: 4a5d679e1458b23478d63ecced7aac03, type: 2}
+    single: {fileID: 8214429043416112649, guid: 8b3ec9a4295ab204f8929c021b49d4fd, type: 3}
+    three: {fileID: 2610317504273831876, guid: 9236620f7a2940d44b64d5c73b2f1890, type: 3}
+    six: {fileID: 168202491715125370, guid: bab4059839000a64aa1ee695a6bb7f4e, type: 3}
+    ten: {fileID: 4494820210666904400, guid: 986070a3c34c9de4da9366ab7b870a95, type: 3}
+  - nature: {fileID: 11400000, guid: 5e7bd85611d8d604bba3aee998fb4599, type: 2}
+    single: {fileID: 8081911616869971764, guid: c585d4762cbca46459af544f06d06be0, type: 3}
+    three: {fileID: 2358323962159005876, guid: caef5ec92a6a1d1438b5d9d718c5b514, type: 3}
+    six: {fileID: 4616486808398983992, guid: 6c85937eee886114685d3057a650b237, type: 3}
+    ten: {fileID: 7612461360749746309, guid: e11b7f6931d0bb64f8afb7843c7592ac, type: 3}
+  - nature: {fileID: 11400000, guid: 1a7135c765e439f408595fa0e9bc0394, type: 2}
+    single: {fileID: 6515485090126133994, guid: 5379549c38f9dc84393db7665793b446, type: 3}
+    three: {fileID: 6282599800354679893, guid: 96e4cc9bbcb9de24ea348a3252a5da8d, type: 3}
+    six: {fileID: 8555354838156957033, guid: d9a306409c702f14cb22cf4112681463, type: 3}
+    ten: {fileID: 3222086151093448899, guid: 5189fd7ed953ee34b969dfe11f8df1e9, type: 3}
+  - nature: {fileID: 11400000, guid: 26f598d1dd511c944b2b5a39b1c9e77e, type: 2}
+    single: {fileID: 5192155746032176560, guid: cc0c8681a24ff2c498249ee9e7b4ff3b, type: 3}
+    three: {fileID: 3332816517416157535, guid: 3e3d175c487c3424bba3cd392cff8b15, type: 3}
+    six: {fileID: 6366822159416525984, guid: 0af147a7d54259f4f9d172cdb8ce2fb7, type: 3}
+    ten: {fileID: 1634074855205257259, guid: 4d5dc03dfd476ac419d9034bf0192b6f, type: 3}

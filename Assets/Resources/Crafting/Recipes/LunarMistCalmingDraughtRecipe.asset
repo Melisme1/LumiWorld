@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: LunarMistCalmingDraughtRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.herbal.lunar_mist_calming_draught
+  recipeName: Lunar Mist Calming Draught
+  description: A soothing crescent-flask nocturnal remedy that dispels Eclipse Sickness
+    using Mothhaven and Eden Night botanicals.
+  category: 2
+  recipeIcon: {fileID: 21300000, guid: db49dcea7385f354e89d1270205a7fe2, type: 3}
+  outputResource: {fileID: 11400000, guid: 4b4178e05d17f4c47a99add29fc7a4ae, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.mothhavennight.dream_mist_sporepod
+    amount: 3
+  - resourceId: resource.edennight.night_moonflower
+    amount: 4
+  - resourceId: resource.mothhavennight.biolume_fairy_cap
+    amount: 2
+  - resourceId: resource.driftfloe.glacial_lotus_nectar
+    amount: 1
+  isEdible: 0
+  craftDurationSeconds: 20
+  feedingExpBonus: 0

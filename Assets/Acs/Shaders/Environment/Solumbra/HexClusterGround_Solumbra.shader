@@ -4,6 +4,7 @@ Shader "LumiWorld/Solumbra/HexClusterGround_Solumbra"
     {
         [Header(Dual Phase Control)]
         _NightBlend("Night Phase Blend (0=Day, 1=Night)", Range(0.0, 1.0)) = 0.0
+        _DormantBlend("Dormant Slumber Blend (0=Active, 1=Sleeping)", Range(0.0, 1.0)) = 0.0
         _UseGlobalNightBlend("Use Global Solumbra Night Blend (0=Local, 1=Global)", Float) = 0.0
         _SolumbraMode("Biome Mode (0=Generic, 1=Eden, 2=Mothhaven, 3=Starwell)", Float) = 0.0
 
@@ -173,6 +174,7 @@ Shader "LumiWorld/Solumbra/HexClusterGround_Solumbra"
 
             CBUFFER_START(UnityPerMaterial)
                 float _NightBlend;
+                float _DormantBlend;
                 float _UseGlobalNightBlend;
                 float _SolumbraMode;
 
@@ -506,7 +508,15 @@ Shader "LumiWorld/Solumbra/HexClusterGround_Solumbra"
                     litRGB += _NightRimColor.rgb * rim * (0.45h + 0.55h * isTop);
                 }
 
-                half3 finalRGB = litRGB + surfaceEmissive;
+                half dormantT = saturate((half)_DormantBlend);
+                half3 finalRGB = litRGB + surfaceEmissive * (1.0h - dormantT * 0.78h);
+                if (dormantT > 0.001h)
+                {
+                    half luma = dot(finalRGB, half3(0.299h, 0.587h, 0.114h));
+                    half3 slumberTint = lerp(half3(0.86h, 0.90h, 1.02h), half3(0.92h, 0.90h, 0.96h), nightT);
+                    half3 muted = lerp(finalRGB, half3(luma, luma, luma) * slumberTint, dormantT * 0.34h);
+                    finalRGB = lerp(finalRGB, muted * 0.74h, dormantT);
+                }
                 finalRGB = MixFog(finalRGB, i.fogFactor);
                 return half4(finalRGB, 1.0h);
             }

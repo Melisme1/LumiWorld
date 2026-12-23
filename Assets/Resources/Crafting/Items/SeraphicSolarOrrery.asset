@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: SeraphicSolarOrrery
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.craft.seraphic_solar_orrery
+  resourceName: Seraphic Solar Orrery
+  description: A museum-grade mechanical solar orrery honoring Seraphleo, winged
+    with molten-gold Kintsugi feathers.
+  icon: {fileID: 21300000, guid: 2ae905476bcf03c4fb568cd6e530e536, type: 3}
+  resourceColor: {r: 0.9607843, g: 0.72156864, b: 0.19607843, a: 1}
+  hexColor: '#F5B832'
+  baseValue: 1280
+  maxStackSize: 999

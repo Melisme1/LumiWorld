@@ -194,10 +194,20 @@ namespace LumiWorld.Acs.Islands
                     return false;
                 }
             }
-            if (state != null && state.isFrozenRuins && !card.IsDivineRevival())
+            if (state != null && (state.isFrozenRuins || state.isSolumbraRuins) && !card.IsDivineRevival())
             {
-                reason = "Use Divine Revival to restore this frozen ruin.";
+                reason = state.isSolumbraRuins
+                    ? "Use Divine Revival (Legend) to restore this ruined Solumbra biome."
+                    : "Use Divine Revival (Legend) to restore this frozen ruin.";
                 return false;
+            }
+            if (state != null && DisasterRuntimeManager.HasActiveSolumbraDisaster(state))
+            {
+                if (!card.IsSolumbraShift() && !card.IsDivineRevival())
+                {
+                    reason = "Dispel this Solumbra calamity with Solumbra Shift first.";
+                    return false;
+                }
             }
             if (card.IsTerraformTool() && card.elevationChange != 0)
             {

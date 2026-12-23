@@ -49,6 +49,17 @@ public class CardData : ScriptableObject
     [Tooltip("Using this card restores the target hex to its original terrain and returns cards that occupy the hex.")]
     public bool isRestoreCard;
 
+    [Header("Dual-Phase Nature Variant (Solumbra)")]
+    [Tooltip("Opposite-phase placement CardData (e.g. EdenDay -> EdenNight). Shared hand/shop inventory lives on the primary card while the bottom-left flip button toggles which phase variant is previewed and placed.")]
+    public CardData alternatePhaseCard;
+    [Tooltip("Back-link from an alternate-phase card (e.g. EdenNight) to its shared inventory card (EdenDay) so Restore returns +1 to the shared stack.")]
+    public CardData primaryPhaseCard;
+
+    public bool HasAlternatePhaseCard => alternatePhaseCard != null;
+
+    /// <summary>Returns the canonical shared inventory CardData (maps alternate-phase cards like EdenNight back to EdenDay).</summary>
+    public CardData GetInventoryCard() => primaryPhaseCard != null ? primaryPhaseCard : this;
+
     [Header("Score")]
     public int baseScore = 1;
 
@@ -219,6 +230,9 @@ public class CardData : ScriptableObject
 
     public bool IsDivineRevival() =>
         string.Equals(cardID, "DivineRevival", System.StringComparison.OrdinalIgnoreCase);
+
+    public bool IsSolumbraShift() =>
+        string.Equals(cardID, "SolumbraShift", System.StringComparison.OrdinalIgnoreCase);
 
     public bool IsPouringRainCard()
     {

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
+  m_Name: AurekitSpecies
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
+  speciesID: aurekit
+  speciesName: Aurekit
+  ecologicalTemperament: 0
+  description: "Ti\u1EC3u s\u01B0 t\u1EED m\u1EB7t tr\u1EDDi mang chi\u1EBFc b\u1EDDm
+    tia n\u1EAFng v\xE0ng r\u1EF1c v\xE0 \u0111u\xF4i v\xF2ng \u0111\u1ED3ng thi\xEAn
+    v\u0103n r\u1ED9n r\xE0ng tr\xEAn th\u1EA3m hoa h\u1ED3ng Eden."
+  locomotionType: 0
+  baseWalkSpeed: 0.56
+  baseRunSpeed: 1.15
+  flightAltitude: 0.6
+  personalRadius: 0.34
+  yOffset: 0
+  baseResourceAmount: 1
+  baseProductionInterval: 25
+  weight1Star: 50
+  weight2Star: 28
+  weight3Star: 14
+  weight4Star: 6
+  weight5Star: 2
+  traitPool: 000000000100000002000000030000000400000005000000

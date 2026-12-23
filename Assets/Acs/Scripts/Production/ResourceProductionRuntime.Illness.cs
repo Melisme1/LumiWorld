@@ -21,6 +21,7 @@ namespace LumiWorld.Acs
         private const string WetIslandId = "wet";
         private const string DesertIslandId = "desert";
         private const string FrostIslandId = "frost";
+        private const string SolumbraIslandId = "solumbra";
 
         private CreatureIllnessService illnessService;
         private CreatureMedicineRules cachedMedicineRules;
@@ -98,6 +99,12 @@ namespace LumiWorld.Acs
             }
             if (anySick) TestHealAllIllnesses();
             else habitatExposures.Clear();
+        }
+
+        public static bool IsSolumbraIllnessUnlocked()
+        {
+            var islands = IslandRuntimeManager.Instance;
+            return islands != null && islands.IsUnlocked(SolumbraIslandId);
         }
 
         // ------------------------------------------------------------------
@@ -293,6 +300,7 @@ namespace LumiWorld.Acs
             bool wetUnlocked = IsWetDampIllnessUnlocked();
             bool heatUnlocked = IsHeatFeverUnlocked();
             bool frostUnlocked = IsFrostColdUnlocked();
+            bool solumbraUnlocked = IsSolumbraIllnessUnlocked();
 
             for (int i = 0; i < habitats.Count; i++)
             {
@@ -317,6 +325,7 @@ namespace LumiWorld.Acs
                     wetUnlocked,
                     heatUnlocked,
                     frostUnlocked,
+                    solumbraUnlocked,
                     out CreatureIllnessKind hazardKind,
                     out CreatureIllnessSeverity hazardSeverity,
                     out float hazardRate,
@@ -378,6 +387,7 @@ namespace LumiWorld.Acs
                                 habitat.island,
                                 heatUnlocked,
                                 frostUnlocked,
+                                solumbraUnlocked,
                                 allTilesWarmthShielded,
                                 out CreatureIllnessKind spontKind,
                                 out CreatureIllnessSeverity spontSeverity))
@@ -474,6 +484,7 @@ namespace LumiWorld.Acs
             bool wetUnlocked,
             bool heatUnlocked,
             bool frostUnlocked,
+            bool solumbraUnlocked,
             out CreatureIllnessKind kind,
             out CreatureIllnessSeverity severity,
             out float rateMultiplier,
@@ -503,6 +514,8 @@ namespace LumiWorld.Acs
             bool hasCyclone = false;
             bool hasMonsoonTempest = false;
             bool hasFireOrDrought = false;
+            bool hasSolarStorm = false;
+            bool hasUmbralCorruption = false;
 
             for (int m = 0; m < habitat.members.Count; m++)
             {
@@ -549,6 +562,8 @@ namespace LumiWorld.Acs
                         case DisasterKind.MonsoonTempest: hasMonsoonTempest = true; break;
                         case DisasterKind.ForestFire:
                         case DisasterKind.Drought: hasFireOrDrought = true; break;
+                        case DisasterKind.SolarStorm: hasSolarStorm = true; break;
+                        case DisasterKind.UmbralCorruption: hasUmbralCorruption = true; break;
                     }
                 }
             }
@@ -654,6 +669,16 @@ namespace LumiWorld.Acs
                         rateMultiplier = 0.85f;
                     }
                     break;
+
+                case HabitatIsland.Solumbra:
+                    if (!solumbraUnlocked) return;
+                    if (hasSolarStorm || hasUmbralCorruption)
+                    {
+                        kind = CreatureIllnessKind.EclipseSickness;
+                        severity = CreatureIllnessSeverity.Severe;
+                        rateMultiplier = 1.35f;
+                    }
+                    break;
             }
         }
 
@@ -699,6 +724,7 @@ namespace LumiWorld.Acs
             HabitatIsland island,
             bool heatUnlocked,
             bool frostUnlocked,
+            bool solumbraUnlocked,
             bool allTilesWarmthShielded,
             out CreatureIllnessKind kind,
             out CreatureIllnessSeverity severity)
@@ -722,6 +748,11 @@ namespace LumiWorld.Acs
                     if (!frostUnlocked || allTilesWarmthShielded) return false;
                     kind = CreatureIllnessKind.FrostCold;
                     severity = CreatureIllnessSeverity.Severe;
+                    return true;
+                case HabitatIsland.Solumbra:
+                    if (!solumbraUnlocked) return false;
+                    kind = CreatureIllnessKind.EclipseSickness;
+                    severity = CreatureIllnessSeverity.Normal;
                     return true;
                 default:
                     return false;
@@ -1213,6 +1244,11 @@ namespace LumiWorld.Acs
             if (!ignoreIslandUnlockGate && kind == CreatureIllnessKind.FrostCold && !IsFrostColdUnlocked())
             {
                 message = "Frost Cold is locked until Island 4 (Frostveil) is unlocked.";
+                return false;
+            }
+            if (!ignoreIslandUnlockGate && kind == CreatureIllnessKind.EclipseSickness && !IsSolumbraIllnessUnlocked())
+            {
+                message = "Eclipse Sickness is locked until Island 5 (Solumbra) is unlocked.";
                 return false;
             }
 

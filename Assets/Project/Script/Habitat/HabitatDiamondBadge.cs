@@ -640,6 +640,12 @@ public class HabitatDiamondBadge : MonoBehaviour
             BiomeAffinity.Frostspire => new Color(0.26f, 0.40f, 0.56f, 1f),    // Núi hang băng đá phiến
             BiomeAffinity.Driftfloe => new Color(0.22f, 0.74f, 0.88f, 1f),     // Hồ băng ngọc lam
             BiomeAffinity.Aurorafield => new Color(0.64f, 0.50f, 0.90f, 1f),   // Thánh địa cực quang
+            BiomeAffinity.EdenDay => new Color(0.90f, 0.44f, 0.48f, 1f),       // Vòm kính hoa hồng (Ngày)
+            BiomeAffinity.EdenNight => new Color(0.45f, 0.36f, 0.78f, 1f),     // Vòm trăng tím vàng (Đêm)
+            BiomeAffinity.MothhavenDay => new Color(0.58f, 0.64f, 0.24f, 1f),  // Rừng kén vàng mật (Ngày)
+            BiomeAffinity.MothhavenNight => new Color(0.18f, 0.66f, 0.76f, 1f),// Rừng cánh bướm lam (Đêm)
+            BiomeAffinity.StarwellDay => new Color(0.16f, 0.68f, 0.54f, 1f),   // Hồ ngọc mặt trời (Ngày)
+            BiomeAffinity.StarwellNight => new Color(0.34f, 0.42f, 0.88f, 1f), // Hồ tinh vân đêm (Đêm)
             _ => new Color(0.24f, 0.52f, 0.18f, 1f)
         };
     }
