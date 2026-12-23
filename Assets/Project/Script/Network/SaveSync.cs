@@ -19,7 +19,7 @@ public class SaveSync : MonoBehaviour
     private bool pending;
     private bool uploading;
     private bool resetting;
-    private long localWrite, confirmedWrite, uncertainWrite;
+    private long localWrite, confirmedWrite, uncertainWrite, logoutWrite;
     private string uncertainId;
     private float nextRetryTime;
 
@@ -107,7 +107,7 @@ public class SaveSync : MonoBehaviour
             instance.StopAllCoroutines();
             instance.pending = instance.uploading = instance.resetting = false;
             instance.nextRetryTime = 0f;
-            instance.localWrite = instance.confirmedWrite = 0;
+            instance.localWrite = instance.confirmedWrite = instance.logoutWrite = 0;
             instance.uncertainId = null;
         }
         if (!string.IsNullOrEmpty(AuthSession.PlayerId)) PreservePending(AuthSession.PlayerId);
@@ -231,16 +231,56 @@ public class SaveSync : MonoBehaviour
         done?.Invoke();
     }
 
-    public static IEnumerator Logout(Action<bool> done)
+    // Only reuse the checkpoint while the same island is paused in the confirmation dialog.
+    internal static bool CaptureForLogout(WorldSaveSystem checkpoint = null)
+    {
+        if (!GameSession.WorldLoaded || WorldLaunch.IsVisit || VisitSession.Active) return true;
+        if (instance == null || SavesSuspended || instance.resetting) return false;
+        var world = WorldSaveSystem.Instance;
+        if (world != null && !world.CanSaveForLogout) return false;
+        if (EconomySaveSystem.HasInstance &&
+            (!EconomySaveSystem.Instance.CanSaveForLogout || !EconomySaveSystem.Instance.SaveNow())) return false;
+        if (world != null && (world != checkpoint || world.HasUnsavedChanges) && !world.SaveNow()) return false;
+        if (instance.pending)
+        {
+            instance.logoutWrite = instance.localWrite;
+            if (instance.uncertainId == null) instance.nextRetryTime = 0;
+        }
+        return true;
+    }
+
+    public static IEnumerator Logout(Action<bool> done, Action<string> blocked = null,
+        WorldSaveSystem checkpoint = null)
     {
         int epoch = GameSession.Epoch;
+        if (GameSession.Ending || SessionGuard.Blocked) yield break;
+        if (!CaptureForLogout(checkpoint))
+        {
+            blocked?.Invoke("Could not save your island. You are still signed in. Check your save and try again.");
+            yield break;
+        }
+
         if (instance != null && GameSession.WorldLoaded)
         {
-            if (EconomySaveSystem.HasInstance) EconomySaveSystem.Instance.SaveNow();
-            if (WorldSaveSystem.Instance != null) WorldSaveSystem.Instance.SaveNow();
+            // A PUT can already be in flight. Its acknowledgement covers only the write it sent.
+            long target = LocalWrite;
             while (instance.uploading && epoch == GameSession.Epoch) yield return null;
-            if (epoch != GameSession.Epoch) yield break;
+            if (epoch != GameSession.Epoch || SavesSuspended) yield break;
+            if (instance.pending && !GameSession.Ready)
+                yield return GameSession.Verify();
+            if (epoch != GameSession.Epoch || SavesSuspended) yield break;
             if (instance.pending) yield return instance.Upload();
+            if (epoch != GameSession.Epoch || SavesSuspended) yield break;
+
+            // Never clear a session on a timeout, a lost acknowledgement or a newer local write.
+            bool ownIsland = !WorldLaunch.IsVisit && !VisitSession.Active;
+            if (WaitingForCloud || !Confirmed(target) || instance.uncertainId != null ||
+                (ownIsland && WorldSaveSystem.Instance != null && WorldSaveSystem.Instance.HasUnsavedChanges) ||
+                (ownIsland && EconomySaveSystem.HasInstance && EconomySaveSystem.Instance.HasUnsavedChanges))
+            {
+                blocked?.Invoke("Your latest save is not confirmed. You are still signed in. Check your connection and try again.");
+                yield break;
+            }
         }
         if (epoch != GameSession.Epoch) yield break;
         GameSession.BeginLogout();
@@ -515,6 +555,15 @@ public class SaveSync : MonoBehaviour
         }
         string body = "{\"baseRevision\":" + baseRevision.ToString(CultureInfo.InvariantCulture) + info +
                       ",\"world\":" + stamped + ",\"economy\":" + economy + "}";
+        // The local files are pretty-printed. In valid JSON a literal line break cannot be
+        // inside a string, so trimming only the edges of each line preserves all values.
+        if (sending == logoutWrite && body.IndexOf('\n') >= 0)
+        {
+            var compact = new System.Text.StringBuilder(body.Length);
+            using var lines = new StringReader(body);
+            while (lines.ReadLine() is string line) compact.Append(line.Trim(' ', '\t'));
+            body = compact.ToString();
+        }
         nextRetryTime = Time.unscaledTime + MinUploadInterval;
         string ack = null;
         ApiError error = null;

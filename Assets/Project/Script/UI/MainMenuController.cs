@@ -479,13 +479,20 @@ public class MainMenuController : MonoBehaviour
         {
             if (startingGame) return;
             startingGame = true;
+            LoadingScreen.Show("Signing out...");
             StartCoroutine(SaveSync.Logout(confirmed =>
             {
+                LoadingScreen.Hide();
                 startingGame = false;
                 sessionRejected = false;
                 RefreshAccountBar();
                 RefreshPlayButtons(recheck: false);
                 if (!confirmed) GameDialogUI.ShowNotice("Signed out locally. Server sign-out could not be confirmed.");
+            }, message =>
+            {
+                LoadingScreen.Hide();
+                startingGame = false;
+                GameDialogUI.ShowNotice(message);
             }));
             return;
         }

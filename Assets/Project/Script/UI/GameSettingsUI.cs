@@ -1,4 +1,5 @@
 using LumiWorld.Acs;
+using LumiWorld.Acs.TimeSystem;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -133,6 +134,7 @@ public class GameSettingsUI : MonoBehaviour
 
     private void OnDisable()
     {
+        EndLogoutPrompt();
         if (GameAudioManager.Instance != null)
             GameAudioManager.Instance.OnVolumeChanged -= HandleAudioChanged;
     }
@@ -146,6 +148,8 @@ public class GameSettingsUI : MonoBehaviour
 
     private void Update()
     {
+        if (logoutPrompt && !signingOut && !GameDialogUI.IsAnyOpen) EndLogoutPrompt();
+        if (logoutPrompt) return;
         if (_isMainMenuMode && IsOpen && !EconomyHUD.IsWindowOpen &&
             Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             Close();
@@ -707,8 +711,22 @@ public class GameSettingsUI : MonoBehaviour
         SceneManager.LoadScene("MainMenu");
     }
 
+    private bool logoutPrompt, signingOut;
+    private GameTimeRuntime pausedForLogout;
+
+    private void EndLogoutPrompt()
+    {
+        if (!logoutPrompt) return;
+        logoutPrompt = false;
+        if (signingOut) LoadingScreen.Hide();
+        signingOut = false;
+        if (pausedForLogout != null) pausedForLogout.Resume();
+        pausedForLogout = null;
+    }
+
     private void OnLogoutClicked()
     {
+        if (logoutPrompt || GameSession.Ending || GameDialogUI.IsAnyOpen) return;
         if (!AuthSession.IsLoggedIn)
         {
             Close();
@@ -716,22 +734,42 @@ public class GameSettingsUI : MonoBehaviour
             return;
         }
 
+        logoutPrompt = true;
+        int epoch = GameSession.Epoch;
+        WorldSaveSystem checkpoint = null;
+        var clock = GameTimeRuntime.Instance;
+        if (clock != null && !clock.IsPaused)
+        {
+            pausedForLogout = clock;
+            clock.Pause();
+        }
+        // Start the regular real-time save while the user decides. Do not switch a visit
+        // to the owner's slot until the account has actually ended.
+        if (clock != null && clock.IsPaused && !WorldLaunch.IsVisit && !VisitSession.Active &&
+            GameSession.WorldLoaded && WorldSaveSystem.Instance != null && SaveSync.CaptureForLogout())
+            checkpoint = WorldSaveSystem.Instance;
+
         GameDialogUI.ShowConfirm(
             "Save progress and log out of this account?",
             onConfirm: () =>
             {
-                if (WorldSaveSystem.Instance != null)
-                    WorldSaveSystem.Instance.SaveNow();
-                if (VisitSession.Active)
-                    VisitSession.End();
-
+                if (!logoutPrompt || signingOut) return;
+                if (epoch != GameSession.Epoch) { EndLogoutPrompt(); return; }
+                signingOut = true;
+                LoadingScreen.Show(SaveSync.WaitingForCloud ? "Saving your island..." : "Signing out...");
                 StartCoroutine(SaveSync.Logout(confirmed =>
                 {
+                    EndLogoutPrompt();
                     if (!confirmed) SessionGuard.Notice("Signed out locally. Server sign-out could not be confirmed.");
                     Close();
                     LoadLoginOrMenu();
-                }));
+                }, message =>
+                {
+                    EndLogoutPrompt();
+                    GameDialogUI.ShowNotice(message);
+                }, clock != null && clock.IsPaused ? checkpoint : null));
             },
+            onCancel: EndLogoutPrompt,
             title: "Log out",
             confirmText: "Log out",
             cancelText: "Stay");
