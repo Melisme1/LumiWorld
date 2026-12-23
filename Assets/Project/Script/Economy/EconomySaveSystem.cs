@@ -280,7 +280,9 @@ public class EconomySaveSystem : MonoBehaviour
                 {
                     // Lỗi tạm: giữ trên server. Không bao giờ áp được: vẫn ghi id và ack để mục được bỏ khỏi hàng chờ.
                     if (!discard) return false;
-                    appliedObstacleNotice = $"{senderName} sent you {obstacleName}, but it had no effect on your island.";
+                    // Không làm phiền người chơi vì một thẻ không có tác dụng (vd. hai Forest Fire gửi vào cùng một ô:
+                    // thẻ sau chờ đến khi ô cháy xong rồi bị bỏ). Chỉ ghi log.
+                    Debug.Log($"[LumiWorld Inbox] {senderName} sent {obstacleName}, but it had no effect. Discarded.");
                     break;
                 }
 

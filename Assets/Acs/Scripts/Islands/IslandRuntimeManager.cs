@@ -19,6 +19,8 @@ namespace LumiWorld.Acs.Islands
         private readonly Dictionary<string, IslandClusterBoundary> boundaries = new Dictionary<string, IslandClusterBoundary>();
         private float nextCheck;
         private bool ready;
+        /// <summary>Đã đọc xong quyền mở đảo của người chơi (trước đó IsUnlocked luôn trả false cho đảo ngoài Starter).</summary>
+        public bool IsReady => ready;
         private bool grantingInitialContent;
         private readonly HashSet<string> landmarkIds = new HashSet<string>();
         private string pendingDiscovery;

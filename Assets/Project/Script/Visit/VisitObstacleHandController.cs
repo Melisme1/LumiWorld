@@ -393,29 +393,34 @@ public sealed class VisitObstacleHandController : MonoBehaviour
         foreach (RaycastHit hit in Physics.RaycastAll(camera.ScreenPointToRay(screenPosition), 1000f))
         {
             if (hit.distance >= closest || hit.collider == null) continue;
-            HexTileInfo info = hit.collider.GetComponentInParent<HexTileInfo>();
-            if (info == null)
+            HexCoordinates hex;
+            if (hit.collider.GetComponentInParent<BiomeSurface>() != null)
             {
-                // Cụm biome Wet đã kết thành hình tam giác: WetBiomePresentation tắt collider của các ô và vẽ một
-                // mặt BiomeSurface liền khối (không nằm dưới ô nào). Lấy ô theo điểm chạm trên mặt đó.
-                if (hit.collider.GetComponentInParent<BiomeSurface>() != null &&
-                    visitedWorld.MapTiles.TryGetValue(HexMetrics.WorldToHex(hit.point), out GameObject under) && under != null)
-                    info = under.GetComponent<HexTileInfo>();
+                // Biome đã kết cụm: nhiều ô dùng chung một mặt đất liền khối. Mặt này có thể nằm dưới ô ĐẦU TIÊN
+                // của cụm (HabitatSeamlessGround, HabitatLagoon), nên không được lấy ô theo object cha, mà phải
+                // tính theo điểm chạm. Lùi nhẹ vào trong khối để chạm vách bên không bị tính sang ô kế.
+                hex = HexMetrics.WorldToHex(hit.point - hit.normal * 0.05f);
+            }
+            else
+            {
+                HexTileInfo info = hit.collider.GetComponentInParent<HexTileInfo>();
                 if (info == null) continue;
+                hex = info.coordinates;
             }
-            if (!visitedWorld.MapTiles.TryGetValue(info.coordinates, out GameObject found) || found == null)
+            if (!visitedWorld.MapTiles.TryGetValue(hex, out GameObject found) || found == null)
                 continue;
-            if (!IsTargetableTile(info.coordinates, found))
-            {
-                overLandNotBiome = true;
-                continue;
-            }
             closest = hit.distance;
-            target = info.coordinates;
+            target = hex;
             tile = found;
         }
-        if (tile != null) overLandNotBiome = false;
-        return tile != null;
+        if (tile == null) return false;
+
+        // Chỉ xét ô gần camera nhất dưới con trỏ; ô này không nhận thẻ thì báo, không chọn xuyên sang ô phía sau.
+        if (IsTargetableTile(target, tile)) return true;
+        overLandNotBiome = true;
+        target = default;
+        tile = null;
+        return false;
     }
 
     /// <summary>

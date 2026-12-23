@@ -2483,6 +2483,34 @@ namespace LumiWorld.Acs
             return state != null ? state.HarvestSpeedMultiplier(balance) : 1f;
         }
 
+        /// <summary>Tên (tiếng Anh, hiện cho người chơi) của thứ làm chậm hoặc dừng khai thác nhiều nhất trên ô; null nếu không có.</summary>
+        public string DescribeHarvestCause(GameObject tileObj)
+        {
+            if (balance == null || tileObj == null) return null;
+            var state = tileObj.GetComponent<TileDisasterState>();
+            if (state == null) return null;
+            if (state.isFrozenRuins) return "Frozen Ruins";
+            if (state.isBurned) return "Destroyed tile";
+            if (state.hasObstacle) return DisasterCatalog.DisplayName(DisasterKind.Obstacle);
+
+            string cause = null;
+            float worst = 1f;
+            foreach (var kind in state.ActiveDisasters.Keys)
+            {
+                float value = balance.ResolveHarvestMultiplier(kind);
+                if (value >= worst) continue;
+                worst = value;
+                cause = DisasterCatalog.DisplayName(kind);
+            }
+            if (state.IsArid && balance.ResolveHarvestMultiplier(DisasterKind.BarrenLand) < worst)
+            {
+                worst = balance.ResolveHarvestMultiplier(DisasterKind.BarrenLand);
+                cause = DisasterCatalog.DisplayName(DisasterKind.BarrenLand);
+            }
+            if (state.IsChilled && Mathf.Clamp01(balance.frostChillHarvestMultiplier) < worst) cause = "Ice chill";
+            return cause;
+        }
+
         /// <summary>Ô có bị chặn khai thác/đặt thẻ không.</summary>
         public bool IsTileBlocked(GameObject tileObj)
         {

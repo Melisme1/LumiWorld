@@ -81,12 +81,12 @@ namespace LumiWorld.Acs
         {
             var preview = PreviewFeed(habitatId, individualId, preferredFoodId, allowDisliked); reason = preview.Reason;
             if (!producing || !AutoFeedingEnabled)
-            { reason = "Hệ thống cho ăn đang dừng."; return false; }
+            { reason = "Feeding is paused right now."; return false; }
             if (!preview.CanFeed) return false;
             manualFeedRequested.Add(individualId);
             if (!string.IsNullOrEmpty(preferredFoodId))
                 manualFeedFoodByIndividual[individualId] = preferredFoodId;
-            RefreshActivity(); reason = "Đã cho ăn từ ngăn thức ăn riêng."; return true;
+            RefreshActivity(); reason = "Fed from its food stock."; return true;
         }
         public void RefreshActivity()
         {

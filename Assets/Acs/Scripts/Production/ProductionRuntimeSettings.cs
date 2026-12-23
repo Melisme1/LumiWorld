@@ -40,19 +40,19 @@ namespace LumiWorld.Acs
 
         public bool TryValidate(out string reason)
         {
-            if (!productionEnabled) { reason = "Production đang tắt trong Hierarchy."; return false; }
+            if (!productionEnabled) { reason = "Production is turned off."; return false; }
             if (!PositiveFinite(tier1UnitsPerInterval) || !PositiveFinite(tier1IntervalSeconds) ||
                 !PositiveFinite(tier2UnitsPerInterval) || !PositiveFinite(tier2IntervalSeconds))
-            { reason = "Số lượng và chu kỳ T1/T2 phải lớn hơn 0 và hữu hạn."; return false; }
+            { reason = "T1/T2 amount and interval must be greater than 0."; return false; }
             if (!PositiveFinite(rankIContribution) || !PositiveFinite(rankIIContribution) || !PositiveFinite(rankIIIContribution) ||
                 !PositiveFinite(rankIVContribution) || !PositiveFinite(rankVContribution))
-            { reason = "Contribution Rank I–V phải lớn hơn 0 và hữu hạn."; return false; }
+            { reason = "Rank I–V contribution must be greater than 0."; return false; }
             if (sharingPolicy != ContributionSharingPolicy.EqualAcrossEligibleSlots ||
                 comboPolicy != ComboContributionPolicy.MinimumRequiredSpeciesContribution)
-            { reason = "Chọn policy chia đều slot hợp lệ và combo lấy contribution thấp nhất."; return false; }
+            { reason = "Unsupported sharing or combo policy."; return false; }
             if (tier1BufferCap <= 0 || tier2BufferCap <= 0)
-            { reason = "Buffer cap T1/T2 phải lớn hơn 0."; return false; }
-            reason = "Production đang bật; số liệu lấy từ Settings trong Hierarchy.";
+            { reason = "T1/T2 buffer cap must be greater than 0."; return false; }
+            reason = "Production is running.";
             return true;
         }
 

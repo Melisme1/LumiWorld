@@ -20,7 +20,7 @@ namespace LumiWorld.Acs
         {
             var result = new List<ProductionSlotRate>();
             if (habitat == null || habitat.slots == null) return result;
-            string configReason = "Thiếu Settings.";
+            string configReason = "Production settings are missing.";
             bool configured = settings != null && settings.TryValidate(out configReason);
             var active = new List<EligibleSlot>();
             foreach (var slot in habitat.slots)
@@ -75,7 +75,7 @@ namespace LumiWorld.Acs
                 double contribution = settings.GetContribution(resident.qualityRank);
                 if (contribution <= 0)
                 {
-                    foreach (var rate in result) { rate.unitsPerMinute = 0; rate.reason = "Rank GDD của cư dân không hợp lệ."; }
+                    foreach (var rate in result) { rate.unitsPerMinute = 0; rate.reason = "A resident has an invalid rank."; }
                     return result;
                 }
 
@@ -107,12 +107,12 @@ namespace LumiWorld.Acs
                 if (slot.rate.unitsPerMinute > 0)
                 {
                     slot.rate.reason = string.IsNullOrEmpty(auraDesc)
-                        ? "Đang tích lũy."
-                        : $"Đang tích lũy ({auraDesc}).";
+                        ? "Producing."
+                        : $"Producing ({auraDesc}).";
                 }
                 else
                 {
-                    slot.rate.reason = "Chưa có contribution hợp lệ.";
+                    slot.rate.reason = "No working creature for this resource.";
                 }
             }
             return result;

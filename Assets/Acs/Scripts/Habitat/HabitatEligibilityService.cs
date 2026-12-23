@@ -86,7 +86,7 @@ namespace LumiWorld.Acs
             if (missing.Count == 0 && resting.Count == 0) return new HabitatEligibilityResult(true, "Eligible.");
             string reason = missing.Count > 0 ? "Missing biome resident: " + string.Join(", ", missing) + "." : "";
             if (resting.Count > 0)
-                reason += (reason.Length > 0 ? " " : "") + "Resident hungry/eating: " + string.Join(", ", resting) + ".";
+                reason += (reason.Length > 0 ? " " : "") + "Resident hungry or sick: " + string.Join(", ", resting) + ".";
             return Reject(reason);
         }
 

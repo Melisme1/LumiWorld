@@ -68,6 +68,38 @@ namespace LumiWorld.Acs
             return islands != null && islands.IsUnlocked(FrostIslandId);
         }
 
+        /// <summary>
+        /// Cổng chung của cả hệ thống bệnh: chỉ sau khi mở đảo 4 (Frostveil) thú mới có thể bị bệnh hoặc lây bệnh.
+        /// Trước đây bệnh ẩm tự phát ở đảo Starter/Wet không kiểm tra đảo nào, nên tài khoản mới cũng bị bệnh.
+        /// Muốn đổi mốc mở bệnh thì chỉ cần sửa hàm này.
+        /// </summary>
+        public static bool IsIllnessUnlocked() => IsFrostColdUnlocked();
+
+        // Bệnh do công cụ test tạo ra được giữ lại dù chưa mở đảo 4.
+        private bool keepTestIllness;
+
+        /// <summary>Chữa miễn phí các con đã bị bệnh từ trước khi mở đảo 4 (save cũ dính lỗi thiếu cổng).</summary>
+        private void HealIllnessBeforeUnlock()
+        {
+            if (keepTestIllness) return;
+            var islands = IslandRuntimeManager.Instance;
+            if (islands == null || !islands.IsReady) return; // chưa đọc xong quyền đảo thì chưa kết luận được
+            bool anySick = false;
+            foreach (var habitat in habitatManager.Habitats)
+            {
+                if (habitat == null || habitat.residents == null) continue;
+                foreach (var resident in habitat.residents)
+                {
+                    if (resident == null || string.IsNullOrEmpty(resident.individualId)) continue;
+                    var view = illnessService.Read(resident.individualId);
+                    if (view != null && (view.IsIll || view.IsRecovering)) { anySick = true; break; }
+                }
+                if (anySick) break;
+            }
+            if (anySick) TestHealAllIllnesses();
+            else habitatExposures.Clear();
+        }
+
         // ------------------------------------------------------------------
         // Lifecycle Wiring (Called from ResourceProductionRuntime)
         // ------------------------------------------------------------------
@@ -230,6 +262,12 @@ namespace LumiWorld.Acs
 
             var habitats = habitatManager.Habitats;
             if (habitats == null || habitats.Count == 0) return;
+
+            if (!IsIllnessUnlocked())
+            {
+                HealIllnessBeforeUnlock();
+                return;
+            }
 
             long revBefore = illnessService.Revision;
             bool stateChanged = false;
@@ -1191,6 +1229,7 @@ namespace LumiWorld.Acs
 
                     if (TryInfectPatientZeroInHabitat(h, kind, severity, out string id))
                     {
+                        keepTestIllness = true;
                         infectedName = ResolveCreatureDisplayName(id);
                         if (simulation != null && simulation.IsRunning)
                         {
