@@ -25,7 +25,7 @@ try {
   out("tab B /huong-dan/ (new tab)", (await b.evaluate(signed)).name, u1.user);
   const ticket = await post("/api/v1/ads/tickets", { purpose: "lab_speedup", contextId: "chamber-0" }, game);
   const c = await newTab(B + ticket.body.watchUrl); await sleep(800);
-  out("tab C /xem-quang-cao/ (game opened)", (await c.evaluate(signed)).name, u1.user);
+  out("tab C /xem-quang-cao/ shows no account", (await c.evaluate(signed)).signedIn, false);
   out("tab C ad status", await c.evaluate("document.getElementById('adStatus').textContent"));
   const t = await newTab(B + "/topup/"); await sleep(1500);
   out("tab D /topup/ signed in", await t.evaluate("!document.getElementById('account')?.hidden && (document.getElementById('who')?.textContent||'')"), u1.user);

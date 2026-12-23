@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<meta name="theme-color" content="#041513">
+{{SEO}}<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+{{ROBOTS}}<link rel="preload" href="/assets/fonts/BeVietnamPro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css?v={{V}}">
+<script type="module" src="/assets/js/bg.js?v={{V}}"></script>
+<script type="module" src="/assets/js/{{SCRIPT}}?v={{V}}"></script>
+</head>
+<body class="focus-page">
+<a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+<canvas id="bio-canvas" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+
+<!-- Trang một việc (mở từ game): không menu, không tài khoản, không footer đầy đủ -->
+<main id="main" class="focus-wrap">
+{{MAIN}}
+</main>
+{{AFTER}}</body>
+</html>

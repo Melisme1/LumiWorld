@@ -1,7 +1,7 @@
 param(
     # Mã phiên bản asset gắn vào ?v= của CSS/JS trong HTML. Sửa CSS/JS thì tăng số này và
     # sửa cùng số trong các dòng import "./x.js?v=..." của assets/js (để trình duyệt không giữ bản cũ 7 ngày).
-    [string]$Version = "11",
+    [string]$Version = "12",
     [string]$Root = (Join-Path $PSScriptRoot "..\..\src\Lumi.Api\wwwroot"),
     # Địa chỉ website khi đã có tên miền (vd https://lumiworld.example): canonical, og:url, og:image thành link
     # đầy đủ và tạo thêm sitemap.xml. Để trống thì dùng đường dẫn tương đối (chạy được ở mọi máy/tunnel),
@@ -11,7 +11,7 @@ param(
 # Ghép các trang website trong wwwroot từ layout.html (menu, footer dùng chung) và nội dung từng trang.
 #   powershell -File D:\Lumi\tools\site\build-site-pages.ps1            (ghi đè các file HTML trong wwwroot)
 #   powershell -File D:\Lumi\tools\site\build-site-pages.ps1 -Version 3
-# pages\<tên>.html : dòng "@KEY giá trị" (PATH, TITLE, DESC, SCRIPT, NOINDEX), rồi dòng "---", rồi nội dung <main>.
+# pages\<tên>.html : dòng "@KEY giá trị" (PATH, TITLE, DESC, SCRIPT, NOINDEX, LAYOUT), rồi dòng "---", rồi nội dung <main>.
 #                    Phần sau dòng "===AFTER===" đặt sau </main> (hộp thoại...).
 # stubs.txt        : trang khung "Sắp ra mắt", mỗi dòng: slug|icon|tiêu đề|mô tả|đoạn văn|ghi chú (có thể trống)
 # Sửa menu hay footer: sửa layout.html rồi chạy lại script. Không sửa tay HTML trong wwwroot (sẽ bị ghi đè).
@@ -21,6 +21,8 @@ $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $layout = [IO.File]::ReadAllText((Join-Path $here "layout.html"), $utf8).Replace("`r`n", "`n")
+# @LAYOUT focus: trang một việc mở từ game (xem quảng cáo), không menu, tài khoản hay footer đầy đủ
+$focusLayout = [IO.File]::ReadAllText((Join-Path $here "layout-focus.html"), $utf8).Replace("`r`n", "`n")
 $Root = [IO.Path]::GetFullPath($Root)
 $SiteUrl = $SiteUrl.TrimEnd("/")
 $indexed = New-Object System.Collections.Generic.List[string]
@@ -54,10 +56,11 @@ function Seo-Tags($meta) {
 function Write-Page($meta, $main, $after) {
     $robots = ""
     if ($meta["NOINDEX"]) { $robots = "<meta name=`"robots`" content=`"noindex`">`n" }
-    $html = $layout.Replace("{{TITLE}}", $meta["TITLE"]).Replace("{{DESC}}", $meta["DESC"]).Replace("{{ROBOTS}}", $robots).Replace("{{SEO}}", (Seo-Tags $meta)).Replace("{{SCRIPT}}", $meta["SCRIPT"]).Replace("{{MAIN}}", $main.TrimEnd()).Replace("{{AFTER}}", $after)
+    $template = if ($meta["LAYOUT"] -eq "focus") { $focusLayout } else { $layout }
+    $html = $template.Replace("{{TITLE}}", $meta["TITLE"]).Replace("{{DESC}}", $meta["DESC"]).Replace("{{ROBOTS}}", $robots).Replace("{{SEO}}", (Seo-Tags $meta)).Replace("{{SCRIPT}}", $meta["SCRIPT"]).Replace("{{MAIN}}", $main.TrimEnd()).Replace("{{AFTER}}", $after)
     $html = $html.Replace("{{V}}", $Version)
-    $html = $html -replace '/assets/js/(home|guide)\.js\?v=\d+', '/assets/js/$1.js?v=24'
-    $html = $html -replace '/assets/js/watch-ad\.js\?v=\d+', '/assets/js/watch-ad.js?v=23'
+    $html = $html -replace '/assets/js/(home|guide)\.js\?v=\d+', '/assets/js/$1.js?v=25'
+    $html = $html -replace '/assets/js/watch-ad\.js\?v=\d+', '/assets/js/watch-ad.js?v=25'
     $target = Join-Path $Root $meta["PATH"]
     New-Item -ItemType Directory -Force (Split-Path -Parent $target) | Out-Null
     [IO.File]::WriteAllText($target, $html, $utf8)

@@ -24,6 +24,7 @@ foreach($item in Get-ChildItem "$Output/public" -Recurse -File){
     $page=$page -replace '/assets/js/ranking\.js\?v=\d+','/assets/js/ranking.js?v=20'
     $page=$page -replace '/assets/js/download\.js\?v=\d+','/assets/js/download.js?v=19'
     $page=$page -replace '/topup/(topup\.(?:css|js))\?v=\d+','/topup/$1?v=17'
+    $page=$page -replace '/assets/css/site\.css\?v=\d+','/assets/css/site.css?v=19'
     [IO.File]::WriteAllText($item.FullName,$page,$utf8)
 }
 $ignored=@('.env*','.git*','node_modules','public/updates/')
