@@ -23,7 +23,17 @@ public class CardShopUI : MonoBehaviour
     {
         Nature,
         Creatures,
+        Buildings,
         Special
+    }
+
+    private enum ShopSortMode
+    {
+        Default = 0,
+        PriceAsc = 1,
+        PriceDesc = 2,
+        UnownedFirst = 3,
+        RarityDesc = 4
     }
 
     private enum PaymentCurrency
@@ -51,25 +61,30 @@ public class CardShopUI : MonoBehaviour
     {
         All = 0,
         Biome = 1,
-        Building = 2
+        Building = 2,
+        Island = 3,
+        SpecialGroup = 4
     }
 
     private readonly struct RegionFilterOption : IEquatable<RegionFilterOption>
     {
         public readonly RegionFilterKind kind;
         public readonly BiomeAffinity biome;
+        public readonly string key;
         public readonly string label;
 
-        public RegionFilterOption(RegionFilterKind kind, BiomeAffinity biome, string label)
+        public RegionFilterOption(RegionFilterKind kind, BiomeAffinity biome, string label, string key = "")
         {
             this.kind = kind;
             this.biome = biome;
             this.label = label;
+            this.key = key ?? string.Empty;
         }
 
-        public bool Equals(RegionFilterOption other) => kind == other.kind && biome == other.biome;
+        public bool Equals(RegionFilterOption other) =>
+            kind == other.kind && biome == other.biome && string.Equals(key, other.key, StringComparison.OrdinalIgnoreCase);
         public override bool Equals(object obj) => obj is RegionFilterOption other && Equals(other);
-        public override int GetHashCode() => ((int)kind * 397) ^ (int)biome;
+        public override int GetHashCode() => (((int)kind * 397) ^ (int)biome) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(key ?? string.Empty);
     }
 
     private sealed class ShopCardRegionInfo
@@ -199,6 +214,10 @@ public class CardShopUI : MonoBehaviour
 
     private ShopTab activeTab = ShopTab.Nature;
     private RegionFilterOption activeFilter = new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All");
+    private ShopSortMode activeSortMode = ShopSortMode.Default;
+    private Button sortButton;
+    private RoundedCapsuleGraphic sortButtonBg;
+    private TextMeshProUGUI sortButtonLabel;
     private PaymentCurrency selectedCurrency = PaymentCurrency.Coins;
     private bool pendingGemPurchase;
     private CardData selectedCard;
@@ -416,7 +435,12 @@ public class CardShopUI : MonoBehaviour
             if (match) matched.Add(tile);
         }
 
-        if (activeFilter.kind == RegionFilterKind.Biome && activeFilter.biome != BiomeAffinity.None)
+        if (activeSortMode != ShopSortMode.Default)
+        {
+            Dictionary<string, int> handCounts = activeSortMode == ShopSortMode.UnownedFirst ? CardShop.CountHand() : null;
+            matched.Sort((a, b) => CompareTilesBySortMode(a.card, b.card, activeSortMode, handCounts));
+        }
+        else if (activeFilter.kind == RegionFilterKind.Biome && activeFilter.biome != BiomeAffinity.None)
         {
             matched.Sort((a, b) =>
             {
@@ -862,15 +886,19 @@ public class CardShopUI : MonoBehaviour
 
         LumiWorldUITheme.CreateCloseButton(panel, 22f, 14f, Close, 34f);
 
-        // Category Sub-Tabs (Nature | Creatures | Special if present)
+        // Category Sub-Tabs (Nature | Creatures | Buildings | Special)
         IReadOnlyList<CardData> catalogCards = CardShop.Cards;
+        bool hasBuildings = false;
         bool hasSpecial = false;
         foreach (CardData c in catalogCards)
         {
-            if (ClassifyShopCard(c) == ShopTab.Special) { hasSpecial = true; break; }
+            ShopTab t = ClassifyShopCard(c);
+            if (t == ShopTab.Buildings) hasBuildings = true;
+            else if (t == ShopTab.Special) hasSpecial = true;
         }
 
-        BuildTabs(hasSpecial);
+        BuildTabs(hasBuildings, hasSpecial);
+        BuildSortButton();
         BuildFilterBar();
         BuildLeftGrid(catalogCards);
         BuildRightInspector();
@@ -887,16 +915,20 @@ public class CardShopUI : MonoBehaviour
         LumiWorldUITheme.PlaceTopLeft(filterBarRect, 24f, FilterBarTop, GridAreaWidth, 26f);
     }
 
-    private void BuildTabs(bool includeSpecial)
+    private void BuildTabs(bool includeBuildings, bool includeSpecial)
     {
         var defs = new List<(ShopTab tab, string label, string glyph, float w)>
         {
-            (ShopTab.Nature, "Nature", "G-11", 122f),
-            (ShopTab.Creatures, "Creatures", "G-12", 134f)
+            (ShopTab.Nature, "Nature", "G-11", 100f),
+            (ShopTab.Creatures, "Creatures", "G-12", 114f)
         };
+        if (includeBuildings)
+        {
+            defs.Add((ShopTab.Buildings, "Buildings", "G-13", 108f));
+        }
         if (includeSpecial)
         {
-            defs.Add((ShopTab.Special, "Special", "G-14", 122f));
+            defs.Add((ShopTab.Special, "Special", "G-14", 98f));
         }
 
         float curX = 24f;
@@ -909,17 +941,121 @@ public class CardShopUI : MonoBehaviour
                 "Tab_" + d.label,
                 d.label,
                 d.glyph,
-                13.5f,
+                12.5f,
                 () => SelectTab(captured),
                 out Image bg,
                 out Image ic,
                 out TextMeshProUGUI lbl,
                 out Shadow sh);
             LumiWorldUITheme.PlaceTopLeft((RectTransform)btn.transform, curX, 60f, d.w, 32f);
-            curX += d.w + 8f;
+            curX += d.w + 6f;
 
             tabViews.Add(new TabView { tab = d.tab, button = btn, bg = bg, icon = ic, label = lbl, shadow = sh });
         }
+    }
+
+    private void BuildSortButton()
+    {
+        sortButtonBg = LumiWorldUITheme.CreateVectorSurface(
+            panel,
+            "SortButton",
+            LumiWorldUITheme.Slot,
+            LumiWorldUITheme.Edge,
+            radius: 16f,
+            borderThickness: 1.2f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: true,
+            raycastTarget: true);
+        LumiWorldUITheme.PlaceTopLeft(sortButtonBg.rectTransform, 24f + GridAreaWidth - 112f, 60f, 112f, 32f);
+
+        sortButtonLabel = LumiWorldUITheme.CreateLabel(
+            sortButtonBg.rectTransform,
+            "Label",
+            GetSortButtonText(activeSortMode),
+            11f,
+            LumiWorldUITheme.Text,
+            true,
+            TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(sortButtonLabel.rectTransform, 6f);
+
+        sortButton = sortButtonBg.gameObject.AddComponent<Button>();
+        sortButton.targetGraphic = sortButtonBg;
+        LumiWorldUITheme.ApplyButtonDisabledNeutral(sortButton);
+        sortButton.onClick.AddListener(CycleSortMode);
+    }
+
+    private void CycleSortMode()
+    {
+        int next = ((int)activeSortMode + 1) % 5;
+        activeSortMode = (ShopSortMode)next;
+        if (sortButtonLabel != null)
+            sortButtonLabel.text = GetSortButtonText(activeSortMode);
+        if (sortButtonBg != null)
+        {
+            bool active = activeSortMode != ShopSortMode.Default;
+            sortButtonBg.ConfigurePill(
+                active ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot,
+                active ? LumiWorldUITheme.Primary : LumiWorldUITheme.Edge,
+                radius: 16f,
+                fullCapsule: true,
+                borderWidth: 1.2f,
+                shadowAlpha: 0f,
+                shadowDepth: 0f,
+                shadowBlur: 0f);
+            if (sortButtonLabel != null)
+                sortButtonLabel.color = active ? Color.white : LumiWorldUITheme.Text;
+        }
+        ApplyRegionFilter(activeFilter);
+    }
+
+    private static string GetSortButtonText(ShopSortMode mode)
+    {
+        return mode switch
+        {
+            ShopSortMode.PriceAsc => "Sort: Price ↑",
+            ShopSortMode.PriceDesc => "Sort: Price ↓",
+            ShopSortMode.UnownedFirst => "Sort: Unowned",
+            ShopSortMode.RarityDesc => "Sort: Rarity",
+            _ => "Sort: Default"
+        };
+    }
+
+    private int CompareTilesBySortMode(CardData a, CardData b, ShopSortMode mode, Dictionary<string, int> handCounts)
+    {
+        int cmp = 0;
+        switch (mode)
+        {
+            case ShopSortMode.PriceAsc:
+                cmp = ResolveSortPrice(a).CompareTo(ResolveSortPrice(b));
+                break;
+            case ShopSortMode.PriceDesc:
+                cmp = ResolveSortPrice(b).CompareTo(ResolveSortPrice(a));
+                break;
+            case ShopSortMode.UnownedFirst:
+                int oa = 0, ob = 0;
+                if (handCounts != null)
+                {
+                    if (a != null) handCounts.TryGetValue(CardShop.CardKey(a), out oa);
+                    if (b != null) handCounts.TryGetValue(CardShop.CardKey(b), out ob);
+                }
+                bool ua = oa == 0;
+                bool ub = ob == 0;
+                cmp = ub.CompareTo(ua);
+                if (cmp == 0) cmp = oa.CompareTo(ob);
+                break;
+            case ShopSortMode.RarityDesc:
+                cmp = ((int)(b != null ? b.rarity : CardRarity.Common)).CompareTo((int)(a != null ? a.rarity : CardRarity.Common));
+                break;
+        }
+        return cmp != 0 ? cmp : string.Compare(CardShop.CardName(a), CardShop.CardName(b), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int ResolveSortPrice(CardData card)
+    {
+        if (card == null) return 0;
+        if (CardShop.IsGemCard(card)) return CardShop.GetGemPrice(card) * 10;
+        return CardShop.GetPrice(card);
     }
 
     private void BuildLeftGrid(IReadOnlyList<CardData> catalogCards)
@@ -1469,20 +1605,71 @@ public class CardShopUI : MonoBehaviour
         EconomyHUD.ClearChildren(filterBarRect);
         filterChips.Clear();
 
-        var biomes = new HashSet<BiomeAffinity>();
-        bool hasBuilding = false;
-        foreach (TileView tile in allTiles)
+        var options = new List<RegionFilterOption>();
+
+        if (activeTab == ShopTab.Nature)
         {
-            if (tile == null || tile.card == null) continue;
-            if (ClassifyShopCard(tile.card) != activeTab || !CardShop.IsAvailable(tile.card)) continue;
-            ShopCardRegionInfo info = GetRegionInfo(tile.card);
-            if (info.primaryBiome != BiomeAffinity.None) biomes.Add(info.primaryBiome);
-            if (info.secondaryBiome != BiomeAffinity.None) biomes.Add(info.secondaryBiome);
-            if (info.tertiaryBiome != BiomeAffinity.None) biomes.Add(info.tertiaryBiome);
-            if (info.isBuilding) hasBuilding = true;
+            // Tab Nature: lọc theo Đảo (gọn hơn nhiều so với 1 chip cho mỗi thẻ biome)
+            var islands = new List<(string key, string label)>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (TileView tile in allTiles)
+            {
+                if (tile == null || tile.card == null) continue;
+                if (ClassifyShopCard(tile.card) != ShopTab.Nature || !CardShop.IsAvailable(tile.card)) continue;
+                string islandKey = ResolveNormalizedIslandKey(tile.card);
+                if (seen.Add(islandKey))
+                    islands.Add((islandKey, FormatShortIslandLabel(islandKey)));
+            }
+            if (islands.Count > 1)
+            {
+                options.Add(new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All"));
+                islands.Sort((a, b) => GetIslandOrder(a.key).CompareTo(GetIslandOrder(b.key)));
+                foreach (var isl in islands)
+                    options.Add(new RegionFilterOption(RegionFilterKind.Island, BiomeAffinity.None, isl.label, isl.key));
+            }
+        }
+        else if (activeTab == ShopTab.Creatures)
+        {
+            // Tab Creatures: lọc theo Biome affinity để dễ tìm thú cho từng vùng
+            var biomes = new HashSet<BiomeAffinity>();
+            foreach (TileView tile in allTiles)
+            {
+                if (tile == null || tile.card == null) continue;
+                if (ClassifyShopCard(tile.card) != ShopTab.Creatures || !CardShop.IsAvailable(tile.card)) continue;
+                ShopCardRegionInfo info = GetRegionInfo(tile.card);
+                if (info.primaryBiome != BiomeAffinity.None) biomes.Add(info.primaryBiome);
+                if (info.secondaryBiome != BiomeAffinity.None) biomes.Add(info.secondaryBiome);
+                if (info.tertiaryBiome != BiomeAffinity.None) biomes.Add(info.tertiaryBiome);
+            }
+            if (biomes.Count > 0)
+            {
+                options.Add(new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All"));
+                var sortedBiomes = new List<BiomeAffinity>(biomes);
+                sortedBiomes.Sort((a, b) => ((int)a).CompareTo((int)b));
+                foreach (BiomeAffinity b in sortedBiomes)
+                    options.Add(new RegionFilterOption(RegionFilterKind.Biome, b, FormatBiomeName(b)));
+            }
+        }
+        else if (activeTab == ShopTab.Special)
+        {
+            // Tab Special: phân 3 nhóm công dụng rõ ràng (Terraform / Weather / Catalyst)
+            var groups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (TileView tile in allTiles)
+            {
+                if (tile == null || tile.card == null) continue;
+                if (ClassifyShopCard(tile.card) != ShopTab.Special || !CardShop.IsAvailable(tile.card)) continue;
+                groups.Add(ResolveSpecialGroupKey(tile.card));
+            }
+            if (groups.Count > 1)
+            {
+                options.Add(new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All"));
+                if (groups.Contains("terraform")) options.Add(new RegionFilterOption(RegionFilterKind.SpecialGroup, BiomeAffinity.None, "Terraform", "terraform"));
+                if (groups.Contains("weather")) options.Add(new RegionFilterOption(RegionFilterKind.SpecialGroup, BiomeAffinity.None, "Weather / Cure", "weather"));
+                if (groups.Contains("catalyst")) options.Add(new RegionFilterOption(RegionFilterKind.SpecialGroup, BiomeAffinity.None, "Catalyst", "catalyst"));
+            }
         }
 
-        if (biomes.Count == 0)
+        if (options.Count == 0)
         {
             activeFilterBarHeight = 0f;
             filterBarRect.gameObject.SetActive(false);
@@ -1490,21 +1677,6 @@ public class CardShopUI : MonoBehaviour
         }
 
         filterBarRect.gameObject.SetActive(true);
-
-        var options = new List<RegionFilterOption>
-        {
-            new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All")
-        };
-        var sortedBiomes = new List<BiomeAffinity>(biomes);
-        sortedBiomes.Sort((a, b) => ((int)a).CompareTo((int)b));
-        foreach (BiomeAffinity b in sortedBiomes)
-        {
-            options.Add(new RegionFilterOption(RegionFilterKind.Biome, b, FormatBiomeName(b)));
-        }
-        if (hasBuilding)
-        {
-            options.Add(new RegionFilterOption(RegionFilterKind.Building, BiomeAffinity.None, "Building"));
-        }
 
         const float chipH = 22f;
         const float gapX = 4f;
@@ -1563,9 +1735,54 @@ public class CardShopUI : MonoBehaviour
     private bool MatchesRegionFilter(CardData card, RegionFilterOption filter)
     {
         if (filter.kind == RegionFilterKind.All) return true;
+        if (filter.kind == RegionFilterKind.Island)
+            return string.Equals(ResolveNormalizedIslandKey(card), filter.key, StringComparison.OrdinalIgnoreCase);
+        if (filter.kind == RegionFilterKind.SpecialGroup)
+            return string.Equals(ResolveSpecialGroupKey(card), filter.key, StringComparison.OrdinalIgnoreCase);
         ShopCardRegionInfo info = GetRegionInfo(card);
         if (filter.kind == RegionFilterKind.Building) return info.isBuilding;
         return info.HasBiome(filter.biome);
+    }
+
+    private static string ResolveNormalizedIslandKey(CardData card)
+    {
+        string raw = card != null ? (card.islandId ?? string.Empty).Trim().ToLowerInvariant() : string.Empty;
+        if (raw.Contains("wet")) return "wet";
+        if (raw.Contains("desert") || raw.Contains("ember")) return "desert";
+        if (raw.Contains("frost")) return "frost";
+        return "starter";
+    }
+
+    private static string FormatShortIslandLabel(string key)
+    {
+        return key switch
+        {
+            "wet" => "Wet Island",
+            "desert" => "Ember Dune",
+            "frost" => "Frostveil",
+            _ => "Starter"
+        };
+    }
+
+    private static int GetIslandOrder(string key)
+    {
+        return key switch
+        {
+            "starter" => 0,
+            "wet" => 1,
+            "desert" => 2,
+            "frost" => 3,
+            _ => 9
+        };
+    }
+
+    private static string ResolveSpecialGroupKey(CardData card)
+    {
+        if (card == null) return "terraform";
+        if (card.IsBreedingCatalyst()) return "catalyst";
+        if (card.IsRainCard() || card.IsWindSweep() || card.IsThermalWarmth() || card.IsDivineRevival())
+            return "weather";
+        return "terraform";
     }
 
     private ShopCardRegionInfo GetRegionInfo(CardData card)
@@ -1599,6 +1816,12 @@ public class CardShopUI : MonoBehaviour
             {
                 info.badgeLabel = info.islandName;
             }
+        }
+        else if (tab == ShopTab.Buildings)
+        {
+            info.isBuilding = true;
+            info.badgeLabel = card.sharedAcrossUnlockedIslands ? "All islands" : info.islandName;
+            info.badgeColor = LumiWorldUITheme.Window;
         }
         else if (tab == ShopTab.Nature)
         {
@@ -1737,7 +1960,9 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return ShopTab.Nature;
         if (card.cardType == CardType.Creature || card.animalSpeciesData != null) return ShopTab.Creatures;
+        if (card.cardType == CardType.Building || card.IsSettlementCard()) return ShopTab.Buildings;
         if (card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard() || card.cardType == CardType.Special ||
+            card.IsBreedingCatalyst() || card.IsWindSweep() || card.IsThermalWarmth() || card.IsDivineRevival() ||
             string.Equals(card.cardID, "Rain", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(card.cardID, "River", StringComparison.OrdinalIgnoreCase))
         {
