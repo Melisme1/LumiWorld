@@ -14,6 +14,32 @@ export const sites={
     pattern:"^/(health|api/v1/(?:ads|auth|config|gems|inbox|leaderboards?|market|payments|rivers|saves|settlements|site|trades|worlds)(?:/.*)?|payments/vnpay/return|payments/vnpay/ipn|topup/pay)$"}
 };
 function guard(ok,code){if(!ok)throw Error(code)}
+// Quick Tunnel names, or exactly the named tunnel host. Never any other host on the domain.
+export const tunnelOrigin=/^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|origin\.lumiworld\.id\.vn)$/;
+const tunnelTarget=dest=>typeof dest==="string"&&dest.endsWith("/$1")&&tunnelOrigin.test(dest.slice(0,-3));
+// The named tunnel host is public; Vercel must prove itself with a secret request header that the API checks.
+export const namedOrigin="https://origin.lumiworld.id.vn";
+const secretHeader="x-lumi-origin";
+const validSecret=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{32,256}$/.test(v);
+const namedTarget=dest=>dest===namedOrigin+"/$1";
+// Exactly one transform: set the secret header. "set" replaces any value a visitor sends.
+function secretTransform(route){
+  const t=route.transforms;
+  if(t===undefined)return null;
+  guard(Array.isArray(t)&&t.length===1&&t[0]&&t[0].type==="request.headers"&&t[0].op==="set"&&
+    t[0].target?.key===secretHeader&&Object.keys(t[0].target).length===1&&validSecret(t[0].args)&&
+    Object.keys(t[0]).every(k=>["type","op","target","args","env"].includes(k))&&
+    (t[0].env===undefined||(Array.isArray(t[0].env)&&t[0].env.length===0)),"RULE_CHANGED");
+  return t[0].args;
+}
+function desiredRoute(s,target,secret){
+  const route={src:s.pattern,headers:{"Cache-Control":"private, no-store"},...(target?{dest:target}:{status:503})};
+  if(namedTarget(target)){
+    guard(validSecret(secret),"MISSING_ORIGIN_SECRET");
+    route.transforms=[{type:"request.headers",op:"set",target:{key:secretHeader},args:secret}];
+  }
+  return route;
+}
 function command(s,...args){
   const cwd=join("D:/LumiDeploy",s.folder);
   const meta=JSON.parse(readFileSync(join(cwd,".vercel/project.json")));
@@ -31,41 +57,45 @@ export function validate(s,state,diff=false){
     b.srcSyntax==="regex"&&b.route.src===privatePattern&&b.route.status===404&&Object.keys(b.route).length===2,"PRIVATE_CHANGED");
   guard(r.name===s.rule&&r.enabled&&r.id===s.id&&r.srcSyntax==="regex"&&r.route.src===s.pattern&&
     r.route.headers?.["Cache-Control"]==="private, no-store"&&Object.keys(r.route.headers).length===1&&
-    Object.keys(r.route).every(k=>["src","headers","status","dest"].includes(k)),"RULE_CHANGED");
+    Object.keys(r.route).every(k=>["src","headers","status","dest","transforms"].includes(k)),"RULE_CHANGED");
   guard(diff?r.action==="~"&&!b.action:state.routes.every(x=>!x.staged&&!x.action),"STAGED_CHANGES");
-  guard((r.route.status===503&&!r.route.dest)||(!r.route.status&&/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/\$1$/.test(r.route.dest)),"BAD_TARGET");
+  guard((r.route.status===503&&!r.route.dest)||(!r.route.status&&tunnelTarget(r.route.dest)),"BAD_TARGET");
+  // The secret header goes only to the named tunnel, never to a Quick Tunnel or with maintenance.
+  guard((secretTransform(r.route)!==null)===namedTarget(r.route.dest),"RULE_CHANGED");
   return r.route;
 }
-async function request(url,path,code){
-  const r=await fetch(url+path,{redirect:"manual",signal:AbortSignal.timeout(6000),headers:{"Cache-Control":"no-cache"}});
+async function request(url,path,code,secret){
+  const headers={"Cache-Control":"no-cache"};
+  if(url===namedOrigin){guard(validSecret(secret),"MISSING_ORIGIN_SECRET");headers[secretHeader]=secret}
+  const r=await fetch(url+path,{redirect:"manual",signal:AbortSignal.timeout(6000),headers});
   guard(r.status===code,"UNEXPECTED_STATUS");
   if(code!==200){await r.body?.cancel();return}
   guard(/no-store/i.test(r.headers.get("cache-control")),"CACHE_POLICY");
   return r.json();
 }
-async function health(url,run){
-  const h=await request(url,"/health?check="+Date.now(),200);
+async function health(url,run,secret){
+  const h=await request(url,"/health?check="+Date.now(),200,secret);
   guard(h.status==="ok"&&run&&h.instance===run,"INSTANCE_MISMATCH");
 }
-async function verify(origin,run){
-  guard(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)&&/^[0-9a-f]{32}$/.test(run),"INVALID_TUNNEL");
-  await Promise.all([health("http://127.0.0.1:18080",run),health(origin,run)]);
+async function verify(origin,run,secret){
+  guard(typeof origin==="string"&&tunnelOrigin.test(origin)&&/^[0-9a-f]{32}$/.test(run),"INVALID_TUNNEL");
+  await Promise.all([health("http://127.0.0.1:18080",run),health(origin,run,secret)]);
 }
-export async function switchSite(s,origin,run,vc=command,probe=verify){
+export async function switchSite(s,origin,run,vc=command,probe=verify,secret=process.env.LUMI_ORIGIN_SECRET){
   const routes=(...args)=>vc(s,"routes",...args,"--project",s.project);
   const target=origin?origin+"/$1":null;
   const current=validate(s,routes("list","--json"));
-  if(origin)await probe(origin,run);
-  if((current.dest??null)!==target){
-    const route={src:s.pattern,headers:{"Cache-Control":"private, no-store"},...(target?{dest:target}:{status:503})};
+  const route=desiredRoute(s,target,secret);
+  if(origin)await probe(origin,run,secret);
+  if((current.dest??null)!==target||secretTransform(current)!==(route.transforms?.[0].args??null)){
     const update=vc(s,"api","/v1/projects/"+s.project+"/routes/"+s.id+"?teamId="+team,
       "-X","PATCH","--input","-",{body:{route:{name:s.rule,enabled:true,srcSyntax:"regex",route}}});
     const diff=routes("list","--diff","--json");
     const rule=validate(s,diff,true);
     const version=diff.version?.id;
     guard(version&&/^[0-9a-f-]{36}$/.test(version)&&update.version?.id===version&&
-        (rule.dest??null)===target,"UNEXPECTED_DIFF");
-    if(origin)await probe(origin,run);
+        (rule.dest??null)===target&&secretTransform(rule)===(route.transforms?.[0].args??null),"UNEXPECTED_DIFF");
+    if(origin)await probe(origin,run,secret);
     // Promote only the reviewed snapshot, never the latest draft by default.
     const promoted=vc(s,"api","/v1/projects/"+s.project+"/routes/versions?teamId="+team,
       "-X","POST","-f","id="+version,"-f","action=promote");

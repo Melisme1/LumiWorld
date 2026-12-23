@@ -38,11 +38,22 @@
     }
   }
 
-  button.hidden = false;
-  status.textContent = "Giữ game và trang này mở trong 20 giây. Trình duyệt có thể hỏi quyền kết nối với game trên máy này.";
-  button.onclick = () => {
-    button.hidden = true;
-    button.onclick = null;
+  const waitButton = document.getElementById("waitBtn");
+  const sponsor = document.getElementById("sponsorLink");
+  sponsor.hidden = true;
+  button.hidden = waitButton.hidden = false;
+  status.textContent = "Bấm Xem quảng cáo để mở tab mới và bắt đầu đếm 20 giây. Giữ game và trang này mở.";
+  button.onclick = () => start(true);
+  waitButton.onclick = () => start(false);
+  function start(withSponsor) {
+    button.hidden = waitButton.hidden = true;
+    button.onclick = waitButton.onclick = null;
+    if (withSponsor) {
+      sponsor.textContent = "Mở lại quảng cáo ↗";
+      sponsor.hidden = false;
+      sponsor.click();
+    }
+    status.textContent = "Giữ game và trang này mở đến khi hết giờ. Trình duyệt có thể hỏi quyền kết nối với game trên máy này.";
     document.getElementById("progressBox").hidden = false;
     const end = performance.now() + progress.max * 1000;
     function tick() {
@@ -53,5 +64,5 @@
       else confirmGame();
     }
     tick();
-  };
+  }
 })();

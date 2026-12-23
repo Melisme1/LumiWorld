@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-const url={web:"https://lumiworld-tanh.vercel.app",api:"https://lumiworld-api-tanh.vercel.app",admin:"https://lumiworld-admin-tanh.vercel.app"};
+// --site=https://lumiworld.id.vn checks the domain; only the exact public website hosts are accepted.
+const webs=["https://lumiworld-tanh.vercel.app","https://lumiworld.id.vn"];
+const site=process.argv.find(a=>a.startsWith("--site="))?.slice(7)??webs[0];
+assert.ok(webs.includes(site),"Unexpected --site");
+const url={web:site,api:"https://lumiworld-api-tanh.vercel.app",admin:"https://lumiworld-admin-tanh.vercel.app"};
 const off=process.argv.includes("--off");
 const local=off?null:await fetch("http://127.0.0.1:18080/health").then(r=>r.json());
 if(!off)assert.equal(local.status,"ok");

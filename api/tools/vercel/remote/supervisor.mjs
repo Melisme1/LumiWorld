@@ -3,14 +3,18 @@ import {randomBytes} from "node:crypto";
 import {readFileSync,appendFileSync,existsSync,writeFileSync,openSync,closeSync,readdirSync,lstatSync} from "node:fs";
 import {join} from "node:path";
 import {setTimeout as wait} from "node:timers/promises";
-import {admin,web,exchange,requireValid} from "./lib/channel.mjs";
+import {admin,web,webs,exchange,requireValid} from "./lib/channel.mjs";
 const root="D:/LumiDeploy",dir=root+"/AdminRemote",cwd=dir+"/portal",api=dir+"/api";
 const instance=process.argv[2],appPassword=process.env.LUMI_ADMIN_DB;
 delete process.env.LUMI_ADMIN_DB;
 const team="team_QuJ6plOY7uC4BIHRG9FlfJaE",project="prj_Qadz2Yac8fUv8bCTQuLaK327aBZf";
 const cli=join(process.env.APPDATA,"npm/node_modules/vercel/dist/vc.js");
 const children=new Set();
-const log=msg=>appendFileSync(dir+"/status.log",new Date().toISOString()+" "+msg+"\n");
+const log=msg=>{
+ const line=new Date().toISOString()+" "+msg+"\n";
+ try{appendFileSync(dir+"/status.log",line)}
+ catch{process.stderr.write(line)}
+};
 const status=state=>writeFileSync(dir+"/state.json",JSON.stringify({state,instance,at:Date.now(),pid:process.pid}));
 const key=()=>randomBytes(32).toString("base64");
 const active=()=>!existsSync(root+"/stop.request")&&!existsSync(dir+"/disabled")&&JSON.parse(readFileSync(root+"/player-session.json")).instance===instance;
@@ -62,7 +66,8 @@ function files(){
 }
 async function check(c){
  const r=await exchange(c,{method:"GET",path:"/api/v1/admin/entry"});
- requireValid(r.status===200&&r.data.web===web&&r.data.callback===admin+"/admin/"&&r.data.passwordCheck===true);
+ requireValid(r.status===200&&r.data.web===web&&JSON.stringify(r.data.webs)===JSON.stringify(webs)&&
+   r.data.callback===admin+"/admin/"&&r.data.passwordCheck===true);
 }
 let stage="init",missed=0;
 async function lifecycle(){
@@ -73,7 +78,7 @@ async function lifecycle(){
  const service=start("dotnet",["Lumi.Api.dll","--urls","http://127.0.0.1:18081"],{
   ConnectionStrings__Lumi:appPassword,Jwt__Key:key(),Sessions__Enabled:"true",Swagger__Enabled:"false",
   DOTNET_ENVIRONMENT:"Production",ASPNETCORE_ENVIRONMENT:"Production",Demo__Instance:"",
-  AdminPortal__Mode:"Admin",AdminPortal__Enabled:"true",AdminPortal__Web:web,AdminPortal__Origin:admin,
+  AdminPortal__Mode:"Admin",AdminPortal__Enabled:"true",AdminPortal__Web:web,AdminPortal__WebAliases:webs.slice(1).join(","),AdminPortal__Origin:admin,
   AdminPortal__Key:key(),AdminPortal__Bridge:bridge,AdminReleases__Profile:root+"/portal/distribution.json",
   AdminReleases__Local:join(process.env.LOCALAPPDATA,"LumiWorldPublisher")
  },api,"service.log");
@@ -88,7 +93,9 @@ async function lifecycle(){
  requireValid(c.target);
  stage="handshake";
  let ok=false;
- for(let i=0;i<12&&children.size===3;i++){
+ // Quick Tunnel DNS can take longer than the first few encrypted handshakes.
+ const handshakeDeadline=Date.now()+150000;
+ while(Date.now()<handshakeDeadline&&children.size===3&&active()){
   try{await check(c);ok=true;break}catch{await wait(2200)}
  }
  requireValid(ok&&active());

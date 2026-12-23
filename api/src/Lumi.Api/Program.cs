@@ -219,7 +219,13 @@ bool swaggerEnabled = builder.Configuration.GetValue("Swagger:Enabled", builder.
 if (swaggerEnabled)
     builder.Services.AddLumiSwagger();
 
+// Validate at startup: a wrong host or a weak secret stops the server instead of leaving the origin open.
+var originGuard = OriginGuard.Create(builder.Configuration);
+
 var app = builder.Build();
+
+// First in the pipeline: direct calls to the named tunnel host never reach any other middleware.
+if (originGuard != null) app.Use(originGuard.Protect);
 
 // The public demo tunnel exposes only player APIs and the payment callbacks.
 var demoInstance = app.Configuration["Demo:Instance"];

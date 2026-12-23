@@ -47,7 +47,8 @@ function callback(profile) {
   const hosts = new Map([
     ["http://localhost:18120","http://127.0.0.1:18121"],
     ["http://localhost:18130","http://127.0.0.1:18131"],
-    ["https://lumiworld-tanh.vercel.app","https://lumiworld-admin-tanh.vercel.app"]
+    ["https://lumiworld-tanh.vercel.app","https://lumiworld-admin-tanh.vercel.app"],
+    ["https://lumiworld.id.vn","https://lumiworld-admin-tanh.vercel.app"]
   ]);
   return hosts.has(location.origin) && url.href === hosts.get(location.origin)+"/admin/" ? url.href : null;
 }
@@ -65,7 +66,8 @@ async function enterAdmin() {
       ? "Cổng quản trị đang bảo trì. Vui lòng thử lại sau." : "Tài khoản này không có quyền quản trị.");
     const state = nonce();
     sessionStorage.setItem(flowKey, JSON.stringify({state, id:getSession().sessionId, target}));
-    location.assign(target + "#start=" + state);
+    // The admin page returns to this exact website origin; it accepts only origins the server lists.
+    location.assign(target + "#" + new URLSearchParams({start:state, web:location.origin}));
   } catch { showAdmin(null); adminNotice("Chưa kiểm tra được quyền. Hãy tải lại trang để thử lại."); }
   finally { for (const button of adminButtons) button.disabled = false; }
 }

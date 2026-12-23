@@ -6,8 +6,53 @@ param(
 $ErrorActionPreference='Stop'
 if($Port -ne 18080 -or [IO.Path]::GetFullPath($ServerDir) -ne 'D:\Lumi\src\Lumi.Api'){throw 'Unexpected server or port.'}
 $root='D:\LumiDeploy'
-$site='https://lumiworld-tanh.vercel.app'
+$envFile=Join-Path (Split-Path -Parent $PSScriptRoot) '.env'
+function Read-LumiSetting([string]$name) {
+    # Read one key only. Never load, print or log the other local secrets here.
+    if(!(Test-Path -LiteralPath $envFile)){return ''}
+    # ReadAllLines closes the file at once; a long-running monitor must never keep .env locked.
+    foreach($line in [IO.File]::ReadAllLines($envFile)){
+        if($line -match "^\s*$([regex]::Escape($name))\s*=\s*(.*?)\s*$"){return $Matches[1]}
+    }
+    return ''
+}
+# Exact public website hosts. Both stay valid while players move from the Vercel link to the domain.
+$siteHosts=@('https://lumiworld-tanh.vercel.app','https://lumiworld.id.vn')
+# Route checks always use the Vercel alias, which keeps working before and after the DNS move.
+$webCheck='https://lumiworld-tanh.vercel.app'
+$apiCheck='https://lumiworld-api-tanh.vercel.app'
+# The custom domain is verified on its own; its state never changes the Vercel routes.
+$domainCheck='https://lumiworld.id.vn'
 $local="http://127.0.0.1:$Port"
+$namedOrigin='https://origin.lumiworld.id.vn'
+$quickArgs="tunnel --url $local --no-autoupdate --logfile $root\tunnel.log"
+$namedArgs="tunnel --no-autoupdate --logfile $root\tunnel.log run"
+# The named host is public: Vercel sends this secret header and the API refuses calls without it.
+function Get-LumiOriginSecret {
+    $value=Read-LumiSetting 'LUMI_ORIGIN_SECRET'
+    if($value -cnotmatch '^[A-Za-z0-9_-]{32,256}$'){throw 'Named tunnel needs LUMI_ORIGIN_SECRET (32+ URL-safe characters) in .env.'}
+    return $value
+}
+function Resolve-LumiConfig([switch]$ForStop) {
+    # Starting requires a complete, valid .env. Stopping must work while .env is being edited,
+    # incomplete or unreadable: it only sets maintenance routes, which never carry the secret.
+    try{
+        $s=Read-LumiSetting 'LUMI_PUBLIC_SITE'
+        if(!$s){$s=$siteHosts[0]}
+        if($s -cnotin $siteHosts){throw 'Unexpected public site.'}
+        # A named tunnel runs only when the local .env provides its token; otherwise keep the Quick Tunnel.
+        $named=[bool](Read-LumiSetting 'CLOUDFLARE_TUNNEL_TOKEN')
+        if($named){$null=Get-LumiOriginSecret}
+        return @{site=$s;named=$named}
+    }catch{
+        if(!$ForStop){throw}
+        return @{site=$siteHosts[0];named=$false}
+    }
+}
+$config=Resolve-LumiConfig -ForStop:$Stop
+$site=$config.site
+$namedTunnel=$config.named
+$siteAliases=@($siteHosts | Where-Object {$_ -cne $site})
 $node='C:\Program Files\nodejs\node.exe'
 $router=Join-Path $PSScriptRoot 'routes.mjs'
 $cloud=Join-Path (Split-Path $PSScriptRoot) 'tools\cloudflared.exe'
@@ -20,7 +65,16 @@ $runId=[guid]::NewGuid().ToString('N')
 $env:VERCEL_TELEMETRY_DISABLED='1'
 function Report([string]$text) {
     $line=(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')+' '+$text
-    Add-Content -LiteralPath $log -Value $line -Encoding UTF8
+    # Logging must never stop the tunnel monitor or interrupt recovery.
+    for($attempt=0;$attempt -lt 3;$attempt++){
+        try{
+            [IO.File]::AppendAllText($log, $line + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
+            break
+        }catch{
+            if($attempt -eq 2){Write-Warning "Cannot append server-status.log. See start.log." -WarningAction Continue}
+            else{Start-Sleep -Milliseconds 100}
+        }
+    }
     Write-Host $line
 }
 function Get-LumiLock {
@@ -31,6 +85,8 @@ function Set-LumiStatus([string]$name,[string]$origin) {
     $mode=if($origin){'online'}else{'offline'}
     $env:LUMI_VERIFIED_ORIGIN=$origin
     try {
+        # Only the routing tool receives the secret, only for the named host, only for this call.
+        if($origin -ceq $namedOrigin){$env:LUMI_ORIGIN_SECRET=Get-LumiOriginSecret}
         for($attempt=0;$attempt -lt 2;$attempt++){
             $reply=& $node $router $mode $name $runId
             if($LASTEXITCODE -eq 0){
@@ -44,7 +100,7 @@ function Set-LumiStatus([string]$name,[string]$origin) {
         }
         Report "$name ERROR $code - check Vercel login, route diff and health."
     } catch {Report "$name ERROR - routing tool unavailable."}
-    finally {$env:LUMI_VERIFIED_ORIGIN=$null}
+    finally {$env:LUMI_VERIFIED_ORIGIN=$null;$env:LUMI_ORIGIN_SECRET=$null}
     return $false
 }
 function Set-LumiOffline {
@@ -54,14 +110,46 @@ function Set-LumiOffline {
 }
 function Test-LumiHealth([string]$url) {
     try {
-        $r=Invoke-RestMethod "$url/health?check=$([guid]::NewGuid().ToString('N'))" -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 5
+        $headers=@{}
+        if($url -ceq $namedOrigin){$headers['X-Lumi-Origin']=Get-LumiOriginSecret}
+        $r=Invoke-RestMethod "$url/health?check=$([guid]::NewGuid().ToString('N'))" -Headers $headers -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 5
         return ($r.status -eq 'ok' -and $r.instance -ceq $runId)
     }catch{return $false}
 }
+function Test-LumiOriginGuard {
+    # Proves locally, before the fixed host goes public, that this API refuses the named host without the secret.
+    Add-Type -AssemblyName System.Net.Http
+    $client=[Net.Http.HttpClient]::new()
+    $client.Timeout=[TimeSpan]::FromSeconds(5)
+    try{
+        $send={param($secret)
+            $req=[Net.Http.HttpRequestMessage]::new('GET',"$local/health?check=$([guid]::NewGuid().ToString('N'))")
+            $req.Headers.Host='origin.lumiworld.id.vn'
+            if($secret){$null=$req.Headers.TryAddWithoutValidation('X-Lumi-Origin',$secret)}
+            $client.SendAsync($req).GetAwaiter().GetResult()
+        }
+        $denied=& $send ''
+        if([int]$denied.StatusCode -ne 404){return $false}
+        $allowed=& $send (Get-LumiOriginSecret)
+        if([int]$allowed.StatusCode -ne 200){return $false}
+        $body=$allowed.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json
+        return ($body.status -eq 'ok' -and $body.instance -ceq $runId)
+    }catch{return $false}
+    finally{$client.Dispose()}
+}
 function Wait-LumiHealth([string]$url) {
-    for($i=0;$i -lt 12;$i++){
+    # A new Quick Tunnel name may still be negatively cached after registration.
+    $remote=$url -ne $local
+    $seconds=if($remote){150}else{30}
+    $deadline=[DateTime]::UtcNow.AddSeconds($seconds)
+    $nextNotice=[DateTime]::UtcNow.AddSeconds(20)
+    while([DateTime]::UtcNow -lt $deadline){
         if((Test-Path $stopFile) -or $server.HasExited -or ($tunnel -and $tunnel.HasExited)){break}
         if(Test-LumiHealth $url){return $true}
+        if($remote -and [DateTime]::UtcNow -ge $nextNotice){
+            Report 'Waiting for tunnel DNS and verified API health.'
+            $nextNotice=[DateTime]::UtcNow.AddSeconds(30)
+        }
         Start-Sleep -Seconds 2
     }
     return $false
@@ -70,6 +158,8 @@ function Start-LumiApi {
     $before = [Environment]::GetEnvironmentVariables()
     try {
         . (Join-Path $PSScriptRoot '_env.ps1')
+        $env:CLOUDFLARE_TUNNEL_TOKEN=$null
+        $env:LUMI_ORIGIN_SECRET=$null
         if (!$env:LUMI_JWT_KEY -or !$env:LUMI_APP_PASSWORD) {throw 'Missing API settings in local .env.'}
         $env:ASPNETCORE_ENVIRONMENT='Production'
         $env:Urls=$local
@@ -86,8 +176,15 @@ function Start-LumiApi {
         $env:AdminPortal__Mode='Player'
         # Admin writes occur in a separate process and cannot evict this process's cache.
         $env:Leaderboards__PublicCacheSeconds='0'
-        $env:AdminPortal__Web='https://lumiworld-tanh.vercel.app'
+        $env:AdminPortal__Web=$site
+        $env:AdminPortal__WebAliases=($siteAliases -join ',')
         $env:AdminPortal__Origin='https://lumiworld-admin-tanh.vercel.app'
+        # Guard the fixed public host only when the named tunnel runs; Quick Tunnel and localhost stay as before.
+        $env:LUMI_ORIGIN_SECRET=$null
+        if($namedTunnel){
+            $env:OriginGuard__Host='origin.lumiworld.id.vn'
+            $env:OriginGuard__Secret=Get-LumiOriginSecret
+        }
         $env:Sessions__Enabled='true'
         $env:Demo__PreviewAds='false'
         Start-Process dotnet -WorkingDirectory $ServerDir -WindowStyle Hidden -ArgumentList "$root\AdminRemote\api\Lumi.Api.dll" -PassThru -RedirectStandardOutput "$root\api.log" -RedirectStandardError "$root\api.err"
@@ -106,6 +203,8 @@ function Start-LumiAdmin {
     $before=[Environment]::GetEnvironmentVariables()
     try {
         . (Join-Path $PSScriptRoot '_env.ps1')
+        $env:CLOUDFLARE_TUNNEL_TOKEN=$null
+        $env:LUMI_ORIGIN_SECRET=$null
         if (!$env:LUMI_APP_PASSWORD -or $env:PGHOST -notin @('localhost','127.0.0.1') -or $env:PGPORT -ne '5432'){throw 'Unexpected admin DB configuration'}
         $connection="Host=$env:PGHOST;Port=$env:PGPORT;Database=lumi;Username=lumi_app;Password=$env:LUMI_APP_PASSWORD"
     } finally {
@@ -134,21 +233,136 @@ function Save-LumiState {
 function Get-OwnedChild($number,$ticks,$kind) {
     if(!$number){return}
     $p=Get-Process -Id $number -ErrorAction SilentlyContinue
-    if(!$p -or $p.StartTime.ToUniversalTime().Ticks.ToString() -ne $ticks){return}
+    # Windows can reuse the saved PID after reboot, including for a protected service.
+    # Never adopt or stop a process whose start time cannot be verified.
+    if(!$p){return}
+    $started=$p.StartTime
+    if($null -eq $started -or $started.ToUniversalTime().Ticks.ToString() -ne $ticks){return}
     $cmd=(Get-CimInstance Win32_Process -Filter "ProcessId=$number").CommandLine
     if($kind -eq 'api'){
         if($p.ProcessName -ne 'dotnet' -or $cmd -notlike "*$root\AdminRemote\api\Lumi.Api.dll*"){throw 'Unexpected API owner.'}
-    }elseif($p.Path -ne $cloud -or $cmd -notlike "*tunnel --url $local --no-autoupdate --logfile $root\tunnel.log*"){throw 'Unexpected tunnel owner.'}
+    }elseif($p.Path -ne $cloud -or ($cmd -notlike "*$quickArgs*" -and $cmd -notlike "*$namedArgs")){throw 'Unexpected tunnel owner.'}
     return $p
+}
+function Test-LumiTunnelMode($p) {
+    # A tunnel adopted from an earlier run must match the current mode (named or quick).
+    $cmd=(Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)").CommandLine
+    return (($cmd -like "*$namedArgs") -eq $namedTunnel)
+}
+function Start-LumiTunnel {
+    [IO.File]::WriteAllText("$root\tunnel.log",'')
+    if(!$namedTunnel){
+        return Start-Process $cloud -WindowStyle Hidden -PassThru -ArgumentList $quickArgs
+    }
+    # cloudflared reads TUNNEL_TOKEN itself; keep the token off the command line and out of every log.
+    $token=Read-LumiSetting 'CLOUDFLARE_TUNNEL_TOKEN'
+    if(!$token){throw 'Named tunnel token missing.'}
+    try{
+        $env:TUNNEL_TOKEN=$token
+        return Start-Process $cloud -WindowStyle Hidden -PassThru -ArgumentList $namedArgs
+    }finally{
+        $env:TUNNEL_TOKEN=$null
+        $token=$null
+    }
 }
 function Stop-LumiChild($p) {
     if($p -and !$p.HasExited){$p.Kill();if(!$p.WaitForExit(8000)){throw 'Child still running.'}}
 }
 function Get-LumiOrigin {
+    # The named tunnel has a fixed hostname; Wait-LumiHealth still proves it reaches this instance.
+    if($namedTunnel){return $namedOrigin}
     $path="$root\tunnel.log"
     if(Test-Path $path){
-        $match=Select-String -Path $path -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
+        $match=Select-String -LiteralPath $path -ErrorAction SilentlyContinue -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
         if($match){return $match.Matches[0].Value}
+    }
+}
+function Update-LumiDomainStatus {
+    # READY for the domain only after its own /health answers with this instance. A failing domain
+    # is reported when its state changes and never sends the Vercel links to maintenance.
+    $ok=Test-LumiHealth $domainCheck
+    if($ok -eq $script:domainReady){return}
+    $script:domainReady=$ok
+    if($ok){Report "READY domain $domainCheck (health verified)"}
+    else{Report "Domain $domainCheck not verified (DNS, certificate or route). Vercel links stay online."}
+}
+function Watch-LumiTunnel([string]$origin) {
+    $apiOk=$false
+    $webOk=$false
+    $ready=$false
+    $misses=0
+    $retryAt=[DateTime]::MinValue
+    while(!$server.HasExited -and !$tunnel.HasExited -and !(Test-Path $stopFile)){
+        if([DateTime]::UtcNow -ge $retryAt){
+            # A working tunnel alone does not guarantee that Vercel left maintenance.
+            if(!$apiOk -or !(Test-LumiHealth $apiCheck)){
+                $apiOk=Set-LumiStatus 'api' $origin
+            }
+            if((Test-Path $stopFile) -or $server.HasExited -or $tunnel.HasExited){return}
+            if(!$webOk -or !(Test-LumiHealth $webCheck)){
+                $webOk=Set-LumiStatus 'web' $origin
+            }
+            # These checks go through the Vercel links only; the custom domain is reported separately.
+            if($apiOk -and $webOk -and !$ready){Report "READY Vercel links ($webCheck, $apiCheck)"}
+            $ready=$apiOk -and $webOk
+            if($ready){Update-LumiDomainStatus}
+            $retryAt=[DateTime]::UtcNow.AddMinutes(2)
+        }
+        for($i=0;$i -lt 15 -and !$tunnel.HasExited -and !$server.HasExited -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
+        if((Test-Path $stopFile) -or $server.HasExited -or $tunnel.HasExited){return}
+        # Probe the verified instance, independent of log rotation or file locks.
+        if(!(Test-LumiHealth $origin)){
+            $misses++
+            if($misses -ge 3){return}
+            continue
+        }
+        $misses=0
+        Confirm-LumiAdmin
+    }
+}
+function Invoke-LumiTunnelLoop {
+    $retries=0
+    while(!$server.HasExited -and !(Test-Path $stopFile)){
+        try {
+            if($tunnel -and !(Test-LumiTunnelMode $tunnel)){
+                Report 'Tunnel mode changed. Restarting tunnel.'
+                $null=Set-LumiOffline
+                Stop-LumiChild $tunnel
+                $script:tunnel=$null
+                Save-LumiState
+            }
+            if(!$tunnel){
+                $script:tunnel=Start-LumiTunnel
+                Save-LumiState
+            }
+            $origin=$null
+            for($i=0;$i -lt 45 -and !$tunnel.HasExited -and !(Test-Path $stopFile);$i++){
+                $origin=Get-LumiOrigin
+                if($origin){break}
+                Start-Sleep 1
+            }
+            if($origin -and (Wait-LumiHealth $origin)){
+                Report "Tunnel verified. PID $($tunnel.Id)"
+                $retries=0
+                Watch-LumiTunnel $origin
+            }
+        }catch{
+            Report "Tunnel error ($($_.Exception.GetType().Name)). Retrying."
+        }
+        if((Test-Path $stopFile) -or $server.HasExited){break}
+        Report 'Tunnel interrupted. Switching dynamic routes to maintenance.'
+        $null=Set-LumiOffline
+        try{
+            Stop-LumiChild $tunnel
+            $script:tunnel=$null
+            Save-LumiState
+        }catch{
+            Report 'Could not finish tunnel cleanup. Will retry without starting a duplicate.'
+        }
+        $retries++
+        $delay=[math]::Min(60,3*$retries)
+        Report "Retrying tunnel in $delay seconds."
+        for($i=0;$i -lt $delay -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
     }
 }
 $lock=Get-LumiLock
@@ -191,52 +405,12 @@ try{
         Report "API ready. PID $($server.Id)"
         Confirm-LumiAdmin
         Report 'Admin requires separate encrypted relay and Vercel Authentication.'
-        $retries=0
-        while(!$server.HasExited -and !(Test-Path $stopFile)){
-            if(!$tunnel){
-                $tunnelLog="$root\tunnel.log"
-                if(Test-Path $tunnelLog){[IO.File]::WriteAllText($tunnelLog,'')}
-                $tunnel=Start-Process $cloud -WindowStyle Hidden -PassThru -ArgumentList "tunnel --url $local --no-autoupdate --logfile $tunnelLog"
-                Save-LumiState
-            }
-            $origin=$null
-            for($i=0;$i -lt 45 -and !$tunnel.HasExited -and !(Test-Path $stopFile);$i++){
-                $origin=Get-LumiOrigin
-                if($origin){break}
-                Start-Sleep 1
-            }
-            if(Test-Path $stopFile){break}
-            if($origin -and (Wait-LumiHealth $origin)){
-                Report "Tunnel verified. PID $($tunnel.Id)"
-                $apiOk=Set-LumiStatus 'api' $origin
-                $webOk=Set-LumiStatus 'web' $origin
-                if($webOk){Report "READY $site"}else{Report 'Web ERROR. Check rules before retry.'}
-                $retries=0
-                $misses=0
-                $retryAt=[DateTime]::UtcNow.AddMinutes(2)
-                while(!$server.HasExited -and !$tunnel.HasExited -and !(Test-Path $stopFile)){
-                    for($i=0;$i -lt 15 -and !$tunnel.HasExited -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
-                    if((Test-Path $stopFile) -or $tunnel.HasExited){break}
-                    if(!(Test-LumiHealth $origin) -or (Get-LumiOrigin) -ne $origin){$misses++;if($misses -ge 3){break};continue}
-                    $misses=0
-                    Confirm-LumiAdmin
-                    if([DateTime]::UtcNow -ge $retryAt){
-                        if(!$apiOk){$apiOk=Set-LumiStatus 'api' $origin}
-                        if(!$webOk){$webOk=Set-LumiStatus 'web' $origin;if($webOk){Report "READY $site"}}
-                        $retryAt=[DateTime]::UtcNow.AddMinutes(2)
-                    }
-                }
-            }
-            if((Test-Path $stopFile) -or $server.HasExited){break}
-            Report 'Tunnel interrupted. Switching dynamic routes to maintenance.'
-            $null=Set-LumiOffline
-            Stop-LumiChild $tunnel
-            $tunnel=$null
-            Save-LumiState
-            $retries++
-            $delay=[math]::Min(60,3*$retries)
-            for($i=0;$i -lt $delay -and !(Test-Path $stopFile);$i++){Start-Sleep 1}
+        if($namedTunnel -and !(Test-LumiOriginGuard)){
+            # An API adopted from a Quick Tunnel run has no guard. Never expose it on the fixed host.
+            Report 'ERROR origin guard inactive. Stop and start LumiWorld again.'
+            throw 'Origin guard inactive. Stop and start LumiWorld again.'
         }
+        Invoke-LumiTunnelLoop
     }
 }finally{
     try{
