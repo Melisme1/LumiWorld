@@ -1,0 +1,30 @@
+2026-12-14 23:32:32.508 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-14 23:32:32.628 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 42.2718 ms
+2026-12-14 23:32:32.637 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 6.8761 ms
+2026-12-14 23:32:32.639 +07:00 [INF] Start processing HTTP request POST http://127.0.0.1:9/
+2026-12-14 23:32:32.639 +07:00 [INF] Sending HTTP request POST http://127.0.0.1:9/
+2026-12-14 23:32:34.683 +07:00 [WRN] QueryDR LUMIYSS5RWQ3BB lỗi kết nối hoặc dữ liệu.
+System.Net.Http.HttpRequestException: No connection could be made because the target machine actively refused it. (127.0.0.1:9)
+ ---> System.Net.Sockets.SocketException (10061): No connection could be made because the target machine actively refused it.
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.ThrowException(SocketError error, CancellationToken cancellationToken)
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.System.Threading.Tasks.Sources.IValueTaskSource.GetResult(Int16 token)
+   at System.Net.Sockets.Socket.<ConnectAsync>g__WaitForConnectWithCancellation|285_0(AwaitableSocketAsyncEventArgs saea, ValueTask connectTask, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.CreateHttp11ConnectionAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.InjectNewHttp11ConnectionAsync(QueueItem queueItem)
+   at System.Threading.Tasks.TaskCompletionSourceWithCancellation`1.WaitWithCancellationAsync(CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.SendWithVersionDetectionAndRetryAsync(HttpRequestMessage request, Boolean async, Boolean doRequestAuth, CancellationToken cancellationToken)
+   at System.Net.Http.DiagnosticsHandler.SendAsyncCore(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.RedirectHandler.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingScopeHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+   at Lumi.Api.Features.Payments.VnPayClient.QueryAsync(String orderCode, DateTimeOffset orderCreatedAt, CancellationToken ct) in C:\Users\nguye\.codex\worktrees\gem-checkout\LumiWorld\api\src\Lumi.Api\Features\Payments\VnPay.cs:line 121
+2026-12-14 23:32:34.689 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 2052.2272 ms
+2026-12-14 23:32:34.691 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.9113 ms
+2026-12-14 23:32:34.694 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 3.6462 ms
+2026-12-14 23:32:34.698 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.9826 ms
+2026-12-14 23:32:34.698 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.3957 ms

@@ -1,0 +1,98 @@
+2026-12-22 20:44:30.892 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:30.950 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 2.5737 ms
+2026-12-22 20:44:30.983 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 0.7940 ms
+2026-12-22 20:44:31.102 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:31.169 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 0.9931 ms
+2026-12-22 20:44:31.200 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 0.8263 ms
+2026-12-22 20:44:34.394 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:34.553 +07:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 71.9760 ms
+2026-12-22 20:44:34.575 +07:00 [INF] HTTP GET /swagger/index.html responded 200 in 18.5936 ms
+2026-12-22 20:44:35.460 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:35.591 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 45.1634 ms
+2026-12-22 20:44:35.602 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 8.6055 ms
+2026-12-22 20:44:35.611 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 5.2243 ms
+2026-12-22 20:44:35.612 +07:00 [INF] HTTP GET /api/v1/payments/orders/299e33a3-779f-4249-a531-fe1691fd18b1 responded 200 in 1.2229 ms
+2026-12-22 20:44:35.618 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 4.8529 ms
+2026-12-22 20:44:35.618 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.5932 ms
+2026-12-22 20:44:35.620 +07:00 [INF] HTTP GET /api/v1/payments/orders/299e33a3-779f-4249-a531-fe1691fd18b1 responded 200 in 1.0980 ms
+2026-12-22 20:44:35.624 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 4.5671 ms
+2026-12-22 20:44:35.774 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:35.908 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 45.8059 ms
+2026-12-22 20:44:35.918 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 8.4776 ms
+2026-12-22 20:44:35.920 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 1.5313 ms
+2026-12-22 20:44:35.921 +07:00 [INF] HTTP GET /api/v1/payments/orders/43f27004-eb32-4872-9a5d-27b7a2684c00 responded 200 in 0.7397 ms
+2026-12-22 20:44:35.923 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 1.3156 ms
+2026-12-22 20:44:35.923 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.4348 ms
+2026-12-22 20:44:35.924 +07:00 [INF] HTTP GET /api/v1/payments/orders/43f27004-eb32-4872-9a5d-27b7a2684c00 responded 200 in 0.9282 ms
+2026-12-22 20:44:35.928 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 4.1297 ms
+2026-12-22 20:44:36.113 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:36.257 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 51.5744 ms
+2026-12-22 20:44:36.302 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 42.5705 ms
+2026-12-22 20:44:36.313 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 10.4096 ms
+2026-12-22 20:44:36.314 +07:00 [INF] HTTP GET /topup/pay responded 302 in 1.1306 ms
+2026-12-22 20:44:36.315 +07:00 [INF] HTTP GET /topup/pay responded 200 in 0.4000 ms
+2026-12-22 20:44:36.318 +07:00 [INF] Start processing HTTP request POST http://127.0.0.1:9/
+2026-12-22 20:44:36.319 +07:00 [INF] Sending HTTP request POST http://127.0.0.1:9/
+2026-12-22 20:44:38.389 +07:00 [WRN] QueryDR LUMIR8QNSU6HRR lỗi kết nối hoặc dữ liệu.
+System.Net.Http.HttpRequestException: No connection could be made because the target machine actively refused it. (127.0.0.1:9)
+ ---> System.Net.Sockets.SocketException (10061): No connection could be made because the target machine actively refused it.
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.ThrowException(SocketError error, CancellationToken cancellationToken)
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.System.Threading.Tasks.Sources.IValueTaskSource.GetResult(Int16 token)
+   at System.Net.Sockets.Socket.<ConnectAsync>g__WaitForConnectWithCancellation|285_0(AwaitableSocketAsyncEventArgs saea, ValueTask connectTask, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.CreateHttp11ConnectionAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.InjectNewHttp11ConnectionAsync(QueueItem queueItem)
+   at System.Threading.Tasks.TaskCompletionSourceWithCancellation`1.WaitWithCancellationAsync(CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.SendWithVersionDetectionAndRetryAsync(HttpRequestMessage request, Boolean async, Boolean doRequestAuth, CancellationToken cancellationToken)
+   at System.Net.Http.DiagnosticsHandler.SendAsyncCore(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.RedirectHandler.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingScopeHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+   at Lumi.Api.Features.Payments.VnPayClient.QueryAsync(String orderCode, DateTimeOffset orderCreatedAt, CancellationToken ct) in C:\Users\nguye\.codex\worktrees\gem-checkout\LumiWorld\api\src\Lumi.Api\Features\Payments\VnPay.cs:line 121
+2026-12-22 20:44:38.396 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 2081.3132 ms
+2026-12-22 20:44:38.398 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.9306 ms
+2026-12-22 20:44:38.398 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.7097 ms
+2026-12-22 20:44:38.403 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 3.9034 ms
+2026-12-22 20:44:38.405 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 1.4687 ms
+2026-12-22 20:44:38.406 +07:00 [INF] HTTP GET /api/v1/payments/orders/1268f039-cefc-4cb7-b2a2-5561e67248f9/checkout responded 404 in 1.3334 ms
+2026-12-22 20:44:38.542 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:38.675 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 48.3032 ms
+2026-12-22 20:44:38.686 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 8.4474 ms
+2026-12-22 20:44:38.734 +07:00 [INF] HTTP GET /topup/pay responded 200 in 1.5904 ms
+2026-12-22 20:44:38.735 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 0.6268 ms
+2026-12-22 20:44:38.736 +07:00 [INF] Start processing HTTP request POST http://127.0.0.1:9/
+2026-12-22 20:44:38.736 +07:00 [INF] Sending HTTP request POST http://127.0.0.1:9/
+2026-12-22 20:44:40.777 +07:00 [WRN] QueryDR LUMIV828YGHA8H lỗi kết nối hoặc dữ liệu.
+System.Net.Http.HttpRequestException: No connection could be made because the target machine actively refused it. (127.0.0.1:9)
+ ---> System.Net.Sockets.SocketException (10061): No connection could be made because the target machine actively refused it.
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.ThrowException(SocketError error, CancellationToken cancellationToken)
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.System.Threading.Tasks.Sources.IValueTaskSource.GetResult(Int16 token)
+   at System.Net.Sockets.Socket.<ConnectAsync>g__WaitForConnectWithCancellation|285_0(AwaitableSocketAsyncEventArgs saea, ValueTask connectTask, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.CreateHttp11ConnectionAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.InjectNewHttp11ConnectionAsync(QueueItem queueItem)
+   at System.Threading.Tasks.TaskCompletionSourceWithCancellation`1.WaitWithCancellationAsync(CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.SendWithVersionDetectionAndRetryAsync(HttpRequestMessage request, Boolean async, Boolean doRequestAuth, CancellationToken cancellationToken)
+   at System.Net.Http.DiagnosticsHandler.SendAsyncCore(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.RedirectHandler.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingScopeHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+   at Lumi.Api.Features.Payments.VnPayClient.QueryAsync(String orderCode, DateTimeOffset orderCreatedAt, CancellationToken ct) in C:\Users\nguye\.codex\worktrees\gem-checkout\LumiWorld\api\src\Lumi.Api\Features\Payments\VnPay.cs:line 121
+2026-12-22 20:44:40.783 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 2047.7668 ms
+2026-12-22 20:44:40.787 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 3.8900 ms
+2026-12-22 20:44:40.926 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:44:41.071 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 53.8412 ms
+2026-12-22 20:44:41.082 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 9.0881 ms
+2026-12-22 20:44:41.087 +07:00 [INF] HTTP GET /payments/vnpay/ipn responded 200 in 3.8844 ms
+2026-12-22 20:44:41.088 +07:00 [INF] HTTP GET /api/v1/payments/orders/39715c45-eabe-45fb-8d6c-0ab657bd1763 responded 200 in 1.0729 ms
+2026-12-22 20:44:41.092 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 3.7755 ms
+2026-12-22 20:44:41.094 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 1.4976 ms
+2026-12-22 20:44:41.098 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 3.8142 ms

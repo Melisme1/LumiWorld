@@ -1,0 +1,6 @@
+2026-12-22 20:45:00.225 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:45:00.288 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 11.0623 ms
+2026-12-22 20:45:00.325 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 1.5203 ms
+2026-12-22 20:45:00.438 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-22 20:45:00.489 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 1.0088 ms
+2026-12-22 20:45:00.519 +07:00 [INF] HTTP POST /api/v1/auth/admin-transfer responded 401 in 0.8623 ms

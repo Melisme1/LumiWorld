@@ -1,0 +1,66 @@
+2026-12-13 05:57:54.234 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-13 05:57:54.372 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 55.8572 ms
+2026-12-13 05:57:54.382 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 7.8070 ms
+2026-12-13 05:57:54.384 +07:00 [INF] Start processing HTTP request POST http://127.0.0.1:9/
+2026-12-13 05:57:54.384 +07:00 [INF] Sending HTTP request POST http://127.0.0.1:9/
+2026-12-13 05:57:56.414 +07:00 [WRN] QueryDR LUMINRPG5RKH67 lỗi kết nối hoặc dữ liệu.
+System.Net.Http.HttpRequestException: No connection could be made because the target machine actively refused it. (127.0.0.1:9)
+ ---> System.Net.Sockets.SocketException (10061): No connection could be made because the target machine actively refused it.
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.ThrowException(SocketError error, CancellationToken cancellationToken)
+   at System.Net.Sockets.Socket.AwaitableSocketAsyncEventArgs.System.Threading.Tasks.Sources.IValueTaskSource.GetResult(Int16 token)
+   at System.Net.Sockets.Socket.<ConnectAsync>g__WaitForConnectWithCancellation|285_0(AwaitableSocketAsyncEventArgs saea, ValueTask connectTask, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   --- End of inner exception stack trace ---
+   at System.Net.Http.HttpConnectionPool.ConnectToTcpHostAsync(String host, Int32 port, HttpRequestMessage initialRequest, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.ConnectAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.CreateHttp11ConnectionAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.InjectNewHttp11ConnectionAsync(QueueItem queueItem)
+   at System.Threading.Tasks.TaskCompletionSourceWithCancellation`1.WaitWithCancellationAsync(CancellationToken cancellationToken)
+   at System.Net.Http.HttpConnectionPool.SendWithVersionDetectionAndRetryAsync(HttpRequestMessage request, Boolean async, Boolean doRequestAuth, CancellationToken cancellationToken)
+   at System.Net.Http.DiagnosticsHandler.SendAsyncCore(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at System.Net.Http.RedirectHandler.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at Microsoft.Extensions.Http.Logging.LoggingScopeHttpMessageHandler.<SendCoreAsync>g__Core|4_0(HttpRequestMessage request, Boolean useAsync, CancellationToken cancellationToken)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+   at Lumi.Api.Features.Payments.VnPayClient.QueryAsync(String orderCode, DateTimeOffset orderCreatedAt, CancellationToken ct) in C:\Users\nguye\.codex\worktrees\gem-checkout\LumiWorld\api\src\Lumi.Api\Features\Payments\VnPay.cs:line 121
+2026-12-13 05:57:56.417 +07:00 [INF] HTTP GET /payments/vnpay/return responded 200 in 2035.0333 ms
+2026-12-13 05:57:56.422 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 4.6392 ms
+2026-12-13 06:03:23.779 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-13 06:03:23.985 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 85.1814 ms
+2026-12-13 06:03:24.037 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 42.1824 ms
+2026-12-13 06:03:24.092 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 47.4323 ms
+2026-12-13 06:03:24.097 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 3.4316 ms
+2026-12-13 06:03:24.102 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.7433 ms
+2026-12-13 06:03:24.104 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.3441 ms
+2026-12-13 06:03:24.107 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.3276 ms
+2026-12-13 06:03:24.109 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.0056 ms
+2026-12-13 06:03:24.118 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 409 in 8.7085 ms
+2026-12-13 06:03:24.158 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.3399 ms
+2026-12-13 06:03:24.164 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 5.6220 ms
+2026-12-13 06:03:24.168 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.4030 ms
+2026-12-13 06:03:24.172 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 1.6930 ms
+2026-12-13 06:03:24.172 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 400 in 0.5373 ms
+2026-12-13 06:03:24.173 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 404 in 0.9346 ms
+2026-12-13 06:03:24.215 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 41.7951 ms
+2026-12-13 06:03:24.217 +07:00 [INF] HTTP GET /api/v1/payments/orders/a4310383-3398-410e-b5fe-99f95491100c responded 404 in 1.2020 ms
+2026-12-13 06:03:24.221 +07:00 [INF] HTTP GET /api/v1/gems/packages responded 200 in 2.1890 ms
+2026-12-13 06:03:24.263 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 38.6253 ms
+2026-12-13 06:03:24.266 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.8415 ms
+2026-12-13 06:03:24.274 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 0.8667 ms
+2026-12-13 06:03:24.281 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 1.6429 ms
+2026-12-13 06:03:24.284 +07:00 [INF] HTTP GET /api/v1/payments/orders/f4e90e8b-2860-4cd4-95f3-e1fdee521fa2 responded 200 in 1.9226 ms
+2026-12-13 06:03:24.287 +07:00 [INF] HTTP GET /api/v1/inbox responded 200 in 1.9616 ms
+2026-12-13 06:03:24.340 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 50.5260 ms
+2026-12-13 06:03:24.343 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.1805 ms
+2026-12-13 06:03:24.348 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 2.3634 ms
+2026-12-13 06:03:24.350 +07:00 [INF] HTTP GET /api/v1/payments/orders/b6f9c092-3250-45b5-9dc3-e782bf88dc65 responded 200 in 0.5573 ms
+2026-12-13 06:03:24.352 +07:00 [INF] HTTP GET /api/v1/gems/me responded 200 in 0.7415 ms
+2026-12-13 06:03:24.354 +07:00 [INF] HTTP GET /topup responded 302 in 0.3476 ms
+2026-12-13 06:03:24.358 +07:00 [INF] HTTP GET /topup/index.html responded 200 in 3.3735 ms
+2026-12-13 06:03:24.366 +07:00 [INF] HTTP GET /topup/topup.js responded 200 in 1.7949 ms
+2026-12-13 06:03:24.367 +07:00 [INF] HTTP GET /topup/topup.css responded 200 in 0.3209 ms
+2026-12-13 06:03:24.367 +07:00 [INF] HTTP GET /topup/labels.js responded 200 in 0.1932 ms
+2026-12-13 06:03:24.367 +07:00 [INF] HTTP GET /topup/return.js responded 200 in 0.2473 ms
+2026-12-13 06:03:24.368 +07:00 [INF] HTTP GET /topup/crystals.svg responded 200 in 0.1884 ms
+2026-12-13 06:03:24.370 +07:00 [INF] HTTP GET /topup/pay responded 200 in 2.3909 ms
+2026-12-13 06:03:24.373 +07:00 [INF] HTTP GET /api/v1/payments/providers responded 200 in 1.5594 ms

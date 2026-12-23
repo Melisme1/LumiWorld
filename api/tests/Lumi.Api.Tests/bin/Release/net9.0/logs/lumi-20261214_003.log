@@ -1,0 +1,5 @@
+2026-12-14 23:32:32.251 +07:00 [INF] Now listening on: http://localhost:8080
+2026-12-14 23:32:32.371 +07:00 [INF] HTTP POST /api/v1/auth/register responded 200 in 42.7103 ms
+2026-12-14 23:32:32.385 +07:00 [INF] HTTP POST /api/v1/payments/orders responded 201 in 11.6950 ms
+2026-12-14 23:32:32.387 +07:00 [INF] HTTP GET /topup/pay responded 302 in 2.0034 ms
+2026-12-14 23:32:32.389 +07:00 [INF] HTTP GET /topup/pay responded 200 in 0.7416 ms
