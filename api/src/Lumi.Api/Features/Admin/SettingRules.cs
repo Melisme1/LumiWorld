@@ -152,9 +152,10 @@ internal sealed record SettingRule(string Group, string Type, int? Min=null, int
         };
     }
 
-    /// <summary>Tên trùng DisasterKind phía client: thiên tai đảo đầu và thiên tai riêng của Ember Dune / Frostveil.</summary>
+    /// <summary>Tên trùng DisasterKind phía client: thiên tai riêng của đảo đầu, đảo Wet, Ember Dune và Frostveil.</summary>
     internal static readonly string[] ObstacleKinds =
-        ["ForestFire", "Cyclone", "Drought", "Sandstorm", "Heatwave", "VolcanicEruption", "FrostGale", "Blizzard", "Hailstorm"];
+        ["ForestFire", "Cyclone", "Drought", "RainSquall", "DampMist", "MonsoonTempest",
+         "Sandstorm", "Heatwave", "VolcanicEruption", "FrostGale", "Blizzard", "Hailstorm"];
 
     /// <summary>Danh sách cách nhau bằng dấu phẩy, ít nhất một loại, không trùng, không khoảng trắng.</summary>
     internal static bool IsObstacleKindList(string value)

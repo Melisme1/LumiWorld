@@ -81,7 +81,7 @@ public sealed class SaveTests(LumiApiFactory factory)
             world = new {
                 version = 1, hand = "private-hand",
                 tiles = new[] { new { q = 0, r = 0, model = "Leafwood", secret = "private-tile" } },
-                placements = new[] { new { q = 0, r = 0, cardID = "Leafwood", placementId = "private-id" } },
+                placements = new[] { new { q = 0, r = 0, cardID = "Leafwood", placementId = "p-1", buildingLevel = 2 } },
                 disasters = new { tiles = new[] { new { q = 0, r = 0, isBurned = true, hasObstacle = true } } }
             },
             economy = new { coins = 200, secret = "private-wallet" }
@@ -100,6 +100,8 @@ public sealed class SaveTests(LumiApiFactory factory)
         Assert.Equal(1,snapshot.GetProperty("burned").GetArrayLength());
         Assert.True(snapshot.GetProperty("disasterTiles")[0].GetProperty("hasObstacle").GetBoolean());
         Assert.DoesNotContain("private-", snapshot.GetRawText());
+        // placementId is public on purpose: visitors match merged biome members by it.
+        Assert.Equal("p-1", snapshot.GetProperty("placements")[0].GetProperty("placementId").GetString());
         Assert.Equal("unchanged", await Put(2));
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync("/api/v1/saves/me",Save(2))).StatusCode);
         (await client.DeleteAsync("/api/v1/worlds/me")).EnsureSuccessStatusCode();

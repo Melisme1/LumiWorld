@@ -61,12 +61,12 @@ public sealed class ObstacleTests(LumiApiFactory factory)
         var sender = await factory.CreateClient().RegisterAsync();
         string key = Key();
 
-        var first = await SendAsync(factory.As(sender), owner.PlayerId, new { kind = "Cyclone", q = 3, r = 0 }, key);
+        var first = await SendAsync(factory.As(sender), owner.PlayerId, new { kind = "RainSquall", q = 3, r = 0 }, key);
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         string obstacleId = (await first.JsonAsync()).GetProperty("obstacleId").GetString()!;
 
         // Mất mạng rồi gửi lại cùng khóa: trả đúng kết quả cũ, không thêm mục thứ hai
-        var again = await SendAsync(factory.As(sender), owner.PlayerId, new { kind = "Cyclone", q = 3, r = 0 }, key);
+        var again = await SendAsync(factory.As(sender), owner.PlayerId, new { kind = "RainSquall", q = 3, r = 0 }, key);
         Assert.Equal(HttpStatusCode.Created, again.StatusCode);
         Assert.Equal(obstacleId, (await again.JsonAsync()).GetProperty("obstacleId").GetString());
 
@@ -74,7 +74,7 @@ public sealed class ObstacleTests(LumiApiFactory factory)
         Assert.Single(items);
         var payload = JsonDocument.Parse(items[0].GetProperty("payload").GetString()!).RootElement;
         Assert.Equal(obstacleId, payload.GetProperty("obstacleId").GetString());
-        Assert.Equal("Cyclone", payload.GetProperty("kind").GetString());
+        Assert.Equal("RainSquall", payload.GetProperty("kind").GetString());
         Assert.Equal(sender.PlayerId, payload.GetProperty("senderId").GetString());
     }
 
@@ -92,8 +92,8 @@ public sealed class ObstacleTests(LumiApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, kind.StatusCode);
         Assert.Equal("OBSTACLE_KIND_NOT_ALLOWED", await kind.CodeAsync());
 
-        // Từ migration 010 chỉ còn ForestFire và Cyclone
-        foreach (string removed in new[] { "Obstacle", "Drought" })
+        // Vật cản tĩnh và Khô cằn không nằm trong danh sách gửi được (010, 030, 031)
+        foreach (string removed in new[] { "Obstacle", "BarrenLand" })
         {
             var old = await SendAsync(client, owner.PlayerId, new { kind = removed, q = 1, r = 0 }, Key());
             Assert.Equal("OBSTACLE_KIND_NOT_ALLOWED", await old.CodeAsync());
@@ -152,7 +152,7 @@ public sealed class ObstacleTests(LumiApiFactory factory)
         Assert.Equal(HttpStatusCode.Created,
             (await SendAsync(client, targetA.PlayerId, new { kind = "ForestFire", q = 1, r = 0 }, Key())).StatusCode);
         Assert.Equal(HttpStatusCode.Created,
-            (await SendAsync(client, targetA.PlayerId, new { kind = "Cyclone", q = 2, r = 0 }, Key())).StatusCode);
+            (await SendAsync(client, targetA.PlayerId, new { kind = "Drought", q = 2, r = 0 }, Key())).StatusCode);
 
         // Obstacle thứ ba tới A: A còn hai obstacle chưa nhận
         var pending = await SendAsync(client, targetA.PlayerId, new { kind = "ForestFire", q = 3, r = 0 }, Key());

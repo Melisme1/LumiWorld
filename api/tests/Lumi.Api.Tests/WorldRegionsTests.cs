@@ -168,4 +168,53 @@ public sealed class WorldRegionsTests(LumiApiFactory factory)
         Assert.Equal("updated", (await save.EnsureSuccessStatusCode().JsonAsync()).GetProperty("sharing").GetString());
         Assert.Equal("frost", (await Get(viewer, "/" + sharer.PlayerId)).GetProperty("highestIslandId").GetString());
     }
+    [Fact]
+    public async Task Refreshed_snapshot_keeps_biomes_ids_levels_and_frozen_ruins_but_not_production()
+    {
+        var viewer = factory.As(await factory.CreateClient().RegisterAsync());
+        var owner = await factory.CreateClient().RegisterAsync();
+        var client = factory.As(owner);
+        (await client.PutAsJsonAsync(Worlds + "/me", Snapshot("frost"))).EnsureSuccessStatusCode();
+        string longId = new('x', 65);
+        var save = await client.PutAsJsonAsync("/api/v1/saves/me", new
+        {
+            baseRevision = 0, islandRegion = "frost", islandScore = 40,
+            world = new
+            {
+                version = 1,
+                tiles = new[] { new { q = 135, r = 0 }, new { q = 136, r = 0 } },
+                placements = new[] { new { cardID = "Leafwood", q = 135, r = 0, clusterId = 1, placementId = "p-1", buildingLevel = 3 } },
+                habitats = new object[]
+                {
+                    new { confirmedFormation = true, habitatId = "h-1", islandId = "wet", natureCardId = "Leafwood", affinity = 2, island = 2,
+                        memberIds = new object[] { "p-1", "", longId, 7 }, slots = new[] { new { tier = 1, index = 0, resourceId = "wood" } },
+                        secret = "private" },
+                    new { habitatId = "h-2", memberIds = "not-an-array" },
+                    "not-an-object"
+                },
+                disasters = new { tiles = new object[] { new { q = 136, r = 0, isFrozenRuins = true }, new { q = 135, r = 0, isBurned = true } } }
+            },
+            economy = new { coins = 10 }
+        });
+        Assert.Equal("updated", (await save.EnsureSuccessStatusCode().JsonAsync()).GetProperty("sharing").GetString());
+
+        var snapshot = (await Get(viewer, "/" + owner.PlayerId)).GetProperty("snapshot");
+        var placement = Assert.Single(snapshot.GetProperty("placements").EnumerateArray());
+        Assert.Equal("p-1", placement.GetProperty("placementId").GetString());
+        Assert.Equal(3, placement.GetProperty("buildingLevel").GetInt32());
+        var habitats = snapshot.GetProperty("habitats").EnumerateArray().ToArray();
+        Assert.Equal(2, habitats.Length);
+        Assert.Equal(new[] { "p-1" }, habitats[0].GetProperty("memberIds").EnumerateArray().Select(m => m.GetString()).ToArray());
+        Assert.Equal("wet", habitats[0].GetProperty("islandId").GetString());
+        Assert.Equal(2, habitats[0].GetProperty("affinity").GetInt32());
+        Assert.True(habitats[0].GetProperty("confirmedFormation").GetBoolean());
+        Assert.False(habitats[0].TryGetProperty("slots", out _));
+        Assert.False(habitats[0].TryGetProperty("secret", out _));
+        Assert.Empty(habitats[1].GetProperty("memberIds").EnumerateArray());
+        var ruins = Assert.Single(snapshot.GetProperty("frozenRuins").EnumerateArray());
+        Assert.Equal((136, 0), (ruins.GetProperty("q").GetInt32(), ruins.GetProperty("r").GetInt32()));
+        Assert.Single(snapshot.GetProperty("burned").EnumerateArray());
+        Assert.DoesNotContain("economy", snapshot.GetRawText());
+        Assert.DoesNotContain("resourceId", snapshot.GetRawText());
+    }
 }

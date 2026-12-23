@@ -42,7 +42,7 @@ const settingsNames={
   "trade.offerHours": "Hạn đề nghị (giờ)",
   "world.maxTiles": "Số ô tối đa"
 };
-const obstacleNames={ForestFire:"Cháy rừng",Cyclone:"Lốc xoáy",Drought:"Hạn hán",Sandstorm:"Bão cát",Heatwave:"Sóng nhiệt",
+const obstacleNames={ForestFire:"Cháy rừng",Cyclone:"Lốc xoáy",Drought:"Hạn hán",RainSquall:"Mưa giông",DampMist:"Sương ẩm",MonsoonTempest:"Giông bão nhiệt đới",Sandstorm:"Bão cát",Heatwave:"Sóng nhiệt",
   VolcanicEruption:"Núi lửa phun",FrostGale:"Gió rét",Blizzard:"Bão tuyết",Hailstorm:"Mưa đá"};
 const label=k=>settingsNames[k]||"Giá cơ sở · "+k.split(".").at(-1);
 const show=v=>v===""?"Để trống":v==="true"?"Bật":v==="false"?"Tắt":

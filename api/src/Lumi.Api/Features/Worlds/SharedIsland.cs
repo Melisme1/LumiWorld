@@ -12,7 +12,11 @@ internal static class SharedIsland
     private static readonly HashSet<string> Tile = new(
         "q r hasElevationLevel elevationLevel model objectName terrainTypeIndex terrainDataVersion hasLushEnvironment rotationStep isOccupied originalModel originalTerrainTypeIndex originalElevationLevel originalHasLushEnvironment hasOriginalTileState".Split());
     private static readonly HashSet<string> Placement = new(
-        "q r cardID clusterId displayedScore qualityRank animalName animalStar animalTrait riverFlowStep riverIsOrigin".Split());
+        "q r cardID clusterId displayedScore qualityRank animalName animalStar animalTrait riverFlowStep riverIsOrigin placementId buildingLevel".Split());
+    // Merged biomes (Wet island triangles...): visitors match members by placementId. Production slots stay private.
+    private static readonly HashSet<string> Habitat = new(
+        "confirmedFormation habitatId islandId natureCardId affinity island".Split());
+    private const int MaxHabitats = 256, MaxHabitatMembers = 64, MaxIdLength = 64;
 
     private static JsonElement Field(JsonElement o, string key) =>
         o.ValueKind == JsonValueKind.Object && o.TryGetProperty(key, out var value) ? value : default;
@@ -27,6 +31,15 @@ internal static class SharedIsland
             foreach (var pair in item.EnumerateObject())
                 if (fields.Contains(pair.Name) && pair.Value.ValueKind is not (JsonValueKind.Array or JsonValueKind.Object))
                     result[pair.Name] = pair.Value;
+        return result;
+    }
+
+    private static Dictionary<string,object> PickHabitat(JsonElement item)
+    {
+        var result = Pick(item, Habitat).ToDictionary(p => p.Key, p => (object)p.Value);
+        result["memberIds"] = ArrayOf(item,"memberIds").Where(v => v.ValueKind == JsonValueKind.String)
+            .Select(v => v.GetString()!).Where(s => s.Length is > 0 and <= MaxIdLength)
+            .Take(MaxHabitatMembers).ToArray();
         return result;
     }
 
@@ -46,11 +59,13 @@ internal static class SharedIsland
             WorldEndpoints.NormalizeRegion(zone.GetString()) is { } name) region = name;
 
         var burned = new List<object>();
+        var frozenRuins = new List<object>();
         var disasterTiles = new List<object>();
         foreach (var tile in ArrayOf(Field(world,"disasters"),"tiles"))
         {
             int q = Int(tile,"q"), r = Int(tile,"r");
             if (Field(tile,"isBurned").ValueKind == JsonValueKind.True) burned.Add(new {q,r});
+            if (Field(tile,"isFrozenRuins").ValueKind == JsonValueKind.True) frozenRuins.Add(new {q,r});
             bool hasObstacle = Field(tile,"hasObstacle").ValueKind == JsonValueKind.True;
             float aridity = Field(tile,"aridity") is { ValueKind: JsonValueKind.Number } a &&
                 a.TryGetSingle(out var f) && float.IsFinite(f) ? f : 0;
@@ -65,7 +80,8 @@ internal static class SharedIsland
             version = WorldEndpoints.SupportedVersion, score, highestIslandId = region,
             tiles = ArrayOf(world,"tiles").Select(t => Pick(t,Tile)),
             placements = ArrayOf(world,"placements").Select(p => Pick(p,Placement)),
-            burned, disasterTiles
+            habitats = ArrayOf(world,"habitats").Where(h => h.ValueKind == JsonValueKind.Object).Take(MaxHabitats).Select(PickHabitat),
+            burned, frozenRuins, disasterTiles
         });
         if (WorldEndpoints.ValidateSnapshot(snapshot,maxTiles) != null) return "invalid";
         await using var update = new NpgsqlCommand("""

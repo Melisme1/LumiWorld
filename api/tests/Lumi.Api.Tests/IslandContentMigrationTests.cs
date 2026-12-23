@@ -52,7 +52,8 @@ public sealed class IslandContentMigrationTests(LumiApiFactory factory)
         Assert.DoesNotContain(values, v => v.id == "wood" || v.id.StartsWith("resource.", StringComparison.Ordinal));
 
         var kinds = config.GetProperty("obstacleAllowedKinds").EnumerateArray().Select(k => k.GetString()).ToArray();
-        Assert.Equal(new[] { "ForestFire", "Cyclone", "Sandstorm", "Heatwave", "VolcanicEruption", "FrostGale", "Blizzard", "Hailstorm" }, kinds);
+        Assert.Equal(new[] { "RainSquall", "Drought", "ForestFire", "DampMist", "Cyclone", "MonsoonTempest",
+            "Sandstorm", "Heatwave", "VolcanicEruption", "FrostGale", "Blizzard", "Hailstorm" }, kinds);
     }
 
     [Fact]
@@ -94,8 +95,8 @@ public sealed class IslandContentMigrationTests(LumiApiFactory factory)
 
     private static readonly Dictionary<string, string[]> FitsOn = new()
     {
-        ["ForestFire"] = ["starter"],
-        ["Cyclone"] = ["starter", "wet"],
+        ["RainSquall"] = ["starter"], ["Drought"] = ["starter"], ["ForestFire"] = ["starter"],
+        ["DampMist"] = ["wet"], ["Cyclone"] = ["wet"], ["MonsoonTempest"] = ["wet"],
         ["Sandstorm"] = ["desert"], ["Heatwave"] = ["desert"], ["VolcanicEruption"] = ["desert"],
         ["FrostGale"] = ["frost"], ["Blizzard"] = ["frost"], ["Hailstorm"] = ["frost"],
     };
@@ -172,8 +173,11 @@ public sealed class IslandContentMigrationTests(LumiApiFactory factory)
 
     [Theory]
     [InlineData("ForestFire", 0, 0)]
-    [InlineData("Cyclone", 0, 0)]
+    [InlineData("RainSquall", 0, 0)]
+    [InlineData("Drought", 0, 0)]
     [InlineData("Cyclone", 45, 0)]
+    [InlineData("DampMist", 45, 0)]
+    [InlineData("MonsoonTempest", 45, 0)]
     [InlineData("Sandstorm", 90, 0)]
     [InlineData("VolcanicEruption", 91, 0)]
     [InlineData("Blizzard", 135, 0)]
@@ -210,5 +214,45 @@ public sealed class IslandContentMigrationTests(LumiApiFactory factory)
         var endpoints = typeof(Program).Assembly.GetType("Lumi.Api.Features.Obstacles.ObstacleEndpoints", throwOnError: true)!;
         var islandOf = endpoints.GetMethod("IslandOf", BindingFlags.Static | BindingFlags.NonPublic)!;
         Assert.Equal(island, islandOf.Invoke(null, [q, r]));
+    }
+    // ---- Migration 031: the first two islands' disasters -------------------------------------------------
+
+    private const string Twelve = "RainSquall,Drought,ForestFire,DampMist,Cyclone,MonsoonTempest,Sandstorm,Heatwave,VolcanicEruption,FrostGale,Blizzard,Hailstorm";
+
+    [Theory]
+    [InlineData("ForestFire,Cyclone,Sandstorm,Heatwave,VolcanicEruption,FrostGale,Blizzard,Hailstorm", Twelve)]
+    [InlineData("ForestFire,Cyclone", Twelve)]
+    [InlineData("Cyclone,ForestFire", "Cyclone,ForestFire")]
+    [InlineData("Sandstorm,Heatwave", "Sandstorm,Heatwave")]
+    [InlineData(Twelve, Twelve)]
+    public void Migration_031_adds_the_new_kinds_only_to_a_default_list_and_runs_twice(string before, string after)
+    {
+        string sql = File.ReadAllText(Path.Combine(LumiApiFactory.MigrationsDir, "031_island12_obstacle_kinds.sql"));
+        using var conn = new NpgsqlConnection(LumiApiFactory.OwnerConnectionString);
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+        string Read() { using var c = new NpgsqlCommand("select value from game_config where key='obstacle.allowedKinds'", conn, tx); return (string)c.ExecuteScalar()!; }
+        string old = Read();
+        using (var set = new NpgsqlCommand("update game_config set value=@v where key='obstacle.allowedKinds'", conn, tx))
+        { set.Parameters.AddWithValue("v", before); set.ExecuteNonQuery(); }
+        for (int i = 0; i < 2; i++)
+        {
+            using var run = new NpgsqlCommand(sql, conn, tx);
+            run.ExecuteNonQuery();
+            Assert.Equal(after, Read());
+        }
+        tx.Rollback();
+        Assert.Equal(Twelve, old);
+        Assert.True(Lumi.Api.Tests.IslandKindRules.Valid(after));
+    }
+}
+
+internal static class IslandKindRules
+{
+    /// <summary>Every name in the list is one the admin page accepts.</summary>
+    internal static bool Valid(string list)
+    {
+        var rules = typeof(Program).Assembly.GetType("Lumi.Api.Features.Admin.SettingRule", throwOnError: true)!;
+        return (bool)rules.GetMethod("IsObstacleKindList", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [list])!;
     }
 }

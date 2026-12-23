@@ -172,8 +172,10 @@ public static class ObstacleEndpoints
     internal static bool KindFitsIsland(string kind, string island) => kind switch
     {
         "Obstacle" => true,
-        "ForestFire" => island == "starter",
-        "Cyclone" or "Drought" or "BarrenLand" => island is "starter" or "wet",
+        // Same split as the game's DisasterCatalog: starter weather, wet weather; barren land on the first two islands.
+        "RainSquall" or "Drought" or "ForestFire" => island == "starter",
+        "DampMist" or "Cyclone" or "MonsoonTempest" => island == "wet",
+        "BarrenLand" => island is "starter" or "wet",
         "Sandstorm" or "Heatwave" or "VolcanicEruption" => island == "desert",
         "FrostGale" or "Blizzard" or "Hailstorm" => island == "frost",
         _ => false
