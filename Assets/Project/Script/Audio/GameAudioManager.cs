@@ -65,23 +65,61 @@ public class GameAudioManager : MonoBehaviour
     private AudioSource sfxSource;
     private AudioSource creatureVoiceSource;
     private AudioSource oceanAmbientSource;
+    private AudioSource islandStarterAmbientSource;
+    private AudioSource islandWetAmbientSource;
+    private AudioSource islandDesertAmbientSource;
+    private AudioSource islandFrostAmbientSource;
+    private AudioSource streamAmbientSource;
+    private AudioSource marshAmbientSource;
+    private AudioSource volcanoAmbientSource;
+    private AudioSource desertWindAmbientSource;
     private AudioSource stormLoopSource;
     private AudioSource fireLoopSource;
     private AudioSource droughtLoopSource;
+    private AudioSource sandstormLoopSource;
+    private AudioSource heatwaveLoopSource;
+    private AudioSource eruptionLoopSource;
+    private AudioSource frostGaleLoopSource;
+    private AudioSource blizzardLoopSource;
+    private AudioSource hailstormLoopSource;
 
     private AudioClip clickClip;
     private AudioClip placeClip;
+    private AudioClip frostPlaceClip;
     private AudioClip cardClip;
     private AudioClip coinSpendClip;
     private AudioClip creaturePlaceClip;
     private AudioClip oceanWavesClip;
+    private AudioClip islandStarterClip;
+    private AudioClip islandWetClip;
+    private AudioClip islandDesertClip;
+    private AudioClip islandFrostClip;
+    private AudioClip streamChillClip;
+    private AudioClip marshChillClip;
+    private AudioClip volcanoChillClip;
+    private AudioClip desertWindChillClip;
     private AudioClip successRewardClip;
     private AudioClip progressionRewardClip;
     private AudioClip landExpandClip;
     private AudioClip rainShowerClip;
+    private AudioClip pouringRainShowerClip;
+    private AudioClip riverPlaceClip;
+    private AudioClip terraformRaiseClip;
+    private AudioClip terraformLowerClip;
+    private AudioClip cardReturnClip;
+    private AudioClip windSweepClip;
+    private AudioClip thermalWarmthClip;
+    private AudioClip divineRevivalClip;
+    private AudioClip buildingPlaceClip;
     private AudioClip stormLoopClip;
     private AudioClip wildfireLoopClip;
     private AudioClip droughtLoopClip;
+    private AudioClip sandstormLoopClip;
+    private AudioClip heatwaveLoopClip;
+    private AudioClip eruptionLoopClip;
+    private AudioClip frostGaleLoopClip;
+    private AudioClip blizzardLoopClip;
+    private AudioClip hailstormLoopClip;
     private readonly Dictionary<string, AudioClip> creatureVoiceClips = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
 
     private float lastCoinSpendTime = -10f;
@@ -91,6 +129,26 @@ public class GameAudioManager : MonoBehaviour
     private float ambientCreatureChirpTimer = 4.5f;
     private string lastAmbientIslandId;
     private HexCameraController cachedCamController;
+    private RiverNetworkManager cachedRiverManager;
+
+    private float targetOceanGain = 0f;
+    private float targetIslandStarterGain = 0f;
+    private float targetIslandWetGain = 0f;
+    private float targetIslandDesertGain = 0f;
+    private float targetIslandFrostGain = 0f;
+    private float targetStreamGain = 0f;
+    private float targetMarshGain = 0f;
+    private float targetVolcanoGain = 0f;
+    private float targetDesertWindGain = 0f;
+    private float targetStormGain = 0f;
+    private float targetFireGain = 0f;
+    private float targetDroughtGain = 0f;
+    private float targetSandstormGain = 0f;
+    private float targetHeatwaveGain = 0f;
+    private float targetEruptionGain = 0f;
+    private float targetFrostGaleGain = 0f;
+    private float targetBlizzardGain = 0f;
+    private float targetHailstormGain = 0f;
 
     private enum BgmContext
     {
@@ -172,13 +230,14 @@ public class GameAudioManager : MonoBehaviour
             HookAllSceneButtons();
         }
 
-        // 3. Cập nhật âm thanh môi trường sóng biển và thiên tai (Bão / Cháy rừng)
+        // 3. Cập nhật âm thanh môi trường sóng biển, biome quanh camera và thiên tai theo đảo
         ambientCheckTimer -= Time.unscaledDeltaTime;
         if (ambientCheckTimer <= 0f)
         {
             ambientCheckTimer = 0.25f;
             UpdateAmbientAndDisasterLoops();
         }
+        UpdateSmoothLoopVolumes();
 
         // 4. Tiếng kêu tự nhiên ngẫu nhiên của các sinh vật đang sống trên đảo
         UpdateAmbientCreatureChirps();
@@ -217,9 +276,23 @@ public class GameAudioManager : MonoBehaviour
         creatureVoiceSource.spatialBlend = 0f;
 
         oceanAmbientSource = CreateLoopingSource();
+        islandStarterAmbientSource = CreateLoopingSource();
+        islandWetAmbientSource = CreateLoopingSource();
+        islandDesertAmbientSource = CreateLoopingSource();
+        islandFrostAmbientSource = CreateLoopingSource();
+        streamAmbientSource = CreateLoopingSource();
+        marshAmbientSource = CreateLoopingSource();
+        volcanoAmbientSource = CreateLoopingSource();
+        desertWindAmbientSource = CreateLoopingSource();
         stormLoopSource = CreateLoopingSource();
         fireLoopSource = CreateLoopingSource();
         droughtLoopSource = CreateLoopingSource();
+        sandstormLoopSource = CreateLoopingSource();
+        heatwaveLoopSource = CreateLoopingSource();
+        eruptionLoopSource = CreateLoopingSource();
+        frostGaleLoopSource = CreateLoopingSource();
+        blizzardLoopSource = CreateLoopingSource();
+        hailstormLoopSource = CreateLoopingSource();
 
         ApplyVolumes();
     }
@@ -230,6 +303,7 @@ public class GameAudioManager : MonoBehaviour
         src.loop = true;
         src.playOnAwake = false;
         src.spatialBlend = 0f;
+        src.volume = 0f;
         return src;
     }
 
@@ -239,11 +313,33 @@ public class GameAudioManager : MonoBehaviour
         if (bgmSource != null) bgmSource.volume = master * BGMVolume;
         if (sfxSource != null) sfxSource.volume = master * SFXVolume;
         if (creatureVoiceSource != null) creatureVoiceSource.volume = master * SFXVolume;
-        if (oceanAmbientSource != null) oceanAmbientSource.volume = master * SFXVolume * 0.42f;
-        if (stormLoopSource != null) stormLoopSource.volume = master * SFXVolume * 0.42f;
-        if (fireLoopSource != null) fireLoopSource.volume = master * SFXVolume * 0.42f;
-        if (droughtLoopSource != null) droughtLoopSource.volume = master * SFXVolume * 0.36f;
+        if (IsMuted)
+        {
+            ZeroLoopSource(oceanAmbientSource);
+            ZeroLoopSource(islandStarterAmbientSource);
+            ZeroLoopSource(islandWetAmbientSource);
+            ZeroLoopSource(islandDesertAmbientSource);
+            ZeroLoopSource(islandFrostAmbientSource);
+            ZeroLoopSource(streamAmbientSource);
+            ZeroLoopSource(marshAmbientSource);
+            ZeroLoopSource(volcanoAmbientSource);
+            ZeroLoopSource(desertWindAmbientSource);
+            ZeroLoopSource(stormLoopSource);
+            ZeroLoopSource(fireLoopSource);
+            ZeroLoopSource(droughtLoopSource);
+            ZeroLoopSource(sandstormLoopSource);
+            ZeroLoopSource(heatwaveLoopSource);
+            ZeroLoopSource(eruptionLoopSource);
+            ZeroLoopSource(frostGaleLoopSource);
+            ZeroLoopSource(blizzardLoopSource);
+            ZeroLoopSource(hailstormLoopSource);
+        }
         OnVolumeChanged?.Invoke();
+    }
+
+    private static void ZeroLoopSource(AudioSource src)
+    {
+        if (src != null) src.volume = 0f;
     }
 
     public void SetMasterVolume(float vol)
@@ -592,7 +688,61 @@ public class GameAudioManager : MonoBehaviour
     /// <summary>Âm thanh mưa rào ngắn khi đặt thẻ Rain lên bio.</summary>
     public void PlayRainShower()
     {
-        PlayOneShotClip(rainShowerClip, 0.85f);
+        PlayOneShotClip(rainShowerClip, 0.78f);
+    }
+
+    /// <summary>Âm thanh mưa rào lớn (Pouring Rain 3 ô - Đảo 2), dày và êm hơn Rain thường.</summary>
+    public void PlayPouringRainShower()
+    {
+        PlayOneShotClip(pouringRainShowerClip ?? rainShowerClip, 0.82f);
+    }
+
+    /// <summary>Âm thanh nước suối êm dịu khi đặt thẻ Sông/Suối (River).</summary>
+    public void PlayRiverPlace()
+    {
+        PlayOneShotClip(riverPlaceClip, 0.65f);
+    }
+
+    /// <summary>Âm thanh nâng / hạ địa hình (Raise / Lower Land).</summary>
+    public void PlayTerraform(int elevationChange)
+    {
+        PlayOneShotClip(elevationChange >= 0 ? terraformRaiseClip : terraformLowerClip, 0.78f);
+    }
+
+    /// <summary>Âm thanh lướt gió nhẹ khi dùng thẻ Return thu hồi ô.</summary>
+    public void PlayCardReturn()
+    {
+        PlayOneShotClip(cardReturnClip, 0.72f);
+    }
+
+    /// <summary>Âm thanh gió lốc nhẹ khi dùng thẻ Wind Sweep (Đảo 3).</summary>
+    public void PlayWindSweep()
+    {
+        PlayOneShotClip(windSweepClip, 0.76f);
+    }
+
+    /// <summary>Âm thanh sưởi ấm / tan băng ấm áp khi dùng thẻ Thermal Warmth (Đảo 4).</summary>
+    public void PlayThermalWarmth()
+    {
+        PlayOneShotClip(thermalWarmthClip, 0.82f);
+    }
+
+    /// <summary>Âm thanh đặt biome băng tuyết pha lê (Frostspire, Crystalglade, Driftfloe, Aurorafield - Đảo 4).</summary>
+    public void PlayFrostBiomePlace()
+    {
+        PlayOneShotClip(frostPlaceClip ?? placeClip, 0.82f);
+    }
+
+    /// <summary>Âm thanh phép màu trong trẻo khi dùng thẻ Divine Revival.</summary>
+    public void PlayDivineRevival()
+    {
+        PlayOneShotClip(divineRevivalClip, 0.85f);
+    }
+
+    /// <summary>Âm thanh đặt công trình (Granary Post, Breeding Tower) đầm ấm.</summary>
+    public void PlayBuildingPlace()
+    {
+        PlayOneShotClip(buildingPlaceClip, 0.80f);
     }
 
     private void UpdateAmbientAndDisasterLoops()
@@ -602,29 +752,240 @@ public class GameAudioManager : MonoBehaviour
                              && !IsMuted
                              && !bgmExternallyPaused;
 
-        SyncLoopState(oceanAmbientSource, oceanWavesClip, allowIslandAudio);
+        if (!allowIslandAudio)
+        {
+            targetOceanGain = 0f;
+            targetIslandStarterGain = 0f;
+            targetIslandWetGain = 0f;
+            targetIslandDesertGain = 0f;
+            targetIslandFrostGain = 0f;
+            targetStreamGain = 0f;
+            targetMarshGain = 0f;
+            targetVolcanoGain = 0f;
+            targetDesertWindGain = 0f;
+            targetStormGain = 0f;
+            targetFireGain = 0f;
+            targetDroughtGain = 0f;
+            targetSandstormGain = 0f;
+            targetHeatwaveGain = 0f;
+            targetEruptionGain = 0f;
+            targetFrostGaleGain = 0f;
+            targetBlizzardGain = 0f;
+            targetHailstormGain = 0f;
+            return;
+        }
 
+        if (cachedCamController == null)
+            cachedCamController = FindAnyObjectByType<HexCameraController>();
+
+        Vector3 camFocusPos = Vector3.zero;
+        bool hasCamFocus = cachedCamController != null && cachedCamController.TryGetGroundFocus(out camFocusPos);
+        if (!hasCamFocus)
+        {
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                camFocusPos = cam.transform.position;
+                hasCamFocus = true;
+            }
+        }
+
+        var islandMgr = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        string currentIslandId = null;
+        if (islandMgr != null)
+        {
+            string focusedRegion = hasCamFocus ? islandMgr.IslandAt(HexMetrics.WorldToHex(camFocusPos)) : null;
+            currentIslandId = !string.IsNullOrEmpty(focusedRegion) ? focusedRegion : islandMgr.ActiveIslandId;
+        }
+
+        // 1. Thiên tai: lọc đúng theo đảo mà camera đang xem (gồm đủ 9 thiên tai của cả 4 đảo)
         bool hasStorm = false;
         bool hasFire = false;
         bool hasDrought = false;
-        if (allowIslandAudio && LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var drm) && drm.ActiveDisasters != null)
+        bool hasSandstorm = false;
+        bool hasHeatwave = false;
+        bool hasEruption = false;
+        bool hasFrostGale = false;
+        bool hasBlizzard = false;
+        bool hasHailstorm = false;
+
+        if (LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var drm) && drm.ActiveDisasters != null)
         {
             var list = drm.ActiveDisasters;
             for (int i = 0; i < list.Count; i++)
             {
                 var d = list[i];
                 if (d == null) continue;
-                if (d.kind == LumiWorld.Acs.DisasterKind.Cyclone ||
-                    d.kind == LumiWorld.Acs.DisasterKind.RainSquall ||
-                    d.kind == LumiWorld.Acs.DisasterKind.MonsoonTempest) hasStorm = true;
-                else if (d.kind == LumiWorld.Acs.DisasterKind.ForestFire) hasFire = true;
-                else if (d.kind == LumiWorld.Acs.DisasterKind.Drought) hasDrought = true;
+                if (islandMgr != null && !string.IsNullOrEmpty(currentIslandId))
+                {
+                    string disasterIsland = islandMgr.IslandAt(d.origin);
+                    if (string.IsNullOrEmpty(disasterIsland))
+                    {
+                        if (d.kind == LumiWorld.Acs.DisasterKind.Sandstorm ||
+                            d.kind == LumiWorld.Acs.DisasterKind.Heatwave ||
+                            d.kind == LumiWorld.Acs.DisasterKind.VolcanicEruption)
+                            disasterIsland = "desert";
+                        else if (d.kind == LumiWorld.Acs.DisasterKind.FrostGale ||
+                                 d.kind == LumiWorld.Acs.DisasterKind.Blizzard ||
+                                 d.kind == LumiWorld.Acs.DisasterKind.Hailstorm)
+                            disasterIsland = "frost";
+                    }
+                    if (!string.IsNullOrEmpty(disasterIsland) &&
+                        !string.Equals(disasterIsland, currentIslandId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                }
+
+                switch (d.kind)
+                {
+                    case LumiWorld.Acs.DisasterKind.Cyclone:
+                    case LumiWorld.Acs.DisasterKind.RainSquall:
+                    case LumiWorld.Acs.DisasterKind.MonsoonTempest:
+                        hasStorm = true;
+                        break;
+                    case LumiWorld.Acs.DisasterKind.ForestFire: hasFire = true; break;
+                    case LumiWorld.Acs.DisasterKind.Drought: hasDrought = true; break;
+                    case LumiWorld.Acs.DisasterKind.Sandstorm: hasSandstorm = true; break;
+                    case LumiWorld.Acs.DisasterKind.Heatwave: hasHeatwave = true; break;
+                    case LumiWorld.Acs.DisasterKind.VolcanicEruption: hasEruption = true; break;
+                    case LumiWorld.Acs.DisasterKind.FrostGale: hasFrostGale = true; break;
+                    case LumiWorld.Acs.DisasterKind.Blizzard: hasBlizzard = true; break;
+                    case LumiWorld.Acs.DisasterKind.Hailstorm: hasHailstorm = true; break;
+                }
             }
         }
 
-        SyncLoopState(stormLoopSource, stormLoopClip, hasStorm);
-        SyncLoopState(fireLoopSource, wildfireLoopClip, hasFire);
-        SyncLoopState(droughtLoopSource, droughtLoopClip, hasDrought);
+        targetStormGain = hasStorm ? 0.72f : 0f;
+        targetFireGain = hasFire ? 0.74f : 0f;
+        targetDroughtGain = hasDrought ? 0.62f : 0f;
+        targetSandstormGain = hasSandstorm ? 0.70f : 0f;
+        targetHeatwaveGain = hasHeatwave ? 0.62f : 0f;
+        targetEruptionGain = hasEruption ? 0.78f : 0f;
+        targetFrostGaleGain = hasFrostGale ? 0.64f : 0f;
+        targetBlizzardGain = hasBlizzard ? 0.74f : 0f;
+        targetHailstormGain = hasHailstorm ? 0.76f : 0f;
+
+        // 2. Ambient đặc trưng riêng từng đảo (Starter / Wet Island / Ember Dune / Frostveil) — nghe rõ sự khác biệt ngay khi chuyển đảo
+        bool isWetIsland = !string.IsNullOrEmpty(currentIslandId) &&
+                           currentIslandId.IndexOf("wet", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool isDesertIsland = !string.IsNullOrEmpty(currentIslandId) &&
+                              (currentIslandId.IndexOf("desert", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                               currentIslandId.IndexOf("ember", StringComparison.OrdinalIgnoreCase) >= 0);
+        bool isFrostIsland = !string.IsNullOrEmpty(currentIslandId) &&
+                             currentIslandId.IndexOf("frost", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool isStarterIsland = !isWetIsland && !isDesertIsland && !isFrostIsland;
+
+        // 3. Tiếng róc rách suối chảy CHỈ phát cho lá Special đặt suối (RiverNetworkManager), thu hồi ở các biome khác
+        float streamProx = 0f;
+        const float riverAmbientRadius = 30f;
+        if (hasCamFocus)
+        {
+            if (cachedRiverManager == null)
+                cachedRiverManager = FindAnyObjectByType<RiverNetworkManager>();
+
+            if (cachedRiverManager != null)
+            {
+                if (cachedRiverManager.RiverMap != null)
+                {
+                    foreach (var kv in cachedRiverManager.RiverMap)
+                    {
+                        if (islandMgr != null && !string.IsNullOrEmpty(currentIslandId))
+                        {
+                            string rIsland = islandMgr.IslandAt(kv.Key);
+                            if (!string.IsNullOrEmpty(rIsland) && !string.Equals(rIsland, currentIslandId, StringComparison.Ordinal))
+                                continue;
+                        }
+                        Vector3 p = HexMetrics.HexToWorldPosition(kv.Key, 0f);
+                        float dist = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(camFocusPos.x, camFocusPos.z));
+                        if (dist < riverAmbientRadius)
+                            streamProx = Mathf.Max(streamProx, 1f - dist / riverAmbientRadius);
+                    }
+                }
+                if (cachedRiverManager.ContinuousRiverObjects != null)
+                {
+                    foreach (var kv in cachedRiverManager.ContinuousRiverObjects)
+                    {
+                        if (islandMgr != null && !string.IsNullOrEmpty(currentIslandId))
+                        {
+                            string rIsland = islandMgr.IslandAt(kv.Key);
+                            if (!string.IsNullOrEmpty(rIsland) && !string.Equals(rIsland, currentIslandId, StringComparison.Ordinal))
+                                continue;
+                        }
+                        Vector3 p = HexMetrics.HexToWorldPosition(kv.Key, 0f);
+                        float dist = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(camFocusPos.x, camFocusPos.z));
+                        if (dist < riverAmbientRadius)
+                            streamProx = Mathf.Max(streamProx, 1f - dist / riverAmbientRadius);
+                    }
+                }
+            }
+        }
+
+        // Chỉ giữ tiếng róc rách cho thẻ River; thu hồi các lớp ambient rời theo từng biome
+        targetStreamGain = streamProx > 0.04f ? Mathf.Lerp(0.18f, 0.42f, streamProx) : 0f;
+        targetMarshGain = 0f;
+        targetVolcanoGain = 0f;
+        targetDesertWindGain = 0f;
+
+        bool anyDisaster = hasStorm || hasFire || hasDrought || hasSandstorm || hasHeatwave || hasEruption || hasFrostGale || hasBlizzard || hasHailstorm;
+        float islandBaseScale = anyDisaster ? 0.16f : 1.0f;
+
+        // Nâng rõ bản sắc môi trường riêng của 4 đảo để chuyển đảo nghe khác biệt tức thì mà vẫn chill
+        targetIslandStarterGain = isStarterIsland ? 0.54f * islandBaseScale : 0f;
+        targetIslandWetGain = isWetIsland ? 0.56f * islandBaseScale : 0f;
+        targetIslandDesertGain = isDesertIsland ? 0.56f * islandBaseScale : 0f;
+        targetIslandFrostGain = isFrostIsland ? 0.54f * islandBaseScale : 0f;
+
+        // Giữ sóng biển thật nhỏ, chậm rãi và chill ở nền để không bao giờ bị lớn hay dồn dập
+        targetOceanGain = anyDisaster ? 0.018f : (streamProx > 0.05f ? 0.025f : 0.055f);
+    }
+
+    private void UpdateSmoothLoopVolumes()
+    {
+        float masterSfx = IsMuted ? 0f : MasterVolume * SFXVolume;
+        float fadeSpeed = 1.10f * Time.unscaledDeltaTime;
+
+        UpdateLoopSourceFade(oceanAmbientSource, oceanWavesClip, targetOceanGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(islandStarterAmbientSource, islandStarterClip, targetIslandStarterGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(islandWetAmbientSource, islandWetClip, targetIslandWetGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(islandDesertAmbientSource, islandDesertClip, targetIslandDesertGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(islandFrostAmbientSource, islandFrostClip, targetIslandFrostGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(streamAmbientSource, streamChillClip, targetStreamGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(marshAmbientSource, marshChillClip, targetMarshGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(volcanoAmbientSource, volcanoChillClip, targetVolcanoGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(desertWindAmbientSource, desertWindChillClip, targetDesertWindGain * masterSfx, fadeSpeed);
+
+        UpdateLoopSourceFade(stormLoopSource, stormLoopClip, targetStormGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(fireLoopSource, wildfireLoopClip, targetFireGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(droughtLoopSource, droughtLoopClip, targetDroughtGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(sandstormLoopSource, sandstormLoopClip, targetSandstormGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(heatwaveLoopSource, heatwaveLoopClip, targetHeatwaveGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(eruptionLoopSource, eruptionLoopClip, targetEruptionGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(frostGaleLoopSource, frostGaleLoopClip, targetFrostGaleGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(blizzardLoopSource, blizzardLoopClip, targetBlizzardGain * masterSfx, fadeSpeed);
+        UpdateLoopSourceFade(hailstormLoopSource, hailstormLoopClip, targetHailstormGain * masterSfx, fadeSpeed);
+    }
+
+    private static void UpdateLoopSourceFade(AudioSource src, AudioClip clip, float targetVolume, float maxDelta)
+    {
+        if (src == null || clip == null) return;
+        if (targetVolume > 0.002f)
+        {
+            if (src.clip != clip) src.clip = clip;
+            if (!src.isPlaying)
+            {
+                src.volume = 0f;
+                src.Play();
+            }
+            src.volume = Mathf.MoveTowards(src.volume, targetVolume, maxDelta);
+        }
+        else if (src.isPlaying)
+        {
+            src.volume = Mathf.MoveTowards(src.volume, 0f, maxDelta * 1.4f);
+            if (src.volume <= 0.001f)
+            {
+                src.volume = 0f;
+                src.Stop();
+            }
+        }
     }
 
     private void UpdateAmbientCreatureChirps()
@@ -744,17 +1105,41 @@ public class GameAudioManager : MonoBehaviour
     {
         clickClip = CreateClickClip("SFX_Click_Tach");
         placeClip = CreatePlaceClip("SFX_Place_Xoac");
+        frostPlaceClip = CreateFrostBiomePlaceClip("SFX_Place_Frost");
         cardClip = CreateCardClip("SFX_Card_Tac");
         coinSpendClip = CreateCoinSpendClip("SFX_Coin_Spend");
         creaturePlaceClip = CreateCreaturePlaceClip("SFX_Creature_Place");
         oceanWavesClip = CreateOceanWavesClip("AMB_Ocean_Gentle");
+        islandStarterClip = CreateStarterIslandAmbientClip("AMB_Island1_Starter", 10.0f);
+        islandWetClip = CreateWetIslandAmbientClip("AMB_Island2_Wet", 10.0f);
+        islandDesertClip = CreateDesertIslandAmbientClip("AMB_Island3_Desert", 10.0f);
+        islandFrostClip = CreateFrostIslandAmbientClip("AMB_Island4_Frost", 10.0f);
+        streamChillClip = CreateChillStreamClip("AMB_Stream_Chill", 8.0f);
+        marshChillClip = CreateChillMarshClip("AMB_Marsh_Chill", 8.0f);
+        volcanoChillClip = CreateChillVolcanoClip("AMB_Volcano_Chill", 7.0f);
+        desertWindChillClip = CreateChillDesertWindClip("AMB_DesertWind_Chill", 8.0f);
         successRewardClip = CreateSuccessRewardClip("SFX_Success_Reward");
         progressionRewardClip = CreateProgressionRewardClip("SFX_Progression_Reward");
         landExpandClip = CreateLandExpandClip("SFX_Land_Expand");
         rainShowerClip = CreateRainOrStormClip("SFX_Rain_Shower", 0.90f, 0.72f, seamlessLoop: false);
+        pouringRainShowerClip = CreateRainOrStormClip("SFX_Pouring_Rain", 1.35f, 0.90f, seamlessLoop: false);
+        riverPlaceClip = CreateRiverPlaceClip("SFX_River_Place");
+        terraformRaiseClip = CreateTerraformClip("SFX_Terraform_Raise", raising: true);
+        terraformLowerClip = CreateTerraformClip("SFX_Terraform_Lower", raising: false);
+        cardReturnClip = CreateCardReturnClip("SFX_Card_Return");
+        windSweepClip = CreateWindSweepClip("SFX_Wind_Sweep");
+        thermalWarmthClip = CreateThermalWarmthClip("SFX_Thermal_Warmth");
+        divineRevivalClip = CreateDivineRevivalClip("SFX_Divine_Revival");
+        buildingPlaceClip = CreateBuildingPlaceClip("SFX_Building_Place");
         stormLoopClip = CreateRainOrStormClip("AMB_Storm_Loop", 4.0f, 1.0f, seamlessLoop: true);
         wildfireLoopClip = CreateWildfireClip("AMB_Wildfire_Loop", 4.0f);
         droughtLoopClip = CreateDroughtClip("AMB_Drought_Loop", 4.0f);
+        sandstormLoopClip = CreateSandstormClip("AMB_Sandstorm_Loop", 6.0f);
+        heatwaveLoopClip = CreateHeatwaveClip("AMB_Heatwave_Loop", 6.0f);
+        eruptionLoopClip = CreateVolcanicEruptionClip("AMB_VolcanicEruption_Loop", 6.0f);
+        frostGaleLoopClip = CreateFrostGaleClip("AMB_FrostGale_Loop", 5.0f);
+        blizzardLoopClip = CreateBlizzardClip("AMB_Blizzard_Loop", 5.0f);
+        hailstormLoopClip = CreateHailstormClip("AMB_Hailstorm_Loop", 5.0f);
         BuildCreatureVoiceClips();
     }
 
@@ -1011,7 +1396,7 @@ public class GameAudioManager : MonoBehaviour
     private AudioClip CreateOceanWavesClip(string name)
     {
         const int sampleRate = 22050;
-        const float duration = 10.0f;
+        const float duration = 16.0f;
         int sampleCount = Mathf.RoundToInt(sampleRate * duration);
         float[] samples = new float[sampleCount];
         var rng = new System.Random(2026);
@@ -1022,18 +1407,17 @@ public class GameAudioManager : MonoBehaviour
         {
             float u = (float)i / sampleCount;
             float white = (float)(rng.NextDouble() * 2.0 - 1.0);
-            // Sóng biển êm dịu: tầng bọt sóng mượt (0.085) + tầng nước trầm (0.03)
-            lpSurf = Mathf.Lerp(lpSurf, white, 0.085f);
-            lpDeep = Mathf.Lerp(lpDeep, white, 0.025f);
+            // Sóng biển siêu chậm rãi, êm dịu: lọc mượt sâu để không rít và không dồn dập
+            lpSurf = Mathf.Lerp(lpSurf, white, 0.042f);
+            lpDeep = Mathf.Lerp(lpDeep, white, 0.015f);
 
-            // 2 nhịp sóng chậm rãi trong 10 giây (mỗi đợt sóng 5s dâng lên rồi rút êm)
-            float waveSwell = 0.35f + 0.65f * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * 2f * u));
-            float subSwell = 0.70f + 0.30f * Mathf.Sin(2f * Mathf.PI * 3f * u);
-            samples[i] = (lpSurf * 0.45f + lpDeep * 0.75f) * waveSwell * subSwell;
+            // Chỉ 1 nhịp sóng rất chậm trong 16 giây (dâng lên thật êm rồi rút nhẹ nhàng)
+            float waveSwell = 0.25f + 0.75f * Mathf.Pow(0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * u), 1.4f);
+            samples[i] = (lpSurf * 0.38f + lpDeep * 0.78f) * waveSwell;
         }
 
-        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.5f));
-        NormalizePeak(samples, 0.58f);
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 1.0f));
+        NormalizePeak(samples, 0.48f);
         AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
@@ -1067,6 +1451,7 @@ public class GameAudioManager : MonoBehaviour
         if (seamlessLoop)
             ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.25f));
 
+        NormalizePeak(samples, seamlessLoop ? 0.90f : 0.85f);
         AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
@@ -1084,21 +1469,21 @@ public class GameAudioManager : MonoBehaviour
         for (int i = 0; i < sampleCount; i++)
         {
             float white = (float)(rng.NextDouble() * 2.0 - 1.0);
-            rumble = Mathf.Lerp(rumble, white, 0.04f);
+            rumble = Mathf.Lerp(rumble, white, 0.045f);
 
-            // Tiếng lửa cháy lách tách ngẫu nhiên nhẹ nhàng
-            if (rng.NextDouble() < 0.0028)
-                crackleEnv = 0.55f + (float)rng.NextDouble() * 0.45f;
+            // Tiếng lửa cháy lách tách rõ nét trên nền lửa bập bùng
+            if (rng.NextDouble() < 0.0042)
+                crackleEnv = 0.65f + (float)rng.NextDouble() * 0.35f;
             else
-                crackleEnv *= 0.965f;
+                crackleEnv *= 0.962f;
 
-            float crackle = white * crackleEnv * 0.55f;
-            float flameBed = rumble * 0.95f;
-            samples[i] = Mathf.Clamp((flameBed + crackle) * 0.55f, -0.85f, 0.85f);
+            float crackle = white * crackleEnv * 0.72f;
+            float flameBed = rumble * 1.15f;
+            samples[i] = Mathf.Clamp((flameBed + crackle) * 0.65f, -0.92f, 0.92f);
         }
 
         ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.25f));
-        NormalizePeak(samples, 0.58f);
+        NormalizePeak(samples, 0.90f);
         AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
@@ -1119,19 +1504,847 @@ public class GameAudioManager : MonoBehaviour
             float u = (float)i / sampleCount;
             float white = (float)(rng.NextDouble() * 2.0 - 1.0);
 
-            // Gió khô sa mạc thổi qua vùng hạn hán + tiếng ve khô rất nhẹ
-            wind = Mathf.Lerp(wind, white, 0.06f);
-            float bandWind = wind - prev * 0.72f;
+            // Gió khô sa mạc thổi qua vùng hạn hán + tiếng ve khô nhẹ
+            wind = Mathf.Lerp(wind, white, 0.08f);
+            float bandWind = wind - prev * 0.68f;
             prev = wind;
 
             float breezeSwell = 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * u));
             float heatShimmer = Mathf.Sin(2f * Mathf.PI * 3200f * t)
-                              * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 7f * t)) * 0.03f;
+                              * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 7f * t)) * 0.05f;
             samples[i] = bandWind * breezeSwell + heatShimmer;
         }
 
         ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.25f));
-        NormalizePeak(samples, 0.52f);
+        NormalizePeak(samples, 0.88f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    // =========================================================
+    // AMBIENT ĐẶC TRƯNG RIÊNG CHO TỪNG ĐẢO (STARTER / WET / EMBER DUNE)
+    // =========================================================
+
+    private AudioClip CreateStarterIslandAmbientClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(751);
+
+        // Đảo 1 (Starter - Rừng xanh & Đồng hoa): chỉ giữ tiếng gió qua tán lá xào xạc nhẹ thật chill, không có tiếng chim hót
+        float lp1 = 0f, lp2 = 0f, lpSoft = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // Gió nhẹ luồn qua tán lá: 2 tầng lọc mượt tạo tiếng lá xào xạc ấm áp, nhịp gió dâng rồi lắng êm
+            lp1 = Mathf.Lerp(lp1, white, 0.14f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.28f);
+            lpSoft = Mathf.Lerp(lpSoft, white, 0.045f);
+
+            float breezeSwell = 0.35f + 0.65f * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * 2f * u));
+            float subRustle = 0.72f + 0.28f * Mathf.Sin(2f * Mathf.PI * 3f * u);
+            float leafRustle = (lp1 - lp2 * 0.52f) * breezeSwell * subRustle * 0.78f;
+            float warmAir = lpSoft * breezeSwell * 0.32f;
+
+            samples[i] = leafRustle + warmAir;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.5f));
+        NormalizePeak(samples, 0.78f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateWetIslandAmbientClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(752);
+
+        // Đảo 2 (Wet Island - Rừng mưa & Đầm lầy): chỉ giữ tiếng mưa phùn êm dịu trên tán lá và dòng không khí ẩm mượt, đã bỏ tiếng giọt nước "tõm/tách" liên tục
+        float lp1 = 0f, lp2 = 0f, lpWarm = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            lp1 = Mathf.Lerp(lp1, white, 0.18f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.30f);
+            lpWarm = Mathf.Lerp(lpWarm, white, 0.04f);
+
+            float swell = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 1.5f * u);
+            float rainMist = (lp1 - lp2 * 0.42f) * swell * 0.62f;
+            float pondBed = lpWarm * (0.55f + 0.45f * Mathf.Cos(2f * Mathf.PI * 1f * u)) * 0.42f;
+
+            samples[i] = rainMist + pondBed;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.5f));
+        NormalizePeak(samples, 0.72f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateDesertIslandAmbientClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(753);
+
+        // Đảo 3 (Ember Dune - Sa mạc & Núi lửa): gió sa mạc thổi uốn lượn rõ nhịp + tiếng than nóng lách tách nhẹ + âm địa nhiệt trầm ấm
+        float windLp1 = 0f, windLp2 = 0f, geoLp = 0f;
+        float windWhistlePhase = 0f;
+        float emberCrackleEnv = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // Gió sa mạc dâng lên rồi rút xuống rõ rệt (2 đợt gió trong 10s)
+            float duneSwell = 0.28f + 0.72f * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * 2f * u));
+            windLp1 = Mathf.Lerp(windLp1, white, 0.14f);
+            windLp2 = Mathf.Lerp(windLp2, windLp1, 0.045f);
+            float sandWind = (windLp1 - windLp2 * 0.65f) * duneSwell * 0.65f;
+
+            // Tiếng gió rít trầm êm đặc trưng hoang mạc (320-480Hz rất mềm)
+            float whistleFreq = Mathf.Lerp(310f, 470f, duneSwell);
+            windWhistlePhase += 2f * Mathf.PI * whistleFreq / sampleRate;
+            float desertHowl = Mathf.Sin(windWhistlePhase) * duneSwell * duneSwell * 0.14f;
+
+            // Địa nhiệt núi lửa trầm + tàn than lách tách nhẹ
+            geoLp = Mathf.Lerp(geoLp, white, 0.022f);
+            float warmGeo = geoLp * 0.55f + Mathf.Sin(2f * Mathf.PI * 76f * t) * 0.08f;
+
+            if (rng.NextDouble() < 0.0014)
+                emberCrackleEnv = 0.45f + (float)rng.NextDouble() * 0.35f;
+            else
+                emberCrackleEnv *= 0.968f;
+            float emberPop = white * emberCrackleEnv * 0.32f;
+
+            samples[i] = sandWind + desertHowl + warmGeo + emberPop;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.5f));
+        NormalizePeak(samples, 0.88f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateFrostIslandAmbientClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(754);
+
+        // Đảo 4 (Frostveil - Băng tuyết & Cực quang): gió lạnh vùng cực mịn êm + ánh chuông băng cực quang rất khẽ từ xa (chill, không ồn)
+        float lp1 = 0f, lp2 = 0f;
+        float airyPhase = 0f;
+        float[] auroraStarts = { 1.4f, 4.9f, 7.8f };
+        float[] auroraFreqs = { 1318.51f, 1567.98f, 1174.66f };
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            float swell = 0.34f + 0.66f * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * 1.5f * u));
+            lp1 = Mathf.Lerp(lp1, white, 0.13f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.055f);
+            float polarWind = (lp1 - lp2 * 0.60f) * swell * 0.64f;
+
+            // Hơi gió lạnh thanh mềm (540-660Hz cực nhẹ) tạo sắc thái băng tuyết khác hẳn gió cát nóng Đảo 3
+            float airyFreq = Mathf.Lerp(540f, 660f, swell);
+            airyPhase += 2f * Mathf.PI * airyFreq / sampleRate;
+            float iceBreath = Mathf.Sin(airyPhase) * swell * 0.09f;
+
+            // Ánh chuông cực quang ngân khẽ 3 lần trong 10s
+            float shimmer = 0f;
+            for (int c = 0; c < auroraStarts.Length; c++)
+            {
+                float dt = t - auroraStarts[c];
+                if (dt >= 0f && dt < 1.15f)
+                {
+                    float cu = dt / 1.15f;
+                    float env = Mathf.Clamp01(dt / 0.12f) * Mathf.Exp(-3.4f * cu);
+                    float f = auroraFreqs[c];
+                    shimmer += (Mathf.Sin(2f * Mathf.PI * f * dt) * 0.72f + Mathf.Sin(4f * Mathf.PI * f * dt) * 0.18f) * env * 0.16f;
+                }
+            }
+
+            samples[i] = polarWind + iceBreath + shimmer;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.5f));
+        NormalizePeak(samples, 0.78f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    // =========================================================
+    // 3 THIÊN TAI ĐẢO 4 (FROST GALE, BLIZZARD, HAILSTORM)
+    // =========================================================
+
+    private AudioClip CreateFrostGaleClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(755);
+
+        float lp1 = 0f, lp2 = 0f, whistlePhase = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            float gust = 0.45f + 0.55f * Mathf.Sin(2f * Mathf.PI * 1.5f * u);
+            lp1 = Mathf.Lerp(lp1, white, 0.16f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.05f);
+            float f = Mathf.Lerp(420f, 640f, gust);
+            whistlePhase += 2f * Mathf.PI * f / sampleRate;
+            samples[i] = (lp1 - lp2 * 0.55f) * gust * 0.72f + Mathf.Sin(whistlePhase) * gust * 0.12f;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.3f));
+        NormalizePeak(samples, 0.88f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateBlizzardClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(756);
+
+        float lp1 = 0f, lp2 = 0f, deep = 0f, howlPhase = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            float surge = 0.50f + 0.50f * Mathf.Sin(2f * Mathf.PI * 1.2f * u);
+            lp1 = Mathf.Lerp(lp1, white, 0.22f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.06f);
+            deep = Mathf.Lerp(deep, white, 0.03f);
+            float f = Mathf.Lerp(360f, 590f, surge);
+            howlPhase += 2f * Mathf.PI * f / sampleRate;
+            samples[i] = ((lp1 - lp2 * 0.45f) * 0.65f + deep * 0.55f + Mathf.Sin(howlPhase) * 0.14f) * surge;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.3f));
+        NormalizePeak(samples, 0.90f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateHailstormClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(757);
+
+        // Mưa đá tinh thể Đảo 4: KHÔNG dùng tạp âm lách tách kiểu cháy rừng — thay bằng 3 kênh hạt băng/pha lê rơi gõ lanh canh sắc lạnh trên nền gió tuyết
+        float lpWind1 = 0f, lpWind2 = 0f;
+        float[] hEnv = new float[3];
+        float[] hFreq = new float[3];
+        float[] hPhase = new float[3];
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // Gió lạnh thổi mượt làm nền (không rào lách tách)
+            lpWind1 = Mathf.Lerp(lpWind1, white, 0.14f);
+            lpWind2 = Mathf.Lerp(lpWind2, lpWind1, 0.05f);
+            float coldWind = (lpWind1 - lpWind2 * 0.50f) * (0.58f + 0.42f * Mathf.Sin(2f * Mathf.PI * 1.5f * u)) * 0.45f;
+
+            // 3 kênh hạt mưa đá pha lê va chạm (âm thanh băng thủy tinh trong lanh canh 2200–4600Hz, hoàn toàn khác lửa cháy)
+            float iceHail = 0f;
+            for (int k = 0; k < 3; k++)
+            {
+                if (hEnv[k] < 0.02f && rng.NextDouble() < 0.0038)
+                {
+                    hEnv[k] = 0.55f + (float)rng.NextDouble() * 0.45f;
+                    hFreq[k] = 2200f + (float)rng.NextDouble() * 2300f;
+                    hPhase[k] = 0f;
+                }
+                hEnv[k] *= 0.9915f;
+                hPhase[k] += 2f * Mathf.PI * hFreq[k] / sampleRate;
+                // Hòa âm tinh thể băng (tỉ lệ phi hài 1.0 + 2.76 tạo tiếng băng/đá va nhau rất thật)
+                float crystalHit = (Mathf.Sin(hPhase[k]) * 0.68f + Mathf.Sin(hPhase[k] * 2.76f) * 0.32f) * hEnv[k];
+                iceHail += crystalHit * 0.36f;
+            }
+
+            samples[i] = coldWind + iceHail;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.35f));
+        NormalizePeak(samples, 0.90f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateThermalWarmthClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.62f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(758);
+        float lp = 0f;
+
+        // Tiếng ngọn lửa ấm bùng nhẹ + hợp âm ấm áp lan tỏa tan băng
+        float[] freqs = { 349.23f, 440.00f, 523.25f, 698.46f };
+        float[] starts = { 0.02f, 0.08f, 0.14f, 0.21f };
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.09f);
+            float warmWhoosh = lp * Mathf.Clamp01(u / 0.15f) * Mathf.Pow(1f - u, 1.5f) * 0.52f;
+
+            float glow = 0f;
+            for (int n = 0; n < freqs.Length; n++)
+            {
+                if (t < starts[n]) continue;
+                float nt = t - starts[n];
+                float env = Mathf.Clamp01(nt / 0.015f) * Mathf.Exp(-4.2f * nt / 0.42f);
+                glow += (Mathf.Sin(2f * Mathf.PI * freqs[n] * nt) + Mathf.Sin(4f * Mathf.PI * freqs[n] * nt) * 0.22f) * env * 0.28f;
+            }
+            samples[i] = warmWhoosh + glow;
+        }
+
+        NormalizePeak(samples, 0.78f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateFrostBiomePlaceClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.28f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(759);
+        float lp1 = 0f, lp2 = 0f;
+
+        // Tiếng đặt tuyết xốp mềm + ánh pha lê băng cực nhẹ
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp1 = Mathf.Lerp(lp1, white, 0.34f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.12f);
+            float snowCrunch = (lp1 - lp2 * 0.5f) * Mathf.Clamp01(u / 0.10f) * Mathf.Pow(1f - u, 2.0f) * 0.65f;
+            float crystal = t >= 0.04f
+                ? Mathf.Sin(2f * Mathf.PI * 1760f * (t - 0.04f)) * Mathf.Exp(-14f * (t - 0.04f)) * 0.22f
+                : 0f;
+            samples[i] = snowCrunch + crystal;
+        }
+
+        NormalizePeak(samples, 0.74f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    // =========================================================
+    // AMBIENT MÔI TRƯỜNG CHILL (SUỐI/THÁC, HỒ/ĐẦM LẦY, NÚI LỬA, GIÓ SA MẠC)
+    // =========================================================
+
+    private AudioClip CreateChillStreamClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(701);
+
+        float lp1 = 0f, lp2 = 0f, lp3 = 0f;
+        float b1Env = 0f, b1Freq = 620f, b1Phase = 0f;
+        float b2Env = 0f, b2Freq = 980f, b2Phase = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // Tiếng nước suối chảy & thác nhỏ rõ chất nước róc rách (band-pass mượt 450–2200Hz) nhưng cực chill, không rít
+            lp1 = Mathf.Lerp(lp1, white, 0.30f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.14f);
+            lp3 = Mathf.Lerp(lp3, lp2, 0.05f);
+            float babbleBand = (lp1 - lp2 * 0.62f) * (0.76f + 0.24f * Mathf.Sin(2f * Mathf.PI * 3f * u));
+            float waterBody = lp3 * 0.45f;
+
+            // 2 lớp bong bóng/giọt nước róc rách xen kẽ để nghe ra ngay tiếng suối chảy
+            if (rng.NextDouble() < 0.0018)
+            {
+                b1Env = 0.45f + (float)rng.NextDouble() * 0.35f;
+                b1Freq = 460f + (float)rng.NextDouble() * 440f;
+                b1Phase = 0f;
+            }
+            b1Env *= 0.9955f;
+            b1Freq += 280f / sampleRate;
+            b1Phase += 2f * Mathf.PI * b1Freq / sampleRate;
+
+            if (rng.NextDouble() < 0.0014)
+            {
+                b2Env = 0.38f + (float)rng.NextDouble() * 0.30f;
+                b2Freq = 880f + (float)rng.NextDouble() * 620f;
+                b2Phase = 0f;
+            }
+            b2Env *= 0.9942f;
+            b2Freq += 360f / sampleRate;
+            b2Phase += 2f * Mathf.PI * b2Freq / sampleRate;
+
+            float droplets = (Mathf.Sin(b1Phase) * b1Env + Mathf.Sin(b2Phase) * b2Env) * 0.36f;
+            samples[i] = babbleBand * 0.72f + waterBody + droplets;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.45f));
+        NormalizePeak(samples, 0.78f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateChillMarshClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(702);
+
+        float lpWater = 0f, lpMid = 0f;
+        float dropEnv = 0f, dropFreq = 520f, dropPhase = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // Nước hồ sen / đầm lầy gợn sóng êm + tiếng giọt nước rõ nhẹ
+            lpMid = Mathf.Lerp(lpMid, white, 0.16f);
+            lpWater = Mathf.Lerp(lpWater, lpMid, 0.08f);
+            float lap = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 2f * u);
+
+            if (rng.NextDouble() < 0.00085)
+            {
+                dropEnv = 0.48f;
+                dropFreq = 420f + (float)rng.NextDouble() * 380f;
+                dropPhase = 0f;
+            }
+            dropEnv *= 0.9948f;
+            dropFreq += 310f / sampleRate;
+            dropPhase += 2f * Mathf.PI * dropFreq / sampleRate;
+            float plip = Mathf.Sin(dropPhase) * dropEnv * 0.42f;
+
+            samples[i] = (lpWater * 0.70f + (lpMid - lpWater) * 0.35f) * lap + plip;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.45f));
+        NormalizePeak(samples, 0.72f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateChillVolcanoClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(703);
+
+        float deep = 0f;
+        float bubbleEnv = 0f;
+        float bubblePhase = 0f;
+        float bubbleFreq = 110f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // Tiếng địa nhiệt trầm ấm + bọt dung nham sôi ùng ục rõ ràng mà không ồn
+            deep = Mathf.Lerp(deep, white, 0.028f);
+            float pulse = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 1.5f * u);
+
+            if (rng.NextDouble() < 0.00075)
+            {
+                bubbleEnv = 0.52f;
+                bubbleFreq = 92f + (float)rng.NextDouble() * 88f;
+                bubblePhase = 0f;
+            }
+            bubbleEnv *= 0.9968f;
+            bubbleFreq += 65f / sampleRate;
+            bubblePhase += 2f * Mathf.PI * bubbleFreq / sampleRate;
+            float lavaBubble = Mathf.Sin(bubblePhase) * bubbleEnv * 0.45f;
+
+            samples[i] = deep * pulse * 0.80f + lavaBubble;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.4f));
+        NormalizePeak(samples, 0.74f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateChillDesertWindClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(704);
+
+        float lp1 = 0f, lp2 = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp1 = Mathf.Lerp(lp1, white, 0.055f);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.14f);
+            float breeze = (lp1 - lp2 * 0.65f) * (0.45f + 0.55f * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * 1f * u)));
+            samples[i] = breeze;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.45f));
+        NormalizePeak(samples, 0.36f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    // =========================================================
+    // 3 THIÊN TAI ĐẢO 3 (SANDSTORM, HEATWAVE, VOLCANIC ERUPTION)
+    // =========================================================
+
+    private AudioClip CreateSandstormClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(705);
+
+        // Bão cát Đảo 3: tiếng gió hoang mạc hú uốn lượn rõ đợt + hạt cát khô quét xào xạc mạnh theo từng cơn gió
+        float lpWind = 0f, lpDeep = 0f, prevWhite = 0f;
+        float howlPhase1 = 0f, howlPhase2 = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // 2 đợt gió bão cát cuộn lên rõ rệt trong 6 giây
+            float gust = 0.30f + 0.70f * Mathf.Pow(0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * 2f * u), 1.2f);
+            lpWind = Mathf.Lerp(lpWind, white, Mathf.Lerp(0.10f, 0.26f, gust));
+            lpDeep = Mathf.Lerp(lpDeep, white, 0.03f);
+
+            // Tiếng hạt cát khô quét sắc nét (high-mid sand grit) khác hẳn tiếng mưa/bão tuyết
+            float sandGrit = (white - prevWhite * 0.65f) * 0.28f * gust;
+            prevWhite = white;
+
+            // Tiếng gió rít qua đụn cát (2 tầng hài thanh ấm uốn lượn 290->620Hz)
+            float f1 = Mathf.Lerp(290f, 580f, gust);
+            float f2 = f1 * 1.49f;
+            howlPhase1 += 2f * Mathf.PI * f1 / sampleRate;
+            howlPhase2 += 2f * Mathf.PI * f2 / sampleRate;
+            float windHowl = (Mathf.Sin(howlPhase1) * 0.24f + Mathf.Sin(howlPhase2) * 0.11f) * gust;
+
+            samples[i] = lpWind * gust * 0.68f + lpDeep * 0.35f + sandGrit + windHowl;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.4f));
+        NormalizePeak(samples, 0.88f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateHeatwaveClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(706);
+
+        // Sóng địa nhiệt Đảo 3: luồng hơi nóng phập phồng cộng hưởng + tiếng hơi nước nóng xì rít nhẹ (khác hẳn hạn hán & cháy rừng)
+        float lpHeat = 0f, prevWhite = 0f;
+        float dronePhase = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            float wavePulse = 0.38f + 0.62f * (0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * 3f * u));
+            lpHeat = Mathf.Lerp(lpHeat, white, 0.06f);
+            float steamHiss = (white - prevWhite * 0.80f) * 0.14f * wavePulse;
+            prevWhite = white;
+
+            // Cộng hưởng vòm địa nhiệt rung lăn tăn (115Hz -> 132Hz)
+            float f0 = Mathf.Lerp(112f, 134f, wavePulse);
+            dronePhase += 2f * Mathf.PI * f0 / sampleRate;
+            float thermalHum = (Mathf.Sin(dronePhase) * 0.42f
+                              + Mathf.Sin(dronePhase * 1.5f) * 0.22f
+                              + Mathf.Sin(dronePhase * 2.0f) * 0.12f) * wavePulse;
+
+            // Tiếng nắng gắt/hơi nóng rung nhẹ tần số cao
+            float mirage = Mathf.Sin(2f * Mathf.PI * 1950f * t)
+                         * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 9f * t)) * 0.06f * wavePulse;
+
+            samples[i] = lpHeat * 0.52f + thermalHum + steamHiss + mirage;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.4f));
+        NormalizePeak(samples, 0.88f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateVolcanicEruptionClip(string name, float duration)
+    {
+        const int sampleRate = 22050;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(707);
+
+        // Núi lửa phun trào Đảo 3: giàu dải trung-trầm (140-750Hz) để nghe RÕ MỒN MỘT kể cả trên loa laptop:
+        // gồm tiếng cột khí/tro phun trào ầm ầm + 3 đợt nổ phun dung nham vang rền + tiếng bọt magma sôi ùng ục
+        float roarLp1 = 0f, roarLp2 = 0f;
+        float jetPhase = 0f;
+        float magmaEnv = 0f, magmaFreq = 165f, magmaPhase = 0f;
+        float[] boomStarts = { 0.25f, 2.35f, 4.30f };
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // 1. Luồng khí & cột tro núi lửa phun mạnh (dải 180-750Hz nghe rất rõ trên loa laptop)
+            roarLp1 = Mathf.Lerp(roarLp1, white, 0.16f);
+            roarLp2 = Mathf.Lerp(roarLp2, roarLp1, 0.045f);
+            float surge = 0.50f + 0.50f * Mathf.Sin(2f * Mathf.PI * 1.5f * u);
+            float ashJet = (roarLp1 - roarLp2 * 0.35f) * surge * 0.72f + roarLp2 * 0.65f;
+
+            // 2. 3 đợt nổ phun trào trầm vang (có đủ họa âm 180-480Hz để loa laptop nghe rõ lực nổ "ÙM-ẦM!")
+            float boomSum = 0f;
+            for (int b = 0; b < boomStarts.Length; b++)
+            {
+                float dt = t - boomStarts[b];
+                if (dt >= 0f && dt < 1.55f)
+                {
+                    float bu = dt / 1.55f;
+                    float env = Mathf.Clamp01(dt / 0.025f) * Mathf.Exp(-2.4f * bu);
+                    float f0 = Mathf.Lerp(210f, 88f, Mathf.Pow(bu, 0.55f));
+                    float tone = Mathf.Sin(2f * Mathf.PI * f0 * dt) * 0.55f
+                               + Mathf.Sin(2f * Mathf.PI * (f0 * 1.52f) * dt) * 0.35f
+                               + Mathf.Sin(2f * Mathf.PI * (f0 * 2.15f) * dt) * 0.22f;
+                    float blastRoar = roarLp1 * 0.95f;
+                    boomSum += (tone + blastRoar) * env;
+                }
+            }
+
+            // 3. Bọt dung nham magma sôi ùng ục ở dải 160-360Hz (rất rõ chất dung nham đặc, không giống cháy rừng)
+            if (rng.NextDouble() < 0.0020)
+            {
+                magmaEnv = 0.72f + (float)rng.NextDouble() * 0.28f;
+                magmaFreq = 155f + (float)rng.NextDouble() * 110f;
+                magmaPhase = 0f;
+            }
+            magmaEnv *= 0.9952f;
+            magmaFreq += 190f / sampleRate;
+            magmaPhase += 2f * Mathf.PI * magmaFreq / sampleRate;
+            float magmaBloop = (Mathf.Sin(magmaPhase) * 0.75f + Mathf.Sin(magmaPhase * 2f) * 0.25f) * magmaEnv * 0.45f;
+
+            // Nền rung ấm 128Hz nhẹ
+            jetPhase += 2f * Mathf.PI * (124f + 16f * surge) / sampleRate;
+            float warmCore = Mathf.Sin(jetPhase) * 0.16f * surge;
+
+            samples[i] = ashJet * 0.65f + boomSum * 0.90f + magmaBloop + warmCore;
+        }
+
+        ApplySeamlessLoopCrossfade(samples, Mathf.RoundToInt(sampleRate * 0.45f));
+        NormalizePeak(samples, 0.94f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    // =========================================================
+    // SFX THẺ BÀI SPECIAL & CÔNG TRÌNH
+    // =========================================================
+
+    private AudioClip CreateRiverPlaceClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.42f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(711);
+        float lp = 0f;
+        float plopPhase = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp = Mathf.Lerp(lp, white, 0.14f);
+
+            float plopFreq = Mathf.Lerp(320f, 680f, Mathf.Clamp01(u / 0.32f));
+            plopPhase += 2f * Mathf.PI * plopFreq / sampleRate;
+            float plop = Mathf.Sin(plopPhase) * Mathf.Exp(-9f * u) * 0.55f;
+            float ripple = lp * Mathf.Clamp01(u / 0.12f) * Mathf.Pow(1f - u, 1.5f) * 0.45f;
+            samples[i] = plop + ripple;
+        }
+
+        NormalizePeak(samples, 0.68f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateTerraformClip(string name, bool raising)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.28f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(raising ? 712 : 713);
+        float lp = 0f;
+        float phase = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float f = raising ? Mathf.Lerp(130f, 260f, u) : Mathf.Lerp(240f, 110f, u);
+            phase += 2f * Mathf.PI * f / sampleRate;
+            float body = Mathf.Sin(phase) * 0.65f;
+            lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.12f);
+            float env = Mathf.Clamp01(u / 0.10f) * Mathf.Pow(1f - u, 1.6f);
+            samples[i] = (body + lp * 0.45f) * env;
+        }
+
+        NormalizePeak(samples, 0.72f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateCardReturnClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.22f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(714);
+        float lp = 0f;
+        float phase = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float f = Mathf.Lerp(360f, 740f, u);
+            phase += 2f * Mathf.PI * f / sampleRate;
+            lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.22f);
+            float env = Mathf.Sin(u * Mathf.PI);
+            samples[i] = (Mathf.Sin(phase) * 0.45f + lp * 0.55f) * env;
+        }
+
+        NormalizePeak(samples, 0.68f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateWindSweepClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.55f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(715);
+        float lp1 = 0f, lp2 = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float u = (float)i / sampleCount;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            float cutoff = Mathf.Lerp(0.06f, 0.24f, Mathf.Sin(u * Mathf.PI));
+            lp1 = Mathf.Lerp(lp1, white, cutoff);
+            lp2 = Mathf.Lerp(lp2, lp1, 0.25f);
+            float env = Mathf.Pow(Mathf.Sin(u * Mathf.PI), 1.3f);
+            samples[i] = (lp1 - lp2 * 0.5f) * env;
+        }
+
+        NormalizePeak(samples, 0.66f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateDivineRevivalClip(string name)
+    {
+        return CreateToneSequenceClip(
+            name,
+            new[] { 523.25f, 659.25f, 783.99f, 1046.50f, 1318.51f },
+            new[] { 0.00f, 0.06f, 0.12f, 0.18f, 0.25f },
+            new[] { 0.30f, 0.32f, 0.36f, 0.42f, 0.58f },
+            harmonic2: 0.32f,
+            volume: 0.36f,
+            decayRate: 3.4f);
+    }
+
+    private AudioClip CreateBuildingPlaceClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.32f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(716);
+        float lp = 0f;
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp = Mathf.Lerp(lp, white, 0.16f);
+
+            // 2 nhịp đặt gỗ/đá ấm chắc (0.00s và 0.09s) + nốt ấm nhẹ
+            float hit1 = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(190f, 92f, Mathf.Clamp01(t / 0.10f)) * t) * Mathf.Exp(-24f * t);
+            float t2 = t - 0.09f;
+            float hit2 = t2 >= 0f ? Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(260f, 135f, Mathf.Clamp01(t2 / 0.12f)) * t2) * Mathf.Exp(-18f * t2) * 0.85f : 0f;
+            float chime = t2 >= 0f ? Mathf.Sin(2f * Mathf.PI * 587.33f * t2) * Mathf.Exp(-10f * t2) * 0.24f : 0f;
+            samples[i] = hit1 * 0.75f + hit2 + lp * Mathf.Exp(-12f * u) * 0.25f + chime;
+        }
+
+        NormalizePeak(samples, 0.76f);
         AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
@@ -1177,12 +2390,12 @@ public class GameAudioManager : MonoBehaviour
                 starts = new[] { 0.00f }, durations = new[] { 0.52f },
                 harmonic2 = 0.55f, harmonic3 = 0.30f, vibratoHz = 5f, vibratoDepth = 0.025f, decayRate = 2.6f
             },
-            // 4. Reedle (Ếch xanh - tiếng "ộp ộp" vang giòn)
+            // 4. Reedle (Nhái/Ếch cây Đảo 2 - tiếng "kíp-kíp-kíp" 3 nhịp cao giòn, tách hẳn Frondle & Puddleaf)
             new CreatureVoiceSpec {
                 key = "reedle",
-                startFreqs = new[] { 270f, 300f }, endFreqs = new[] { 540f, 590f },
-                starts = new[] { 0.00f, 0.16f }, durations = new[] { 0.11f, 0.13f },
-                harmonic2 = 0.45f, harmonic3 = 0.20f, vibratoHz = 24f, vibratoDepth = 0.05f, decayRate = 5.0f
+                startFreqs = new[] { 680f, 760f, 720f }, endFreqs = new[] { 960f, 1060f, 990f },
+                starts = new[] { 0.00f, 0.085f, 0.17f }, durations = new[] { 0.06f, 0.06f, 0.075f },
+                harmonic2 = 0.30f, harmonic3 = 0.12f, vibratoHz = 36f, vibratoDepth = 0.04f, decayRate = 6.8f
             },
             // 5. Lotelle (Thiên nga - tiếng kêu thanh tao ngân nhẹ)
             new CreatureVoiceSpec {
@@ -1212,12 +2425,12 @@ public class GameAudioManager : MonoBehaviour
                 starts = new[] { 0.00f, 0.12f }, durations = new[] { 0.10f, 0.14f },
                 harmonic2 = 0.36f, harmonic3 = 0.15f, vibratoHz = 14f, vibratoDepth = 0.03f, decayRate = 5.2f
             },
-            // 9. Puddleaf (Cóc hoa - tiếng "ộp" trầm ồm đặc trưng)
+            // 9. Puddleaf (Cóc hoa Đảo 2 - 1 tiếng "ừm-ồm..." bass trầm dài, khác hẳn Frondle & Reedle)
             new CreatureVoiceSpec {
                 key = "puddleaf",
-                startFreqs = new[] { 145f, 130f }, endFreqs = new[] { 235f, 195f },
-                starts = new[] { 0.00f, 0.19f }, durations = new[] { 0.15f, 0.18f },
-                harmonic2 = 0.55f, harmonic3 = 0.28f, vibratoHz = 22f, vibratoDepth = 0.06f, decayRate = 4.4f
+                startFreqs = new[] { 112f }, endFreqs = new[] { 165f },
+                starts = new[] { 0.00f }, durations = new[] { 0.42f },
+                harmonic2 = 0.60f, harmonic3 = 0.32f, vibratoHz = 18f, vibratoDepth = 0.07f, decayRate = 3.2f
             },
             // 10. Heliko (Chim vẹt - tiếng huýt/kêu vẹt rộn ràng)
             new CreatureVoiceSpec {
@@ -1226,14 +2439,453 @@ public class GameAudioManager : MonoBehaviour
                 starts = new[] { 0.00f, 0.12f }, durations = new[] { 0.10f, 0.16f },
                 harmonic2 = 0.38f, harmonic3 = 0.18f, vibratoHz = 18f, vibratoDepth = 0.04f, decayRate = 4.5f
             },
+            // 11. Bramblet (Hươu rừng - tiếng kêu mềm ấm dịu dàng)
+            new CreatureVoiceSpec {
+                key = "bramblet",
+                startFreqs = new[] { 560f, 490f }, endFreqs = new[] { 620f, 410f },
+                starts = new[] { 0.00f, 0.17f }, durations = new[] { 0.15f, 0.22f },
+                harmonic2 = 0.42f, harmonic3 = 0.16f, vibratoHz = 9f, vibratoDepth = 0.025f, decayRate = 3.8f
+            },
+            // 12. Petaluff (Sâu bướm - tiếng ríu nhỏ dễ thương)
+            new CreatureVoiceSpec {
+                key = "petaluff",
+                startFreqs = new[] { 1420f, 1680f }, endFreqs = new[] { 1760f, 1520f },
+                starts = new[] { 0.00f, 0.08f }, durations = new[] { 0.065f, 0.075f },
+                harmonic2 = 0.18f, harmonic3 = 0.06f, vibratoHz = 22f, vibratoDepth = 0.03f, decayRate = 6.2f
+            },
+            // 13. Craggle (Cua rêu - tiếng càng gõ "tách tách tách" vui tai)
+            new CreatureVoiceSpec {
+                key = "craggle",
+                startFreqs = new[] { 860f, 1040f, 920f }, endFreqs = new[] { 420f, 510f, 460f },
+                starts = new[] { 0.00f, 0.085f, 0.17f }, durations = new[] { 0.045f, 0.045f, 0.055f },
+                harmonic2 = 0.35f, harmonic3 = 0.22f, vibratoHz = 0f, vibratoDepth = 0f, decayRate = 9.0f
+            },
+            // 14. Iriwing (Chuồn chuồn - tiếng vỗ cánh mỏng rung nhẹ lấp lánh)
+            new CreatureVoiceSpec {
+                key = "iriwing",
+                startFreqs = new[] { 620f, 680f }, endFreqs = new[] { 740f, 590f },
+                starts = new[] { 0.00f, 0.14f }, durations = new[] { 0.15f, 0.16f },
+                harmonic2 = 0.26f, harmonic3 = 0.12f, vibratoHz = 44f, vibratoDepth = 0.075f, decayRate = 4.6f
+            },
+            // --- ĐẢO 3: EMBER DUNE (16 LOÀI) ---
+            // 15. Sparkrunner (Chim chạy bộ sa mạc - "míp-míp!" luyến xuống nhanh, khác hẳn sóc Spriglide)
+            new CreatureVoiceSpec {
+                key = "sparkrunner",
+                startFreqs = new[] { 1620f, 1480f }, endFreqs = new[] { 1180f, 1020f },
+                starts = new[] { 0.00f, 0.11f }, durations = new[] { 0.085f, 0.10f },
+                harmonic2 = 0.28f, harmonic3 = 0.12f, vibratoHz = 10f, vibratoDepth = 0.02f, decayRate = 5.4f
+            },
+            // 16. Gildscarab (Bọ hung vàng - cánh vo ve nhẹ kèm ánh leng keng)
+            new CreatureVoiceSpec {
+                key = "gildscarab",
+                startFreqs = new[] { 480f, 1760f }, endFreqs = new[] { 540f, 1980f },
+                starts = new[] { 0.00f, 0.06f }, durations = new[] { 0.22f, 0.16f },
+                harmonic2 = 0.30f, harmonic3 = 0.14f, vibratoHz = 48f, vibratoDepth = 0.065f, decayRate = 4.5f
+            },
+            // 17. Agavethorn (Thằn lằn gai xương rồng - tiếng tặc lưỡi / rít nhỏ ấm)
+            new CreatureVoiceSpec {
+                key = "agavethorn",
+                startFreqs = new[] { 640f, 520f }, endFreqs = new[] { 380f, 320f },
+                starts = new[] { 0.00f, 0.11f }, durations = new[] { 0.08f, 0.12f },
+                harmonic2 = 0.42f, harmonic3 = 0.22f, vibratoHz = 30f, vibratoDepth = 0.05f, decayRate = 6.0f
+            },
+            // 18. Ambersting (Bọ cạp hổ phách - tiếng càng kẹp sắc + rít cao tách biệt khỏi cua Craggle)
+            new CreatureVoiceSpec {
+                key = "ambersting",
+                startFreqs = new[] { 1680f, 1340f }, endFreqs = new[] { 820f, 1920f },
+                starts = new[] { 0.00f, 0.09f }, durations = new[] { 0.045f, 0.13f },
+                harmonic2 = 0.45f, harmonic3 = 0.30f, vibratoHz = 38f, vibratoDepth = 0.06f, decayRate = 7.2f
+            },
+            // 19. Pyrosable (Linh dương sừng lửa - tiếng "be-eee" thanh ấm)
+            new CreatureVoiceSpec {
+                key = "pyrosable",
+                startFreqs = new[] { 340f, 360f }, endFreqs = new[] { 410f, 310f },
+                starts = new[] { 0.00f, 0.16f }, durations = new[] { 0.17f, 0.24f },
+                harmonic2 = 0.50f, harmonic3 = 0.24f, vibratoHz = 18f, vibratoDepth = 0.055f, decayRate = 3.4f
+            },
+            // 20. Sunquill (Chim thư ký chân dài - hót giòn 2 nhịp)
+            new CreatureVoiceSpec {
+                key = "sunquill",
+                startFreqs = new[] { 860f, 1140f }, endFreqs = new[] { 1220f, 890f },
+                starts = new[] { 0.00f, 0.13f }, durations = new[] { 0.11f, 0.16f },
+                harmonic2 = 0.34f, harmonic3 = 0.14f, vibratoHz = 14f, vibratoDepth = 0.03f, decayRate = 4.6f
+            },
+            // 21. Floradiloph (Khủng long mào hoa - "khì-chíp" tinh nghịch)
+            new CreatureVoiceSpec {
+                key = "floradiloph",
+                startFreqs = new[] { 540f, 980f }, endFreqs = new[] { 880f, 1480f },
+                starts = new[] { 0.00f, 0.10f }, durations = new[] { 0.09f, 0.13f },
+                harmonic2 = 0.38f, harmonic3 = 0.16f, vibratoHz = 26f, vibratoDepth = 0.045f, decayRate = 5.4f
+            },
+            // 22. Prismfin (Cá chuồn ngũ sắc - tiếng cá nhảy vỗ nước "tõm-tách" trong trẻo)
+            new CreatureVoiceSpec {
+                key = "prismfin",
+                startFreqs = new[] { 340f, 760f, 1120f }, endFreqs = new[] { 860f, 1280f, 1420f },
+                starts = new[] { 0.00f, 0.065f, 0.13f }, durations = new[] { 0.075f, 0.085f, 0.11f },
+                harmonic2 = 0.22f, harmonic3 = 0.08f, vibratoHz = 12f, vibratoDepth = 0.02f, decayRate = 6.0f
+            },
+            // 23. Vapormel (Lạc đà suối hơi nước - tiếng gừ trầm hiền lành)
+            new CreatureVoiceSpec {
+                key = "vapormel",
+                startFreqs = new[] { 168f, 195f }, endFreqs = new[] { 192f, 152f },
+                starts = new[] { 0.00f, 0.20f }, durations = new[] { 0.20f, 0.28f },
+                harmonic2 = 0.52f, harmonic3 = 0.26f, vibratoHz = 9f, vibratoDepth = 0.035f, decayRate = 3.2f
+            },
+            // 24. Miraray (Cá đuối bay ảo ảnh - tiếng ngân du dương mềm mại như chuông nước)
+            new CreatureVoiceSpec {
+                key = "miraray",
+                startFreqs = new[] { 392f, 523.25f }, endFreqs = new[] { 466.16f, 587.33f },
+                starts = new[] { 0.00f, 0.14f }, durations = new[] { 0.32f, 0.42f },
+                harmonic2 = 0.24f, harmonic3 = 0.08f, vibratoHz = 5.5f, vibratoDepth = 0.025f, decayRate = 2.6f
+            },
+            // 25. Miragelynx (Linh miêu ảo ảnh - tiếng mèo rừng "meo-gừ" thanh thoát)
+            new CreatureVoiceSpec {
+                key = "miragelynx",
+                startFreqs = new[] { 520f, 680f }, endFreqs = new[] { 780f, 440f },
+                starts = new[] { 0.00f, 0.11f }, durations = new[] { 0.12f, 0.24f },
+                harmonic2 = 0.40f, harmonic3 = 0.18f, vibratoHz = 11f, vibratoDepth = 0.03f, decayRate = 3.6f
+            },
+            // 26. Cinderlotl (Kỳ nhông lửa Axolotl - tiếng "chíp-chụt" dễ thương)
+            new CreatureVoiceSpec {
+                key = "cinderlotl",
+                startFreqs = new[] { 780f, 620f }, endFreqs = new[] { 1260f, 940f },
+                starts = new[] { 0.00f, 0.11f }, durations = new[] { 0.09f, 0.11f },
+                harmonic2 = 0.28f, harmonic3 = 0.10f, vibratoHz = 16f, vibratoDepth = 0.03f, decayRate = 5.6f
+            },
+            // 27. Ashplume (Hồng hạc tro hồng - 3 nhịp "kéc-kéc-kéc" mũi giòn, khác hẳn thiên nga Lotelle)
+            new CreatureVoiceSpec {
+                key = "ashplume",
+                startFreqs = new[] { 560f, 590f, 540f }, endFreqs = new[] { 480f, 510f, 450f },
+                starts = new[] { 0.00f, 0.11f, 0.22f }, durations = new[] { 0.08f, 0.08f, 0.11f },
+                harmonic2 = 0.58f, harmonic3 = 0.34f, vibratoHz = 16f, vibratoDepth = 0.03f, decayRate = 5.8f
+            },
+            // 28. Calderoise (Rùa đá dung nham - tiếng rền siêu trầm 84Hz chậm rãi, khác hẳn bò Heathorn & lạc đà Vapormel)
+            new CreatureVoiceSpec {
+                key = "calderoise",
+                startFreqs = new[] { 86f }, endFreqs = new[] { 66f },
+                starts = new[] { 0.00f }, durations = new[] { 0.62f },
+                harmonic2 = 0.42f, harmonic3 = 0.16f, vibratoHz = 3.2f, vibratoDepth = 0.015f, decayRate = 2.1f
+            },
+            // --- ĐẢO 4: FROSTVEIL (8 LOÀI — HOÀN TOÀN KHÔNG TRÙNG VỚI 32 LOÀI ĐẢO 1–3) ---
+            // 29. Narvelis (Kỳ lân biển / Hải cẩu băng - tiếng kêu ngân vui "ó-òoo" kiểu hải cẩu)
+            new CreatureVoiceSpec {
+                key = "narvelis",
+                startFreqs = new[] { 490f, 640f }, endFreqs = new[] { 780f, 430f },
+                starts = new[] { 0.00f, 0.14f }, durations = new[] { 0.15f, 0.28f },
+                harmonic2 = 0.46f, harmonic3 = 0.18f, vibratoHz = 12f, vibratoDepth = 0.03f, decayRate = 3.2f
+            },
+            // 30. Laprism (Thủy quái cổ dài hoa pha lê - tiếng hát trầm ấm du dương 3 nốt kiểu cá voi hiền)
+            new CreatureVoiceSpec {
+                key = "laprism",
+                startFreqs = new[] { 220f, 261.63f, 196f }, endFreqs = new[] { 246.94f, 233.08f, 185f },
+                starts = new[] { 0.00f, 0.18f, 0.36f }, durations = new[] { 0.22f, 0.22f, 0.30f },
+                harmonic2 = 0.28f, harmonic3 = 0.10f, vibratoHz = 4.5f, vibratoDepth = 0.02f, decayRate = 2.6f
+            },
+            // 31. Yukiveil (Chồn tuyết trắng - 4 tiếng "chít-chít-chít-chít" nhỏ nhanh, lanh lợi)
+            new CreatureVoiceSpec {
+                key = "yukiveil",
+                startFreqs = new[] { 1960f, 2180f, 2040f, 2260f }, endFreqs = new[] { 1640f, 1820f, 1720f, 1880f },
+                starts = new[] { 0.00f, 0.06f, 0.12f, 0.18f }, durations = new[] { 0.048f, 0.048f, 0.048f, 0.065f },
+                harmonic2 = 0.16f, harmonic3 = 0.06f, vibratoHz = 0f, vibratoDepth = 0f, decayRate = 7.8f
+            },
+            // 32. Auroradon (Khủng long cổ dài cực quang - rền trầm ngân dài kèm hòa âm cực quang)
+            new CreatureVoiceSpec {
+                key = "auroradon",
+                startFreqs = new[] { 132f, 528f }, endFreqs = new[] { 176f, 704f },
+                starts = new[] { 0.00f, 0.08f }, durations = new[] { 0.64f, 0.56f },
+                harmonic2 = 0.44f, harmonic3 = 0.20f, vibratoHz = 6.0f, vibratoDepth = 0.025f, decayRate = 2.2f
+            },
+            // 33. Cresselune (Linh thú trăng lưỡi liềm - 4 nốt chuông hạc pha lê ánh trăng trong trẻo)
+            new CreatureVoiceSpec {
+                key = "cresselune",
+                startFreqs = new[] { 659.25f, 880f, 1174.66f, 1567.98f }, endFreqs = new[] { 659.25f, 880f, 1174.66f, 1567.98f },
+                starts = new[] { 0.00f, 0.075f, 0.15f, 0.225f }, durations = new[] { 0.26f, 0.28f, 0.30f, 0.40f },
+                harmonic2 = 0.22f, harmonic3 = 0.06f, vibratoHz = 5.0f, vibratoDepth = 0.012f, decayRate = 3.5f
+            },
         };
 
         for (int i = 0; i < specs.Length; i++)
             creatureVoiceClips[specs[i].key] = CreateCreatureVoiceClip(specs[i]);
 
-        // Ghi đè bằng bộ tổng hợp formant chuyên biệt cho Dandrift (chó con sủa "gâu gâu") và Heathorn (bò kêu "ùm bò...")
+        // Ghi đè bằng bộ tổng hợp formant chuyên biệt cho các loài đặc thù
         creatureVoiceClips["dandrift"] = CreatePuppyBarkClip("SFX_Voice_dandrift");
         creatureVoiceClips["heathorn"] = CreateCowMooClip("SFX_Voice_heathorn");
+        creatureVoiceClips["galume"] = CreatePeacockCallClip("SFX_Voice_galume");
+        creatureVoiceClips["frondle"] = CreateFrogCroakClip("SFX_Voice_frondle");
+        creatureVoiceClips["mesamoth"] = CreateMammothTrumpetClip("SFX_Voice_mesamoth");
+        creatureVoiceClips["pyrohawk"] = CreateHawkCryClip("SFX_Voice_pyrohawk");
+        creatureVoiceClips["rimechime"] = CreateSnowOwlClip("SFX_Voice_rimechime");
+        creatureVoiceClips["glacistalk"] = CreateIceDrakeClip("SFX_Voice_glacistalk");
+        creatureVoiceClips["smilofrost"] = CreateFrostTigerGrowlClip("SFX_Voice_smilofrost");
+    }
+
+    private AudioClip CreateSnowOwlClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.68f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+
+        // Tiếng cú tuyết "hú... hú-ù" êm trầm như sáo gỗ + chút chuông băng cực nhẹ ở cuối
+        float[] hootStarts = { 0.00f, 0.23f };
+        float[] hootDurs = { 0.17f, 0.36f };
+        for (int b = 0; b < hootStarts.Length; b++)
+        {
+            int sIdx = Mathf.RoundToInt(hootStarts[b] * sampleRate);
+            int cnt = Mathf.Min(Mathf.RoundToInt(hootDurs[b] * sampleRate), sampleCount - sIdx);
+            float phase = 0f;
+            for (int i = 0; i < cnt; i++)
+            {
+                float nt = (float)i / sampleRate;
+                float u = (float)i / cnt;
+                float f0 = b == 0 ? Mathf.Lerp(430f, 465f, u) : Mathf.Lerp(455f, 365f, Mathf.Pow(u, 0.8f));
+                f0 *= 1f + 0.015f * Mathf.Sin(2f * Mathf.PI * 6f * nt);
+                phase += 2f * Mathf.PI * f0 / sampleRate;
+                float flute = Mathf.Sin(phase) * 0.88f + Mathf.Sin(phase * 2f) * 0.14f;
+                float env = Mathf.Sin(u * Mathf.PI);
+                samples[sIdx + i] += flute * env;
+            }
+        }
+        int chimeIdx = Mathf.RoundToInt(0.32f * sampleRate);
+        for (int i = chimeIdx; i < sampleCount; i++)
+        {
+            float dt = (float)(i - chimeIdx) / sampleRate;
+            samples[i] += Mathf.Sin(2f * Mathf.PI * 2093f * dt) * Mathf.Exp(-9f * dt) * 0.18f;
+        }
+
+        NormalizePeak(samples, 0.82f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateIceDrakeClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.65f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(761);
+
+        // Tiếng rồng băng gầm nhẹ trầm + hơi lạnh pha lê thổi ra
+        float phase = 0f, lp = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            float f0 = Mathf.Lerp(122f, 86f, u) * (1f + 0.03f * Mathf.Sin(2f * Mathf.PI * 24f * t));
+            phase += 2f * Mathf.PI * f0 / sampleRate;
+            float growl = (Mathf.Sin(phase) + Mathf.Sin(phase * 2f) * 0.55f + Mathf.Sin(phase * 3f) * 0.30f) * Mathf.Exp(-3.2f * u);
+            lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.24f);
+            float frostBreath = lp * Mathf.Clamp01((u - 0.18f) / 0.20f) * Mathf.Pow(1f - u, 1.4f) * 0.55f;
+            float shimmer = Mathf.Sin(2f * Mathf.PI * 1661f * t) * Mathf.Clamp01((u - 0.22f) / 0.18f) * Mathf.Pow(1f - u, 1.8f) * 0.14f;
+            samples[i] = (growl * 0.65f + frostBreath + shimmer) * Mathf.Clamp01(t / 0.03f);
+        }
+
+        NormalizePeak(samples, 0.82f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateFrostTigerGrowlClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.62f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+        var rng = new System.Random(762);
+
+        // Tiếng hổ răng kiếm băng gầm trầm ấm "grừ-ừm" uy lực (rung cổ họng 26Hz)
+        float phase = 0f, lp = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            float f0 = Mathf.Lerp(102f, 68f, Mathf.Pow(u, 0.75f));
+            phase += 2f * Mathf.PI * f0 / sampleRate;
+
+            float vocal = 0f;
+            for (int h = 1; h <= 7; h++)
+            {
+                float hf = f0 * h;
+                float form = Mathf.Exp(-Mathf.Pow((hf - 360f) / 220f, 2f));
+                vocal += Mathf.Sin(phase * h) * (1f / Mathf.Pow(h, 0.8f)) * (0.30f + 0.90f * form);
+            }
+            float rumbleMod = 0.62f + 0.38f * Mathf.Sin(2f * Mathf.PI * 26f * t);
+            float breath = ((float)rng.NextDouble() * 2f - 1f) * 0.12f;
+            lp = Mathf.Lerp(lp, (vocal * rumbleMod + breath), 0.28f);
+            float env = Mathf.Clamp01(t / 0.035f) * (u > 0.68f ? Mathf.Pow(1f - (u - 0.68f) / 0.32f, 1.5f) : 1f);
+            samples[i] = lp * env;
+        }
+
+        NormalizePeak(samples, 0.84f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateMammothTrumpetClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.78f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+
+        // Tiếng voi ma mút rống trầm ấm "bù-ùuu..." (lọc mềm để ấm tai, không gắt)
+        float phase = 0f;
+        float lp = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            float f0 = u < 0.30f
+                ? Mathf.Lerp(185f, 340f, Mathf.Pow(u / 0.30f, 0.8f))
+                : Mathf.Lerp(340f, 215f, (u - 0.30f) / 0.70f);
+            f0 *= 1f + 0.025f * Mathf.Sin(2f * Mathf.PI * 11f * t);
+            phase += 2f * Mathf.PI * f0 / sampleRate;
+
+            float horn = 0f;
+            for (int h = 1; h <= 7; h++)
+            {
+                float hf = f0 * h;
+                float formant = Mathf.Exp(-Mathf.Pow((hf - 720f) / 340f, 2f));
+                horn += Mathf.Sin(phase * h) * (1f / Mathf.Pow(h, 0.85f)) * (0.30f + 0.90f * formant);
+            }
+
+            lp = Mathf.Lerp(lp, horn, 0.26f);
+            float atk = Mathf.Clamp01(t / 0.045f);
+            float rel = u > 0.70f ? Mathf.Pow(1f - (u - 0.70f) / 0.30f, 1.5f) : 1f;
+            samples[i] = lp * atk * rel;
+        }
+
+        NormalizePeak(samples, 0.80f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateHawkCryClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.60f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+
+        // Tiếng chim ưng / phượng hoàng lửa "ki-éee..." vang thanh, gọn nhẹ không chói
+        float phase = 0f;
+        float lp = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+            float f0 = u < 0.18f
+                ? Mathf.Lerp(1180f, 1520f, u / 0.18f)
+                : Mathf.Lerp(1520f, 940f, Mathf.Pow((u - 0.18f) / 0.82f, 0.9f));
+            f0 *= 1f + 0.018f * Mathf.Sin(2f * Mathf.PI * 22f * t);
+            phase += 2f * Mathf.PI * f0 / sampleRate;
+
+            float cry = Mathf.Sin(phase) * 0.75f
+                      + Mathf.Sin(phase * 2f) * 0.32f
+                      + Mathf.Sin(phase * 3f) * 0.12f;
+            lp = Mathf.Lerp(lp, cry, 0.32f);
+            float atk = Mathf.Clamp01(t / 0.025f);
+            float rel = u > 0.65f ? Mathf.Pow(1f - (u - 0.65f) / 0.35f, 1.6f) : 1f;
+            samples[i] = lp * atk * rel;
+        }
+
+        NormalizePeak(samples, 0.76f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreatePeacockCallClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.72f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+
+        // Tiếng chim công kêu đặc trưng "i-àooo..." (vang, thanh, hơi khàn mũi nhẹ, kéo dài và luyến xuống)
+        float phase = 0f;
+        float lp = 0f;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float u = t / duration;
+
+            float f0 = u < 0.22f
+                ? Mathf.Lerp(620f, 940f, u / 0.22f)
+                : Mathf.Lerp(940f, 510f, Mathf.Pow((u - 0.22f) / 0.78f, 0.85f));
+            f0 *= 1f + 0.022f * Mathf.Sin(2f * Mathf.PI * 14f * t);
+            phase += 2f * Mathf.PI * f0 / sampleRate;
+
+            float vocal = 0f;
+            for (int h = 1; h <= 7; h++)
+            {
+                float hf = f0 * h;
+                float formant1 = Mathf.Exp(-Mathf.Pow((hf - 1550f) / 480f, 2f));
+                float formant2 = 0.55f * Mathf.Exp(-Mathf.Pow((hf - 2700f) / 600f, 2f));
+                float amp = (1f / Mathf.Pow(h, 0.8f)) * (0.25f + 0.90f * formant1 + formant2);
+                vocal += Mathf.Sin(phase * h) * amp;
+            }
+
+            lp = Mathf.Lerp(lp, vocal, 0.36f);
+            float atk = Mathf.Clamp01(t / 0.035f);
+            float rel = u > 0.72f ? Mathf.Pow(1f - (u - 0.72f) / 0.28f, 1.5f) : 1f;
+            samples[i] = lp * atk * rel;
+        }
+
+        NormalizePeak(samples, 0.82f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateFrogCroakClip(string name)
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.50f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+
+        // Tiếng ếch kêu "ộp... ộp!" 2 nhịp sống động, có độ rung thanh quản đặc trưng của ếch
+        float[] starts = { 0.00f, 0.23f };
+        float[] durs = { 0.16f, 0.19f };
+        for (int b = 0; b < starts.Length; b++)
+        {
+            int startIdx = Mathf.RoundToInt(starts[b] * sampleRate);
+            int count = Mathf.Min(Mathf.RoundToInt(durs[b] * sampleRate), sampleCount - startIdx);
+            float phase = 0f;
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float nt = (float)i / sampleRate;
+                float u = (float)i / count;
+                float f0 = Mathf.Lerp(210f, 440f, Mathf.Pow(u, 0.65f));
+                phase += 2f * Mathf.PI * f0 / sampleRate;
+
+                float pulseTrain = 0f;
+                for (int h = 1; h <= 6; h++)
+                {
+                    float hf = f0 * h;
+                    float formant = Mathf.Exp(-Mathf.Pow((hf - 680f) / 300f, 2f));
+                    pulseTrain += Mathf.Sin(phase * h) * (1f / Mathf.Pow(h, 0.85f)) * (0.35f + 0.90f * formant);
+                }
+
+                // Rung cổ họng ếch (~34 Hz)
+                float croakMod = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 34f * nt);
+                float env = Mathf.Clamp01(nt / 0.012f) * Mathf.Exp(-3.6f * u);
+                lp = Mathf.Lerp(lp, pulseTrain * croakMod * env, 0.42f);
+                samples[startIdx + i] += lp;
+            }
+        }
+
+        NormalizePeak(samples, 0.86f);
+        AudioClip clip = AudioClip.Create(name, sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     private AudioClip CreateCowMooClip(string name)
@@ -1408,14 +3060,44 @@ public class GameAudioManager : MonoBehaviour
 
         if (raw.Contains("spriglide") || raw.Contains("flyingsquirrel") || raw.Contains("squirrel") || raw.Contains("socbay")) return "spriglide";
         if (raw.Contains("dandrift") || raw.Contains("flowerdog") || raw.Contains("puppy")) return "dandrift";
-        if (raw.Contains("heathorn") || raw.Contains("highlandcow") || raw.Contains("cow")) return "heathorn";
+        if (raw.Contains("heathorn") || raw.Contains("highlandcow")) return "heathorn";
         if (raw.Contains("reedle") || raw.Contains("mudskipper")) return "reedle";
         if (raw.Contains("lotelle") || raw.Contains("lotusswan") || raw.Contains("swan") || raw.Contains("thiennga")) return "lotelle";
         if (raw.Contains("rivlet") || raw.Contains("otter") || raw.Contains("raica")) return "rivlet";
         if (raw.Contains("pebbara") || raw.Contains("capybara")) return "pebbara";
-        if (raw.Contains("fernkin") || raw.Contains("grassfox") || raw.Contains("fox")) return "fernkin";
+        if (raw.Contains("fernkin") || raw.Contains("grassfox")) return "fernkin";
         if (raw.Contains("puddleaf") || raw.Contains("blossomfrog") || raw.Contains("echhoa") || raw.Contains("toad")) return "puddleaf";
         if (raw.Contains("heliko") || raw.Contains("parrot") || raw.Contains("chimvet")) return "heliko";
+        if (raw.Contains("galume") || raw.Contains("peacock") || raw.Contains("chimcong")) return "galume";
+        if (raw.Contains("frondle") || raw.Contains("grasshopper")) return "frondle";
+        if (raw.Contains("bramblet") || raw.Contains("deer")) return "bramblet";
+        if (raw.Contains("petaluff") || raw.Contains("caterpillar")) return "petaluff";
+        if (raw.Contains("craggle") || raw.Contains("mossycrab") || raw.Contains("crab")) return "craggle";
+        if (raw.Contains("iriwing") || raw.Contains("dragonfly")) return "iriwing";
+        if (raw.Contains("sparkrunner")) return "sparkrunner";
+        if (raw.Contains("gildscarab")) return "gildscarab";
+        if (raw.Contains("agavethorn")) return "agavethorn";
+        if (raw.Contains("ambersting")) return "ambersting";
+        if (raw.Contains("mesamoth")) return "mesamoth";
+        if (raw.Contains("pyrosable")) return "pyrosable";
+        if (raw.Contains("sunquill")) return "sunquill";
+        if (raw.Contains("floradiloph")) return "floradiloph";
+        if (raw.Contains("prismfin")) return "prismfin";
+        if (raw.Contains("vapormel")) return "vapormel";
+        if (raw.Contains("miraray")) return "miraray";
+        if (raw.Contains("miragelynx")) return "miragelynx";
+        if (raw.Contains("cinderlotl")) return "cinderlotl";
+        if (raw.Contains("ashplume")) return "ashplume";
+        if (raw.Contains("calderoise")) return "calderoise";
+        if (raw.Contains("pyrohawk")) return "pyrohawk";
+        if (raw.Contains("rimechime")) return "rimechime";
+        if (raw.Contains("glacistalk")) return "glacistalk";
+        if (raw.Contains("narvelis")) return "narvelis";
+        if (raw.Contains("laprism")) return "laprism";
+        if (raw.Contains("yukiveil")) return "yukiveil";
+        if (raw.Contains("smilofrost")) return "smilofrost";
+        if (raw.Contains("auroradon")) return "auroradon";
+        if (raw.Contains("cresselune")) return "cresselune";
         return null;
     }
 

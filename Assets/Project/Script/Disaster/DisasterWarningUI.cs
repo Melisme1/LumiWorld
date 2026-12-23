@@ -431,7 +431,7 @@ namespace LumiWorld.Acs
 
         private const double PermanentSecondsThreshold = 365d * 24d * 3600d;
 
-        private static bool IsPermanentIslandObstacle(DisasterInstance d)
+        public static bool IsPermanentIslandObstacle(DisasterInstance d)
         {
             if (d == null) return true;
             if (d.kind != DisasterKind.Obstacle) return false;
