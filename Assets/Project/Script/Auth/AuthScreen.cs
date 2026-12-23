@@ -307,7 +307,7 @@ public class AuthScreen : MonoBehaviour
 
     private void OpenLegalPage(string linkId)
     {
-        Application.OpenURL(ApiClient.BaseUrl + (linkId == "privacy" ? PrivacyPath : TermsPath));
+        Application.OpenURL(ApiClient.WebUrl + (linkId == "privacy" ? PrivacyPath : TermsPath));
     }
 
     private void OnAuthSucceeded(AuthResponse response)
