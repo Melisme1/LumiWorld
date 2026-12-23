@@ -32,6 +32,7 @@ public class LocalEconomySaveStore : IEconomySaveStore
 
     // File lưu có đó nhưng không mở được (máy khác đang giữ, thiếu quyền): lượt này không ghi đè lên nó
     private bool savingDisabled;
+    internal bool SavingDisabled => savingDisabled;
 
     public LocalEconomySaveStore(string playerId)
     {
