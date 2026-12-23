@@ -418,7 +418,8 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         topRightContainer.anchorMax = new Vector2(1f, 1f);
         topRightContainer.pivot = new Vector2(1f, 1f);
         topRightContainer.anchoredPosition = new Vector2(-20f, -14f);
-        topRightContainer.sizeDelta = new Vector2(540f, 50f);
+        topRightContainer.sizeDelta = new Vector2(640f, 50f);
+        DayNightClockPill.Create(topRightContainer, visiting: false);
 
         // 1. Settings Gear (rightmost: -20 .. -68)
         BuildTopRightIconButton("Btn_Settings", "G-09", "Settings", new Vector2(0f, 0f), () =>

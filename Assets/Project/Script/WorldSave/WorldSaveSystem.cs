@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using LumiWorld.Acs.TimeSystem;
 using UnityEngine;
 
 /// <summary>
@@ -22,6 +23,7 @@ public class WorldSaveSystem : MonoBehaviour
     [SerializeField] private string devVisitWorldId = "";
 
     private IWorldSaveStore store;
+    private GlobalDayNightRuntime dayNight;
     private readonly List<PlacedCard> placedCards = new List<PlacedCard>();
     private List<PlacementRecord> keptPlacements = new List<PlacementRecord>();
     private bool dirty;
@@ -102,6 +104,18 @@ public class WorldSaveSystem : MonoBehaviour
     {
         // Đảo người khác tải từ server (VisitSession) thì dựng từ snapshot, không đọc file trên máy
         WorldSaveData data = VisitSession.Active ? VisitSession.ToSaveData() : store.Load();
+        dayNight = GlobalDayNightRuntime.Instance;
+        // Visits display the running global clock. A visitor snapshot never replaces the owner's cycle.
+        if (!dayNight.IsVisit)
+        {
+            var saved = data?.dayNight;
+            dayNight.Restore(saved != null && saved.saved ? new DayNightCycleSnapshot
+            {
+                phase = saved.isNight ? DayNightPhase.Night : DayNightPhase.Day,
+                remainingSeconds = saved.remainingSeconds
+            } : default);
+            dayNight.PhaseChanged += OnPhaseChanged;
+        }
         if (data == null)
         {
             if (WorldLaunch.IsVisit)
@@ -556,7 +570,13 @@ public class WorldSaveSystem : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (dayNight != null) dayNight.PhaseChanged -= OnPhaseChanged;
         if (Instance == this) Instance = null;
+    }
+
+    private void OnPhaseChanged(DayNightPhase previous, DayNightPhase current, bool manual)
+    {
+        if (!dayNight.IsVisit && !savesBlocked) MarkDirty();
     }
 
     private void LateUpdate()
@@ -566,12 +586,13 @@ public class WorldSaveSystem : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused && dirty) SaveNow();
+        if (paused && (dirty || IsWorldReady)) SaveNow();
     }
 
     private void OnApplicationQuit()
     {
-        if (dirty) SaveNow();
+        // The phase can have elapsed since the last edit, even when nothing else is dirty.
+        if (dirty || IsWorldReady) SaveNow();
     }
 
     /// <summary>Đánh dấu world đã đổi; frame này sẽ ghi file.</summary>
@@ -620,7 +641,7 @@ public class WorldSaveSystem : MonoBehaviour
     public bool SaveNow()
     {
         // Chế độ chỉ xem không ghi file của người khác; đang tải bản server sau xung đột thì không ghi bản cũ đè lên
-        if (store == null || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return false;
+        if (store == null || WorldLaunch.IsVisit || (dayNight != null && dayNight.IsVisit) || SaveSync.SavesSuspended) return false;
         if (savesBlocked)
         {
             dirty = false;
@@ -644,6 +665,13 @@ public class WorldSaveSystem : MonoBehaviour
             playerId = SaveSlot.PlayerId,
             savedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
         };
+        if (dayNight != null)
+        {
+            var snapshot = dayNight.Capture();
+            data.dayNight.saved = true;
+            data.dayNight.isNight = snapshot.phase == DayNightPhase.Night;
+            data.dayNight.remainingSeconds = snapshot.remainingSeconds;
+        }
         if (HexBiomeClusterConnector.Instance != null)
             data.nextClusterId = HexBiomeClusterConnector.Instance.NextClusterId;
 

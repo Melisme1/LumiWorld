@@ -16,7 +16,8 @@ $sdkPath = Get-ChildItem $sdkBase -Directory | Where-Object { $_.Name -like '8.*
 if (-not $sdkPath) { $sdkPath = Get-ChildItem $sdkBase -Directory | Sort-Object Name -Descending | Select-Object -First 1 }
 $referenceVersion = Get-ChildItem $packBase -Directory | Where-Object { $_.Name -like '8.*' } | Sort-Object Name -Descending | Select-Object -First 1
 if (-not $referenceVersion) { $referenceVersion = Get-ChildItem $packBase -Directory | Sort-Object Name -Descending | Select-Object -First 1 }
-$references = Get-ChildItem (Join-Path $referenceVersion.FullName 'ref/net8.0') -Filter '*.dll'
+$tfmMajor = ($referenceVersion.Name -split '\.')[0]
+$references = Get-ChildItem (Join-Path $referenceVersion.FullName "ref/net$tfmMajor.0") -Filter '*.dll'
 $sourceFiles = @(Get-ChildItem (Join-Path $projectRoot 'Assets/Acs/Scripts/Time/Core') -Filter '*.cs' | ForEach-Object FullName)
 $sourceFiles += @(
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Production/ProductionState.cs'),
@@ -29,7 +30,6 @@ $response += $references | ForEach-Object { '/reference:"' + $_.FullName + '"' }
 $response += $sourceFiles | ForEach-Object { '"' + $_ + '"' }
 $responsePath = Join-Path $outputPath 'time.rsp'
 [IO.File]::WriteAllLines($responsePath, $response)
-$tfmMajor = ($referenceVersion.Name -split '\.')[0]
 $runtimeJson = '{"runtimeOptions":{"tfm":"net' + $tfmMajor + '.0","framework":{"name":"Microsoft.NETCore.App","version":"' + $referenceVersion.Name + '"}}}'
 [IO.File]::WriteAllText((Join-Path $outputPath 'TimeChecks.runtimeconfig.json'), $runtimeJson)
 & $dotnetPath (Join-Path $sdkPath.FullName 'Roslyn/bincore/csc.dll') ('@' + $responsePath)

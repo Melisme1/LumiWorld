@@ -55,6 +55,7 @@ public class EconomyHUD : MonoBehaviour
         // Orders, Shop, Chế biến, thành tựu, chăm thú và xem trước đặt thẻ là việc trên đảo của mình.
         if (WorldLaunch.IsVisit || VisitSession.Active)
         {
+            LumiWorld.Acs.DayNightClockPill.Create((RectTransform)transform, visiting: true);
             CreateOverlay<MarketUI>("MarketUI");
             FitToCanvas();
             return;

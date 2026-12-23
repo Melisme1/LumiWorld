@@ -159,6 +159,7 @@ Shader "LumiWorld/Environment/CozyCloudSpriteBank"
                 return output;
             }
 
+            half4 _LumiCloudTint;
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -201,7 +202,7 @@ Shader "LumiWorld/Environment/CozyCloudSpriteBank"
                 }
 
                 col = MixFog(col, input.fogFactor);
-                return half4(col, saturate(alpha));
+                return half4(col * (1.0h + _LumiCloudTint.rgb), saturate(alpha));
             }
             ENDHLSL
         }

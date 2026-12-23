@@ -232,6 +232,7 @@ Shader "LumiWorld/Environment/CozyWorldCloudSea"
                 return output;
             }
 
+            half4 _LumiCloudTint;
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -273,7 +274,7 @@ Shader "LumiWorld/Environment/CozyWorldCloudSea"
                 float alpha = saturate(cov * outerWorldFade * _OverallOpacity);
 
                 col = MixFog(col, input.fogFactor);
-                return half4(col, alpha);
+                return half4(col * (1.0h + _LumiCloudTint.rgb), alpha);
             }
             ENDHLSL
         }

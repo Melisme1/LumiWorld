@@ -784,6 +784,46 @@ namespace LumiWorld.Testing
             GUILayout.EndHorizontal();
 
             GUILayout.EndVertical();
+            GUILayout.Space(8);
+            DrawDayNightControls();
+        }
+
+        private void DrawDayNightControls()
+        {
+            var cycle = GlobalDayNightRuntime.Instance;
+            if (cycle == null) return;
+            GUILayout.BeginVertical(sectionStyle);
+            GUILayout.Label("<b>Global Day/Night (Solumbra)</b>", headerStyle);
+            GUILayout.Label($"Phase: {cycle.CurrentPhase}    Remaining: {cycle.RemainingSeconds:F1}s    NightBlend: {cycle.NightBlend:F2}", statusStyle);
+            GUILayout.Label($"IsPaused: {cycle.IsPaused}    IsVisit: {cycle.IsVisit}", statusStyle);
+            bool enabledBefore = GUI.enabled;
+            GUI.enabled = enabledBefore && !cycle.IsPaused && !cycle.IsVisit;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Flip Day ⇄ Night", btnGreen)) cycle.TryManualFlip(out _);
+            if (GUILayout.Button("+30s", btnGreen) && cycle.TryDebugAdvance(30, out _)) WorldSaveSystem.MarkDirty();
+            if (GUILayout.Button("+60s", btnGreen) && cycle.TryDebugAdvance(60, out _)) WorldSaveSystem.MarkDirty();
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Jump Near Transition (5s left)", btnOrange) &&
+                cycle.TryDebugAdvance(System.Math.Max(0, cycle.RemainingSeconds - 5), out _)) WorldSaveSystem.MarkDirty();
+            if (GUILayout.Button("Reset Day", btnOrange) && cycle.TryResetDay(out _)) WorldSaveSystem.MarkDirty();
+            GUILayout.EndHorizontal();
+            var sun = RenderSettings.sun;
+            if (sun && sun.TryGetComponent<GlobalDayNightLightingController>(out var lighting))
+            {
+                var moment = lighting.Preview ?? WorldLightingPalette.Moment(cycle.IsNight, cycle.PhaseProgress01);
+                GUILayout.Label($"Sky: {moment}  ·  {(lighting.Preview.HasValue ? "Preview only" : "Live")}", statusStyle);
+                GUILayout.BeginHorizontal();
+                for (int i = 0; i <= (int)SkyMoment.Moonlight; ++i)
+                    if (GUILayout.Button(((SkyMoment)i).ToString())) lighting.Preview = (SkyMoment)i;
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Live sky")) { lighting.Preview = null; lighting.PreviewAurora = false; }
+                lighting.PreviewAurora = GUILayout.Toggle(lighting.PreviewAurora, "Preview Solumbra · Soft Aurora");
+                GUILayout.EndHorizontal();
+            }
+            GUI.enabled = enabledBefore;
+            GUILayout.EndVertical();
         }
 
         // ====================================================================
