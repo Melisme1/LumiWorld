@@ -95,6 +95,7 @@ namespace LumiWorld.Tests.Editor
             var balance = Resources.Load<DisasterBalance>("DisasterBalance");
             var sunbreak = AssetDatabase.LoadAssetAtPath<CardData>("Assets/Data/Cards/RainbowSunbreak.asset");
 
+            typeof(AuthSession).GetMethod("BeginLaunch", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
             try
             {
                 typeof(IslandRuntimeManager).GetField("catalog", flags).SetValue(islands, catalog);
@@ -218,6 +219,7 @@ namespace LumiWorld.Tests.Editor
                     typeof(TileDisasterState).GetMethod("OnDisable", flags).Invoke(st, null);
                 Object.DestroyImmediate(root);
                 typeof(IslandRuntimeManager).GetProperty("Instance").SetValue(null, previousIslands);
+                typeof(AuthSession).GetMethod("ResetLaunch", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
             }
         }
 
@@ -260,9 +262,9 @@ namespace LumiWorld.Tests.Editor
                         members = new List<HabitatHexMember> { new HabitatHexMember { hex = hex } }
                     };
 
-                    object[] args = { habitat, mgr, wetUnlocked, heatUnlocked, frostUnlocked, CreatureIllnessKind.None, CreatureIllnessSeverity.Normal, 0f, false };
+                    object[] args = { habitat, mgr, wetUnlocked, heatUnlocked, frostUnlocked, false, CreatureIllnessKind.None, CreatureIllnessSeverity.Normal, 0f, false };
                     evalMethod.Invoke(prod, args);
-                    return ((CreatureIllnessKind)args[5], (float)args[7]);
+                    return ((CreatureIllnessKind)args[6], (float)args[8]);
                 }
 
                 // Starter RainSquall: locked before Island 2, mild GeneralDamp after Island 2

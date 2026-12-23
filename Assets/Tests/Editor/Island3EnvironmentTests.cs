@@ -97,6 +97,7 @@ namespace LumiWorld.Tests.Editor
             var catalog = AssetDatabase.LoadAssetAtPath<IslandCatalog>("Assets/Acs/Data/Islands/IslandCatalog.asset");
             var center = catalog.Find(Region).center;
             var wind = catalog.Find(Region).startingTools.Single(c => c.IsWindSweep());
+            typeof(AuthSession).GetMethod("BeginLaunch", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
             try
             {
                 typeof(IslandRuntimeManager).GetField("catalog", flags).SetValue(islands, catalog);
@@ -169,6 +170,7 @@ namespace LumiWorld.Tests.Editor
                     typeof(TileDisasterState).GetMethod("OnDisable", flags).Invoke(state, null);
                 Object.DestroyImmediate(root);
                 typeof(IslandRuntimeManager).GetProperty("Instance").SetValue(null, previous);
+                typeof(AuthSession).GetMethod("ResetLaunch", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
             }
         }
 

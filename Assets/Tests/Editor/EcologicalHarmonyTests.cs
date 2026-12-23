@@ -314,7 +314,7 @@ namespace LumiWorld.Tests.Editor
                 type.GetField("harmonyDiscordRect", Private).SetValue(panel, discord);
                 float Layout(bool occupied, bool conflict)
                 {
-                    type.GetMethod("UpdatePanel1DynamicLayout", Private).Invoke(panel, new object[] { 2, occupied, conflict, 0f });
+                    type.GetMethod("UpdatePanel1DynamicLayout", Private).Invoke(panel, new object[] { 2, occupied, conflict, false, 0f, false });
                     Assert.That(wild.gameObject.activeSelf, Is.EqualTo(occupied));
                     Assert.That(discord.gameObject.activeSelf, Is.EqualTo(conflict && !occupied));
                     return ((RectTransform)root.transform).sizeDelta.y;

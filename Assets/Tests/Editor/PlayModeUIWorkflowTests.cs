@@ -162,6 +162,7 @@ namespace LumiWorld.Tests.Editor
         public IEnumerator SetUp()
         {
             yield return new EnterPlayMode();
+            typeof(AuthSession).GetMethod("BeginLaunch", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
             WorldLaunch.OpenOwn("playmode_ui_tester");
             IsolateEconomySave();
             Assert.IsFalse(SaveSync.SavesSuspended, "SavesSuspended must be false at test start.");
@@ -210,6 +211,7 @@ namespace LumiWorld.Tests.Editor
             }
 
             WorldLaunch.OpenOwn("playmode_ui_tester");
+            typeof(AuthSession).GetMethod("ResetLaunch", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
             yield return new ExitPlayMode();
         }
 
