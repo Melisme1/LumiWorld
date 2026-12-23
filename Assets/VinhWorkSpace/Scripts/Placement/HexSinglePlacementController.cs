@@ -497,6 +497,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool cleared = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var sunbreakManager) &&
                 sunbreakManager.TryUseRainbowSunbreak(currentHoverHex, targetTileObj, placementFee);
+            if (cleared) GameAudioManager.Instance?.PlayRainbowSunbreak();
             CancelPreview();
             return cleared;
         }
