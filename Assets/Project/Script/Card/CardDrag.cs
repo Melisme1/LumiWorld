@@ -343,6 +343,7 @@ public class CardDrag : MonoBehaviour,
                 draggedCard.IsWindSweep() ||
                 draggedCard.IsThermalWarmth() ||
                 draggedCard.IsRainbowSunbreak() ||
+                draggedCard.IsSolumbraShift() ||
                 draggedCard.IsDivineRevival() ||
                 draggedCard.IsRestoreCard() ||
                 draggedCard.IsTerraformTool() ||
