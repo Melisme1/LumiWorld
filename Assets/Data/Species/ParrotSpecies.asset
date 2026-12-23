@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: parrot
   speciesName: Heliko
-  description: A vibrant tropical blossom bird that beats its floral wings powerfully
-    and swoops gracefully across the Wet Island skies.
+  description: "V\u1eb9t m\u1ecf hoa r\u1ef1c r\u1ee1 s\u1eafc ng\u1ecdc lam\u2013san h\u00f4\u2013v\u00e0ng cam h\u00f2a d\u00e1ng hoa m\u1ecf k\u00e9t (heliconia) v\u00e0o \u0111\u00f4i c\u00e1nh v\u00e0 \u0111u\u00f4i, chuy\u00ean t\u00ecm m\u1eadt d\u01b0\u1edbi t\u00e1n r\u1eebng m\u01b0a."
   locomotionType: 1
   baseWalkSpeed: 0.5
   baseRunSpeed: 1

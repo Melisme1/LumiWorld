@@ -1,0 +1,499 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31790e2e0ed856418ca2b0557e820c4, type: 3}
+  m_Name: Oasis
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Acs.BiomeLayoutProfile
+  biomeId: oasis_001
+  designNotes: 'Matches Desert Oasis Lagoon Growth Study: dry pale ivory sand + single curved palm & Adenium on 1-2 hex; carved turquoise lagoon opens at 3+ hex framed by waterward Twin Date Palms, curved flanking palms, papyrus banks, travertine ferns, and bright Adenium blooms.'
+  waterMask1Hex: {fileID: 0}
+  waterMask3Hex: {fileID: 0}
+  waterMask6Hex: {fileID: 0}
+  waterMask10Hex: {fileID: 0}
+  surfaceSettings:
+    tileHeight: 0
+    outerBevelWidth: 0
+    outerBevelDrop: 0
+    dryInteriorSeamDepth: 0
+    dryInteriorSeamWidth: 0
+    shoreStartMask: 0
+    waterThresholdMask: 0
+    maxBasinDepth: 0
+    waterSurfaceDrop: 0
+    streamSlopeDrop: 0
+    streamSlopeDir: {x: 0, y: 0}
+    radialSubdivisions: 0
+  lagoonGroundMaterial: {fileID: 2100000, guid: 01a265dbc77e734aa788fc5efe44ff0c, type: 2}
+  lagoonWaterMaterial: {fileID: 2100000, guid: 9714722e644ff144e9e598e7151f990c, type: 2}
+  lagoonMinHexCount: 3
+  tileSurfacePrefabs:
+  - {fileID: 402714031820598369, guid: 4da6fffd27e410d4a819c493d67992a2, type: 3}
+  - {fileID: 9155414449659300954, guid: 3e7f8bb6a9cd2be4e81f2a19b15e6c11, type: 3}
+  - {fileID: 631488048245156189, guid: ba89e6003c13a73478277d3cb9693065, type: 3}
+  tileSurfaceMaterialOverride: {fileID: 2100000, guid: 8a41c92e7b544d319c08e6f2d13a4b03, type: 2}
+  minSwimWaterDepthMeters: 0.06
+  walkableSampleSpacing: 0.65
+  swimmableSampleSpacing: 0.48
+  creatureAgentRadius: 0.34
+  layers:
+  - roleId: TwinPalms
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.44
+      v: 0.8
+    - u: 0.78
+      v: 0.74
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.14
+    spacing: 1.35
+    obstacleRadius: 0.12
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 1
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.38
+    solidFootprintFraction: 0.15
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 1.15
+        targetMax: 1.45
+        minHeight: 1.0
+        maxHeight: 2.1
+        minFootprint: 1.0
+        maxFootprint: 1.72
+    hex3:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 5622205327100561618, guid: 8ee89e001e670224db4ac3dd138c747b, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.24
+        targetMax: 1.5
+        minHeight: 1.0
+        maxHeight: 2.1
+        minFootprint: 1.0
+        maxFootprint: 1.72
+    hex6:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 5622205327100561618, guid: 8ee89e001e670224db4ac3dd138c747b, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.32
+        targetMax: 1.6
+        minHeight: 1.0
+        maxHeight: 2.1
+        minFootprint: 1.0
+        maxFootprint: 1.72
+    hex10:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 5622205327100561618, guid: 8ee89e001e670224db4ac3dd138c747b, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.3
+        targetMax: 1.64
+        minHeight: 1.0
+        maxHeight: 2.1
+        minFootprint: 1.0
+        maxFootprint: 1.72
+  - roleId: CurvedPalms
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.16
+      v: 0.52
+    - u: 0.84
+      v: 0.44
+    - u: 0.28
+      v: 0.74
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.95
+    obstacleRadius: 0.11
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 1
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.38
+    solidFootprintFraction: 0.16
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 6382602003906107926, guid: ad27ddd1583a7bb4ea183fe3b4ed73eb, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.92
+        targetMax: 1.14
+        minHeight: 0.9
+        maxHeight: 1.95
+        minFootprint: 0.8
+        maxFootprint: 1.42
+    hex3:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.98
+        targetMax: 1.24
+        minHeight: 0.9
+        maxHeight: 1.95
+        minFootprint: 0.8
+        maxFootprint: 1.42
+    hex6:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 6382602003906107926, guid: ad27ddd1583a7bb4ea183fe3b4ed73eb, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.04
+        targetMax: 1.28
+        minHeight: 0.9
+        maxHeight: 1.95
+        minFootprint: 0.8
+        maxFootprint: 1.42
+    hex10:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 6382602003906107926, guid: ad27ddd1583a7bb4ea183fe3b4ed73eb, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 1.04
+        targetMax: 1.32
+        minHeight: 0.9
+        maxHeight: 1.95
+        minFootprint: 0.8
+        maxFootprint: 1.42
+  - roleId: TravertineFerns
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 1
+    guides:
+    - u: 0.36
+      v: 0.68
+    - u: 0.68
+      v: 0.66
+    - u: 0.22
+      v: 0.44
+    - u: 0.78
+      v: 0.36
+    - u: 0.56
+      v: 0.74
+    - u: 0.86
+      v: 0.56
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.18
+    spacing: 0.44
+    obstacleRadius: 0
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 1
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.4
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 7497019645869731686, guid: 8ad9a3309d44d88418200570f2ae7140, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.46
+        targetMax: 0.64
+        minHeight: 0.16
+        maxHeight: 0.52
+        minFootprint: 0.38
+        maxFootprint: 0.82
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 7497019645869731686, guid: 8ad9a3309d44d88418200570f2ae7140, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.54
+        targetMax: 0.74
+        minHeight: 0.16
+        maxHeight: 0.52
+        minFootprint: 0.38
+        maxFootprint: 0.82
+    hex6:
+      enabled: 1
+      count: 4
+      assets:
+      - {fileID: 7497019645869731686, guid: 8ad9a3309d44d88418200570f2ae7140, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.56
+        targetMax: 0.76
+        minHeight: 0.16
+        maxHeight: 0.52
+        minFootprint: 0.38
+        maxFootprint: 0.82
+    hex10:
+      enabled: 1
+      count: 6
+      assets:
+      - {fileID: 7497019645869731686, guid: 8ad9a3309d44d88418200570f2ae7140, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.56
+        targetMax: 0.78
+        minHeight: 0.16
+        maxHeight: 0.52
+        minFootprint: 0.38
+        maxFootprint: 0.82
+  - roleId: PapyrusBanks
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 1
+    guides:
+    - u: 0.28
+      v: 0.62
+    - u: 0.72
+      v: 0.62
+    - u: 0.58
+      v: 0.76
+    - u: 0.24
+      v: 0.42
+    - u: 0.82
+      v: 0.52
+    - u: 0.42
+      v: 0.78
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.18
+    spacing: 0.42
+    obstacleRadius: 0
+    yOffset: -0.025
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 1
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.4
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 0
+      count: 0
+      assets: []
+      size:
+        primaryAxis: 1
+        targetMin: 0.46
+        targetMax: 0.64
+        minHeight: 0.36
+        maxHeight: 0.92
+        minFootprint: 0.36
+        maxFootprint: 0.74
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 7063887498665135632, guid: 5afbb672eb904e345aab5812bfb3a216, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.48
+        targetMax: 0.66
+        minHeight: 0.36
+        maxHeight: 0.92
+        minFootprint: 0.36
+        maxFootprint: 0.74
+    hex6:
+      enabled: 1
+      count: 4
+      assets:
+      - {fileID: 7063887498665135632, guid: 5afbb672eb904e345aab5812bfb3a216, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.5
+        targetMax: 0.68
+        minHeight: 0.36
+        maxHeight: 0.92
+        minFootprint: 0.36
+        maxFootprint: 0.74
+    hex10:
+      enabled: 1
+      count: 6
+      assets:
+      - {fileID: 7063887498665135632, guid: 5afbb672eb904e345aab5812bfb3a216, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.5
+        targetMax: 0.7
+        minHeight: 0.36
+        maxHeight: 0.92
+        minFootprint: 0.36
+        maxFootprint: 0.74
+  - roleId: AdeniumBlooms
+    count1: 0
+    count3: 0
+    count6: 0
+    count10: 0
+    ground: 0
+    guides:
+    - u: 0.76
+      v: 0.48
+    - u: 0.24
+      v: 0.38
+    - u: 0.82
+      v: 0.28
+    - u: 0.62
+      v: 0.68
+    clusterAroundParentRole: []
+    radiusMin: 0
+    radiusMax: 0
+    spread: 0.16
+    spacing: 0.44
+    obstacleRadius: 0
+    yOffset: -0.02
+    scaleMin: 1
+    scaleMax: 1
+    tiltMin: 0
+    tiltMax: 0
+    yaw: 0
+    waterHeight: 0
+    facing: 0
+    crossingLength: 0
+    crossingPivotToCenter: 0
+    allowedVisualOverlap: 0.38
+    solidFootprintFraction: 0
+    preserveAuthoredPivot: 0
+    parentHeightFraction: 0
+    hangFromParent: 0
+    pool: []
+    useTierPresets: 1
+    hex1:
+      enabled: 1
+      count: 1
+      assets:
+      - {fileID: 6706045438150172936, guid: 4212db1adc1a2bf4d99ae1ecc2696f30, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.44
+        targetMax: 0.58
+        minHeight: 0.28
+        maxHeight: 0.76
+        minFootprint: 0.34
+        maxFootprint: 0.7
+    hex3:
+      enabled: 1
+      count: 2
+      assets:
+      - {fileID: 6706045438150172936, guid: 4212db1adc1a2bf4d99ae1ecc2696f30, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.46
+        targetMax: 0.62
+        minHeight: 0.28
+        maxHeight: 0.76
+        minFootprint: 0.34
+        maxFootprint: 0.7
+    hex6:
+      enabled: 1
+      count: 3
+      assets:
+      - {fileID: 6706045438150172936, guid: 4212db1adc1a2bf4d99ae1ecc2696f30, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.48
+        targetMax: 0.64
+        minHeight: 0.28
+        maxHeight: 0.76
+        minFootprint: 0.34
+        maxFootprint: 0.7
+    hex10:
+      enabled: 1
+      count: 5
+      assets:
+      - {fileID: 6706045438150172936, guid: 4212db1adc1a2bf4d99ae1ecc2696f30, type: 3}
+      size:
+        primaryAxis: 1
+        targetMin: 0.48
+        targetMax: 0.66
+        minHeight: 0.28
+        maxHeight: 0.76
+        minFootprint: 0.34
+        maxFootprint: 0.7
+  dryCorridorWidth: 0.32
+  tileCoverRole: AdeniumBlooms
+  minimumTileCoverage: 0.22
+  sizingVersion: 1

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using LumiWorld.Acs.TimeSystem;
 using UnityEngine;
 
 /// <summary>
@@ -22,6 +23,7 @@ public class WorldSaveSystem : MonoBehaviour
     [SerializeField] private string devVisitWorldId = "";
 
     private IWorldSaveStore store;
+    private GlobalDayNightRuntime dayNight;
     private readonly List<PlacedCard> placedCards = new List<PlacedCard>();
     private List<PlacementRecord> keptPlacements = new List<PlacementRecord>();
     private bool dirty;
@@ -85,6 +87,9 @@ public class WorldSaveSystem : MonoBehaviour
     {
         RestoreWorld();
         IsWorldReady = true;
+        // Điểm đảo đã dựng xong: đồng bộ Harmony cho bảng xếp hạng (điểm lúc đang nạp không được ghi).
+        if (ScoreManager.Instance != null && AchievementManager.HasInstance)
+            AchievementManager.Instance.SyncHarmonyFromIslandScore(ScoreManager.Instance.CurrentScore);
 
         // Dựng lại thất bại: đảo đang thấy chỉ là đảo tạm và không được lưu. Báo cho người chơi biết,
         // để không chơi tiếp trên đảo tạm rồi tưởng đảo bị reset khi vào lại (chi tiết lỗi nằm trong Console).
@@ -93,16 +98,37 @@ public class WorldSaveSystem : MonoBehaviour
                 + "Your original island is still safe in the save file. Please report this to the development team and avoid building on this island.");
     }
 
+    private bool migratedObsoleteHybrids;
+
     private void RestoreWorld()
     {
+        // Công trình và tính năng đã mở được giữ qua các scene (DontDestroyOnLoad): đặt lại trước khi nạp đảo,
+        // để đảo mới / tài khoản khác không mang trạng thái mở khóa của lần chơi trước (thanh menu mất khóa).
+        if (!WorldLaunch.IsVisit) ResetPersistentProgressRuntime();
+
         // Đảo người khác tải từ server (VisitSession) thì dựng từ snapshot, không đọc file trên máy
         WorldSaveData data = VisitSession.Active ? VisitSession.ToSaveData() : store.Load();
+        dayNight = GlobalDayNightRuntime.Instance;
+        // Visits display the running global clock. A visitor snapshot never replaces the owner's cycle.
+        if (!dayNight.IsVisit)
+        {
+            var saved = data?.dayNight;
+            dayNight.Restore(saved != null && saved.saved ? new DayNightCycleSnapshot
+            {
+                phase = saved.isNight ? DayNightPhase.Night : DayNightPhase.Day,
+                remainingSeconds = saved.remainingSeconds
+            } : default);
+            dayNight.PhaseChanged += OnPhaseChanged;
+        }
         if (data == null)
         {
             if (WorldLaunch.IsVisit)
                 Debug.LogWarning($"[LumiWorld World] Không có file world của {WorldLaunch.WorldId} trên máy. Đảo sinh ra chỉ để xem, không được lưu.");
             return;
         }
+
+        // 7 thú lai cũ đã bị xoá trong bản Remaster hybrid: đổi thẻ đã đặt sang thú mới cùng cặp.
+        migratedObsoleteHybrids = ObsoleteHybridMigration.Migrate(data) && !WorldLaunch.IsVisit;
 
         // New Game writes an intentionally empty world to server and disk first. The
         // generator will create its starting island and save it in its own Start().
@@ -134,6 +160,19 @@ public class WorldSaveSystem : MonoBehaviour
         RestoreWildIncidents(data);
         RestoreBuildingConstruction(data);
         AccrueOfflineProduction(data);
+    }
+
+    private static void ResetPersistentProgressRuntime()
+    {
+        try
+        {
+            BuildingConstructionRuntime.Instance?.RestoreFromSave(new BuildingConstructionSaveData { saved = true });
+            FeatureUnlockRuntime.Instance?.RestoreFromSave(null, notifyNewUnlocks: false);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
     }
 
     private void RestoreBuildingConstruction(WorldSaveData data)
@@ -178,10 +217,10 @@ public class WorldSaveSystem : MonoBehaviour
     // Lần dựng habitat đầu tiên (trong RestorePlacements) sẽ khớp theo các id này thay vì tạo mới.
     private void SeedHabitatsAndCreatures(WorldSaveData data)
     {
-        if (WorldLaunch.IsVisit) return;
-
+        // Đảo người khác: chỉ nạp biome đã ghép để dựng đúng model biome; không nạp sản lượng hay chăm sóc thú.
         if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitatManager))
             habitatManager.SeedFromSave(data.habitats);
+        if (WorldLaunch.IsVisit) return;
 
         var production = LumiWorld.Acs.ResourceProductionRuntime.Instance;
         if (production != null) production.SeedFromSave(data.production, data.creatures);
@@ -392,7 +431,8 @@ public class WorldSaveSystem : MonoBehaviour
         }
 
         keptPlacements.Clear();
-        if (upgradedLegacyIds || duplicateCount > 0) MarkDirty();
+        if (upgradedLegacyIds || duplicateCount > 0 || migratedObsoleteHybrids) MarkDirty();
+        migratedObsoleteHybrids = false;
         MarkPlacedCreaturesDiscovered();
         ReconcileOccupancy(generator);
         LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
@@ -460,9 +500,11 @@ public class WorldSaveSystem : MonoBehaviour
         {
             // TileRecord already stores the transformed tile. Replaying Rain would replace it twice.
             HexTileInfo tileInfo = tile.GetComponent<HexTileInfo>();
-            if (tileInfo != null && !tileInfo.hasOriginalTileState &&
-                card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab))
+            if (tileInfo != null && card.TryGetOriginalTilePrefab(tile, out GameObject originalPrefab) &&
+                (!tileInfo.hasOriginalTileState || tileInfo.originalSourcePrefab == null ||
+                 tileInfo.originalSourcePrefab == tileInfo.sourcePrefab))
             {
+                // Save cũ: ô gốc bị thiếu hoặc bị ghi nhầm bằng chính ô Lush; lấy lại ô khô theo luật của thẻ Rain.
                 tileInfo.CaptureOriginalState(originalPrefab, tileInfo.ElevationLevel,
                     tileInfo.ElevationLevel,
                     originalPrefab.name.IndexOf("_Lush", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -545,7 +587,13 @@ public class WorldSaveSystem : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (dayNight != null) dayNight.PhaseChanged -= OnPhaseChanged;
         if (Instance == this) Instance = null;
+    }
+
+    private void OnPhaseChanged(DayNightPhase previous, DayNightPhase current, bool manual)
+    {
+        if (!dayNight.IsVisit && !savesBlocked) MarkDirty();
     }
 
     private void LateUpdate()
@@ -555,12 +603,13 @@ public class WorldSaveSystem : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused && dirty) SaveNow();
+        if (paused && (dirty || IsWorldReady)) SaveNow();
     }
 
     private void OnApplicationQuit()
     {
-        if (dirty) SaveNow();
+        // The phase can have elapsed since the last edit, even when nothing else is dirty.
+        if (dirty || IsWorldReady) SaveNow();
     }
 
     /// <summary>Đánh dấu world đã đổi; frame này sẽ ghi file.</summary>
@@ -609,7 +658,7 @@ public class WorldSaveSystem : MonoBehaviour
     public bool SaveNow()
     {
         // Chế độ chỉ xem không ghi file của người khác; đang tải bản server sau xung đột thì không ghi bản cũ đè lên
-        if (store == null || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return false;
+        if (store == null || WorldLaunch.IsVisit || (dayNight != null && dayNight.IsVisit) || SaveSync.SavesSuspended) return false;
         if (savesBlocked)
         {
             dirty = false;
@@ -633,6 +682,13 @@ public class WorldSaveSystem : MonoBehaviour
             playerId = SaveSlot.PlayerId,
             savedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
         };
+        if (dayNight != null)
+        {
+            var snapshot = dayNight.Capture();
+            data.dayNight.saved = true;
+            data.dayNight.isNight = snapshot.phase == DayNightPhase.Night;
+            data.dayNight.remainingSeconds = snapshot.remainingSeconds;
+        }
         if (HexBiomeClusterConnector.Instance != null)
             data.nextClusterId = HexBiomeClusterConnector.Instance.NextClusterId;
 

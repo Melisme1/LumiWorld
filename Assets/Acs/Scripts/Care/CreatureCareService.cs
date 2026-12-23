@@ -24,16 +24,17 @@ namespace LumiWorld.Acs
 
     public sealed class CreatureCareRules
     {
-        private readonly double rankI, rankII, rankIII;
+        private readonly double rankI, rankII, rankIII, rankIV, rankV;
         public double AutoFeedAtSatiety { get; }
         public double FoodUnitsPerSecond { get; }
-        public CreatureCareRules(double rankI = 60, double rankII = 90, double rankIII = 120,
-            double autoFeedAtSatiety = 50, double foodUnitsPerSecond = 10)
+        public CreatureCareRules(double rankI = 600, double rankII = 750, double rankIII = 950,
+            double autoFeedAtSatiety = 20, double foodUnitsPerSecond = 10,
+            double rankIV = 1200, double rankV = 1500)
         {
-            Positive(rankI); Positive(rankII); Positive(rankIII); Positive(foodUnitsPerSecond);
+            Positive(rankI); Positive(rankII); Positive(rankIII); Positive(rankIV); Positive(rankV); Positive(foodUnitsPerSecond);
             if (double.IsNaN(autoFeedAtSatiety) || autoFeedAtSatiety < 0 || autoFeedAtSatiety >= 100)
                 throw new ArgumentOutOfRangeException(nameof(autoFeedAtSatiety), "Auto-feed threshold must be in [0, 100).");
-            this.rankI = rankI; this.rankII = rankII; this.rankIII = rankIII;
+            this.rankI = rankI; this.rankII = rankII; this.rankIII = rankIII; this.rankIV = rankIV; this.rankV = rankV;
             AutoFeedAtSatiety = autoFeedAtSatiety; FoodUnitsPerSecond = foodUnitsPerSecond;
         }
         public double Threshold(CreatureQualityRank rank)
@@ -43,6 +44,8 @@ namespace LumiWorld.Acs
                 case CreatureQualityRank.RankI: return rankI;
                 case CreatureQualityRank.RankII: return rankII;
                 case CreatureQualityRank.RankIII: return rankIII;
+                case CreatureQualityRank.RankIV: return rankIV;
+                case CreatureQualityRank.RankV: return rankV;
                 default: throw new ArgumentOutOfRangeException(nameof(rank));
             }
         }
@@ -87,10 +90,15 @@ namespace LumiWorld.Acs
         private static string WorkId(string id) => "work:" + id;
         private static string BiteId(string id) => "bite:" + id;
 
-        public void Register(string id, CreatureQualityRank rank, CreatureCareRules rules, string speciesId = null)
+        public void Register(string id, CreatureQualityRank rank, CreatureCareRules rules, double hungerDecayMultiplier)
+            => Register(id, rank, rules, null, hungerDecayMultiplier);
+
+        public void Register(string id, CreatureQualityRank rank, CreatureCareRules rules, string speciesId = null, double hungerDecayMultiplier = 1d)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Individual ID is required.");
-            double threshold = rules.Threshold(rank);
+            double decay = (double.IsNaN(hungerDecayMultiplier) || double.IsInfinity(hungerDecayMultiplier) || hungerDecayMultiplier <= 0.05d)
+                ? 1d : Math.Min(1d, hungerDecayMultiplier);
+            double threshold = rules.Threshold(rank) / decay;
             if (!string.IsNullOrEmpty(speciesId))
             {
                 threshold *= HybridCreatureTraitService.GetHungerWorkThresholdMultiplier(speciesId);
@@ -101,10 +109,10 @@ namespace LumiWorld.Acs
                 timers.StartWork(WorkId(id), threshold);
                 individuals.Add(id, state); Revision++;
             }
-            else if (state.rank != rank || state.threshold != threshold)
+            else if (state.rank != rank || Math.Abs(state.threshold - threshold) > 1e-6)
             {
                 state.rank = rank; state.threshold = threshold;
-                // Satiety is authoritative: changing rank changes future decay, never refills food.
+                // Satiety is authoritative: changing rank or aura changes future decay, never refills food.
                 ResetWork(state); Revision++;
             }
         }
@@ -121,9 +129,10 @@ namespace LumiWorld.Acs
             {
                 threshold *= HybridCreatureTraitService.GetHungerWorkThresholdMultiplier(speciesId);
             }
+            double clampedSatiety = Math.Max(0, Math.Min(100, satiety));
+            var normalizedStatus = clampedSatiety > 0 ? CreatureHungerStatus.Healthy : CreatureHungerStatus.Hungry;
             var state = new Individual { id = id, rank = rank, threshold = threshold,
-                satiety = Math.Max(0, Math.Min(100, satiety)), status = status };
-            if (state.satiety <= 0 && state.status == CreatureHungerStatus.Healthy) state.status = CreatureHungerStatus.Hungry;
+                satiety = clampedSatiety, status = normalizedStatus };
             individuals.Add(id, state);
             ResetWork(state);
             Revision++;
@@ -145,16 +154,16 @@ namespace LumiWorld.Acs
             return new CreatureCareView { IndividualId = id, Rank = state.rank, Status = state.status,
                 Satiety = state.satiety, HungerThresholdSeconds = state.threshold, IsTakingBite = state.biting,
                 EatingResourceId = state.biting ? state.food : null,
-                BiteSecondsRemaining = state.biting ? timers.Read(BiteId(id)).remainingSeconds : 0 };
+                BiteSecondsRemaining = state.biting ? timers.RemainingSeconds(BiteId(id)) : 0 };
         }
         public double SecondsToNextBoundary(ISet<string> workingIndividuals)
         {
             double seconds = double.PositiveInfinity;
             foreach (var state in individuals.Values)
             {
-                if (state.biting) seconds = Math.Min(seconds, timers.Read(BiteId(state.id)).remainingSeconds);
+                if (state.biting) seconds = Math.Min(seconds, timers.RemainingSeconds(BiteId(state.id)));
                 else if (state.status == CreatureHungerStatus.Healthy && workingIndividuals.Contains(state.id))
-                    seconds = Math.Min(seconds, timers.Read(WorkId(state.id)).remainingSeconds);
+                    seconds = Math.Min(seconds, timers.RemainingSeconds(WorkId(state.id)));
             }
             return seconds;
         }
@@ -169,7 +178,7 @@ namespace LumiWorld.Acs
                 if (!CanProduce(id)) continue;
                 var state = individuals[id];
                 timers.CreditWork(WorkId(id), elapsed);
-                double remainingWork = timers.Read(WorkId(id)).remainingSeconds;
+                double remainingWork = timers.RemainingSeconds(WorkId(id));
                 state.satiety = Math.Max(0, 100 * remainingWork / state.threshold);
                 if (timers.TryConsumeSignals(WorkId(id), out _) || remainingWork <= BoundaryTolerance)
                 { state.satiety = 0; state.status = CreatureHungerStatus.Hungry; Revision++; }
@@ -179,7 +188,7 @@ namespace LumiWorld.Acs
             foreach (var state in individuals.Values)
             {
                 if (!state.biting) continue;
-                double remaining = timers.Read(BiteId(state.id)).remainingSeconds;
+                double remaining = timers.RemainingSeconds(BiteId(state.id));
                 state.satiety = Math.Min(100, state.biteStart + state.biteGain * (1 - remaining / state.biteDuration));
                 if (!timers.TryConsumeSignals(BiteId(state.id), out _) && remaining > BoundaryTolerance) continue;
                 state.satiety = Math.Min(100, state.biteStart + state.biteGain);
@@ -190,6 +199,21 @@ namespace LumiWorld.Acs
                     ResetWork(state); Revision++;
                 }
             }
+        }
+        /// <summary>
+        /// Cộng trực tiếp độ no từ thức ăn (tối đa 100, không giữ phần dư) và thú làm việc lại ngay khi Satiety > 0.
+        /// </summary>
+        public bool ApplyFoodNutrition(string id, double nutrition)
+        {
+            CreatureCareRules.Positive(nutrition);
+            if (id == null || !individuals.TryGetValue(id, out var state)) return false;
+            state.satiety = Math.Min(100.0, state.satiety + nutrition);
+            state.biting = false;
+            timers.Cancel(BiteId(id));
+            if (state.satiety > 0) state.status = CreatureHungerStatus.Healthy;
+            ResetWork(state);
+            Revision++;
+            return true;
         }
         public bool TryStartEating(string id)
         {

@@ -1098,6 +1098,8 @@ public class SettlementTile : MonoBehaviour
             foreach (var prop in props)
             {
                 if (prop == null) continue;
+                // Cha đang scale ~0 thì không đặt vị trí theo world được (phép chia cho scale làm prop văng xa).
+                if (prop.parent != null && prop.parent.lossyScale.sqrMagnitude < 1e-6f) continue;
                 Vector2 visualCenter2D = HexHabitatSpawner.GetVisualCenterXZ(prop);
                 Vector2 propLocal = visualCenter2D - tileCenter2D;
                 string pName = prop.name.ToLowerInvariant();
@@ -1263,8 +1265,12 @@ public class SettlementTile : MonoBehaviour
         {
             Transform child = container.GetChild(i);
             if (child == null) continue;
-            if (child.name.StartsWith("FilledGround_", System.StringComparison.OrdinalIgnoreCase) ||
-                (child.GetComponent<Renderer>() == null && child.childCount > 0))
+            // Chỉ đi sâu vào lớp phủ cỏ (FilledGround_), vốn là nhóm chứa các bụi cỏ.
+            // Mọi con trực tiếp khác là MỘT prefab hoa / cây / bụi: phải dời nguyên khối.
+            // Trước đây prefab không có Renderer ở gốc (gốc FBX, mesh nằm ở object con) bị tách ra để dời từng mảnh con;
+            // lúc vừa sinh, gốc đang scale 0 (hiệu ứng nảy) nên đặt vị trí mảnh con theo world bị chia cho scale ~0,
+            // khiến hoa lá văng xa ra biển khi gốc lớn lên.
+            if (child.name.StartsWith("FilledGround_", System.StringComparison.OrdinalIgnoreCase))
             {
                 CollectBiomePropsDirect(child, result);
             }

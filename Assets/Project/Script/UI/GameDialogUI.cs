@@ -243,6 +243,18 @@ public class GameDialogUI : MonoBehaviour
         okBtn.gameObject.AddComponent<DialogButtonJuice>();
     }
 
+    internal static void CloseWithoutAction()
+    {
+        if (IsAnyOpen) _instance.CloseCurrent();
+    }
+
+    internal static void FocusCancel()
+    {
+        if (!IsAnyOpen || EventSystem.current == null) return;
+        var cancel = _instance._dialogWindowRect.Find("CancelBtn");
+        if (cancel) EventSystem.current.SetSelectedGameObject(cancel.gameObject);
+    }
+
     private void CloseCurrent()
     {
         _onDismiss = null;

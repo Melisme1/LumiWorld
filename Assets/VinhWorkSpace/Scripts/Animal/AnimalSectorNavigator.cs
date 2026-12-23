@@ -25,7 +25,6 @@ public static class AnimalSectorNavigator
         HexCoordinates targetHex,
         Vector3 hexCenter,
         float maxWanderRadius,
-        float safeHexRadius,
         bool preferCameraFacingGlade,
         Vector3 currentForward,
         float personalRadius,
@@ -33,8 +32,7 @@ public static class AnimalSectorNavigator
         List<AnimalMovementAI> activeAnimals,
         List<AnimalMovementAI.TileObstacle> tempNearbyObstacles,
         HexWorldGenerator worldGen,
-        Func<HexCoordinates, bool> canMoveToHex,
-        Func<Vector3, bool> isPointTraversable = null)
+        Func<Vector3, bool> isPointTraversable)
     {
         float maxSearchRange = (targetHex != currentHex) ? 2.60f : Mathf.Max(maxWanderRadius, 0.85f);
 
@@ -100,31 +98,10 @@ public static class AnimalSectorNavigator
             for (float d = stepSize; d <= clearDist; d += stepSize)
             {
                 Vector3 samplePos = currentPos + dir * d;
-                HexCoordinates sampleHex = HexMetrics.WorldToHex(samplePos);
-                if (!canMoveToHex(sampleHex))
+                if (!isPointTraversable(samplePos))
                 {
                     clearDist = Mathf.Max(0f, d - stepSize);
                     break;
-                }
-
-                if (isPointTraversable != null && !isPointTraversable(samplePos))
-                {
-                    clearDist = Mathf.Max(0f, d - stepSize);
-                    break;
-                }
-
-                // Không vượt quá mép an toàn safeHexRadius của ô đích TRỪ KHI hướng đó dẫn sang ô láng giềng hợp lệ
-                Vector3 hCenter = HexMetrics.HexToWorldPosition(sampleHex, samplePos.y);
-                Vector3 fromHCenter = samplePos - hCenter;
-                fromHCenter.y = 0f;
-                if (fromHCenter.magnitude > safeHexRadius)
-                {
-                    HexCoordinates furtherHex = HexMetrics.WorldToHex(hCenter + fromHCenter.normalized * 1.45f);
-                    if (!canMoveToHex(furtherHex))
-                    {
-                        clearDist = Mathf.Max(0f, d - stepSize);
-                        break;
-                    }
                 }
             }
 
@@ -218,7 +195,7 @@ public static class AnimalSectorNavigator
     }
 
     /// <summary>
-    /// Tính toán vector né tránh: Né các con thú khác (Tangential Steering) + Đẩy nhẹ vào trong khi áp sát mép viền (Soft Boundary Steering)
+    /// Tính hướng né tiếp tuyến quanh sinh vật và đạo cụ, đồng thời báo khi lối đi đang bị chặn.
     /// </summary>
     public static Vector3 ComputeAvoidanceVector(
         Vector3 currentPos,
@@ -230,9 +207,6 @@ public static class AnimalSectorNavigator
         float personalRadius,
         List<AnimalMovementAI.TileObstacle> tempNearbyObstacles,
         HexWorldGenerator worldGen,
-        HexCoordinates currentHex,
-        float safeHexRadius,
-        Func<HexCoordinates, bool> canMoveToHex,
         out bool isBlockedDirectly,
         Func<Vector3, bool> isPointTraversable = null)
     {
@@ -333,25 +307,7 @@ public static class AnimalSectorNavigator
             }
         }
 
-        // 3. NÉ TRÁNH BIÊN GIỚI NGOÀI Ô (Soft Boundary Cushion)
-        Vector3 hexCenter = HexMetrics.HexToWorldPosition(currentHex, currentPos.y);
-        Vector3 fromCenter = currentPos - hexCenter;
-        fromCenter.y = 0f;
-        float distFromCenter = fromCenter.magnitude;
-        float boundaryThreshold = safeHexRadius * 0.80f;
-
-        if (distFromCenter > boundaryThreshold)
-        {
-            HexCoordinates aheadHex = HexMetrics.WorldToHex(currentPos + forwardDir * 0.6f);
-            if (!canMoveToHex(aheadHex))
-            {
-                Vector3 toCenterDir = -fromCenter.normalized;
-                float boundaryFactor = Mathf.Clamp01((distFromCenter - boundaryThreshold) / (safeHexRadius - boundaryThreshold));
-                avoidance += toCenterDir * (boundaryFactor * 2.0f);
-            }
-        }
-
-        // 4. NÉ BỜ HỒ SÂU (Shoreline Steering cho thú đi cạn / né bờ cạn cho thú thuần bơi)
+        // 3. NÉ BỜ HỒ SÂU (Shoreline Steering cho thú đi cạn / né bờ cạn cho thú thuần bơi)
         if (isPointTraversable != null && (locomotionType != AnimalLocomotionType.Flying || !isAirborne))
         {
             Vector3 probeAhead = currentPos + forwardDir * 0.34f;

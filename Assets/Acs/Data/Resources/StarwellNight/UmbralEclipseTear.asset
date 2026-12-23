@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: UmbralEclipseTear
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.starwellnight.umbral_eclipse_tear
+  resourceName: Umbral Eclipse Tear
+  description: A sovereign obsidian-amethyst teardrop crystal housing Eclipsar's
+    blazing golden-violet eclipse core.
+  icon: {fileID: 21300000, guid: cad79f9c804a270459fd4bf779117fc8, type: 3}
+  resourceColor: {r: 0.48235294, g: 0.24705882, b: 0.8392157, a: 1}
+  hexColor: '#7B3FD6'
+  baseValue: 65
+  maxStackSize: 999

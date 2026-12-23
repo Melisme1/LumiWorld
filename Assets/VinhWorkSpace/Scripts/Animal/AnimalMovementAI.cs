@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using LumiWorld.Acs;
+using LumiWorld.Acs.TimeSystem;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -71,6 +72,13 @@ public class AnimalMovementAI : MonoBehaviour
     [Tooltip("Tốc độ chuyển đổi độ cao bay (mét/giây)")]
     [SerializeField] private float altitudeSmoothSpeed = 2.8f;
 
+    [Header("Solumbra Day/Night Sleep Settings (Island 5)")]
+    [Tooltip("Độ cao khi vào pha ngủ Dormant (0m chạm đất cho Ground/Faeluna/Bakudrift; 0.20–0.35m cho low-hover flyers)")]
+    [SerializeField] private float sleepAltitude = 0f;
+
+    [Tooltip("Biên độ nhấp nhô siêu dịu khi low-hover ngủ (tự động về 0 nếu sleepAltitude <= 0.01m)")]
+    [SerializeField] private float sleepBobbingAmplitude = 0.015f;
+
     [Header("Rotation Settings")]
     [Tooltip("Tốc độ xoay hướng (độ/giây). Càng lớn quay càng nhanh.")]
     [SerializeField] private float rotationSpeed = 160f;
@@ -97,7 +105,7 @@ public class AnimalMovementAI : MonoBehaviour
     [Range(0.2f, 0.65f)]
     [SerializeField] private float maxWanderRadius = 0.45f;
 
-    [Tooltip("Bán kính an toàn tuyệt đối từ tâm ô (mét).")]
+    [Tooltip("Bán kính lấy mẫu vị trí bơi bên trong ô (mét).")]
     [SerializeField] private float safeHexRadius = 0.78f;
 
     [Tooltip("Thời gian nghỉ tối thiểu giữa các hành động (giây)")]
@@ -178,10 +186,17 @@ public class AnimalMovementAI : MonoBehaviour
     // Danh sách phân loại animation
     internal readonly List<string> moveClips = new List<string>();
     internal readonly List<string> idleClips = new List<string>();
+    internal string sleepClip = string.Empty;
+    internal bool isDormantSleeping = false;
+    private GlobalDayNightRuntime subscribedDayNight;
 
     public static List<AnimalMovementAI> GetActiveAnimals() => ActiveAnimals;
     public bool IsMoving => isMoving;
     public bool IsInWater => isInWater;
+    public bool IsDormantSleeping => isDormantSleeping;
+    public float SleepAltitude => sleepAltitude;
+    public float SleepBobbingAmplitude => sleepAltitude > 0.01f ? sleepBobbingAmplitude : 0f;
+    public bool HasSleepClip => !string.IsNullOrEmpty(sleepClip);
     public AnimalWaterCapability WaterCapability => waterCapability;
     public float YOffset => yOffset;
     public AnimalLocomotionType LocomotionType => locomotionType;
@@ -249,58 +264,40 @@ public class AnimalMovementAI : MonoBehaviour
 
     public bool IsOnHex(HexCoordinates hex)
     {
-        return currentHex == hex || HexMetrics.WorldToHex(transform.position) == hex;
+        return HexMetrics.WorldToHex(transform.position) == hex;
     }
 
-    private Coroutine _fleeCoroutine;
+    private PlacedCard residence;
+    private Vector3? pendingFleeTarget;
+    private float pendingFleeSpeed;
+    private IReadOnlyList<HabitatState> habitatSnapshot;
+    private HabitatState cachedHabitat;
+    private HexCoordinates cachedHome;
+    private HexCoordinates cachedCurrent;
+    private HexCoordinates ResidenceHex => residence != null ? residence.placedHex : homeHex;
+    internal bool HasPendingFlee => pendingFleeTarget.HasValue;
 
     /// <summary>
     /// Cho thú chạy nhanh/lánh sang ô Biome an toàn (dùng khi người chơi ướm hoặc đặt Building lên ô thú đang đứng).
     /// </summary>
     public void FleeToSafeHex(HexCoordinates safeHex, GameObject safeTileObj, bool isUrgent)
     {
-        if (safeTileObj == null) return;
+        if (safeTileObj == null || !CanMoveToHex(safeHex)) return;
+        Vector3 target = HexMetrics.HexToWorldPosition(safeHex, transform.position.y);
+        if (!IsPointTraversable(target)) target = FindNearestTraversablePoint(target, safeHex);
+        if (HexMetrics.WorldToHex(target) != safeHex || !IsPointTraversable(target)) return;
+        pendingFleeTarget = target;
+        pendingFleeSpeed = Mathf.Max(0.4f, runSpeed) * (isUrgent ? 1.85f : 1.15f);
         InterruptWandering();
-        currentHex = safeHex;
-
-        if (_fleeCoroutine != null)
-        {
-            StopCoroutine(_fleeCoroutine);
-        }
-        _fleeCoroutine = StartCoroutine(FleeToSafeHexCoroutine(safeTileObj, isUrgent));
     }
 
-    private System.Collections.IEnumerator FleeToSafeHexCoroutine(GameObject safeTileObj, bool isUrgent)
+    internal bool TryConsumeFlee(out Vector3 target, out float speed)
     {
-        Vector3 targetPos = safeTileObj.transform.position;
-        float speed = Mathf.Max(0.4f, runSpeed) * (isUrgent ? 1.85f : 1.15f);
-        float timeout = 1.6f;
-        float elapsed = 0f;
-
-        while (elapsed < timeout && safeTileObj != null)
-        {
-            elapsed += Time.deltaTime;
-            Vector3 currentPos = transform.position;
-            Vector3 flatDelta = new Vector3(targetPos.x - currentPos.x, 0f, targetPos.z - currentPos.z);
-            float dist = flatDelta.magnitude;
-            if (dist <= 0.18f) break;
-
-            Vector3 dir = flatDelta / dist;
-            Vector3 nextPos = currentPos + dir * (speed * Time.deltaTime);
-            nextPos.y = currentPos.y;
-            transform.position = nextPos;
-
-            if (dir.sqrMagnitude > 0.0001f)
-            {
-                Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, rotationSpeed * 2.5f * Time.deltaTime);
-            }
-
-            UpdateElevationAndBanking(nextPos, dir);
-            yield return null;
-        }
-
-        _fleeCoroutine = null;
+        target = pendingFleeTarget.GetValueOrDefault();
+        speed = pendingFleeSpeed;
+        bool pending = pendingFleeTarget.HasValue;
+        pendingFleeTarget = null;
+        return pending && IsPointTraversable(target);
     }
 
     /// <summary>
@@ -371,11 +368,109 @@ public class AnimalMovementAI : MonoBehaviour
         {
             ActiveAnimals.Add(this);
         }
+        SubscribeDayNightPhase();
     }
 
     private void OnDisable()
     {
         ActiveAnimals.Remove(this);
+        UnsubscribeDayNightPhase();
+    }
+
+    private void SubscribeDayNightPhase()
+    {
+        if (!Application.isPlaying) return;
+        var dayNight = GlobalDayNightRuntime.Instance;
+        if (dayNight == null || subscribedDayNight == dayNight) return;
+        UnsubscribeDayNightPhase();
+        subscribedDayNight = dayNight;
+        subscribedDayNight.PhaseChanged += HandleGlobalPhaseChanged;
+    }
+
+    private void UnsubscribeDayNightPhase()
+    {
+        if (subscribedDayNight != null)
+        {
+            subscribedDayNight.PhaseChanged -= HandleGlobalPhaseChanged;
+            subscribedDayNight = null;
+        }
+    }
+
+    private void HandleGlobalPhaseChanged(DayNightPhase previous, DayNightPhase current, bool manual)
+    {
+        if (ShouldBeDormantSleeping())
+        {
+            InterruptWandering();
+        }
+    }
+
+    /// <summary>
+    /// Cấu hình độ cao & biên độ nhấp nhô khi sinh vật Island 5 bước vào pha ngủ Dormant.
+    /// </summary>
+    public void SetSleepAltitude(float altitude, float bobAmplitude = -1f)
+    {
+        sleepAltitude = Mathf.Max(0f, altitude);
+        if (bobAmplitude >= 0f)
+        {
+            sleepBobbingAmplitude = bobAmplitude;
+        }
+        else
+        {
+            sleepBobbingAmplitude = sleepAltitude > 0.01f ? 0.015f : 0f;
+        }
+    }
+
+    /// <summary>
+    /// Kiểm tra sinh vật có đang nằm trong cụm Biome Island 5 (Solumbra) ở trạng thái trái buổi (Dormant/Sleep) hay không.
+    /// Đảm bảo trả về false 100% cho Đảo 1–4.
+    /// </summary>
+    public bool ShouldBeDormantSleeping()
+    {
+        var dayNight = subscribedDayNight != null ? subscribedDayNight : GlobalDayNightRuntime.Instance;
+        if (dayNight == null) return false;
+
+        BiomeAffinity affinity = BiomeAffinity.None;
+        HabitatState hab = GetMyHabitat();
+        if (hab != null && hab.affinity != BiomeAffinity.None)
+        {
+            affinity = hab.affinity;
+        }
+        else if (worldGen != null && worldGen.MapTiles != null &&
+                 worldGen.MapTiles.TryGetValue(ResidenceHex, out GameObject tileObj) && tileObj != null)
+        {
+            PlacedCard natCard = HexBiomeClusterConnector.GetHabitatCardOnTile(tileObj);
+            if (natCard != null && natCard.cardData != null && HabitatRuntimeManager.TryGetActive(out var mgr) && mgr.Catalog != null)
+            {
+                if (mgr.Catalog.TryGetHabitat(natCard.cardData.EffectiveCardId, out var def) && def != null)
+                    affinity = def.affinity;
+            }
+        }
+
+        if (HabitatDataRules.GetIsland(affinity) != HabitatIsland.Solumbra)
+            return false;
+
+        return !HabitatDataRules.IsBiomeActiveForPhase(affinity, dayNight.IsNight);
+    }
+
+    internal void PlaySleepAnimation(float fadeLength = 0.35f)
+    {
+        if (anim == null) return;
+        if (string.IsNullOrEmpty(sleepClip))
+            sleepClip = AnimalAnimationClassifier.GetSleepClip(anim);
+
+        if (!string.IsNullOrEmpty(sleepClip) && anim.GetClip(sleepClip) != null)
+        {
+            AnimationState st = anim[sleepClip];
+            if (st != null) st.wrapMode = WrapMode.Loop;
+            if (!string.Equals(currentAnimationClip, sleepClip, StringComparison.Ordinal) || !anim.IsPlaying(sleepClip))
+            {
+                anim.CrossFade(sleepClip, fadeLength);
+                currentAnimationClip = sleepClip;
+            }
+            return;
+        }
+
+        PlayStationaryAnimation();
     }
 
     private void Awake()
@@ -407,7 +502,8 @@ public class AnimalMovementAI : MonoBehaviour
 
         farmAI = GetComponent<FarmAnimalAI>();
 
-        personalRadius = Mathf.Clamp(personalRadius, 0.15f, 0.22f);
+        bool aquaticFlock = locomotionType == AnimalLocomotionType.Swimming && GetComponent<FlockCompanionAnimator>() != null;
+        personalRadius = Mathf.Clamp(personalRadius, 0.15f, aquaticFlock ? 0.42f : 0.22f);
         separationSpeed = Mathf.Clamp(separationSpeed, 1.2f, 2.0f);
         rotationSpeed = Mathf.Clamp(rotationSpeed, 130f, 180f);
         turnThresholdAngle = Mathf.Max(turnThresholdAngle, 55f);
@@ -430,6 +526,9 @@ public class AnimalMovementAI : MonoBehaviour
             anim, moveClips, idleClips,
             ref locomotionType, ref isAirborne, ref targetAltitudeOffset, ref currentAltitudeOffset,
             yOffset, flightAltitude, autoDetectFlying);
+
+        sleepClip = AnimalAnimationClassifier.GetSleepClip(anim);
+        SubscribeDayNightPhase();
 
         // Fallback: Nếu model có animation nhưng tên không khớp quy chuẩn regex, vẫn nạp vào idleClips để luôn luôn chạy animation
         if (anim != null && idleClips.Count == 0 && moveClips.Count == 0)
@@ -455,7 +554,6 @@ public class AnimalMovementAI : MonoBehaviour
         {
             locomotionType = AnimalLocomotionType.Ground;
         }
-
         // Tự động xác định năng lực nước / lưỡng cư dựa trên clip thực tế của model
         bool hasWalk = AnimalAnimationClassifier.HasGroundWalk(moveClips);
         bool hasSwim = AnimalAnimationClassifier.HasSwimAnimation(moveClips);
@@ -505,10 +603,11 @@ public class AnimalMovementAI : MonoBehaviour
             }
         }
 
-        PlacedCard pc = GetComponent<PlacedCard>();
-        if (pc != null)
+        PlacedCard pc = GetComponentInParent<PlacedCard>();
+        if (pc != null && pc.CardType == CardType.Creature) residence = pc;
+        if (residence != null)
         {
-            currentHex = pc.placedHex;
+            currentHex = residence.placedHex;
         }
         else
         {
@@ -535,15 +634,15 @@ public class AnimalMovementAI : MonoBehaviour
         }
         homeHex = currentHex;
 
-        Vector3 curPos = transform.position;
-        Vector3 clampedPos = ClampToValidHabitat(curPos, curPos);
-        if (locomotionType != AnimalLocomotionType.Flying && !IsPointTraversable(clampedPos))
+        Vector3 clampedPos = transform.position;
+        if (!IsPointTraversable(clampedPos))
         {
             clampedPos = FindNearestTraversablePoint(clampedPos);
         }
         UpdateWaterStateAt(clampedPos, forceImmediate: true);
         currentWorldY = ComputeTargetWorldYAt(clampedPos);
         transform.position = new Vector3(clampedPos.x, currentWorldY, clampedPos.z);
+        UpdateCurrentHex();
 
         AnimalLocomotionRunner.SeparateInitialPosition(this);
 
@@ -680,26 +779,35 @@ public class AnimalMovementAI : MonoBehaviour
     public HabitatState GetMyHabitat()
     {
         if (!HabitatRuntimeManager.TryGetActive(out var habitatMgr)) return null;
-        var hab = habitatMgr.FindHabitatByHex(homeHex);
-        if (hab == null && currentHex != homeHex)
-            hab = habitatMgr.FindHabitatByHex(currentHex);
-        return hab;
+        HexCoordinates anchor = ResidenceHex;
+        if (habitatSnapshot != habitatMgr.Habitats || cachedHome != anchor ||
+            (residence == null && cachedCurrent != currentHex))
+        {
+            habitatSnapshot = habitatMgr.Habitats;
+            cachedHome = anchor;
+            cachedCurrent = currentHex;
+            cachedHabitat = habitatMgr.FindHabitatByHex(anchor);
+            if (cachedHabitat == null && residence == null && currentHex != anchor)
+                cachedHabitat = habitatMgr.FindHabitatByHex(currentHex);
+        }
+        return cachedHabitat;
     }
 
     public void GetRoamableHexes(List<HexCoordinates> results)
     {
         results.Clear();
         var hab = GetMyHabitat();
-        if (hab != null && hab.IsFormedBiome && hab.members != null && hab.members.Count > 0)
+        if (hab != null && (hab.IsFormedBiome || residence != null) && hab.members != null && hab.members.Count > 0)
         {
             for (int i = 0; i < hab.members.Count; i++)
             {
-                if (hab.members[i] != null) results.Add(hab.members[i].hex);
+                if (hab.members[i] != null && CanMoveToHex(hab.members[i].hex)) results.Add(hab.members[i].hex);
             }
             return;
         }
 
-        results.Add(currentHex);
+        results.Add(residence != null ? ResidenceHex : currentHex);
+        if (residence != null) return;
         for (int dir = 0; dir < 6; dir++)
         {
             HexCoordinates nHex = currentHex.GetNeighbor(dir);
@@ -721,7 +829,8 @@ public class AnimalMovementAI : MonoBehaviour
             var s = curObj.GetComponent<HexTileInfo>()?.biomeSurface;
             if (s != null) return s;
         }
-        if (homeHex != currentHex && worldGen.MapTiles.TryGetValue(homeHex, out GameObject homeObj) && homeObj != null)
+        HexCoordinates anchor = ResidenceHex;
+        if (anchor != currentHex && worldGen.MapTiles.TryGetValue(anchor, out GameObject homeObj) && homeObj != null)
         {
             var s = homeObj.GetComponent<HexTileInfo>()?.biomeSurface;
             if (s != null) return s;
@@ -742,7 +851,8 @@ public class AnimalMovementAI : MonoBehaviour
     public bool IsPointTraversable(Vector3 worldPos)
     {
         HexCoordinates hex = HexMetrics.WorldToHex(worldPos);
-        if (!CanMoveToHex(hex)) return false;
+        if (!CanMoveToHex(hex) || AnimalLocomotionRunner.GetBoundaryClearance(this, worldPos, out _) < BoundaryMargin)
+            return false;
 
         if (locomotionType == AnimalLocomotionType.Flying && isAirborne)
             return true;
@@ -751,11 +861,12 @@ public class AnimalMovementAI : MonoBehaviour
             return true;
 
         var surface = GetBiomeSurfaceAt(worldPos);
+        bool requiresWater = locomotionType == AnimalLocomotionType.Swimming && waterCapability == AnimalWaterCapability.AquaticOnly;
         if (surface == null || !surface.HasWaterSurface)
-            return true;
+            return !requiresWater;
 
         if (!surface.TrySampleSurface(worldPos, out _, out _, out bool hasWater, out float waterDepth))
-            return true;
+            return !requiresWater;
 
         if (waterCapability == AnimalWaterCapability.LandOnly)
         {
@@ -829,7 +940,7 @@ public class AnimalMovementAI : MonoBehaviour
 
     public float ComputeTargetWorldYAt(Vector3 flatPos)
     {
-        if (locomotionType == AnimalLocomotionType.Flying && isAirborne)
+        if (locomotionType == AnimalLocomotionType.Flying && (isAirborne || isDormantSleeping))
         {
             return GetSurfaceYAt(flatPos) + currentAltitudeOffset;
         }
@@ -846,7 +957,7 @@ public class AnimalMovementAI : MonoBehaviour
         return GetSurfaceYAt(flatPos) + currentAltitudeOffset;
     }
 
-    public Vector3 FindNearestTraversablePoint(Vector3 originPos)
+    public Vector3 FindNearestTraversablePoint(Vector3 originPos, HexCoordinates? requiredHex = null)
     {
         List<HexCoordinates> hexes = new List<HexCoordinates>();
         GetRoamableHexes(hexes);
@@ -857,6 +968,7 @@ public class AnimalMovementAI : MonoBehaviour
 
         for (int h = 0; h < hexes.Count; h++)
         {
+            if (requiredHex.HasValue && hexes[h] != requiredHex.Value) continue;
             Vector3 center = HexMetrics.HexToWorldPosition(hexes[h], originPos.y);
             // Sample center + 2 concentric rings across each biome hex
             for (int ring = 0; ring < 3; ring++)
@@ -889,10 +1001,12 @@ public class AnimalMovementAI : MonoBehaviour
 
         // Authoritative path: use the creature's formed HabitatState (works identically for all 3/6/10 Starter & Wet biomes)
         var myHabitat = GetMyHabitat();
-        if (myHabitat != null && myHabitat.IsFormedBiome)
+        if (myHabitat != null && (myHabitat.IsFormedBiome || residence != null))
         {
             return myHabitat.ContainsHex(hex);
         }
+
+        if (residence != null) return hex == ResidenceHex;
 
         if (hex == currentHex) return true;
 
@@ -920,6 +1034,8 @@ public class AnimalMovementAI : MonoBehaviour
 
         return false;
     }
+
+    internal float BoundaryMargin => Mathf.Clamp(personalRadius * 0.42f, 0.06f, 0.16f);
 
     private CardData GetCurrentHabitat()
     {
@@ -1009,40 +1125,8 @@ public class AnimalMovementAI : MonoBehaviour
     {
         if (go == null) return;
 
-        bool isBraluff = go.name.IndexOf("braluff", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (!isBraluff && go.transform.parent != null)
-        {
-            isBraluff = go.transform.parent.name.IndexOf("braluff", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-        Material braluffMat = null;
-        Texture2D braluffTex = null;
-
-        if (isBraluff)
-        {
-            braluffMat = Resources.Load<Material>("CreatureModels/M_Braluff");
-#if UNITY_EDITOR
-            if (braluffMat == null)
-            {
-                braluffMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/conlai_laithu/M_Braluff.mat");
-            }
-#endif
-            braluffTex = Resources.Load<Texture2D>("CreatureModels/Braluff_Model_Tex");
-#if UNITY_EDITOR
-            if (braluffTex == null)
-            {
-                braluffTex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff_Model_Tex.png");
-            }
-#endif
-        }
-
         var renderers = go.GetComponentsInChildren<Renderer>(true);
         if (renderers == null || renderers.Length == 0) return;
-
-        // Ưu tiên shader Unlit để giữ trọn vẹn màu sắc vẽ tay thuần khiết, tươi sáng của nai tiên Braluff
-        Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (unlitShader == null) unlitShader = Shader.Find("Unlit/Texture");
-        if (unlitShader == null) unlitShader = Shader.Find("Universal Render Pipeline/Simple Lit");
-        if (unlitShader == null) unlitShader = Shader.Find("Universal Render Pipeline/Lit");
 
         Shader urpLitShader = Shader.Find("Universal Render Pipeline/Lit");
         if (urpLitShader == null) urpLitShader = Shader.Find("Universal Render Pipeline/Simple Lit");
@@ -1052,46 +1136,6 @@ public class AnimalMovementAI : MonoBehaviour
         foreach (var rend in renderers)
         {
             if (rend == null) continue;
-
-            if (isBraluff)
-            {
-                Material appliedMat = braluffMat != null ? new Material(braluffMat) : (unlitShader != null ? new Material(unlitShader) : null);
-                if (appliedMat != null)
-                {
-                    appliedMat.name = "M_Braluff_Unlit";
-                    if (braluffTex != null)
-                    {
-                        if (appliedMat.HasProperty("_BaseMap")) appliedMat.SetTexture("_BaseMap", braluffTex);
-                        if (appliedMat.HasProperty("_MainTex")) appliedMat.SetTexture("_MainTex", braluffTex);
-                        if (appliedMat.HasProperty("baseColorTexture")) appliedMat.SetTexture("baseColorTexture", braluffTex);
-                        if (appliedMat.HasProperty("_ColorTex")) appliedMat.SetTexture("_ColorTex", braluffTex);
-                        appliedMat.mainTexture = braluffTex;
-                    }
-
-                    // Không dùng Normal Map để tránh lật pháp tuyến làm đen thú khi đứng dưới bóng râm
-                    if (appliedMat.HasProperty("normalTexture")) appliedMat.SetTexture("normalTexture", null);
-                    if (appliedMat.HasProperty("_BumpMap")) appliedMat.SetTexture("_BumpMap", null);
-
-                    if (appliedMat.HasProperty("_BaseColor")) appliedMat.SetColor("_BaseColor", Color.white);
-                    if (appliedMat.HasProperty("_Color")) appliedMat.SetColor("_Color", Color.white);
-                    if (appliedMat.HasProperty("baseColorFactor")) appliedMat.SetColor("baseColorFactor", Color.white);
-
-                    // Hiển thị 2 mặt (Cull Off) cho cánh bướm và viền tai
-                    if (appliedMat.HasProperty("_Cull")) appliedMat.SetFloat("_Cull", 0f);
-
-                    int count = rend.sharedMaterials != null && rend.sharedMaterials.Length > 0 ? rend.sharedMaterials.Length : 1;
-                    Material[] newMats = new Material[count];
-                    for (int m = 0; m < count; m++)
-                    {
-                        newMats[m] = appliedMat;
-                    }
-                    rend.sharedMaterials = newMats;
-                    rend.materials = newMats;
-                    // Không nhận bóng đen từ tán cây để giữ độ sáng rực rỡ như thiết kế gốc
-                    rend.receiveShadows = false;
-                    continue;
-                }
-            }
 
             var sharedMats = rend.sharedMaterials;
             bool modified = false;
@@ -1112,15 +1156,6 @@ public class AnimalMovementAI : MonoBehaviour
                     Texture tex = m.mainTexture;
                     if (tex == null && m.HasProperty("_BaseMap")) tex = m.GetTexture("_BaseMap");
                     if (tex == null && m.HasProperty("_MainTex")) tex = m.GetTexture("_MainTex");
-
-                    if (tex == null && isBraluff)
-                    {
-                        tex = Resources.Load<Texture2D>("CreatureModels/Braluff_Model_Tex");
-#if UNITY_EDITOR
-                        if (tex == null)
-                            tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/conlai_laithu/Braluff_Model_Tex.png");
-#endif
-                    }
 
                     Color baseCol = Color.white;
                     if (m.HasProperty("_BaseColor")) baseCol = m.GetColor("_BaseColor");

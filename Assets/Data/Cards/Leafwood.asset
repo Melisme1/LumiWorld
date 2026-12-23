@@ -45,91 +45,73 @@ MonoBehaviour:
   habitatProps:
   - groupName: The Anchor Tree
     prefabs:
-    - {fileID: 4648058555554353504, guid: 06ebe0efce9ccf943bbd246f8d50fdc3, type: 3}
-    - {fileID: 3089851935961000122, guid: 9960329ed4573d742bcd9d5dee730591, type: 3}
-    - {fileID: 6180340084116743078, guid: cf949d19ec05569418275ecff7d42100, type: 3}
-    - {fileID: 7906358471606048171, guid: e53d2a0ed5310cf4194f65c74c264e74, type: 3}
-    - {fileID: 6414526491746573698, guid: 5ac651db7b9abd44498ce965a2103539, type: 3}
+    - {fileID: 4834312425760665445, guid: 3c80f1d305b7f614e8faafbc6112f149, type: 3}
+    - {fileID: 7161896716008289426, guid: e8b874d03905d564f84f4bb0283ee4b5, type: 3}
+    - {fileID: 4515755941513326255, guid: c4559b5201923694fa668d722a9d3ca6, type: 3}
     clusterAsPatch: 0
     countRange: {x: 1, y: 1}
     propsPerClusterRange: {x: 0, y: 0}
     clusterRadius: 0.24
     minDistance: 0.4
-    scaleRange: {x: 0.95, y: 1.15}
+    scaleRange: {x: 0.39, y: 0.49}
     maxTiltAngle: 2
     customGroundEmbed: 0
     placeAtCenter: 0
   - groupName: Secondary Trees
     prefabs:
-    - {fileID: 4648058555554353504, guid: 06ebe0efce9ccf943bbd246f8d50fdc3, type: 3}
-    - {fileID: 3089851935961000122, guid: 9960329ed4573d742bcd9d5dee730591, type: 3}
-    - {fileID: 6180340084116743078, guid: cf949d19ec05569418275ecff7d42100, type: 3}
-    - {fileID: 7906358471606048171, guid: e53d2a0ed5310cf4194f65c74c264e74, type: 3}
-    - {fileID: 7906358471606048171, guid: e53d2a0ed5310cf4194f65c74c264e74, type: 3}
+    - {fileID: 7161896716008289426, guid: e8b874d03905d564f84f4bb0283ee4b5, type: 3}
+    - {fileID: 13367853473269733, guid: 2529769b4af35354586d5d269986ba11, type: 3}
     clusterAsPatch: 1
     countRange: {x: 1, y: 2}
     propsPerClusterRange: {x: 1, y: 2}
     clusterRadius: 0.24
     minDistance: 0.32
-    scaleRange: {x: 0.85, y: 1.1}
+    scaleRange: {x: 0.32, y: 0.4}
     maxTiltAngle: 3.5
     customGroundEmbed: 0
     placeAtCenter: 0
   - groupName: ' Ground Accents'
     prefabs:
-    - {fileID: 7487622698517635369, guid: 02fb267aafbf11b439fb63bad1aed5f4, type: 3}
-    - {fileID: 7635284738266707294, guid: 409a1dacc86968942b516de3bfb6f3e9, type: 3}
-    - {fileID: 219037479038075208, guid: 64057d33fb21c8b42b1d67c441c14712, type: 3}
-    - {fileID: 1780383137507388936, guid: 9f26869cef47838408c85eff3f03e831, type: 3}
+    - {fileID: 8492332285185004960, guid: 87d8bb535b61cf14f882de94047f225b, type: 3}
+    - {fileID: 1691939178868905678, guid: c2eac842d96a8c74dabcd5e3ea7b9811, type: 3}
+    - {fileID: 3513984167394885012, guid: 7b0d78544c3cf2e4e8aa81aff0a03f80, type: 3}
+    - {fileID: 1452939549286174774, guid: 1c902e38dc79a7444abe5e9cfe4174cd, type: 3}
     clusterAsPatch: 0
     countRange: {x: 7, y: 10}
     propsPerClusterRange: {x: 0, y: 0}
     clusterRadius: 0.24
     minDistance: 0.2
-    scaleRange: {x: 0.5, y: 0.8}
+    scaleRange: {x: 0.3, y: 0.45}
     maxTiltAngle: 4
     customGroundEmbed: 0
     placeAtCenter: 0
   - groupName: Fern Bush Colony
     prefabs:
-    - {fileID: 7565035996125527493, guid: 259a2e35e16bee14bb1a7bffe385a1e1, type: 3}
-    - {fileID: 8485480445640914138, guid: 6dcce733c9be4854e9b8a58db6fd8b85, type: 3}
-    - {fileID: 3407653259304558846, guid: 9669f72f660e43a4f9012c62713798d4, type: 3}
+    - {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+    - {fileID: 7993635280718186748, guid: a1d83ec2441cd2d43b7ce72e330a5e61, type: 3}
     clusterAsPatch: 1
     countRange: {x: 6, y: 8}
     propsPerClusterRange: {x: 2, y: 4}
     clusterRadius: 0.24
     minDistance: 0.1
-    scaleRange: {x: 0.5, y: 0.8}
+    scaleRange: {x: 0.24, y: 0.37}
     maxTiltAngle: 4
     customGroundEmbed: 0
     placeAtCenter: 0
   - groupName: Forest Micro Scatter
     prefabs:
-    - {fileID: 4160877922841451124, guid: a4c82db780956d340bed69d420cb7427, type: 3}
-    - {fileID: 1297323231917724757, guid: fe08fbcd42754ae42b4681127d9e7d02, type: 3}
-    - {fileID: 7353435016218720678, guid: e52c8f907c3f7284abd7a02000ccb7e5, type: 3}
-    - {fileID: 4928891655432599159, guid: 12512969aa0783e46a56651d5ba108d8, type: 3}
-    - {fileID: 8484535031476926920, guid: 1b2e71ade726e5f48b0a7485664eaeba, type: 3}
-    - {fileID: 8777272390995868863, guid: b81c9af073ab75745a12998a462a50c1, type: 3}
-    - {fileID: 3859615967484468920, guid: d91f7b07e507125449cd359d6f60c78f, type: 3}
+    - {fileID: 7883828930958558702, guid: d8e930b08a5fc4a43b03b8f0e194010e, type: 3}
     clusterAsPatch: 1
     countRange: {x: 8, y: 10}
     propsPerClusterRange: {x: 2, y: 4}
     clusterRadius: 0.28
     minDistance: 0.1
-    scaleRange: {x: 0.35, y: 0.5}
+    scaleRange: {x: 0.24, y: 0.34}
     maxTiltAngle: 4
     customGroundEmbed: 0
     placeAtCenter: 0
   groundCoverPrefabs:
-  - {fileID: 4160877922841451124, guid: a4c82db780956d340bed69d420cb7427, type: 3}
-  - {fileID: 1297323231917724757, guid: fe08fbcd42754ae42b4681127d9e7d02, type: 3}
-  - {fileID: 7353435016218720678, guid: e52c8f907c3f7284abd7a02000ccb7e5, type: 3}
-  - {fileID: 4928891655432599159, guid: 12512969aa0783e46a56651d5ba108d8, type: 3}
-  - {fileID: 8484535031476926920, guid: 1b2e71ade726e5f48b0a7485664eaeba, type: 3}
-  - {fileID: 8777272390995868863, guid: b81c9af073ab75745a12998a462a50c1, type: 3}
-  - {fileID: 3859615967484468920, guid: d91f7b07e507125449cd359d6f60c78f, type: 3}
+  - {fileID: 7883828930958558702, guid: d8e930b08a5fc4a43b03b8f0e194010e, type: 3}
   groundCoverCountRange: {x: 30, y: 40}
   groundCoverScaleRange: {x: 0.3, y: 0.5}
   allowedTilePrefabs:

@@ -27,7 +27,11 @@ namespace UnityEngine
         public Transform transform = new Transform();
         public GameObject gameObject = new GameObject("test");
     }
-    public class Transform { public Transform parent; }
+    public class Transform
+    {
+        public Transform parent;
+        public T[] GetComponentsInChildren<T>() => Array.Empty<T>();
+    }
     public class GameObject : Object
     {
         public GameObject(string value) { name = value; }
@@ -49,7 +53,7 @@ namespace UnityEngine
         public static int FloorToInt(float value) => (int)Math.Floor(value);
         public static int RoundToInt(float value) => (int)Math.Round(value, MidpointRounding.ToEven);
     }
-    public static class Random { public static int Range(int min, int max) => min; }
+    public static class Random { public static int Range(int min, int max) => min; public static float Range(float min, float max) => min; }
     public static class Resources
     {
         public static Object[] Assets = Array.Empty<Object>();
@@ -107,10 +111,26 @@ public static class ResourceCatalog
     public static ResourceData Find(string id) => id == "wood" ? Wood : null;
 }
 public class OrderRequirement { public ResourceData resource; public int minAmount = 1, maxAmount = 1; }
+public enum OrderDifficulty { Easy, Medium, Hard, Vip }
+// These fixtures have no obsolete hybrids and only use starter resources.
+public static class ObsoleteHybridMigration
+{
+    public static bool Migrate(EconomySaveData data) => false;
+}
+namespace LumiWorld.Acs.Islands
+{
+    public sealed class IslandRuntimeManager
+    {
+        public static IslandRuntimeManager Instance => null;
+        public bool IsUnlocked(string id) => id == "starter";
+    }
+}
 public class OrderTemplate : UnityEngine.Object
 {
     public string templateId = "baseline", customerName = "Test";
     public bool isBaseline = true;
+    public bool isVipOrder;
+    public OrderDifficulty EffectiveDifficulty => isVipOrder ? OrderDifficulty.Vip : OrderDifficulty.Easy;
     public float rewardMultiplier = 1;
     public int minScoreRequired;
     public List<OrderRequirement> requirements = new List<OrderRequirement>();
@@ -122,19 +142,38 @@ public class ScoreManager
 }
 public class BiomeHarvestManager : UnityEngine.Object { public List<BiomeHarvestCluster> Clusters = new List<BiomeHarvestCluster>(); }
 public class BiomeHarvestCluster { public ResourceData ResourceData; public List<object> Animals = new List<object>(); }
-public class AnimalIndividual : UnityEngine.Object { public AnimalSpeciesData speciesData; public ResourceData ActiveResource; }
+public enum CardType { Creature, Terrain, Building, Special }
+public class PlacedCard { public CardData cardData; }
+public class AnimalIndividual : UnityEngine.MonoBehaviour { public AnimalSpeciesData speciesData; }
 public class AnimalSpeciesData { public string speciesID; }
 public static class WorldLaunch { public static bool IsVisit; }
 public static class SaveSlot { public const string GuestId = "guest"; public static string PlayerId = "test"; public static bool IsAccount => true; }
 public static class SaveSync { public static bool SavesSuspended; public static void MarkEconomyDirty() { } public static void QueueUpload() { } }
-public class CardData { public string cardID; public string cardName; }
+namespace LumiWorld.Acs
+{
+    public sealed class HybridAuraResolver
+    {
+        public static bool TryGetActive(out HybridAuraResolver resolver) { resolver = null; return false; }
+        public void GetActiveOrderBonuses(out float vipBonus, out float starterCoinBonus, out float refillMult)
+        { vipBonus = 0f; starterCoinBonus = 0f; refillMult = 1f; }
+        public IEnumerable<string> GetActiveRareDropResourceIds() => Array.Empty<string>();
+    }
+}
+public class FoodAmountRecord { public string resourceId; public long amount; }
+public class CardData { public string cardID; public string cardName; public CardType cardType; public ResourceData producedResource; }
 public static class CardTradeIds
 {
     public static bool IsCardId(string id) => id != null && id.StartsWith("card.", StringComparison.Ordinal);
     public static CardData Find(string id) => null;
 }
 public static class HandCards { public static bool Available => false; public static bool AddWithoutSaving(CardData c, int count) => false; public static bool TakeWithoutSaving(string cardId, int count) => false; }
-public static class GemWallet { public static void NotifyPurchased(GemsPurchasedPayload payload) { } }
+public static class GemWallet
+{
+    public static int Balance = 1000;
+    public static bool CanAfford(int amount) => Balance >= amount;
+    public static void Spend(int amount, string reason, Action<bool, string> done) => done?.Invoke(CanAfford(amount), null);
+    public static void NotifyPurchased(GemsPurchasedPayload payload) { }
+}
 public static class TradeSync { public static void NotifyOffered(TradeOfferedPayload p) { } }
 public static class GameDialogUI { public static void ShowNotice(string msg, string title = null) { } }
 public class CoinsFromSalePayload { public int coins; }
@@ -152,6 +191,7 @@ namespace LumiWorld.Acs
         public static DisasterRuntimeManager Instance;
         public static bool TryGetActive(out DisasterRuntimeManager mgr) { mgr = null; return false; }
         public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string itemId) => true;
+        public bool ApplyInboxObstacle(ObstacleInboxPayload payload, string itemId, out bool discard) { discard = false; return true; }
     }
     public class ProductionSlotRate { public string resourceId; public double unitsPerMinute; }
     public class HabitatProductionState { public List<ProductionSlotRate> rates = new List<ProductionSlotRate>(); }

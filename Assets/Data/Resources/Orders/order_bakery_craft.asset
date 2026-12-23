@@ -26,3 +26,4 @@ MonoBehaviour:
   rewardMultiplier: 1.65
   isBaseline: 0
   minScoreRequired: 82
+  difficulty: 1

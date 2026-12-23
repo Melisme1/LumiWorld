@@ -10,7 +10,7 @@ namespace LumiWorld.Acs
     [DisallowMultipleComponent]
     [RequireComponent(typeof(HabitatRuntimeManager))]
     [DefaultExecutionOrder(-90)]
-    public sealed class ResourceProductionRuntime : MonoBehaviour
+    public sealed partial class ResourceProductionRuntime : MonoBehaviour
     {
         private static ResourceProductionRuntime instance;
         public static ResourceProductionRuntime Instance => instance != null ? instance : (instance = FindAnyObjectByType<ResourceProductionRuntime>());
@@ -18,6 +18,7 @@ namespace LumiWorld.Acs
         [Tooltip("Balance chạy thực tế của map này. Chỉnh trên Hierarchy; component không ghi đè SO ProductionBalance.")]
         [SerializeField] private ProductionRuntimeSettings settings = new ProductionRuntimeSettings();
         [SerializeField] private CreatureCareSettings creatureCare = new CreatureCareSettings();
+        [SerializeField] private CreatureIllnessSettings creatureIllness = new CreatureIllnessSettings();
         [Tooltip("Chu kỳ cập nhật số hiển thị; sản lượng dùng đồng hồ gameplay chung, loại trừ quãng pause.")]
         [Min(0.1f)] [SerializeField] private float displayRefreshSeconds = 0.5f;
         [Tooltip("Tăng năng suất cho toàn cụm Biome tiếp giáp suối (0.20 = +20%).")]
@@ -28,6 +29,7 @@ namespace LumiWorld.Acs
         private ProductionLedger ledger;
         private CareProductionSimulation simulation;
         private GameTimeRuntime timeRuntime;
+        private GlobalDayNightRuntime dayNightRuntime;
         private GameClock clock;
         private double ProductionSeconds => clock.Read().GameSeconds;
         private string settingsFingerprint;
@@ -49,10 +51,10 @@ namespace LumiWorld.Acs
         public static float ActiveRiverProductivityBonus => instance != null ? instance.RiverProductivityBonus : 0.20f;
         public ResourceInventory Inventory => inventory != null ? inventory : (inventory = ResourceInventory.Instance);
         public IReadOnlyList<HabitatProductionState> States => ledger != null ? ledger.States : Array.Empty<HabitatProductionState>();
-        private string status = "Chưa Play.";
+        private string status = "Not running yet.";
         public string Status
         {
-            get => clock != null && clock.IsPaused ? "Game đang pause; giữ buffer, không tính quãng pause." : status;
+            get => clock != null && clock.IsPaused ? "The game is paused." : status;
             private set => status = value;
         }
         public event Action ProductionChanged;
@@ -60,9 +62,29 @@ namespace LumiWorld.Acs
         public event Action ResidentsChanged;
         public ResourceCollectionReceipt LastCollection { get; private set; }
         public event Action<ResourceCollectionReceipt> ResourcesCollected;
+        public int LastFeedCareGained { get; private set; }
+        private bool trackingManualFeedCare;
+        public event Action<string, ResourceData, int, string> RareDropAwarded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetInstance() => instance = null;
+        private static void ResetInstance() { instance = null; cachedRiverMgr = null; cachedWildMgr = null; nextRiverFind = 0f; nextWildFind = 0f; }
+
+        // FindAnyObjectByType scans the scene; these managers are looked up at most once per 2s.
+        private static RiverNetworkManager cachedRiverMgr;
+        private static WildPackIncidentManager cachedWildMgr;
+        private static float nextRiverFind, nextWildFind;
+        private static RiverNetworkManager RiverMgr()
+        {
+            if (cachedRiverMgr == null && Time.unscaledTime >= nextRiverFind)
+            { cachedRiverMgr = FindAnyObjectByType<RiverNetworkManager>(); nextRiverFind = Time.unscaledTime + 2f; }
+            return cachedRiverMgr;
+        }
+        private static WildPackIncidentManager WildMgr()
+        {
+            if (cachedWildMgr == null && Time.unscaledTime >= nextWildFind)
+            { cachedWildMgr = FindAnyObjectByType<WildPackIncidentManager>(); nextWildFind = Time.unscaledTime + 2f; }
+            return cachedWildMgr;
+        }
 
         // Ownership suppresses seed production even when new settings are paused/invalid.
         public static bool ClaimsWorld
@@ -85,10 +107,20 @@ namespace LumiWorld.Acs
             timeRuntime = GameTimeRuntime.Instance;
             clock = timeRuntime.Clock;
             timeRuntime.PauseChanged += OnPauseChanged;
+            dayNightRuntime = GlobalDayNightRuntime.Instance;
+            if (dayNightRuntime != null)
+            {
+                dayNightRuntime.PhaseChanged -= OnGlobalDayNightPhaseChanged;
+                dayNightRuntime.PhaseChanged += OnGlobalDayNightPhaseChanged;
+            }
             if (habitatManager == null) habitatManager = GetComponent<HabitatRuntimeManager>();
             worldGenerator = FindAnyObjectByType<HexWorldGenerator>();
             if (ledger == null) ledger = new ProductionLedger();
-            if (simulation == null) simulation = new CareProductionSimulation(ledger, ProductionSeconds);
+            double initialSeconds = ProductionSeconds;
+            if (simulation == null) simulation = new CareProductionSimulation(ledger, initialSeconds);
+            InitializeIllnessService(simulation.Care.GameSeconds);
+            simulation.FoodConsumed -= OnFoodConsumed;
+            simulation.FoodConsumed += OnFoodConsumed;
             simulation.AutoFeedingEnabled = !clock.IsPaused;
             if (habitatManager == null) return;
             habitatManager.BeforeStateChanged += BeforeHabitatChange;
@@ -110,13 +142,15 @@ namespace LumiWorld.Acs
             if (!habitatManager.isActiveAndEnabled || !habitatManager.IsConfigured)
             {
                 simulation.Stop(ProductionSeconds);
-                Status = "Habitat Manager đang tắt hoặc chưa cấu hình Catalog.";
+                Status = "Biomes are not ready yet.";
                 settingsFingerprint = null;
                 return;
             }
-            if (SettingsChanged()) ApplySettingsChange();
+            TickIllnessRuntime();
             if (Time.unscaledTime < nextDisplayRefresh) return;
             nextDisplayRefresh = Time.unscaledTime + Mathf.Max(0.1f, displayRefreshSeconds);
+            // Serializing both settings objects allocates strings; do it on the refresh tick, not every frame.
+            if (SettingsChanged()) ApplySettingsChange();
 
             string currentDisasterFingerprint = BuildDisasterFingerprint();
             if (!string.Equals(currentDisasterFingerprint, disasterFingerprint, StringComparison.Ordinal))
@@ -145,46 +179,51 @@ namespace LumiWorld.Acs
             finally { applyingSettings = false; }
         }
 
-        private bool SettingsChanged() => settingsFingerprint != JsonUtility.ToJson(settings) || careFingerprint != JsonUtility.ToJson(creatureCare);
+        private bool SettingsChanged() =>
+            settingsFingerprint != JsonUtility.ToJson(settings) ||
+            careFingerprint != JsonUtility.ToJson(creatureCare) ||
+            illnessFingerprint != JsonUtility.ToJson(creatureIllness);
         private void BeforeHabitatChange(IReadOnlyList<HabitatState> previous) => simulation?.AdvanceTo(ProductionSeconds);
 
         private void Synchronize()
         {
             if (ledger == null || habitatManager == null) return;
-            string reason = "Thiếu Settings.";
+            string reason = "Production settings are missing.";
             if (settings != null) settings.TryValidate(out reason);
             if (!habitatManager.IsConfigured || !habitatManager.isActiveAndEnabled)
             {
                 simulation.Stop(ProductionSeconds);
-                Status = "Habitat Manager đang tắt hoặc chưa cấu hình Catalog.";
+                Status = "Biomes are not ready yet.";
                 return;
             }
             Status = reason;
             if (creatureCare == null || !creatureCare.TryGetRules(out var careRules, out _))
-            { simulation.Stop(ProductionSeconds); Status = "Cấu hình thời gian đói không hợp lệ; sửa Creature Care trong Inspector."; return; }
+            { simulation.Stop(ProductionSeconds); Status = "Invalid hunger settings."; return; }
             var activeSpeciesIds = new List<string>();
             if (habitatManager.Catalog?.speciesRegistry?.entries != null)
                 foreach (var sp in habitatManager.Catalog.speciesRegistry.entries)
                     if (sp != null && sp.IsActive && !string.IsNullOrEmpty(sp.SpeciesId))
                         activeSpeciesIds.Add(sp.SpeciesId);
             if (!creatureCare.TryGetFoodRules(out var foodRules, out var foodReason, activeSpeciesIds))
-            { simulation.Stop(ProductionSeconds); Status = "Cấu hình thức ăn: " + foodReason; return; }
+            { simulation.Stop(ProductionSeconds); Status = "Food settings: " + foodReason; return; }
             foreach (var diet in creatureCare.speciesDiets ?? new List<SpeciesDietSettings>())
                 if (!habitatManager.Catalog.speciesRegistry.TryGetActiveBySpeciesId(diet.speciesId, out _))
-                { simulation.Stop(ProductionSeconds); Status = "Species Diets dùng species ID chưa active: " + diet.speciesId; return; }
+                { simulation.Stop(ProductionSeconds); Status = "Diet uses an inactive species: " + diet.speciesId; return; }
             foreach (var foodRule in foodRules.Foods)
             {
                 var resource = ResolveResource(foodRule.ResourceId);
                 if (resource == null)
-                { simulation.Stop(ProductionSeconds); Status = "Thiếu ResourceData cho thức ăn " + foodRule.ResourceId; return; }
+                { simulation.Stop(ProductionSeconds); Status = "Missing data for food " + foodRule.ResourceId; return; }
                 knownFoodResources[foodRule.ResourceId] = resource;
             }
             // Immutable copy protects settlement from live Inspector edits before their boundary.
             var rateSettings = settings == null ? null : JsonUtility.FromJson<ProductionRuntimeSettings>(JsonUtility.ToJson(settings));
+            SyncIllnessResidents(habitatManager.Habitats);
             simulation.Synchronize(habitatManager.Habitats, careRules,
-                h => ApplyDisasterProductivity(h,
-                    ProductionRateCalculator.Calculate(h, habitatManager.Catalog, rateSettings, simulation.Care.CanProduce)),
-                ProductionSeconds, foodRules);
+                h => ApplyHybridProductionBonuses(h, ApplyDisasterProductivity(h,
+                    ProductionRateCalculator.Calculate(h, habitatManager.Catalog, rateSettings, CanIndividualProduce))),
+                ProductionSeconds, foodRules,
+                hId => HybridAuraResolver.TryGetActive(out var aura) ? aura.GetHungerDecayMultiplier(hId) : 1d);
             settingsFingerprint = JsonUtility.ToJson(settings);
             careFingerprint = JsonUtility.ToJson(creatureCare);
             disasterFingerprint = BuildDisasterFingerprint();
@@ -196,7 +235,7 @@ namespace LumiWorld.Acs
             if (habitat == null || !habitat.IsFormedBiome || habitat.members == null || habitat.members.Count == 0)
                 return false;
 
-            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
+            var riverMgr = RiverMgr();
             if (riverMgr == null) return false;
 
             var habHexes = new List<HexCoordinates>(habitat.members.Count);
@@ -207,24 +246,49 @@ namespace LumiWorld.Acs
             return BiomeBuffCalculator.EvaluateRiverBuffForCluster(habHexes, h => riverMgr.HasRiver(h), null) != RiverBuffTier.None;
         }
 
+        private EcologicalTemperament ResolveResidentTemperament(string speciesId) =>
+            EcologicalHarmonyRules.ResolveTemperament(speciesId, habitatManager.Catalog);
+
         private List<ProductionSlotRate> ApplyDisasterProductivity(HabitatState habitat, List<ProductionSlotRate> rates)
         {
             if (rates == null || habitat == null) return rates;
 
-            // 1. Khóa hoàn toàn sản xuất nếu habitat đang bị đàn thú hoang chiếm giữ
-            var wildMgr = FindAnyObjectByType<WildPackIncidentManager>();
-            if (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId))
+            var harmony = EcologicalHarmonyRules.EvaluateHabitat(habitat, ResolveResidentTemperament);
+            var wildMgr = WildMgr();
+            if (harmony.isDiscord || (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId)))
             {
                 foreach (ProductionSlotRate rate in rates)
                 {
                     if (rate == null) continue;
                     rate.unitsPerMinute = 0;
-                    rate.reason = "Occupied by a wild pack!";
+                    rate.reason = harmony.isDiscord ? harmony.statusReason : "Occupied by a wild pack!";
                 }
                 return rates;
             }
 
+            float phaseMultiplier = 1f;
+            bool isSolumbraActivePhase = false;
+            if (habitat.island == HabitatIsland.Solumbra)
+            {
+                if (dayNightRuntime == null) dayNightRuntime = GlobalDayNightRuntime.Instance;
+                bool isNight = dayNightRuntime != null && dayNightRuntime.IsNight;
+                phaseMultiplier = HabitatDataRules.GetPhaseProductivityMultiplier(habitat.affinity, isNight);
+                if (phaseMultiplier <= 0.0001f)
+                {
+                    string sleepReason = isNight ? "Sleeping · Active during Day." : "Sleeping · Active during Night.";
+                    foreach (ProductionSlotRate rate in rates)
+                    {
+                        if (rate == null) continue;
+                        rate.unitsPerMinute = 0;
+                        rate.reason = sleepReason;
+                    }
+                    return rates;
+                }
+                isSolumbraActivePhase = phaseMultiplier > 1.001f;
+            }
+
             float multiplier = 1f;
+            string cause = null;
             if (habitat.members != null && worldGenerator != null &&
                 DisasterRuntimeManager.TryGetActive(out var disasterManager))
             {
@@ -233,25 +297,44 @@ namespace LumiWorld.Acs
                     if (member == null || !worldGenerator.MapTiles.TryGetValue(member.hex, out GameObject tile) || tile == null)
                         continue;
 
-                    multiplier = Mathf.Min(multiplier, disasterManager.GetHarvestMultiplier(tile));
+                    float tileMultiplier = disasterManager.GetHarvestMultiplier(tile);
+                    if (tileMultiplier >= multiplier) continue;
+                    multiplier = tileMultiplier;
+                    cause = disasterManager.DescribeHarvestCause(tile);
                 }
             }
 
             bool hasRiverBuff = RiverProductivityBonus > 0f && HabitatHasRiverBuff(habitat);
             float riverFactor = hasRiverBuff ? (1f + RiverProductivityBonus) : 1f;
-            float effectiveMultiplier = multiplier * riverFactor;
+            float effectiveMultiplier = multiplier * riverFactor * phaseMultiplier;
 
             if (Mathf.Abs(effectiveMultiplier - 1f) < 0.001f) return rates;
             foreach (ProductionSlotRate rate in rates)
             {
                 if (rate == null) continue;
+                bool wasProducing = rate.unitsPerMinute > 0;
                 rate.unitsPerMinute *= effectiveMultiplier;
-                if (rate.unitsPerMinute > 0)
+                // Thiên tai dừng hẳn khai thác: phải đổi lý do, nếu không UI vẫn ghi "Producing" dù sản lượng bằng 0.
+                if (wasProducing && multiplier < 0.001f)
+                {
+                    rate.unitsPerMinute = 0;
+                    rate.reason = "Stopped: " + (cause ?? "Disaster") + ".";
+                }
+                else if (rate.unitsPerMinute > 0)
                 {
                     if (multiplier < 0.999f)
                     {
-                        rate.reason = "Cyclone làm giảm năng suất môi trường còn " +
-                            (effectiveMultiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%.";
+                        rate.reason = "Slowed to " + (effectiveMultiplier * 100f).ToString("0.#", CultureInfo.InvariantCulture) +
+                            "%: " + (cause ?? "Disaster") + ".";
+                    }
+                    else if (isSolumbraActivePhase && hasRiverBuff)
+                    {
+                        rate.reason = "Active phase (+30%) + Stream boost (+" +
+                            (RiverProductivityBonus * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%).";
+                    }
+                    else if (isSolumbraActivePhase)
+                    {
+                        rate.reason = "Active phase (+30%).";
                     }
                     else if (hasRiverBuff)
                     {
@@ -263,21 +346,39 @@ namespace LumiWorld.Acs
             return rates;
         }
 
+        private List<ProductionSlotRate> ApplyHybridProductionBonuses(HabitatState habitat, List<ProductionSlotRate> rates)
+        {
+            if (rates == null || habitat == null || !HybridAuraResolver.TryGetActive(out var aura)) return rates;
+            float speedMult = aura.GetProductionSpeedMultiplier(habitat.habitatId);
+            if (speedMult <= 1.001f) return rates;
+
+            foreach (ProductionSlotRate rate in rates)
+            {
+                if (rate == null || rate.unitsPerMinute <= 0) continue;
+                rate.unitsPerMinute *= speedMult;
+            }
+            return rates;
+        }
+
         private string BuildDisasterFingerprint()
         {
             if (habitatManager == null) return string.Empty;
 
-            var wildMgr = FindAnyObjectByType<WildPackIncidentManager>();
+            var wildMgr = WildMgr();
             DisasterRuntimeManager disasterManager = null;
             bool hasDisasterMgr = worldGenerator != null && DisasterRuntimeManager.TryGetActive(out disasterManager);
-            var riverMgr = FindAnyObjectByType<RiverNetworkManager>();
+            var riverMgr = RiverMgr();
 
             var fingerprint = new StringBuilder();
             fingerprint.Append("RB=").Append(Mathf.RoundToInt(RiverProductivityBonus * 1000f)).Append(';');
+            bool isNightNow = (dayNightRuntime ?? GlobalDayNightRuntime.Instance)?.IsNight == true;
+            fingerprint.Append("GN=").Append(isNightNow ? '1' : '0').Append(';');
             foreach (HabitatState habitat in habitatManager.Habitats)
             {
                 if (habitat == null || habitat.members == null) continue;
                 fingerprint.Append(habitat.habitatId).Append(':');
+                if (EcologicalHarmonyRules.EvaluateHabitat(habitat, ResolveResidentTemperament).isDiscord)
+                    fingerprint.Append("D=1;");
                 if (wildMgr != null && wildMgr.IsHabitatDisrupted(habitat.habitatId))
                 {
                     fingerprint.Append("W=1;");
@@ -358,6 +459,7 @@ namespace LumiWorld.Acs
                         satiety = view != null ? view.Satiety : 100, status = view != null ? (int)view.Status : 0 };
                     foreach (var stock in simulation.Food.Read(resident.individualId))
                         record.foods.Add(new FoodAmountRecord { resourceId = stock.ResourceId, amount = stock.Amount });
+                    PopulateIllnessSaveFields(record);
                     creatures.Add(record);
                 }
         }
@@ -402,6 +504,7 @@ namespace LumiWorld.Acs
                 satiety = view != null ? view.Satiety : 100, status = view != null ? (int)view.Status : 0 };
             foreach (var stock in simulation.Food.Read(individualId))
                 record.foods.Add(new FoodAmountRecord { resourceId = stock.ResourceId, amount = stock.Amount });
+            PopulateIllnessSaveFields(record);
             return record;
         }
 
@@ -424,6 +527,7 @@ namespace LumiWorld.Acs
             var status = Enum.IsDefined(typeof(CreatureHungerStatus), record.status)
                 ? (CreatureHungerStatus)record.status : CreatureHungerStatus.Healthy;
             simulation.Care.RestoreState(record.individualId, rank, careRules, record.satiety, status);
+            RestoreIllnessFromSaveRecord(record);
             if (record.foods == null) return;
             foreach (var food in record.foods)
                 if (food != null) simulation.Food.RestoreAmount(record.individualId, food.resourceId, food.amount);
@@ -438,8 +542,33 @@ namespace LumiWorld.Acs
             if (ledger == null || simulation == null || !simulation.IsRunning) return;
             double seconds = Math.Min(MaxOfflineProductionSeconds, Math.Max(0, offlineSeconds));
             if (seconds <= 0) return;
-            simulation.AdvanceTo(ProductionSeconds);
-            ledger.AccrueOffline(seconds, ProductionSeconds);
+            double now = ProductionSeconds;
+            simulation.AdvanceTo(now);
+
+            // Split offline production at active recovery milestones so creatures that finish Recovering
+            // mid-offline contribute only AFTER recovery completes (0 new illness/contagion offline).
+            double remaining = seconds;
+            int safety = 0;
+            while (remaining > 1e-6 && safety++ < 16)
+            {
+                double nextRecovery = illnessService != null ? illnessService.SecondsToNextRecoveryBoundary() : double.PositiveInfinity;
+                double slice = Math.Min(remaining, nextRecovery);
+                if (slice > 1e-6)
+                    ledger.AccrueOffline(slice, now);
+
+                bool anyRecovered = illnessService != null && illnessService.AdvanceOffline(slice);
+                remaining -= slice;
+                if (anyRecovered)
+                {
+                    simulation.RefreshRates();
+                    WorldSaveSystem.MarkDirty();
+                }
+                else
+                {
+                    break;
+                }
+            }
+
             Debug.Log($"[LumiWorld Production] Đã cộng sản lượng cho {seconds / 60:0} phút tắt game.", this);
             PublishState();
         }
@@ -487,6 +616,10 @@ namespace LumiWorld.Acs
                     Debug.Log("[LumiWorld Collect] " + item.ResourceName + ": +" + item.Transferred +
                         "; còn " + item.Remaining + "; " + item.Reason, this);
                 // Events see both final stock and final source buffers.
+                if (LastCollection.TotalTransferred > 0)
+                {
+                    ApplyHybridHarvestBonuses(LastCollection, inventory);
+                }
                 PublishState();
                 if (LastCollection.TotalTransferred > 0)
                 {
@@ -501,6 +634,63 @@ namespace LumiWorld.Acs
                 return LastCollection;
             }
             finally { collecting = false; }
+        }
+
+        private void ApplyHybridHarvestBonuses(ResourceCollectionReceipt receipt, ResourceInventory targetInventory)
+        {
+            if (receipt == null || targetInventory == null || receipt.Items == null || receipt.Items.Count == 0) return;
+            if (!HybridAuraResolver.TryGetActive(out var aura)) return;
+
+            var harvestedHabitats = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < receipt.Items.Count; i++)
+            {
+                ResourceCollectionItem item = receipt.Items[i];
+                if (item == null || item.Transferred <= 0 || string.IsNullOrEmpty(item.HabitatId)) continue;
+                harvestedHabitats.Add(item.HabitatId);
+
+                // Tropiflora Bountiful Harvest (x2 yield chance)
+                float doubleChance = aura.GetDoubleHarvestChance(item.HabitatId);
+                if (doubleChance > 0f && UnityEngine.Random.value < doubleChance)
+                {
+                    ResourceData baseRes = ResolveResource(item.ResourceId);
+                    if (baseRes != null)
+                    {
+                        int extra = targetInventory.Add(baseRes, item.Transferred);
+                        if (extra > 0)
+                        {
+                            Debug.Log($"<color=#9CE848>✦ [LumiWorld Bountiful Harvest] Tropiflora doubled {baseRes.resourceName} (+{extra})!</color>", this);
+                        }
+                    }
+                }
+            }
+
+            // Epic & Legend Rare Harvest Drops (once per harvested biome)
+            foreach (string habId in harvestedHabitats)
+            {
+                BiomeHybridAuraSummary summary = aura.GetBiomeSummary(habId);
+                if (summary == null || summary.RareDrops == null || summary.RareDrops.Count == 0) continue;
+
+                for (int r = 0; r < summary.RareDrops.Count; r++)
+                {
+                    RareDropRule rule = summary.RareDrops[r];
+                    if (rule == null || string.IsNullOrEmpty(rule.ResourceId) || rule.Chance <= 0f) continue;
+                    if (UnityEngine.Random.value >= rule.Chance) continue;
+
+                    ResourceData rareRes = ResourceCatalog.Find(rule.ResourceId) ?? ResolveResource(rule.ResourceId);
+                    if (rareRes == null) continue;
+
+                    int added = targetInventory.Add(rareRes, 1);
+                    if (added > 0)
+                    {
+                        Debug.Log($"<color=#FACC15>✦ [LumiWorld Rare Drop] {rule.SourceSpeciesName} granted +{added} {rareRes.resourceName}!</color>", this);
+                        var rareListeners = RareDropAwarded;
+                        if (rareListeners != null)
+                            foreach (Action<string, ResourceData, int, string> listener in rareListeners.GetInvocationList())
+                                try { listener(habId, rareRes, added, rule.SourceSpeciesName); }
+                                catch (Exception ex) { Debug.LogException(ex, this); }
+                    }
+                }
+            }
         }
 
         private ResourceData ResolveResource(string id)
@@ -534,6 +724,7 @@ namespace LumiWorld.Acs
                     SpeciesId = resident.speciesId, Name = mapping?.displayName ?? resident.speciesId,
                     Avatar = mapping?.creatureCard != null ? mapping.creatureCard.cardImage : null,
                     Role = resident.role, Care = simulation.Care.Read(resident.individualId),
+                    Illness = GetIllnessState(resident.individualId),
                     IsWorking = !clock.IsPaused && simulation.IsWorking(resident.individualId) });
             }
             return result;
@@ -544,24 +735,24 @@ namespace LumiWorld.Acs
             var preview = simulation?.PreviewFeed(habitatId, individualId) ?? new CreatureFeedPreview();
             var habitat = habitatManager != null ? habitatManager.FindHabitat(habitatId) : null;
             if (!Application.isPlaying || !isActiveAndEnabled || simulation == null)
-            { preview.CanFeed = false; preview.Reason = "Cần ResourceProductionRuntime đang hoạt động."; }
+            { preview.CanFeed = false; preview.Reason = "Production is not running."; }
             else if (habitatManager == null || !habitatManager.isActiveAndEnabled || !habitatManager.IsConfigured)
-            { preview.CanFeed = false; preview.Reason = "Habitat Manager đang tắt hoặc chưa cấu hình."; }
+            { preview.CanFeed = false; preview.Reason = "Biomes are not ready yet."; }
             else if (!simulation.IsRunning) { preview.CanFeed = false; preview.Reason = Status; }
             else if (creatureCare == null || !creatureCare.TryGetRules(out _, out _) || !creatureCare.TryGetFoodRules(out _, out _))
-            { preview.CanFeed = false; preview.Reason = "Cấu hình độ no/thức ăn không hợp lệ."; }
-            else if (clock.IsPaused) { preview.CanFeed = false; preview.Reason = "Game đang pause."; }
+            { preview.CanFeed = false; preview.Reason = "Invalid food settings."; }
+            else if (clock.IsPaused) { preview.CanFeed = false; preview.Reason = "The game is paused."; }
             else if (habitat == null || !habitat.residents.Exists(r => r.individualId == individualId))
-            { preview.CanFeed = false; preview.Reason = "Cá thể không còn ở biome này."; }
+            { preview.CanFeed = false; preview.Reason = "This creature is no longer in this biome."; }
             return preview;
         }
 
         public bool TryFeed(string habitatId, string individualId, out string reason)
         {
-            reason = "Đang xử lý thao tác khác.";
+            reason = "Another action is in progress.";
             if (feeding || collecting || applyingSettings) return false;
             if (!Application.isPlaying || !isActiveAndEnabled || simulation == null || habitatManager == null)
-            { reason = "Cần runtime đang hoạt động."; return false; }
+            { reason = "Production is not running."; return false; }
             feeding = true;
             try
             {
@@ -596,7 +787,15 @@ namespace LumiWorld.Acs
         public CreatureFoodChoice EvaluateFoodForSpecies(string speciesId, string foodId)
             => simulation?.FoodRules?.EvaluateFood(speciesId, foodId);
 
-        public bool TryManualFeed(string habitatId, string individualId, string foodId, out int unitsUsed, out CreatureFoodChoice choice, out string reason)
+        public float FeedWarningThreshold => creatureCare != null ? creatureCare.autoFeedAtSatiety : 20f;
+
+        public bool CanManualFeedState(CreatureCareView careState)
+        {
+            return careState != null && careState.Satiety < 99.99;
+        }
+
+        public bool TryManualFeed(string habitatId, string individualId, string foodId, out int unitsUsed, out CreatureFoodChoice choice, out string reason,
+            int maxInventoryUnits = int.MaxValue)
         {
             unitsUsed = 0;
             choice = null;
@@ -637,7 +836,7 @@ namespace LumiWorld.Acs
                 long existingPantry = simulation.Food.GetAmount(individualId, foodId);
                 int depositNeeded = (int)Math.Max(0, requiredUnits - existingPantry);
                 int inventoryStock = Inventory != null ? Inventory.GetAmount(foodId) : 0;
-                int depositAmount = Math.Min(depositNeeded, inventoryStock);
+                int depositAmount = Math.Min(depositNeeded, Math.Min(inventoryStock, Math.Max(0, maxInventoryUnits)));
 
                 if (existingPantry <= 0 && depositAmount <= 0)
                 {
@@ -652,24 +851,35 @@ namespace LumiWorld.Acs
                     {
                         return false;
                     }
-                    unitsUsed = depositAmount;
+                    unitsUsed = (int)Math.Min(requiredUnits, existingPantry + depositAmount);
                 }
                 else
                 {
                     unitsUsed = (int)Math.Min(existingPantry, requiredUnits);
                 }
 
-                bool started = simulation.TryFeed(habitatId, individualId, out _, foodId, allowDisliked: true);
+                LastFeedCareGained = 0;
+                trackingManualFeedCare = true;
+                bool started;
+                try
+                {
+                    started = simulation.TryFeed(habitatId, individualId, out _, foodId, allowDisliked: true);
+                }
+                finally
+                {
+                    trackingManualFeedCare = false;
+                }
                 if (started)
                 {
                     PublishState();
                 }
 
+                string careSuffix = LastFeedCareGained > 0 ? $" (+{LastFeedCareGained} Care)" : string.Empty;
                 reason = choice.Preference == CreatureFoodPreference.Favorite
-                    ? $"Loves it! Fed {unitsUsed}"
+                    ? $"Loves it! Fed {unitsUsed}{careSuffix}"
                     : choice.Preference == CreatureFoodPreference.Disliked
                         ? $"Dislikes it (0.5x). Fed {unitsUsed}"
-                        : $"Fed {unitsUsed}";
+                        : $"Fed {unitsUsed}{careSuffix}";
                 return true;
             }
             finally { feeding = false; }
@@ -681,7 +891,7 @@ namespace LumiWorld.Acs
             // Đảo đang xem của người khác: không cho thú của họ ăn bằng kho của người xem
             if (WorldLaunch.IsVisit)
             {
-                reason = "Không thể cho sinh vật trên đảo người khác ăn.";
+                reason = "You can't feed creatures on another player's island.";
                 return false;
             }
             if (!PrepareFoodCommand(out reason)) return false;
@@ -691,7 +901,7 @@ namespace LumiWorld.Acs
                 SettleFoodCommand();
                 if (!simulation.IsRunning || creatureCare == null || !creatureCare.TryGetFoodRules(out _, out _) ||
                     !habitatManager.isActiveAndEnabled || habitatManager.FindHabitat(habitatId) == null)
-                { reason = "Cấu hình thức ăn hoặc biome không hợp lệ."; return false; }
+                { reason = "Food or biome is unavailable."; return false; }
                 bool done = CreatureFoodTransferService.Deposit(Inventory, simulation.Food, simulation.FoodRules,
                     habitatId, individualId, resourceId, amount, out reason);
                 if (done) { simulation.RefreshActivity(); PublishState(); }
@@ -716,11 +926,11 @@ namespace LumiWorld.Acs
         }
         private bool PrepareFoodCommand(out string reason)
         {
-            reason = "Đang xử lý thao tác khác.";
+            reason = "Another action is in progress.";
             if (feeding || collecting || applyingSettings) return false;
             if (!Application.isPlaying || !isActiveAndEnabled || simulation == null || habitatManager == null)
-            { reason = "Cần runtime đang hoạt động."; return false; }
-            if (clock.IsPaused) { reason = "Game đang pause."; return false; }
+            { reason = "Production is not running."; return false; }
+            if (clock.IsPaused) { reason = "The game is paused."; return false; }
             return true;
         }
         private void SettleFoodCommand()
@@ -767,10 +977,37 @@ namespace LumiWorld.Acs
             }
         }
 
+        private void OnGlobalDayNightPhaseChanged(DayNightPhase previous, DayNightPhase current, bool manual)
+        {
+            if (!Application.isPlaying || ledger == null || simulation == null || habitatManager == null) return;
+            // Settle elapsed production at the previous phase rates before toggling Solumbra Active/Dormant multipliers.
+            simulation.AdvanceTo(ProductionSeconds);
+            Synchronize();
+        }
+
+        private void OnFoodConsumed(string individualId, string speciesId, string foodId, int unitsConsumed)
+        {
+            if (!Application.isPlaying || WorldLaunch.IsVisit || unitsConsumed <= 0) return;
+            if (!CreatureCareManager.HasInstance && CreatureCareManager.Instance == null) return;
+
+            var choice = simulation?.FoodRules?.EvaluateFood(speciesId, foodId);
+            CreatureFoodPreference preference = choice != null ? choice.Preference : CreatureFoodPreference.Normal;
+            int gained = CreatureCareManager.Instance.GrantCareFromFeeding(individualId, speciesId, foodId, preference, unitsConsumed);
+            if (trackingManualFeedCare && gained > 0)
+                LastFeedCareGained += gained;
+        }
+
         private void OnDisable()
         {
+            TeardownIllnessService();
+            if (simulation != null) simulation.FoodConsumed -= OnFoodConsumed;
             if (Application.isPlaying && clock != null) simulation?.Stop(ProductionSeconds);
             if (timeRuntime != null) timeRuntime.PauseChanged -= OnPauseChanged;
+            if (dayNightRuntime != null)
+            {
+                dayNightRuntime.PhaseChanged -= OnGlobalDayNightPhaseChanged;
+                dayNightRuntime = null;
+            }
             if (subscribed && habitatManager != null)
             {
                 habitatManager.BeforeStateChanged -= BeforeHabitatChange;

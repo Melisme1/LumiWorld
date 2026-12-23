@@ -4,7 +4,7 @@ using UnityEngine;
 using LumiWorld.Acs;
 
 /// <summary>
-/// Resolves canonical creature names, 16 official front-view portraits (Resources/UI/Production/Creatures),
+/// Resolves canonical creature names, official face portraits (Resources/UI/Production/Creatures),
 /// 3D model prefabs (Resources/CreatureModels), and clean biome display names for P-05 / P-06.
 /// </summary>
 public static class HabitatCreaturePanelStyle
@@ -81,23 +81,55 @@ public static class HabitatCreaturePanelStyle
         { "lotusswan", ("Lotelle", "Lotelle", "thiennga_anm") },
         { "thiennga", ("Lotelle", "Lotelle", "thiennga_anm") },
 
-        // Hybrids (Good)
-        { "bloomhorn", ("Bloomhorn", "Bloomhorn", "Bloomhorn_anm") },
-        { "featherglide", ("Featherglide", "Featherglide", "Featherglide_anm") },
-        { "fernbara", ("Fernbara", "Fernbara", "Fernbara_anm") },
-        { "lotriv", ("Lotriv", "Lotriv", "Lotriv_anm") },
-        { "raincroak", ("Raincroak", "Raincroak", "Raincroak_anm") },
-        { "braluff", ("Braluff", "Braluff", "Braluff") },
-
-        // Hybrids (Epic)
+        // 12 Hybrids (Starter + Wet)
+        { "florawisp",    ("Florawisp",    "Florawisp",    "Florawisp_anm") },
+        { "breezehorn",   ("Breezehorn",   "Breezehorn",   "Breezehorn_anm") },
+        { "silenepuff",   ("Silenepuff",   "Silenepuff",   "Silenepuff_anm") },
+        { "prismagale",   ("Prismagale",   "Prismagale",   "Prismagale_anm") },
+        { "pinepang",     ("Pinepang",     "Pinepang",     "Pinepang_anm") },
+        { "sylvaegis",    ("Sylvaegis",    "Sylvaegis",    "Sylvaegis_anm") },
+        { "rilljay",      ("Rilljay",      "Rilljay",      "Rilljay_anm") },
+        { "karstshell",   ("Karstshell",   "Karstshell",   "Karstshell_anm") },
+        { "koipetal",     ("Koipetal",     "Koipetal",     "Koipetal_anm") },
+        { "seraphin",     ("Seraphin",     "Seraphin",     "Seraphin_anm") },
         { "quetzalcroak", ("Quetzalcroak", "Quetzalcroak", "Quetzalcroak_anm") },
-        { "mossgarg", ("Mossgarg", "Mossgarg", "Mossgarg_anm") },
-
-        // Hybrids (Legendary)
-        { "breezehorn", ("Breezehorn", "Breezehorn", "Breezehorn_anm") },
-        { "seraphin", ("Seraphin", "Seraphin", "Seraphin_anm") },
-        { "prismagale", ("Prismagale", "Prismagale", "Prismagale_anm") }
+        { "tropiflora",   ("Tropiflora",   "Tropiflora",   "Tropiflora_anm") }
     };
+
+    // Island 3 has HUD art before playable species assets. Never substitute an unrelated model.
+    private static readonly string[] EmberDuneSpecies =
+    {
+        "Sparkrunner", "Gildscarab", "Agavethorn", "Ambersting",
+        "Mesamoth", "Pyrosable", "Sunquill", "Floradiloph",
+        "Prismfin", "Vapormel", "Miraray", "Miragelynx",
+        "Cinderlotl", "Ashplume", "Calderoise", "Pyrohawk"
+    };
+
+    // Island 4 (Frostveil) canonical roster mapping.
+    private static readonly string[] FrostveilSpecies =
+    {
+        "Rimechime", "Glacistalk",
+        "Narvelis", "Laprism",
+        "Yukiveil", "Smilofrost",
+        "Auroradon", "Cresselune"
+    };
+
+    static HabitatCreaturePanelStyle()
+    {
+        foreach (string name in EmberDuneSpecies)
+            speciesMap[name] = (name, name, name + "_anm");
+        foreach (string name in FrostveilSpecies)
+            speciesMap[name] = (name, name, name + "_anm");
+    }
+
+    public static Sprite EmberDunePortrait(string speciesId)
+    {
+        if (string.IsNullOrWhiteSpace(speciesId)) return null;
+        string key = HybridPassiveCatalog.NormalizeKey(NormalizeSpeciesName(speciesId));
+        if (!speciesMap.TryGetValue(key, out var mapped) || Array.IndexOf(EmberDuneSpecies, mapped.canonicalName) < 0)
+            return null;
+        return LumiWorldUITheme.CreaturePortrait(mapped.canonicalName);
+    }
 
     public static void ClearCache()
     {
@@ -108,12 +140,17 @@ public static class HabitatCreaturePanelStyle
     {
         string raw = !string.IsNullOrEmpty(speciesId) ? speciesId.Trim() : "Unknown";
         string clean = NormalizeSpeciesName(raw);
+        string hybridKey = HybridPassiveCatalog.NormalizeKey(raw);
+        bool isHybrid = IsHybridRosterSpecies(hybridKey);
+        if (isHybrid) clean = hybridKey;
 
         string canonical = clean;
         string dispName = clean;
         string pName = "saubuom_anm";
 
-        if (speciesMap.TryGetValue(clean, out var mapped))
+        bool hasMappedName = speciesMap.TryGetValue(clean, out var mapped)
+                          || speciesMap.TryGetValue(hybridKey, out mapped);
+        if (hasMappedName)
         {
             canonical = mapped.canonicalName;
             dispName = mapped.englishName;
@@ -136,11 +173,13 @@ public static class HabitatCreaturePanelStyle
 
             if (match)
             {
-                if (!string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
+                // Hybrid roster IDs provide stable display names and art keys for old saves.
+                if (!hasMappedName && !isHybrid && !string.IsNullOrEmpty(c.cardName)) dispName = c.cardName;
                 if (prefab == null && c.prefabToPlace != null) prefab = c.prefabToPlace;
                 if (c.cardImage != null)
                 {
                     cardSprite = c.cardImage;
+                    if (hasMappedName) break;
                     string cImgName = NormalizeSpeciesName(c.cardImage.name);
                     if (speciesMap.TryGetValue(cImgName, out var fromCardImg))
                     {
@@ -158,6 +197,12 @@ public static class HabitatCreaturePanelStyle
         return (dispName, canonical, prefab, cardSprite);
     }
 
+    private static bool IsHybridRosterSpecies(string key)
+    {
+        return key is "florawisp" or "breezehorn" or "silenepuff" or "prismagale" or "pinepang" or "sylvaegis"
+            or "rilljay" or "karstshell" or "koipetal" or "seraphin" or "quetzalcroak" or "tropiflora";
+    }
+
     public static Sprite GetCreatureAvatar(string speciesId, CreatureQualityRank rank)
     {
         var resolved = ResolveCreatureData(speciesId);
@@ -169,12 +214,12 @@ public static class HabitatCreaturePanelStyle
             return cached;
         }
 
-        // 1. Dedicated turnaround front-facing portraits (UI/Production/Creatures/Portraits, CreatureAvatars, etc.)
+        // Official close-up Non-background portrait for P-05 Resident cards (plus full fallback chain)
         Sprite avt = LumiWorldUITheme.CreaturePortrait(canonicalName)
+                  ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                   ?? Resources.Load<Sprite>("UI/Production/Creatures/Portraits/" + canonicalName)
                   ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
                   ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
-                  ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                   ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
                   ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
                   ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/Portraits/" + canonicalName)
@@ -188,7 +233,7 @@ public static class HabitatCreaturePanelStyle
         }
 
         // NEVER return cardSprite (the full card with frame and background) for an avatar/portrait!
-        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Braluff")
+        Sprite fallback = LumiWorldUITheme.CreaturePortrait("Pinepang")
                        ?? LumiWorldUITheme.CreaturePortrait("Petaluff");
         if (fallback != null)
         {
@@ -204,30 +249,27 @@ public static class HabitatCreaturePanelStyle
         var resolved = ResolveCreatureData(speciesId);
         string canonicalName = resolved.canonicalAvt;
         string cacheKey = "detail_" + canonicalName;
-
         if (creatureAvatarCache.TryGetValue(cacheKey, out var cached) && cached != null)
-        {
             return cached;
-        }
 
+        // Full Non-background official creature artwork for P-06 Detail preview
         Sprite detailArt = LumiWorldUITheme.CreatureDetailArt(canonicalName)
                         ?? LumiWorldUITheme.CreaturePortrait(canonicalName)
+                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                         ?? Resources.Load<Sprite>("UI/Production/Creatures/" + canonicalName)
                         ?? Resources.Load<Sprite>("CreatureAvatars/" + canonicalName)
-                        ?? Resources.Load<Sprite>("CreatureAvatars/Avatar_" + canonicalName)
                         ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/" + canonicalName)
                         ?? CreationLabUI.LoadSpriteSafe("CreatureAvatars/Avatar_" + canonicalName)
                         ?? CreationLabUI.LoadSpriteSafe("UI/Production/Creatures/" + canonicalName)
                         ?? ResolveFromCreatureAvatarsFolder(canonicalName);
-
         if (detailArt != null)
         {
             creatureAvatarCache[cacheKey] = detailArt;
             return detailArt;
         }
 
-        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Braluff")
-                       ?? LumiWorldUITheme.CreaturePortrait("Braluff");
+        Sprite fallback = LumiWorldUITheme.CreatureDetailArt("Pinepang")
+                       ?? LumiWorldUITheme.CreaturePortrait("Pinepang");
         if (fallback != null)
         {
             creatureAvatarCache[cacheKey] = fallback;
@@ -312,6 +354,20 @@ public static class HabitatCreaturePanelStyle
             case BiomeAffinity.Lilywater: return "Lilywater";
             case BiomeAffinity.Streamstone: return "Streamstone";
             case BiomeAffinity.Rainleaf: return "Rainleaf";
+            case BiomeAffinity.Sundunes: return "Sundunes";
+            case BiomeAffinity.Savannah: return "Savannah";
+            case BiomeAffinity.Oasis: return "Oasis";
+            case BiomeAffinity.Ember: return "Ember";
+            case BiomeAffinity.Crystalglade: return "Crystalglade";
+            case BiomeAffinity.Frostspire: return "Frostspire";
+            case BiomeAffinity.Driftfloe: return "Driftfloe";
+            case BiomeAffinity.Aurorafield: return "Aurorafield";
+            case BiomeAffinity.EdenDay: return "Eden (Day)";
+            case BiomeAffinity.EdenNight: return "Eden (Night)";
+            case BiomeAffinity.MothhavenDay: return "Mothhaven (Day)";
+            case BiomeAffinity.MothhavenNight: return "Mothhaven (Night)";
+            case BiomeAffinity.StarwellDay: return "Starwell (Day)";
+            case BiomeAffinity.StarwellNight: return "Starwell (Night)";
             default: return "Leafwood";
         }
     }

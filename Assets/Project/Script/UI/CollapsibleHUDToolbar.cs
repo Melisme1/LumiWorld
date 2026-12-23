@@ -35,6 +35,26 @@ public class CollapsibleHUDToolbar : MonoBehaviour
     private Image toolbarPanelImage;
 
     private RectTransform topRightContainer;
+
+    /// <summary>
+    /// Space taken on the top row by the expanded left toolbar and by the right utility bar, measured from each
+    /// screen edge in HUD units (1280x720 fit). The island pill centres itself in the gap between them.
+    /// Uses the expanded width on purpose, so the pill does not jump when the toolbar is collapsed.
+    /// </summary>
+    public bool TryGetTopRowInsets(out float left, out float right)
+    {
+        left = right = 0f;
+        if (toolbarPanelRect == null || topRightContainer == null) return false;
+
+        left = toolbarPosition.x + buttonSize + 8f + targetPanelWidth;
+        foreach (RectTransform child in topRightContainer)
+        {
+            if (!child.name.StartsWith("Btn_", StringComparison.Ordinal)) continue;
+            float childLeft = child.anchoredPosition.x - child.sizeDelta.x * child.pivot.x;
+            right = Mathf.Max(right, -topRightContainer.anchoredPosition.x - childLeft);
+        }
+        return right > 0f;
+    }
     private RectTransform hoverTooltipRect;
     private TextMeshProUGUI hoverTooltipText;
 
@@ -151,7 +171,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         toolbarContainer.anchorMax = new Vector2(0f, 1f);
         toolbarContainer.pivot = new Vector2(0f, 1f);
         toolbarContainer.anchoredPosition = toolbarPosition;
-        toolbarContainer.sizeDelta = new Vector2(560f, toolbarHeight);
+        toolbarContainer.sizeDelta = new Vector2(620f, toolbarHeight);
 
         BuildToggleButton();
         BuildHorizontalPanel();
@@ -219,7 +239,8 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         toolbarPanelImage.color = LumiWorldUITheme.Window;
         LumiWorldUITheme.AddSoftElevation(panelObj, 3.5f, 0.16f);
 
-        const int buttonCount = 8;
+        // Leaderboard chỉ có trên đảo của mình (nút thứ 9).
+        int buttonCount = VisitSession.Active ? 8 : 9;
         targetPanelWidth = buttonCount * innerButtonSize + (buttonCount - 1) * itemSpacing + 2 * panelPadding;
         toolbarPanelRect.sizeDelta = new Vector2(targetPanelWidth, toolbarHeight);
     }
@@ -280,6 +301,15 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         {
             FindAnyObjectByType<CreatureCollectionUI>()?.Toggle();
         });
+
+        // Leaderboard ở cuối thanh công cụ trái (trước đây nằm ở thanh phải, đè lên nút chọn đảo ở giữa).
+        if (!VisitSession.Active)
+        {
+            CreateToolbarButton("Btn_Leaderboard", "Rank1", "Leaderboard", 8, () =>
+            {
+                (LeaderboardUI.Instance ?? FindAnyObjectByType<LeaderboardUI>(FindObjectsInactive.Include))?.Toggle();
+            });
+        }
     }
 
     private void CreateToolbarButton(string objName, string glyphId, string tooltipLabel, int index, Action onClick, GameFeatureId? gatedFeature = null)
@@ -328,7 +358,8 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         btn.onClick.AddListener(() =>
         {
             GameAudioManager.Instance?.PlayClick();
-            if (gatedFeature.HasValue && FeatureUnlockRuntime.HasInstance && !FeatureUnlockRuntime.Instance.IsUnlocked(gatedFeature.Value))
+            // Chưa có FeatureUnlockRuntime thì tạo ra để kiểm tra, không coi là đã mở.
+            if (gatedFeature.HasValue && FeatureUnlockRuntime.Instance != null && !FeatureUnlockRuntime.Instance.IsUnlocked(gatedFeature.Value))
             {
                 HexPlacementPreviewHUD.ShowFeedbackToast(FeatureUnlockRuntime.GetLockedMessage(gatedFeature.Value));
                 return;
@@ -341,7 +372,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             GameFeatureId fId = gatedFeature.Value;
             AttachTooltipTrigger(btnRect, () =>
             {
-                bool isOpenFeature = !FeatureUnlockRuntime.HasInstance || FeatureUnlockRuntime.Instance.IsUnlocked(fId);
+                bool isOpenFeature = FeatureUnlockRuntime.Instance == null || FeatureUnlockRuntime.Instance.IsUnlocked(fId);
                 return isOpenFeature ? tooltipLabel : FeatureUnlockRuntime.GetLockTooltip(fId);
             });
 
@@ -408,7 +439,8 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         topRightContainer.anchorMax = new Vector2(1f, 1f);
         topRightContainer.pivot = new Vector2(1f, 1f);
         topRightContainer.anchoredPosition = new Vector2(-20f, -14f);
-        topRightContainer.sizeDelta = new Vector2(480f, 50f);
+        topRightContainer.sizeDelta = new Vector2(640f, 50f);
+        DayNightClockPill.Create(topRightContainer, visiting: false);
 
         // 1. Settings Gear (rightmost: -20 .. -68)
         BuildTopRightIconButton("Btn_Settings", "G-09", "Settings", new Vector2(0f, 0f), () =>
@@ -427,6 +459,18 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         // 3. Notifications Bell (left of Gems: -428 .. -476)
         BuildEventsNotificationButton(new Vector2(-408f, 0f));
         RefreshEventsBadgeCount(forceRebuildIfOpen: false);
+
+        // 4. Trade offers (left of the bell), own island only: badge = offers waiting for your answer.
+        if (!VisitSession.Active)
+        {
+            BuildTopRightIconButton("Btn_Trades", "G-27", "Trade offers", new Vector2(-466f, 0f), null);
+            Transform tradesTf = topRightContainer.Find("Btn_Trades");
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (tradesTf != null)
+                TradeOffersButton.Attach(tradesTf.gameObject, canvas != null ? canvas.rootCanvas.transform : transform);
+
+            // Leaderboard đã chuyển sang thanh công cụ bên trái (BuildGameplayButtons).
+        }
     }
 
     private void BuildEventsNotificationButton(Vector2 topRightOffset)
@@ -634,6 +678,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         public Color Accent;
         public Color HeaderBg;
         public Vector3 FocusWorldPos;
+        public HabitatState TargetHabitat;
     }
 
     private List<ActiveHudEvent> CollectActiveHudEvents()
@@ -667,16 +712,22 @@ public class CollapsibleHUDToolbar : MonoBehaviour
 
         if (DisasterRuntimeManager.TryGetActive(out var disasterMgr) && disasterMgr.ActiveDisasters != null)
         {
+            var islandMgr = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
             for (int i = 0; i < disasterMgr.ActiveDisasters.Count; i++)
             {
                 var d = disasterMgr.ActiveDisasters[i];
                 if (d == null || d.IsExpired) continue;
-                int secs = Mathf.CeilToInt(Mathf.Max(0f, (float)d.remainingSeconds));
+                if (DisasterWarningUI.IsPermanentIslandObstacle(d)) continue;
+                bool hasFiniteTimer = d.totalSeconds > 0 && d.totalSeconds < 1e6;
+                int secs = hasFiniteTimer ? Mathf.CeilToInt(Mathf.Max(0f, (float)d.remainingSeconds)) : 0;
                 string dName = DisasterCatalog.DisplayName(d.kind);
+                string islandId = islandMgr != null ? islandMgr.IslandAt(d.origin) : null;
+                string location = ResolveDisasterLocationLabel(d, islandMgr, islandId);
+                string desc = FormatDisasterHudDescription(d.kind, location, islandId);
                 list.Add(new ActiveHudEvent
                 {
                     Title = secs > 0 ? $"{dName} · {secs}s remaining" : dName,
-                    Description = $"Affecting {d.originAffinity}. Tap Locate to inspect tile.",
+                    Description = desc,
                     Accent = DisasterCatalog.AlertColor(d.kind),
                     HeaderBg = new Color(0.93f, 0.95f, 0.98f, 1f),
                     FocusWorldPos = HexMetrics.HexToWorldPosition(d.origin, HexMetrics.DefaultTileY + HexMetrics.TileHeight)
@@ -684,7 +735,108 @@ public class CollapsibleHUDToolbar : MonoBehaviour
             }
         }
 
+        var prodRuntime = ResourceProductionRuntime.Instance;
+        if (prodRuntime != null && HabitatRuntimeManager.TryGetActive(out var hm) && hm.Habitats != null)
+        {
+            for (int hIdx = 0; hIdx < hm.Habitats.Count; hIdx++)
+            {
+                var hab = hm.Habitats[hIdx];
+                if (hab == null || !hab.IsFormedBiome || hab.residents == null || hab.residents.Count == 0) continue;
+
+                int stoppedCount = 0;
+                for (int r = 0; r < hab.residents.Count; r++)
+                {
+                    var res = hab.residents[r];
+                    if (res == null) continue;
+                    var care = prodRuntime.GetCareState(res.individualId);
+                    if (care != null && care.Status == CreatureHungerStatus.Hungry)
+                        stoppedCount++;
+                }
+
+                if (stoppedCount > 0)
+                {
+                    string biomeName = HabitatCreaturePanelStyle.GetAffinityDisplayName(hab.affinity);
+                    Vector3 center = Vector3.zero;
+                    int memberCount = 0;
+                    if (hab.members != null)
+                    {
+                        for (int m = 0; m < hab.members.Count; m++)
+                        {
+                            if (hab.members[m] == null) continue;
+                            center += HexMetrics.HexToWorldPosition(hab.members[m].hex, HexMetrics.DefaultTileY + HexMetrics.TileHeight);
+                            memberCount++;
+                        }
+                    }
+                    if (memberCount > 0) center /= memberCount;
+
+                    list.Add(new ActiveHudEvent
+                    {
+                        Title = stoppedCount == 1 ? $"Hungry · {biomeName}" : $"Hungry · {biomeName} ({stoppedCount})",
+                        Description = "Production paused (0% fullness) · Tap Locate to feed",
+                        Accent = LumiWorldUITheme.Warning,
+                        HeaderBg = new Color(0.99f, 0.94f, 0.87f, 1f),
+                        FocusWorldPos = center,
+                        TargetHabitat = hab
+                    });
+                }
+            }
+        }
+
         return list;
+    }
+
+    private static string ResolveDisasterLocationLabel(
+        DisasterInstance disaster,
+        LumiWorld.Acs.Islands.IslandRuntimeManager islandMgr,
+        string islandId)
+    {
+        if (disaster != null && disaster.originAffinity != BiomeAffinity.None)
+            return HabitatCreaturePanelStyle.GetAffinityDisplayName(disaster.originAffinity);
+
+        if (islandMgr != null && !string.IsNullOrEmpty(islandId))
+        {
+            var def = islandMgr.Catalog != null ? islandMgr.Catalog.Find(islandId) : null;
+            if (def != null && !string.IsNullOrEmpty(def.displayName))
+                return def.displayName;
+        }
+        return "island land";
+    }
+
+    private static string FormatDisasterHudDescription(DisasterKind kind, string location, string islandId)
+    {
+        switch (kind)
+        {
+            case DisasterKind.Obstacle:
+                return islandId == "desert"
+                    ? $"Blocking {location}. Clear with Wind Sweep."
+                    : $"Blocking {location}. Tap Locate to inspect.";
+            case DisasterKind.RainSquall:
+                return $"Heavy rain over {location} (-35% speed). Dispel with Rainbow Sunbreak.";
+            case DisasterKind.Drought:
+                return $"Drying {location} (halted). Cool with Rain.";
+            case DisasterKind.ForestFire:
+                return $"Burning {location}! Extinguish with Rain or Divine Revival.";
+            case DisasterKind.DampMist:
+                return $"Marsh mist over {location} (-30% speed). Clear with Rainbow Sunbreak.";
+            case DisasterKind.Cyclone:
+                return $"Cyclone wrapping {location} (halted). Dispel with Rainbow Sunbreak.";
+            case DisasterKind.MonsoonTempest:
+                return $"Tempest striking {location}! Stop with Rainbow Sunbreak.";
+            case DisasterKind.Sandstorm:
+                return $"Sweeping across {location} (-50% speed).";
+            case DisasterKind.Heatwave:
+                return $"Scorching {location}. Cool with Rain.";
+            case DisasterKind.VolcanicEruption:
+                return $"Lava fallout on {location}. Cool with Rain.";
+            case DisasterKind.FrostGale:
+                return $"Chilling {location} (-35% speed). Warm with Thermal Warmth.";
+            case DisasterKind.Blizzard:
+                return $"Blizzard wrapping {location}. Break with Thermal Warmth.";
+            case DisasterKind.Hailstorm:
+                return $"Hailstorm battering {location}! Stop with Thermal Warmth.";
+            default:
+                return $"Affecting {location}. Tap Locate to inspect.";
+        }
     }
 
     private void RefreshEventsBadgeCount(bool forceRebuildIfOpen)
@@ -730,6 +882,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
         {
             var ev = events[i];
             Vector3 targetPos = ev.FocusWorldPos;
+            HabitatState targetHabitat = ev.TargetHabitat;
 
             var cardBg = LumiWorldUITheme.CreateVectorSurface(
                 eventsListContent,
@@ -807,6 +960,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
                 {
                     CloseEventsPopover();
                     HexCameraController.Instance?.FocusOnTarget(targetPos, targetDistance: 5.5f, duration: 0.9f);
+                    if (targetHabitat != null) HabitatCreaturePanelUI.Instance?.OpenForHabitat(targetHabitat);
                 },
                 out _,
                 out _,
@@ -918,7 +1072,7 @@ public class CollapsibleHUDToolbar : MonoBehaviour
 
     public void RefreshFeatureLocks()
     {
-        var fur = FeatureUnlockRuntime.HasInstance ? FeatureUnlockRuntime.Instance : null;
+        var fur = FeatureUnlockRuntime.Instance;
         foreach (var kv in featureButtons)
         {
             var binding = kv.Value;

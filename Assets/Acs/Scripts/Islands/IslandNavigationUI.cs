@@ -16,9 +16,9 @@ namespace LumiWorld.Acs.Islands
     public sealed class IslandNavigationUI : MonoBehaviour
     {
         private const float TopMargin = 16f;
-        private const float CenterGapOffsetX = 32f;
+        private const float NeighborGap = 9f; // khoảng trống tối thiểu tới thanh công cụ trái và cụm nút phải
         private const float PillHeight = 48f;
-        private const float MinPillWidth = 136f;
+        private const float MinPillWidth = 128f;
         private const float MaxPillWidth = 210f;
         private const float DropdownWidth = 212f;
         private const float DropdownGap = 8f;
@@ -67,6 +67,8 @@ namespace LumiWorld.Acs.Islands
         private int lastScreenW;
         private int lastScreenH;
         private float lastCanvasScale;
+        private float rowCenterX;                      // tâm khoảng trống giữa hai cụm nút, tính từ giữa màn hình
+        private float rowMaxPillWidth = MaxPillWidth;  // bề rộng tối đa để không chồng lên hai bên
         private string lastLayoutSignature;
 
         private IEnumerator Start()
@@ -108,7 +110,7 @@ namespace LumiWorld.Acs.Islands
             hudRoot.anchorMin = new Vector2(0.5f, 1f);
             hudRoot.anchorMax = new Vector2(0.5f, 1f);
             hudRoot.pivot = new Vector2(0.5f, 1f);
-            hudRoot.anchoredPosition = new Vector2(CenterGapOffsetX, -TopMargin);
+            hudRoot.anchoredPosition = new Vector2(rowCenterX, -TopMargin);
             hudRoot.sizeDelta = new Vector2(DropdownWidth, PillHeight);
 
             // 1. Compact Trigger Pill (single active island + chevron)
@@ -155,6 +157,9 @@ namespace LumiWorld.Acs.Islands
             activeLabel.rectTransform.anchorMax = Vector2.one;
             activeLabel.rectTransform.offsetMin = new Vector2(39f, 0f);
             activeLabel.rectTransform.offsetMax = new Vector2(-32f, 0f);
+            activeLabel.enableAutoSizing = true; // tên đảo dài thì thu chữ nhẹ thay vì nới nút đè lên bên cạnh
+            activeLabel.fontSizeMin = 11f;
+            activeLabel.fontSizeMax = 14f;
 
             GameObject chevObj = new GameObject("P02_IslandChevronButton", typeof(RectTransform), typeof(Image));
             RectTransform chevRect = (RectTransform)chevObj.transform;
@@ -478,7 +483,7 @@ namespace LumiWorld.Acs.Islands
 
             // Resize trigger pill smoothly to active island name width
             float labelW = activeLabel != null ? activeLabel.GetPreferredValues(activeDisplayName).x : 60f;
-            float pillWidth = Mathf.Clamp(Mathf.Ceil(labelW) + 74f, MinPillWidth, MaxPillWidth);
+            float pillWidth = Mathf.Clamp(Mathf.Ceil(labelW) + 74f, MinPillWidth, Mathf.Max(MinPillWidth, rowMaxPillWidth));
             trayRect.sizeDelta = new Vector2(pillWidth, PillHeight);
             if (chevronGlyphImg != null)
             {
@@ -532,11 +537,39 @@ namespace LumiWorld.Acs.Islands
             }
         }
 
+        /// <summary>
+        /// Đo khoảng trống giữa thanh công cụ trái và cụm nút phải (số nút hai bên có thể đổi) để đặt nút đảo vào giữa.
+        /// Trả true khi vị trí hoặc bề rộng tối đa thay đổi.
+        /// </summary>
+        private bool UpdateTopRowSlot(Canvas rootCanvas)
+        {
+            var toolbar = CollapsibleHUDToolbar.Instance;
+            if (toolbar == null || !toolbar.TryGetTopRowInsets(out float left, out float right)) return false;
+
+            Vector2 pixels = ((RectTransform)rootCanvas.transform).rect.size * rootCanvas.scaleFactor;
+            float fit = ResourceInventoryUILayout.FitScale(pixels.x, pixels.y);
+            if (fit <= 0.01f) return false;
+
+            float centerX = (left - right) * 0.5f;
+            float maxWidth = Mathf.Min(MaxPillWidth, pixels.x / fit - left - right - NeighborGap * 2f);
+            if (Mathf.Abs(centerX - rowCenterX) < 0.1f && Mathf.Abs(maxWidth - rowMaxPillWidth) < 0.1f) return false;
+
+            rowCenterX = centerX;
+            rowMaxPillWidth = maxWidth;
+            return true;
+        }
+
         private void SyncResponsiveScale(bool force = false)
         {
             if (hudRoot == null) return;
             Canvas rootCanvas = hudRoot.GetComponentInParent<Canvas>()?.rootCanvas;
             if (rootCanvas == null || rootCanvas.scaleFactor <= 0.01f) return;
+
+            if (UpdateTopRowSlot(rootCanvas))
+            {
+                force = true;
+                RefreshStateAndLayout(forceLayout: true);
+            }
 
             if (!force && lastScreenW == Screen.width && lastScreenH == Screen.height &&
                 Mathf.Approximately(lastCanvasScale, rootCanvas.scaleFactor))
@@ -554,7 +587,7 @@ namespace LumiWorld.Acs.Islands
 
             float scale = fit / rootCanvas.scaleFactor;
             hudRoot.localScale = Vector3.one * scale;
-            hudRoot.anchoredPosition = new Vector2(CenterGapOffsetX * scale, -TopMargin * scale);
+            hudRoot.anchoredPosition = new Vector2(rowCenterX * scale, -TopMargin * scale);
         }
 
         private void OnDestroy()

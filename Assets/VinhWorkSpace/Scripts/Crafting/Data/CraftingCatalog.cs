@@ -22,8 +22,10 @@ namespace LumiWorld.Economy.Crafting
         /// </summary>
         public static readonly Dictionary<string, string> IconAssetPaths = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            // --- 15 THÀNH PHẨM CHẾ BIẾN (Assets/Acs/Icons/Products) ---
+            // --- 17 THÀNH PHẨM CHẾ BIẾN (Assets/Acs/Icons/Products) ---
             { "resource.leafwood.tender_leaves_crispy", "Assets/Acs/Icons/Products/lumi_product_crispy_roasted_leaves.png" },
+            { "resource.bloomfield.daisy_pollen_bites", "Assets/Acs/Icons/Products/lumi_product_daisy_pollen_bites.png" },
+            { "resource.windheath.toasted_lichen_crisps", "Assets/Acs/Icons/Products/lumi_product_toasted_lichen_crisps.png" },
             { "resource.leafwood.roasted_acorns", "Assets/Acs/Icons/Products/lumi_product_roasted_acorns.png" },
             { "resource.leafwood.dried_raspberries", "Assets/Acs/Icons/Products/lumi_product_dried_raspberries.png" },
             { "resource.windheath.dried_mountain_blueberries", "Assets/Acs/Icons/Products/lumi_product_dried_blueberries.png" },
@@ -60,7 +62,118 @@ namespace LumiWorld.Economy.Crafting
             { "resource.windheath.foxtail_plumes", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_foxtail_plumes.png" },
             { "resource.bloomfield.wheat", "Assets/Acs/Icons/Bloomfield/lumi_t2_bloomfield_wheet.png" },
             { "resource.windheath.flax_stalks", "Assets/Acs/Icons/Windheath/lumi_t2_windheath_flax_stalks.png" },
-            { "resource.windheath.lichen", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_lichen.png" }
+            { "resource.windheath.lichen", "Assets/Acs/Icons/Windheath/lumi_t1_windheath_lichen.png" },
+            { "resource.streamstone.spring_water", "Assets/Acs/Icons/Streamstone/lumi_t2_streamstone_spring_water.png" },
+
+            // --- 6 TÀI NGUYÊN HIẾM EPIC / LEGEND (Assets/Acs/Icons/Rare) ---
+            { "resource.rare.gale_blossom_pollen", "Assets/Acs/Icons/Rare/lumi_rare_gale_blossom_pollen.png" },
+            { "resource.rare.aqua_quartz_relic", "Assets/Acs/Icons/Rare/lumi_rare_aqua_quartz_relic.png" },
+            { "resource.rare.sylvan_essence", "Assets/Acs/Icons/Rare/lumi_rare_sylvan_essence.png" },
+            { "resource.rare.prism_feather", "Assets/Acs/Icons/Rare/lumi_rare_prism_feather.png" },
+            { "resource.rare.lotus_dew_pearl", "Assets/Acs/Icons/Rare/lumi_rare_lotus_dew_pearl.png" },
+            { "resource.rare.golden_canopy_fruit", "Assets/Acs/Icons/Rare/lumi_rare_golden_canopy_fruit.png" },
+
+            // --- 6 THÀNH PHẨM THƯỢNG HẠNG (Assets/Acs/Icons/Products) ---
+            { "resource.food.gilded_blossom_tart", "Assets/Acs/Icons/Products/lumi_product_gilded_blossom_tart.png" },
+            { "resource.food.sunlit_canopy_compote", "Assets/Acs/Icons/Products/lumi_product_sunlit_canopy_compote.png" },
+            { "resource.herbal.sylvan_elixir", "Assets/Acs/Icons/Products/lumi_product_sylvan_elixir.png" },
+            { "resource.herbal.lotus_dew_perfume", "Assets/Acs/Icons/Products/lumi_product_lotus_dew_perfume.png" },
+            { "resource.craft.prismatic_parchment", "Assets/Acs/Icons/Products/lumi_product_prismatic_parchment.png" },
+            { "resource.refined.aqua_quartz_cameo", "Assets/Acs/Icons/Products/lumi_product_aqua_quartz_cameo.png" },
+
+            // --- NGUYÊN LIỆU THÔ WET ISLAND ---
+            { "resource.reedmarsh.reed_stalks", "Assets/Acs/Icons/Reedmarsh/lumi_t1_reedmarsh_reed_stalks.png" },
+            { "resource.reedmarsh.wet_clay", "Assets/Acs/Icons/Reedmarsh/lumi_t1_reedmarsh_wet_clay.png" },
+            { "resource.reedmarsh.reed_plumes", "Assets/Acs/Icons/Reedmarsh/lumi_t2_reedmarsh_reed_plumes.png" },
+            { "resource.reedmarsh.water_chestnuts", "Assets/Acs/Icons/Reedmarsh/lumi_t2_reedmarsh_water_chestnuts.png" },
+            { "resource.lilywater.lotus_leaves", "Assets/Acs/Icons/Lilywater/lumi_t1_lilywater_lotus_leaves.png" },
+            { "resource.lilywater.water_mint", "Assets/Acs/Icons/Lilywater/lumi_t1_lilywater_water_mint.png" },
+            { "resource.lilywater.cattail", "Assets/Acs/Icons/Lilywater/lumi_t2_lilywater_cattail.png" },
+            { "resource.lilywater.water_caltrops", "Assets/Acs/Icons/Lilywater/lumi_t2_lilywater_water_caltrops.png" },
+            { "resource.lilywater.water_lettuce", "Assets/Acs/Icons/Lilywater/lumi_t2_lilywater_water_lettuce.png" },
+            { "resource.streamstone.river_stones", "Assets/Acs/Icons/Streamstone/lumi_t1_streamstone_river_stones.png" },
+            { "resource.streamstone.stream_waterweed", "Assets/Acs/Icons/Streamstone/lumi_t1_streamstone_stream_waterweed.png" },
+            { "resource.streamstone.driftwood", "Assets/Acs/Icons/Streamstone/lumi_t2_streamstone_driftwood.png" },
+            { "resource.streamstone.limestone", "Assets/Acs/Icons/Streamstone/lumi_t2_streamstone_limestone.png" },
+            { "resource.streamstone.rattan_canes", "Assets/Acs/Icons/Streamstone/lumi_t2_streamstone_rattan_canes.png" },
+            { "resource.streamstone.sugarcane_stalks", "Assets/Acs/Icons/Streamstone/lumi_t2_streamstone_sugarcane_stalks.png" },
+            { "resource.rainleaf.fern_fronds", "Assets/Acs/Icons/Rainleaf/lumi_t1_rainleaf_fern_fronds.png" },
+            { "resource.rainleaf.hibiscus_blooms", "Assets/Acs/Icons/Rainleaf/lumi_t1_rainleaf_hibiscus_blooms.png" },
+            { "resource.rainleaf.pitcher_dew", "Assets/Acs/Icons/Rainleaf/lumi_t1_rainleaf_pitcher_dew.png" },
+            { "resource.rainleaf.cacao_pods", "Assets/Acs/Icons/Rainleaf/lumi_t2_rainleaf_cacao_pods.png" },
+            { "resource.rainleaf.resin", "Assets/Acs/Icons/Rainleaf/lumi_t2_rainleaf_resin.png" },
+            { "resource.rainleaf.tropical_fruit", "Assets/Acs/Icons/Rainleaf/lumi_t2_rainleaf_tropical_fruit.png" },
+
+            // --- 24 NGUYÊN LIỆU THÔ ISLAND 3 (EMBER DUNE) ---
+            { "resource.sundunes.golden_silica_sand", "Assets/Acs/Icons/Sundunes/lumi_t1_sundunes_golden_silica_sand.png" },
+            { "resource.sundunes.sun_gold_dust", "Assets/Acs/Icons/Sundunes/lumi_t1_sundunes_sun_gold_dust.png" },
+            { "resource.sundunes.prickly_pear", "Assets/Acs/Icons/Sundunes/lumi_t1_sundunes_prickly_pear.png" },
+            { "resource.sundunes.raw_sun_amber", "Assets/Acs/Icons/Sundunes/lumi_t1_sundunes_raw_sun_amber.png" },
+            { "resource.sundunes.saffron_threads", "Assets/Acs/Icons/Sundunes/lumi_t2_sundunes_saffron_threads.png" },
+            { "resource.sundunes.cactus_blossom", "Assets/Acs/Icons/Sundunes/lumi_t2_sundunes_cactus_blossom.png" },
+            { "resource.savannah.baobab_pod", "Assets/Acs/Icons/Savannah/lumi_t1_savannah_baobab_pod.png" },
+            { "resource.savannah.kopje_red_ochre", "Assets/Acs/Icons/Savannah/lumi_t1_savannah_kopje_red_ochre.png" },
+            { "resource.savannah.sun_citrine", "Assets/Acs/Icons/Savannah/lumi_t1_savannah_sun_citrine.png" },
+            { "resource.savannah.marula_fruit", "Assets/Acs/Icons/Savannah/lumi_t1_savannah_marula_fruit.png" },
+            { "resource.savannah.myrrh_resin", "Assets/Acs/Icons/Savannah/lumi_t2_savannah_myrrh_resin.png" },
+            { "resource.savannah.flame_lily", "Assets/Acs/Icons/Savannah/lumi_t2_savannah_flame_lily.png" },
+            { "resource.oasis.oasis_salt_crystal", "Assets/Acs/Icons/Oasis/lumi_t1_oasis_oasis_salt_crystal.png" },
+            { "resource.oasis.golden_dates", "Assets/Acs/Icons/Oasis/lumi_t1_oasis_golden_dates.png" },
+            { "resource.oasis.mirage_opal", "Assets/Acs/Icons/Oasis/lumi_t1_oasis_mirage_opal.png" },
+            { "resource.oasis.mirror_quartz", "Assets/Acs/Icons/Oasis/lumi_t1_oasis_mirror_quartz.png" },
+            { "resource.oasis.oasis_pomegranate", "Assets/Acs/Icons/Oasis/lumi_t2_oasis_oasis_pomegranate.png" },
+            { "resource.oasis.adenium_bloom", "Assets/Acs/Icons/Oasis/lumi_t2_oasis_adenium_bloom.png" },
+            { "resource.ember.sulfur_crystal", "Assets/Acs/Icons/Ember/lumi_t1_ember_sulfur_crystal.png" },
+            { "resource.ember.ember_charcoal", "Assets/Acs/Icons/Ember/lumi_t1_ember_ember_charcoal.png" },
+            { "resource.ember.hex_basalt", "Assets/Acs/Icons/Ember/lumi_t1_ember_hex_basalt.png" },
+            { "resource.ember.obsidian_shards", "Assets/Acs/Icons/Ember/lumi_t1_ember_obsidian_shards.png" },
+            { "resource.ember.ember_pepper", "Assets/Acs/Icons/Ember/lumi_t2_ember_ember_pepper.png" },
+            { "resource.ember.magma_core", "Assets/Acs/Icons/Ember/lumi_t2_ember_magma_core.png" },
+
+            // --- 14 THÀNH PHẨM LIÊN KẾT ĐẢO 2–3 ---
+            { "resource.refined.cane_syrup", "Assets/Acs/Icons/Products/lumi_product_cane_syrup.png" },
+            { "resource.craft.glazed_ceramic_vessel", "Assets/Acs/Icons/Products/lumi_product_glazed_ceramic_vessel.png" },
+            { "resource.food.tropical_cacao_bites", "Assets/Acs/Icons/Products/lumi_product_tropical_cacao_bites.png" },
+            { "resource.herbal.lotus_mint_tea", "Assets/Acs/Icons/Products/lumi_product_lotus_mint_tea.png" },
+            { "resource.food.spiced_date_pear_jam", "Assets/Acs/Icons/Products/lumi_product_spiced_date_pear_jam.png" },
+            { "resource.refined.desert_crystal_glass", "Assets/Acs/Icons/Products/lumi_product_desert_crystal_glass.png" },
+            { "resource.food.baobab_pomegranate_tart", "Assets/Acs/Icons/Products/lumi_product_baobab_pomegranate_tart.png" },
+            { "resource.herbal.saffron_cactus_elixir", "Assets/Acs/Icons/Products/lumi_product_saffron_cactus_elixir.png" },
+            { "resource.craft.gilded_sun_amber_flask", "Assets/Acs/Icons/Products/lumi_product_gilded_sun_amber_flask.png" },
+            { "resource.craft.kopje_terracotta_amphora", "Assets/Acs/Icons/Products/lumi_product_kopje_terracotta_amphora.png" },
+            { "resource.herbal.desert_myrrh_incense", "Assets/Acs/Icons/Products/lumi_product_desert_myrrh_incense.png" },
+            { "resource.food.royal_oasis_feast", "Assets/Acs/Icons/Products/lumi_product_royal_oasis_feast.png" },
+            { "resource.craft.mirage_opal_mirror", "Assets/Acs/Icons/Products/lumi_product_mirage_opal_mirror.png" },
+            { "resource.craft.obsidian_magma_reliquary", "Assets/Acs/Icons/Products/lumi_product_obsidian_magma_reliquary.png" },
+
+            // --- 15 NGUYÊN LIỆU THÔ ISLAND 4 (FROSTVEIL) ---
+            { "resource.crystalglade.crystal_snow_blossom", "Assets/Acs/Icons/Crystalglade/lumi_t1_crystalglade_crystal_snow_blossom.png" },
+            { "resource.crystalglade.glacier_ice_cube", "Assets/Acs/Icons/Crystalglade/lumi_t1_crystalglade_glacier_ice_cube.png" },
+            { "resource.crystalglade.rime_ice_resin", "Assets/Acs/Icons/Crystalglade/lumi_t2_crystalglade_rime_ice_resin.png" },
+            { "resource.crystalglade.arctic_cloudberry", "Assets/Acs/Icons/Crystalglade/lumi_t2_crystalglade_arctic_cloudberry.png" },
+            { "resource.driftfloe.arctic_ice_pearl", "Assets/Acs/Icons/Driftfloe/lumi_t1_driftfloe_arctic_ice_pearl.png" },
+            { "resource.driftfloe.frost_lotus_root", "Assets/Acs/Icons/Driftfloe/lumi_t1_driftfloe_frost_lotus_root.png" },
+            { "resource.driftfloe.glacial_lotus_nectar", "Assets/Acs/Icons/Driftfloe/lumi_t2_driftfloe_glacial_lotus_nectar.png" },
+            { "resource.driftfloe.arctic_ice_kelp", "Assets/Acs/Icons/Driftfloe/lumi_t2_driftfloe_arctic_ice_kelp.png" },
+            { "resource.frostspire.powder_snowball", "Assets/Acs/Icons/Frostspire/lumi_t1_frostspire_powder_snowball.png" },
+            { "resource.frostspire.alpine_blue_slate", "Assets/Acs/Icons/Frostspire/lumi_t1_frostspire_alpine_blue_slate.png" },
+            { "resource.frostspire.solfrost_bell_herb", "Assets/Acs/Icons/Frostspire/lumi_t2_frostspire_solfrost_bell_herb.png" },
+            { "resource.frostspire.spire_ice_quartz", "Assets/Acs/Icons/Frostspire/lumi_t2_frostspire_spire_ice_quartz.png" },
+            { "resource.aurorafield.aurora_prism_shard", "Assets/Acs/Icons/Aurorafield/lumi_t1_aurorafield_aurora_prism_shard.png" },
+            { "resource.aurorafield.lunar_silver_frost_dust", "Assets/Acs/Icons/Aurorafield/lumi_t1_aurorafield_lunar_silver_frost_dust.png" },
+            { "resource.aurorafield.celestial_aurora_dew", "Assets/Acs/Icons/Aurorafield/lumi_t2_aurorafield_celestial_aurora_dew.png" },
+
+            // --- 10 THÀNH PHẨM LIÊN KẾT ĐẢO 4 (F1–F10) ---
+            { "resource.food.berry_snowball_gelato", "Assets/Acs/Icons/Products/lumi_product_berry_snowball_gelato.png" },
+            { "resource.food.iced_frost_lotus_cooler", "Assets/Acs/Icons/Products/lumi_product_iced_frost_lotus_cooler.png" },
+            { "resource.food.grand_aurora_cloudberry_parfait", "Assets/Acs/Icons/Products/lumi_product_grand_aurora_cloudberry_parfait.png" },
+            { "resource.refined.cryo_polished_lens", "Assets/Acs/Icons/Products/lumi_product_cryo_polished_lens.png" },
+            { "resource.refined.star_silver_filigree", "Assets/Acs/Icons/Products/lumi_product_star_silver_filigree.png" },
+            { "resource.herbal.hearth_bell_warming_tonic", "Assets/Acs/Icons/Products/lumi_product_hearth_bell_warming_tonic.png" },
+            { "resource.herbal.aurora_panacea_elixir", "Assets/Acs/Icons/Products/lumi_product_aurora_panacea_elixir.png" },
+            { "resource.craft.frost_blossom_windchime", "Assets/Acs/Icons/Products/lumi_product_frost_blossom_windchime.png" },
+            { "resource.craft.glacial_prism_astrolabe", "Assets/Acs/Icons/Products/lumi_product_glacial_prism_astrolabe.png" },
+            { "resource.craft.celestial_moon_reliquary", "Assets/Acs/Icons/Products/lumi_product_celestial_moon_reliquary.png" }
         };
 
         public static IReadOnlyList<CraftingRecipeData> All
@@ -208,7 +321,62 @@ namespace LumiWorld.Economy.Crafting
             { "resource.windheath.foxtail_plumes", "Foxtail Plumes" },
             { "resource.bloomfield.wheat", "Wheat" },
             { "resource.windheath.flax_stalks", "Flax Stalks" },
-            { "resource.windheath.lichen", "Mountain Lichen" }
+            { "resource.windheath.lichen", "Mountain Lichen" },
+            { "resource.streamstone.spring_water", "Spring Water" },
+            { "resource.rare.gale_blossom_pollen", "Gale Blossom Pollen" },
+            { "resource.rare.aqua_quartz_relic", "Aqua-Quartz Relic" },
+            { "resource.rare.sylvan_essence", "Sylvan Essence" },
+            { "resource.rare.prism_feather", "Prism Feather" },
+            { "resource.rare.lotus_dew_pearl", "Lotus Dew Pearl" },
+            { "resource.rare.golden_canopy_fruit", "Golden Canopy Fruit" },
+            { "resource.reedmarsh.wet_clay", "Wet Clay" },
+            { "resource.streamstone.limestone", "Limestone" },
+            { "resource.streamstone.driftwood", "Driftwood" },
+            { "resource.streamstone.sugarcane_stalks", "Sugarcane Stalks" },
+            { "resource.streamstone.rattan_canes", "Rattan Canes" },
+            { "resource.lilywater.lotus_leaves", "Lotus Leaves" },
+            { "resource.lilywater.water_mint", "Water Mint" },
+            { "resource.rainleaf.cacao_pods", "Cacao Pods" },
+            { "resource.rainleaf.tropical_fruit", "Tropical Fruit" },
+            { "resource.sundunes.golden_silica_sand", "Golden Silica Sand" },
+            { "resource.sundunes.sun_gold_dust", "Sun-Gold Dust" },
+            { "resource.sundunes.prickly_pear", "Prickly Pear" },
+            { "resource.sundunes.raw_sun_amber", "Raw Sun-Amber" },
+            { "resource.sundunes.saffron_threads", "Saffron Threads" },
+            { "resource.sundunes.cactus_blossom", "Cactus Blossom" },
+            { "resource.savannah.baobab_pod", "Baobab Pod" },
+            { "resource.savannah.kopje_red_ochre", "Kopje Red Ochre" },
+            { "resource.savannah.sun_citrine", "Sun-Citrine" },
+            { "resource.savannah.marula_fruit", "Marula Fruit" },
+            { "resource.savannah.myrrh_resin", "Myrrh Resin" },
+            { "resource.savannah.flame_lily", "Flame Lily" },
+            { "resource.oasis.oasis_salt_crystal", "Oasis Salt Crystal" },
+            { "resource.oasis.golden_dates", "Golden Dates" },
+            { "resource.oasis.mirage_opal", "Mirage Opal" },
+            { "resource.oasis.mirror_quartz", "Mirror Quartz" },
+            { "resource.oasis.oasis_pomegranate", "Oasis Pomegranate" },
+            { "resource.oasis.adenium_bloom", "Adenium Bloom" },
+            { "resource.ember.sulfur_crystal", "Sulfur Crystal" },
+            { "resource.ember.ember_charcoal", "Ember Charcoal" },
+            { "resource.ember.hex_basalt", "Hex Basalt" },
+            { "resource.ember.obsidian_shards", "Obsidian Shards" },
+            { "resource.ember.ember_pepper", "Ember Pepper" },
+            { "resource.ember.magma_core", "Magma Core" },
+            { "resource.crystalglade.crystal_snow_blossom", "Crystal Snow-Blossom" },
+            { "resource.crystalglade.glacier_ice_cube", "Glacier Ice Cube" },
+            { "resource.crystalglade.rime_ice_resin", "Rime-Ice Resin" },
+            { "resource.crystalglade.arctic_cloudberry", "Arctic Cloudberry" },
+            { "resource.driftfloe.arctic_ice_pearl", "Arctic Ice-Pearl" },
+            { "resource.driftfloe.frost_lotus_root", "Frost-Lotus Root" },
+            { "resource.driftfloe.glacial_lotus_nectar", "Glacial Lotus-Nectar" },
+            { "resource.driftfloe.arctic_ice_kelp", "Arctic Ice-Kelp" },
+            { "resource.frostspire.powder_snowball", "Powder Snowball" },
+            { "resource.frostspire.alpine_blue_slate", "Alpine Blue-Slate" },
+            { "resource.frostspire.solfrost_bell_herb", "Solfrost Bell-Herb" },
+            { "resource.frostspire.spire_ice_quartz", "Spire Ice-Quartz" },
+            { "resource.aurorafield.aurora_prism_shard", "Aurora Prism Shard" },
+            { "resource.aurorafield.lunar_silver_frost_dust", "Lunar Silver-Frost Dust" },
+            { "resource.aurorafield.celestial_aurora_dew", "Celestial Aurora Dew" }
         };
 
         public static string GetFallbackRawName(string resourceId)
@@ -321,6 +489,31 @@ namespace LumiWorld.Economy.Crafting
                 icon = wheat?.icon,
                 capacity = wheat != null && wheat.maxStackSize > 0 ? wheat.maxStackSize : 999
             });
+
+            // 1.5 Six Rare Harvest Drops from Epic & Legend Hybrids
+            var rareMeta = new (string id, string fallbackName, string biome, string fallbackDesc)[]
+            {
+                ("resource.rare.gale_blossom_pollen", "Gale Blossom Pollen", "Bloomfield", "Luminous golden pollen gathered where Breezehorn roams Bloomfield."),
+                ("resource.rare.aqua_quartz_relic", "Aqua-Quartz Relic", "Streamstone", "Crystalline river quartz unearthed in Streamstone under Karstshell's care."),
+                ("resource.rare.sylvan_essence", "Sylvan Essence", "Leafwood", "Emerald woodland essence crystallized within Sylvaegis's sanctuary aura."),
+                ("resource.rare.prism_feather", "Prism Feather", "Windheath", "Iridescent wind-spirit plume shed across Prismagale's gale ward."),
+                ("resource.rare.lotus_dew_pearl", "Lotus Dew Pearl", "Lilywater", "Pearlescent lotus dewdrop formed under Seraphin's spring blessing."),
+                ("resource.rare.golden_canopy_fruit", "Golden Canopy Fruit", "Rainleaf", "Sun-ripened jewel fruit harvested beneath Tropiflora's sunlit canopy.")
+            };
+            foreach (var rm in rareMeta)
+            {
+                var rareRes = GetResource(rm.id);
+                list.Add(new WarehouseExtraItem
+                {
+                    id = rm.id,
+                    name = rareRes != null ? rareRes.resourceName : rm.fallbackName,
+                    biome = rm.biome,
+                    tier = "Rare",
+                    description = rareRes != null && !string.IsNullOrEmpty(rareRes.description) ? rareRes.description : rm.fallbackDesc,
+                    icon = rareRes?.icon,
+                    capacity = rareRes != null && rareRes.maxStackSize > 0 ? rareRes.maxStackSize : 999
+                });
+            }
 
             // 2. All 15 crafted goods
             foreach (var recipe in All)
@@ -435,6 +628,18 @@ namespace LumiWorld.Economy.Crafting
                 new (string, int)[] { ("resource.leafwood.tender_leaves", 3) },
                 new Color(0.35f, 0.75f, 0.30f, 1f));
 
+            AddFallback("recipe.food.daisy_pollen_bites", "Daisy Pollen Bites",
+                "Warm golden baked bites dusted with sweet daisy pollen, a nourishing starter meal for meadow creatures.",
+                CraftingCategory.Food, "resource.bloomfield.daisy_pollen_bites", 1, true, 5f, 30,
+                new (string, int)[] { ("resource.bloomfield.wild_daisies", 3) },
+                new Color(0.94f, 0.78f, 0.30f, 1f));
+
+            AddFallback("recipe.food.toasted_lichen_crisps", "Toasted Lichen Crisps",
+                "Crisp toasted highland lichen chips with a savory earthy aroma for breezy plateau creatures.",
+                CraftingCategory.Food, "resource.windheath.toasted_lichen_crisps", 1, true, 5f, 30,
+                new (string, int)[] { ("resource.windheath.lichen", 3) },
+                new Color(0.62f, 0.68f, 0.42f, 1f));
+
             AddFallback("recipe.food.roasted_acorns", "Roasted Acorns",
                 "Aromatic, toasted wild acorns rich in healthy fats and energizing nutrients for creatures.",
                 CraftingCategory.Food, "resource.leafwood.roasted_acorns", 1, true, 5f, 35,
@@ -480,21 +685,21 @@ namespace LumiWorld.Economy.Crafting
                 new Color(0.85f, 0.80f, 0.40f, 1f));
 
             AddFallback("recipe.paper.bark_paper", "Bark Paper",
-                "Sturdy rustic parchment handcrafted from fallen oak bark and wood fibers.",
+                "Sturdy rustic parchment handcrafted from oak wood fibers.",
                 CraftingCategory.Paper, "resource.leafwood.bark_paper", 1, false, 10f, 0,
-                new (string, int)[] { ("resource.leafwood.fallen_bark", 2), ("resource.leafwood.oak_wood", 1) },
+                new (string, int)[] { ("resource.leafwood.oak_wood", 1) },
                 new Color(0.80f, 0.72f, 0.58f, 1f));
 
             // Tier 2 - Food
             AddFallback("recipe.food.dried_wild_fruit_mix", "Dried Forest Fruit Mix",
                 "A delightful blend of sweet wild raspberries and tangy highland blueberries.",
-                CraftingCategory.Food, "resource.food.dried_wild_berries_mix", 1, true, 10f, 80,
+                CraftingCategory.Food, "resource.food.dried_wild_berries_mix", 2, true, 10f, 80,
                 new (string, int)[] { ("resource.leafwood.dried_raspberries", 1), ("resource.windheath.dried_mountain_blueberries", 1) },
                 new Color(0.60f, 0.25f, 0.65f, 1f));
 
             AddFallback("recipe.food.honey_glazed_acorns", "Honey-Glazed Acorns",
                 "Crunchy roasted acorns glazed with sweet floral nectar essence, irresistible and wholesome.",
-                CraftingCategory.Food, "resource.leafwood.honey_glazed_acorns", 1, true, 12f, 90,
+                CraftingCategory.Food, "resource.leafwood.honey_glazed_acorns", 2, true, 12f, 90,
                 new (string, int)[] { ("resource.leafwood.acorns", 2), ("resource.bloomfield.nectar_essence", 1) },
                 new Color(0.85f, 0.55f, 0.15f, 1f));
 
@@ -520,7 +725,7 @@ namespace LumiWorld.Economy.Crafting
             // Tier 3 - Master Food
             AddFallback("recipe.food.wild_berry_nut_cake", "Forest Berry Nut Cake",
                 "A masterwork delicacy uniting ingredients from all three biomes: glazed acorns, dried berries, and golden baked flour.",
-                CraftingCategory.Food, "resource.food.wild_berry_nut_cake", 1, true, 20f, 250,
+                CraftingCategory.Food, "resource.food.wild_berry_nut_cake", 2, true, 20f, 250,
                 new (string, int)[] {
                     ("resource.leafwood.honey_glazed_acorns", 1),
                     ("resource.food.dried_wild_berries_mix", 1),

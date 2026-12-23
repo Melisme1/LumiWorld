@@ -49,6 +49,17 @@ public class CardData : ScriptableObject
     [Tooltip("Using this card restores the target hex to its original terrain and returns cards that occupy the hex.")]
     public bool isRestoreCard;
 
+    [Header("Dual-Phase Nature Variant (Solumbra)")]
+    [Tooltip("Opposite-phase placement CardData (e.g. EdenDay -> EdenNight). Shared hand/shop inventory lives on the primary card while the bottom-left flip button toggles which phase variant is previewed and placed.")]
+    public CardData alternatePhaseCard;
+    [Tooltip("Back-link from an alternate-phase card (e.g. EdenNight) to its shared inventory card (EdenDay) so Restore returns +1 to the shared stack.")]
+    public CardData primaryPhaseCard;
+
+    public bool HasAlternatePhaseCard => alternatePhaseCard != null;
+
+    /// <summary>Returns the canonical shared inventory CardData (maps alternate-phase cards like EdenNight back to EdenDay).</summary>
+    public CardData GetInventoryCard() => primaryPhaseCard != null ? primaryPhaseCard : this;
+
     [Header("Score")]
     public int baseScore = 1;
 
@@ -60,9 +71,32 @@ public class CardData : ScriptableObject
     [Min(0)]
     public int shopPrice = 0;
 
+    [Tooltip("Giá mua lá bài này bằng Gem trong Shop. 0 = tự tính theo tỷ giá Coins (mặc định 6 Coins = 1 Gem).")]
+    [Min(0)]
+    public int shopGemPrice = 0;
+
+    [Tooltip("Giá mua lá bài này trong Shop chỉ bằng Gem. > 0 thì bán bằng Gem thay vì Coins.")]
+    [Min(0)]
+    public int gemPrice = 0;
+
+    [Tooltip("Mở mua sẵn trong Shop cho sinh vật mà không cần sở hữu trước (Phương án 3: 3 loài biome đầu của Starter).")]
+    public bool unlockInShopByDefault = false;
+
+    [Tooltip("Đánh dấu thẻ Xúc Tác Lai Tạo (không đặt lên bản đồ, chỉ dùng trong Creation Lab).")]
+    public bool isBreedingCatalyst = false;
+
     [Tooltip("Phí trả mỗi lần đặt lá bài này lên bản đồ (Coins). Chỉ trừ khi đặt thành công. 0 = miễn phí.")]
     [Min(0)]
     public int placementFee = 0;
+
+    public bool IsGemShopCard => gemPrice > 0;
+
+    public bool IsBreedingCatalyst()
+    {
+        if (isBreedingCatalyst) return true;
+        return string.Equals(cardID, "catalyst_silver", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(cardID, "catalyst_gold", System.StringComparison.OrdinalIgnoreCase);
+    }
 
     [Header("Placement")]
     [Tooltip("Prefab to instantiate on the hex tile when played")]
@@ -184,6 +218,27 @@ public class CardData : ScriptableObject
     public bool IsTerraformTool()
     {
         return isTerraformTool || elevationChange != 0;
+    }
+
+    public bool IsWindSweep() => cardID == "WindSweep";
+
+    public bool IsThermalWarmth() =>
+        string.Equals(cardID, "ThermalWarmth", System.StringComparison.OrdinalIgnoreCase);
+
+    public bool IsRainbowSunbreak() =>
+        string.Equals(cardID, "RainbowSunbreak", System.StringComparison.OrdinalIgnoreCase);
+
+    public bool IsDivineRevival() =>
+        string.Equals(cardID, "DivineRevival", System.StringComparison.OrdinalIgnoreCase);
+
+    public bool IsSolumbraShift() =>
+        string.Equals(cardID, "SolumbraShift", System.StringComparison.OrdinalIgnoreCase);
+
+    public bool IsPouringRainCard()
+    {
+        return isTriangleRain
+            || string.Equals(cardID, "Rain.Wet.Pouring", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(cardName, "Pouring Rain", System.StringComparison.OrdinalIgnoreCase);
     }
 
     public bool IsRainCard()
@@ -309,7 +364,7 @@ public class CardData : ScriptableObject
             }
         }
 
-        if (IsSharedRainCard() &&
+        if (IsRainCard() &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog != null)
         {
@@ -357,7 +412,7 @@ public class CardData : ScriptableObject
             }
         }
 
-        if (IsSharedRainCard() &&
+        if (IsRainCard() &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null &&
             LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.Catalog != null)
         {

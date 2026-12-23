@@ -15,6 +15,8 @@ namespace LumiWorld.Acs
         [Min(0)] public float rankIContribution;
         [Min(0)] public float rankIIContribution;
         [Min(0)] public float rankIIIContribution;
+        [Min(0)] public float rankIVContribution;
+        [Min(0)] public float rankVContribution;
         public ContributionSharingPolicy sharingPolicy;
         public ComboContributionPolicy comboPolicy;
         [Min(0)] public int tier1BufferCap;
@@ -27,8 +29,9 @@ namespace LumiWorld.Acs
             if (!approvedForProduction) { reason = "Balance chưa được duyệt."; return false; }
             if (!PositiveFinite(tier1UnitsPerMinute) || !PositiveFinite(tier2UnitsPerMinute))
             { reason = "Rate T1/T2 phải lớn hơn 0 và hữu hạn."; return false; }
-            if (!PositiveFinite(rankIContribution) || !PositiveFinite(rankIIContribution) || !PositiveFinite(rankIIIContribution))
-            { reason = "Contribution Rank I–III phải lớn hơn 0 và hữu hạn."; return false; }
+            if (!PositiveFinite(rankIContribution) || !PositiveFinite(rankIIContribution) || !PositiveFinite(rankIIIContribution) ||
+                !PositiveFinite(rankIVContribution) || !PositiveFinite(rankVContribution))
+            { reason = "Contribution Rank I–V phải lớn hơn 0 và hữu hạn."; return false; }
             if (sharingPolicy != ContributionSharingPolicy.EqualAcrossEligibleSlots ||
                 comboPolicy != ComboContributionPolicy.MinimumRequiredSpeciesContribution)
             { reason = "Chưa chọn policy sharing/combo được hỗ trợ."; return false; }

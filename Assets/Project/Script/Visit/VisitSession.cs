@@ -27,8 +27,12 @@ public static class VisitSession
 
     public static void Begin(WorldVisitResponse visit)
     {
-        startedFromOverlay = WorldMapOverlayUI.ReopenOnGameplayLoad;
-        FromWorldMap = startedFromOverlay || SceneManager.GetActiveScene().name == WorldMapController.SceneName;
+        // Refreshing the current visit must preserve where Back should return.
+        if (!Active || OwnerId != visit.playerId)
+        {
+            startedFromOverlay = WorldMapOverlayUI.ReopenOnGameplayLoad;
+            FromWorldMap = startedFromOverlay || SceneManager.GetActiveScene().name == WorldMapController.SceneName;
+        }
         Snapshot = visit.snapshot;
         OwnerId = visit.playerId ?? "";
         OwnerName = visit.displayName ?? "";
@@ -100,12 +104,17 @@ public static class VisitSession
             playerId = OwnerId,
             tiles = Snapshot.tiles ?? new List<TileRecord>(),
             placements = placements,
+            habitats = Snapshot.habitats ?? new List<HabitatSaveRecord>(),
         };
     }
 
     /// <summary>Ô đã cháy của đảo đang thăm (rỗng với snapshot cũ hoặc khi không thăm).</summary>
     public static List<HexPointRecord> BurnedTiles =>
         Snapshot != null && Snapshot.burned != null ? Snapshot.burned : new List<HexPointRecord>();
+
+    /// <summary>Ô Frozen Ruins của đảo đang thăm (rỗng với snapshot cũ hoặc khi không thăm).</summary>
+    public static List<HexPointRecord> FrozenRuinsTiles =>
+        Snapshot != null && Snapshot.frozenRuins != null ? Snapshot.frozenRuins : new List<HexPointRecord>();
 
     /// <summary>Thiên tai đang chạy trên đảo đang thăm lúc chủ đảo Share (rỗng với snapshot cũ hoặc khi không thăm).</summary>
     public static List<SnapshotDisasterTile> DisasterTiles =>

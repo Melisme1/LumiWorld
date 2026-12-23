@@ -68,4 +68,14 @@ public class GameConfigDto
     // Thẻ thú: số lá tối đa mỗi lô chợ và mỗi bên một đề nghị đổi thẻ (admin đổi được)
     public int marketMaxCardsPerListing;
     public int tradeMaxCardsPerSide;
+
+    // Giá gốc từng thẻ thú trên chợ (khóa market.baseValue.card.*). Server cũ không gửi thì mảng rỗng/null.
+    public MarketCardBaseValueDto[] marketCardBaseValues;
+}
+
+[Serializable]
+public class MarketCardBaseValueDto
+{
+    public string id;        // dạng "card.creature_x", trùng mã chợ của thẻ
+    public int baseValue;
 }

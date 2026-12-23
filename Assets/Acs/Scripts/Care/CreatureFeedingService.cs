@@ -33,11 +33,11 @@ namespace LumiWorld.Acs
                 IsFavorite = pref == CreatureFoodPreference.Favorite,
                 IsDisliked = pref == CreatureFoodPreference.Disliked
             };
-            result.Reason = state == null ? "Không tìm thấy cá thể." :
-                state.Satiety >= 100 ? "Đã no đầy." :
+            result.Reason = state == null ? "Creature not found." :
+                state.Satiety >= 100 ? "Already full." :
                 state.Status == CreatureHungerStatus.Eating ? state.WaitingForFood ?
-                    "Đang chờ thêm thức ăn phù hợp trong ngăn riêng." : "Đang ăn; không cần bắt đầu lại." :
-                food == null || available <= 0 ? "Ngăn thức ăn của cá thể chưa có món phù hợp." : "Có thể ăn từ ngăn riêng.";
+                    "Waiting for more suitable food." : "Already eating." :
+                food == null || available <= 0 ? "No suitable food in its stock." : "Ready to eat.";
             if (state != null && food != null)
             {
                 result.Required = (int)Math.Min(int.MaxValue, Math.Ceiling(Math.Max(0, 100 - state.Satiety) / food.SatietyPerUnit - 1e-9));

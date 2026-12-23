@@ -54,8 +54,8 @@ namespace LumiWorld.Acs
                 {
                     var current = queue.Dequeue();
                     group.members.Add(current);
-                    // Unconfirmed Wet cards remain independent until an explicit formation approval.
-                    if (seed.island == HabitatIsland.Wet) continue;
+                    // Unconfirmed triangle-formation cards (Wet, Solumbra) remain independent until an explicit formation approval.
+                    if (HabitatDataRules.UsesTriangleFormation(seed.island)) continue;
                     for (int direction = 0; direction < 6; direction++)
                     {
                         if (group.members.Count + queue.Count >= MaximumHexCount) break;

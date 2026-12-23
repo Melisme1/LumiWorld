@@ -78,35 +78,208 @@ public static class CardShop
         }
     }
 
-    public static int GetPrice(CardData card)
+    public const int CoinsPerGemRate = 6;
+    public const float CoinEscalatingStepRate = 0.15f;
+    public const float GemEscalatingStepRate = 0.25f;
+    public const float MaxCoinPriceMultiplier = 2f;
+    public const float MaxGemPriceMultiplier = 2.5f;
+    public const int DefaultEpicGemPrice = 50;
+    public const int DefaultLegendGemPrice = 110;
+
+    public static bool IsGemCard(CardData card)
+    {
+        if (card == null) return false;
+        if (card.gemPrice > 0) return true;
+        return card.cardType == CardType.Creature && card.rarity != CardRarity.Common;
+    }
+
+    private static int GetPurchaseCount(CardData card)
+    {
+        if (card == null || EconomySaveSystem.Instance == null) return 0;
+        return EconomySaveSystem.Instance.GetShopPurchaseCount(card.EffectiveCardId);
+    }
+
+    private static int GetBaseCoinPrice(CardData card)
     {
         if (card == null) return 0;
         if (cards == null) Load();
-        return testPrices.TryGetValue(CardKey(card), out int temporaryPrice) ?
-            temporaryPrice : Mathf.Max(0, card.shopPrice);
+        if (IsGemCard(card)) return 0;
+        return testPrices.TryGetValue(CardKey(card), out int temporaryPrice)
+            ? temporaryPrice
+            : Mathf.Max(0, card.shopPrice);
+    }
+
+    private static int GetBaseGemPrice(CardData card)
+    {
+        if (card == null) return 0;
+        if (card.gemPrice > 0) return card.gemPrice;
+        if (card.cardType == CardType.Creature)
+        {
+            if (card.rarity == CardRarity.Legend) return DefaultLegendGemPrice;
+            if (card.rarity == CardRarity.Epic) return DefaultEpicGemPrice;
+        }
+        if (card.shopGemPrice > 0) return card.shopGemPrice;
+        int coinPrice = GetBaseCoinPrice(card);
+        return coinPrice > 0 ? Mathf.Max(1, Mathf.CeilToInt(coinPrice / (float)CoinsPerGemRate)) : 0;
+    }
+
+    private static int ScaleEscalatingPrice(int basePrice, int purchaseIndex, float stepRate, float maxMultiplier)
+    {
+        if (basePrice <= 0) return 0;
+        float mult = Mathf.Min(maxMultiplier, 1f + stepRate * Mathf.Max(0, purchaseIndex));
+        return Mathf.Max(1, Mathf.RoundToInt(basePrice * mult));
+    }
+
+    public static int GetPrice(CardData card)
+    {
+        if (card == null || IsGemCard(card)) return 0;
+        return ScaleEscalatingPrice(GetBaseCoinPrice(card), GetPurchaseCount(card), CoinEscalatingStepRate, MaxCoinPriceMultiplier);
+    }
+
+    public static int GetGemPrice(CardData card)
+    {
+        if (card == null) return 0;
+        return ScaleEscalatingPrice(GetBaseGemPrice(card), GetPurchaseCount(card), GemEscalatingStepRate, MaxGemPriceMultiplier);
     }
 
     /// <summary>
-    /// Số Coins cần để mua thẻ: chỉ tính giá mua thẻ (phí đặt sẽ trừ riêng khi đặt lên bản đồ).
+    /// Số Coins cần để mua thẻ (lũy tiến +15%/lần, trần 2x).
     /// </summary>
     public static int GetRequiredCoins(CardData card, int quantity = 1)
     {
         quantity = Mathf.Max(1, quantity);
-        return card != null ? GetPrice(card) * quantity : 0;
+        if (card == null || IsGemCard(card)) return 0;
+        int basePrice = GetBaseCoinPrice(card);
+        if (basePrice <= 0) return 0;
+        int start = GetPurchaseCount(card);
+        int total = 0;
+        for (int i = 0; i < quantity; i++)
+            total += ScaleEscalatingPrice(basePrice, start + i, CoinEscalatingStepRate, MaxCoinPriceMultiplier);
+        return total;
     }
 
     /// <summary>
-    /// Mua được khi thẻ có giá, màn chơi có bài trên tay và đủ Coins trả giá mua thẻ.
+    /// Số Gems cần để mua thẻ (lũy tiến +25%/lần, trần 2.5x).
     /// </summary>
-    public static bool CanBuy(CardData card, int quantity = 1)
+    public static int GetRequiredGems(CardData card, int quantity = 1)
     {
-        if (!IsAvailable(card) || GetPrice(card) <= 0 || CardDeskController.Instance == null)
+        quantity = Mathf.Max(1, quantity);
+        if (card == null) return 0;
+        int baseGems = GetBaseGemPrice(card);
+        if (baseGems <= 0) return 0;
+        int start = GetPurchaseCount(card);
+        int total = 0;
+        for (int i = 0; i < quantity; i++)
+            total += ScaleEscalatingPrice(baseGems, start + i, GemEscalatingStepRate, MaxGemPriceMultiplier);
+        return total;
+    }
+
+    public static bool HasEverOwnedCreature(CardData card)
+    {
+        if (card == null || card.cardType != CardType.Creature) return true;
+        if (card.unlockInShopByDefault) return true;
+        string id = card.EffectiveCardId;
+        if (string.IsNullOrEmpty(id)) return false;
+
+        if (EconomySaveSystem.Instance != null && EconomySaveSystem.Instance.IsCreatureDiscovered(id))
+            return true;
+
+        if (CardDeskController.Instance != null && CardDeskController.Instance.GetHeldCount(id) > 0)
+            return true;
+
+        // Chống soft-lock mọi đảo (Starter / Wet / Ember Dune / Frost): thú Basic Common tự mở mua trong Shop
+        // ngay khi người chơi đã dựng được ít nhất 1 biome >= 3 hex đúng môi trường sống chính (primaryAffinity).
+        // Thú Hybrid / Epic / Legend vẫn khóa "Discover first" (mở qua lai tạo hoặc Gacha Capstone).
+        if (card.rarity == CardRarity.Common &&
+            !BreedingManager.IsNewHybridKey(id) &&
+            card.animalSpeciesData != null &&
+            LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habMgr) &&
+            habMgr.Catalog != null &&
+            habMgr.Catalog.speciesRegistry != null &&
+            habMgr.Catalog.speciesRegistry.TryGetActiveBySpeciesId(card.animalSpeciesData.speciesID, out var speciesEntry) &&
+            speciesEntry != null &&
+            speciesEntry.primaryAffinity != LumiWorld.Acs.BiomeAffinity.None)
+        {
+            foreach (var h in habMgr.Habitats)
+            {
+                if (h != null && h.affinity == speciesEntry.primaryAffinity && h.HexCount >= 3)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool CanPurchaseCardBase(CardData card, int quantity)
+    {
+        if (!IsAvailable(card) || CardDeskController.Instance == null)
+            return false;
+        if (card.cardType == CardType.Creature && !HasEverOwnedCreature(card))
             return false;
         if (card.reusable && !(quantity == 1 && CardDeskController.Instance.GetHeldCount(card.cardID) == 0))
             return false;
         if (card.onePerIsland && quantity > GetRemainingPerIslandShopAllowance(card))
             return false;
-        return CurrencyWallet.Instance.CanAfford(GetRequiredCoins(card, quantity));
+        return true;
+    }
+
+    /// <summary>
+    /// Mua được khi thẻ có giá Coins, màn chơi có bài trên tay và đủ Coins trả giá mua thẻ.
+    /// </summary>
+    public static bool CanBuy(CardData card, int quantity = 1)
+    {
+        return !IsGemCard(card) &&
+               CanPurchaseCardBase(card, quantity) &&
+               GetPrice(card) > 0 &&
+               CurrencyWallet.Instance.CanAfford(GetRequiredCoins(card, quantity));
+    }
+
+    /// <summary>
+    /// Mua được bằng Gems khi đủ điều kiện sở hữu và số dư Gem đủ trả.
+    /// </summary>
+    public static bool CanBuyWithGems(CardData card, int quantity = 1)
+    {
+        return CanPurchaseCardBase(card, quantity) &&
+               GetGemPrice(card) > 0 &&
+               GemWallet.CanAfford(GetRequiredGems(card, quantity));
+    }
+
+    /// <summary>
+    /// Mua thẻ chỉ bán bằng Gem (trừ Gem qua server trước khi cộng thẻ vào tay).
+    /// </summary>
+    public static void BuyWithGems(CardData card, int quantity, Action<bool, string> onDone)
+    {
+        quantity = Mathf.Max(1, quantity);
+        if (!IsGemCard(card) || !CanBuyWithGems(card, quantity))
+        {
+            onDone?.Invoke(false, "Not enough Gems to buy this card!");
+            return;
+        }
+
+        CardDeskController hand = CardDeskController.Instance;
+        if (hand == null)
+        {
+            onDone?.Invoke(false, "Hand is not ready yet.");
+            return;
+        }
+
+        int totalGems = GetRequiredGems(card, quantity);
+        string reason = card.IsBreedingCatalyst() ? "lab_catalyst" : "shop_gem_card";
+        GemWallet.Spend(totalGems, reason, (ok, message) =>
+        {
+            if (!ok)
+            {
+                onDone?.Invoke(false, string.IsNullOrEmpty(message) ? "Not enough Gems to buy this card!" : message);
+                return;
+            }
+            for (int i = 0; i < quantity; i++)
+            {
+                hand.AddRewardCard(card);
+            }
+            EconomySaveSystem.Instance?.RecordShopPurchase(card.EffectiveCardId, quantity);
+            Debug.Log($"<color=#A78BFA>💎 [LumiWorld Cửa hàng] Đã mua {quantity} lá {CardName(card)}, tổng {totalGems} Gems.</color>");
+            onDone?.Invoke(true, string.Empty);
+        });
     }
 
     /// <summary>
@@ -116,8 +289,8 @@ public static class CardShop
     {
         quantity = Mathf.Max(1, quantity);
         if (!CanBuy(card, quantity)) return false;
-        int price = GetPrice(card);
-        if (price <= 0) return false;
+        int totalCost = GetRequiredCoins(card, quantity);
+        if (totalCost <= 0) return false;
 
         CardDeskController hand = CardDeskController.Instance;
         if (hand == null)
@@ -127,15 +300,70 @@ public static class CardShop
         }
 
         CurrencyWallet wallet = CurrencyWallet.Instance;
-        int totalCost = price * quantity;
-        if (!wallet.CanAfford(GetRequiredCoins(card, quantity)) || !wallet.TrySpend(totalCost, CoinReason.CardPurchase)) return false;
+        if (!wallet.CanAfford(totalCost) || !wallet.TrySpend(totalCost, CoinReason.CardPurchase)) return false;
 
         for (int i = 0; i < quantity; i++)
         {
             hand.AddRewardCard(card);
         }
+        EconomySaveSystem.Instance?.RecordShopPurchase(card.EffectiveCardId, quantity);
         Debug.Log($"<color=#A78BFA>🛒 [LumiWorld Cửa hàng] Đã mua {quantity} lá {CardName(card)}, tổng {totalCost} Coins.</color>");
         return true;
+    }
+
+    /// <summary>
+    /// Mua thẻ bằng Gem (trừ Gem qua server trước rồi mới thêm thẻ vào tay).
+    /// </summary>
+    public static void TryBuyWithGems(CardData card, int quantity, Action<bool, string> onComplete)
+    {
+        quantity = Mathf.Max(1, quantity);
+        if (!CanPurchaseCardBase(card, quantity))
+        {
+            onComplete?.Invoke(false, "This card cannot be purchased right now.");
+            return;
+        }
+
+        int totalGems = GetRequiredGems(card, quantity);
+        if (totalGems <= 0)
+        {
+            onComplete?.Invoke(false, "Gem price is not configured for this card.");
+            return;
+        }
+
+        if (!GemWallet.CanAfford(totalGems))
+        {
+            string msg = GemWallet.Balance < 0
+                ? "Gems are not loaded yet. Check your connection."
+                : $"Not enough Gems! Need {totalGems} Gems.";
+            onComplete?.Invoke(false, msg);
+            return;
+        }
+
+        string reason = card.IsBreedingCatalyst() ? "lab_catalyst" : "card_shop_purchase";
+        GemWallet.Spend(totalGems, reason, (ok, message) =>
+        {
+            if (!ok)
+            {
+                onComplete?.Invoke(false, string.IsNullOrEmpty(message) ? "Not enough Gems to buy this card!" : message);
+                return;
+            }
+
+            CardDeskController hand = CardDeskController.Instance;
+            if (hand == null)
+            {
+                Debug.LogWarning("[LumiWorld Cửa hàng] Màn này chưa có bài trên tay (CardDeskController) sau khi trừ Gem.");
+                onComplete?.Invoke(false, "Hand is unavailable.");
+                return;
+            }
+
+            for (int i = 0; i < quantity; i++)
+            {
+                hand.AddRewardCard(card);
+            }
+            EconomySaveSystem.Instance?.RecordShopPurchase(card.EffectiveCardId, quantity);
+            Debug.Log($"<color=#A78BFA>💎 [LumiWorld Cửa hàng] Đã mua {quantity} lá {CardName(card)}, tổng {totalGems} Gems.</color>");
+            onComplete?.Invoke(true, null);
+        });
     }
 
     /// <summary>
@@ -238,7 +466,7 @@ public static class CardShop
             {
                 if (card == null || !seenKeys.Add(CardKey(card))) continue;
 
-                int price = Mathf.Max(0, card.shopPrice);
+                int price = card.gemPrice > 0 ? card.gemPrice : Mathf.Max(0, card.shopPrice);
                 if (price <= 0 && catalog.useTestCardList)
                 {
                     price = Mathf.Max(1, catalog.unpricedTestCardPrice);

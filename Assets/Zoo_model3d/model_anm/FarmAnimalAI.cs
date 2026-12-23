@@ -321,12 +321,19 @@ public class FarmAnimalAI : MonoBehaviour
             biome = BiomeType.Water;
             isAquatic = false;
         }
-        else if (objName.Contains("braluff"))
-        {
-            animalID = "braluff";
-            biome = BiomeType.Forest;
-            isAquatic = false;
-        }
+        // 5. 12 Hybrids (Starter + Wet)
+        else if (objName.Contains("florawisp")) { animalID = "florawisp"; biome = BiomeType.FlowerValley; isFlying = true; isAquatic = false; }
+        else if (objName.Contains("breezehorn")) { animalID = "breezehorn"; biome = BiomeType.FlowerValley; isAquatic = false; }
+        else if (objName.Contains("silenepuff")) { animalID = "silenepuff"; biome = BiomeType.Mountain; isAquatic = false; }
+        else if (objName.Contains("prismagale")) { animalID = "prismagale"; biome = BiomeType.Mountain; isFlying = true; isAquatic = false; }
+        else if (objName.Contains("pinepang")) { animalID = "pinepang"; biome = BiomeType.Forest; isAquatic = false; }
+        else if (objName.Contains("sylvaegis")) { animalID = "sylvaegis"; biome = BiomeType.Forest; isAquatic = false; }
+        else if (objName.Contains("rilljay")) { animalID = "rilljay"; biome = BiomeType.Water; isFlying = true; isAquatic = false; }
+        else if (objName.Contains("karstshell")) { animalID = "karstshell"; biome = BiomeType.Water; isAquatic = true; }
+        else if (objName.Contains("koipetal")) { animalID = "koipetal"; biome = BiomeType.Water; isAquatic = true; }
+        else if (objName.Contains("seraphin")) { animalID = "seraphin"; biome = BiomeType.Water; isAquatic = true; }
+        else if (objName.Contains("quetzalcroak")) { animalID = "quetzalcroak"; biome = BiomeType.Forest; isFlying = true; isAquatic = false; }
+        else if (objName.Contains("tropiflora")) { animalID = "tropiflora"; biome = BiomeType.Forest; isAquatic = false; }
     }
 
     // =========================================================================
@@ -658,12 +665,6 @@ public class FarmAnimalAI : MonoBehaviour
     {
         if (cardData == null) return false;
         string cName = (cardData.cardName + " " + cardData.name + " " + cardData.cardID).ToLower();
-        if (animalID == "braluff")
-        {
-            return cName.Contains("leafwood") || cName.Contains("forest") ||
-                   cName.Contains("bloomfield") || cName.Contains("flower") ||
-                   cName.Contains("windheath") || cName.Contains("mountain") || cName.Contains("highland");
-        }
         return MatchesBiomeKeywords(cName);
     }
 

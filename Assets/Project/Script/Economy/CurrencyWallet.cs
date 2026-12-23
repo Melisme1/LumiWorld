@@ -127,6 +127,10 @@ public class CurrencyWallet : MonoBehaviour
 
         balance -= amount;
         NotifyChanged(-amount, reason);
+        if (reason != CoinReason.DevCheat && reason != CoinReason.MarketSale && GameAudioManager.HasInstance)
+        {
+            GameAudioManager.Instance.PlayCoinSpend();
+        }
         return true;
     }
 

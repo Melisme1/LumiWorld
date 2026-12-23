@@ -46,6 +46,7 @@ $sourceFiles = @(
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/WildIncident/Minigame/RhythmMinigameEngine.cs'),
     (Join-Path $projectRoot 'Assets/VinhWorkSpace/Scripts/WildIncident/Minigame/RunnerMinigameEngine.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Production/ProductionState.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/BiomeElevationRules.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatDataTypes.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatState.cs'),
     (Join-Path $projectRoot 'Assets/Acs/Scripts/Habitat/HabitatTopologyService.cs'),

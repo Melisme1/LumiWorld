@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 9119870324358234733}
   - component: {fileID: 5278097992806616520}
   - component: {fileID: 7988089831439743234}
+  - component: {fileID: 8383433358154374923}
   m_Layer: 0
   m_Name: Tile_Bloomfield_Lush
   m_TagString: Untagged
@@ -40,7 +41,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8492549821474773207}
-  m_Mesh: {fileID: 4300000, guid: 933d76e04ba94dd4bbac4834934b36c0, type: 2}
+  m_Mesh: {fileID: 6042369589190112659, guid: 3208643f2cd554a39b05cf81672fdd4d, type: 3}
 --- !u!23 &7988089831439743234
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66,7 +67,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3787a92ff9c888c4480863297a30f243, type: 2}
+  - {fileID: 2100000, guid: 7d0a63176afc5599bc40f62de9b1a7db, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -90,3 +91,25 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &8383433358154374923
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8492549821474773207}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 6042369589190112659, guid: 3208643f2cd554a39b05cf81672fdd4d, type: 3}

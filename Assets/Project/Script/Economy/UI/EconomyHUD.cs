@@ -55,6 +55,7 @@ public class EconomyHUD : MonoBehaviour
         // Orders, Shop, Chế biến, thành tựu, chăm thú và xem trước đặt thẻ là việc trên đảo của mình.
         if (WorldLaunch.IsVisit || VisitSession.Active)
         {
+            LumiWorld.Acs.DayNightClockPill.Create((RectTransform)transform, visiting: true);
             CreateOverlay<MarketUI>("MarketUI");
             FitToCanvas();
             return;
@@ -68,6 +69,8 @@ public class EconomyHUD : MonoBehaviour
         CreateOverlay<MarketUI>("MarketUI");
         // Ô Gem (bên trái nút World Map) và bảng nạp Gem; chỉ trên đảo của mình
         CreateOverlay<GemTopupUI>("GemTopupUI");
+        // Bảng xếp hạng (nút Leaderboard bên trái nút Trade offers); chỉ trên đảo của mình
+        CreateOverlay<LeaderboardUI>("LeaderboardUI");
 
         CreateOverlay<AchievementUI>("AchievementUI");
         CreateOverlay<CreatureCareUI>("CreatureCareUI");
@@ -200,6 +203,25 @@ public class EconomyHUD : MonoBehaviour
                 if (window.activeInHierarchy) return true;
             }
             return false;
+        }
+    }
+
+    /// <summary>
+    /// True only when the player is on the main island screen (no modal window, dialog, minigame, loading, visit, or unlock sequence active).
+    /// </summary>
+    public static bool IsPlayerOnMainScreen
+    {
+        get
+        {
+            if (WorldLaunch.IsVisit || LoadingScreen.IsShowing || IsWindowOpen || GameDialogUI.IsAnyOpen)
+                return false;
+            if (MinigameManager.HasActiveSession)
+                return false;
+            if (FeatureUnlockRuntime.HasInstance && FeatureUnlockRuntime.Instance.IsUnlockSequenceActive)
+                return false;
+            if (Time.timeScale <= 0f)
+                return false;
+            return FindAnyObjectByType<HexWorldGenerator>() != null;
         }
     }
 

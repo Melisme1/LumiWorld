@@ -1,0 +1,26 @@
+Màu chữ / nền (RGB hex), tỷ lệ tương phản theo độ chói tương đối sRGB
+65767a/ffffff 4.74
+ffffff/007862 5.44
+53676d/f4f7f8 5.53
+205ab1/e4efff 5.73
+516971/ffffff 5.82
+6841ba/f0eaff 5.87
+006950/def6ed 5.90
+00694e/def7eb 5.94
+53676d/ffffff 5.95
+476065/eef3f5 6.00
+b22834/fff7f6 6.13
+82f5ce/13594e 6.20
+006e5a/ffffff 6.22
+9abdb8/0e3836 6.32
+864908/fff1d6 6.33
+495f66/f7f9fa 6.39
+aa2639/ffffff 6.90
+465d62/ffffff 6.99
+455c61/ffffff 7.10
+ffffff/005d4d 7.86
+395358/ffffff 8.23
+274d4b/ffffff 9.34
+274d4b/ffffff 9.34
+daebe8/0e3836 10.40
+172d30/ffffff 14.44

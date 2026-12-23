@@ -14,8 +14,9 @@ namespace LumiWorld.EditorTools
     /// <summary>
     /// Dedicated standalone IPreprocessShaders stripper.
     /// Uses LocalKeyword (shader.keywordSpace.FindKeyword) and global ShaderKeyword
-    /// to reliably strip heavy Forward+ / ReflectionProbeAtlas / LightLayers / SSAO /
+    /// to reliably strip heavy Forward+ / ReflectionProbeAtlas /
     /// Lightmap / Decal / Procedural / Deferred keywords and unused passes BEFORE compilation.
+    /// URP filters SSAO and rendering-layer variants according to the active pipeline assets.
     /// </summary>
     public class LumiWorldShaderStripper : IPreprocessShaders
     {
@@ -24,7 +25,6 @@ namespace LumiWorld.EditorTools
         private static readonly string[] StrippedKeywordNames = new[]
         {
             "_CLUSTER_LIGHT_LOOP",
-            "_LIGHT_LAYERS",
             "_LIGHT_COOKIES",
             "_REFLECTION_PROBE_ATLAS",
             "_REFLECTION_PROBE_BLENDING",
@@ -48,8 +48,6 @@ namespace LumiWorld.EditorTools
             "_DBUFFER_MRT2",
             "_DBUFFER_MRT3",
             "DEBUG_DISPLAY",
-            "_SCREEN_SPACE_OCCLUSION",
-            "_WRITE_RENDERING_LAYERS",
             "_ADDITIONAL_LIGHT_SHADOWS",
             "_CASTING_PUNCTUAL_LIGHT_SHADOW",
             "_DEFERRED_FIRST_LIGHT",
@@ -69,10 +67,7 @@ namespace LumiWorld.EditorTools
             if (shader == null || string.IsNullOrEmpty(shader.name)) return false;
             return shader.name.Contains("SG_HexGround_TopSide") ||
                    shader.name.Contains("SG_LowpolyNature") ||
-                   shader.name.Contains("glTF-pbrMetallicRoughness") ||
                    shader.name.Equals("Universal Render Pipeline/Lit", StringComparison.Ordinal) ||
-                   shader.name.Equals("Universal Render Pipeline/Unlit", StringComparison.Ordinal) ||
-                   shader.name.Equals("Universal Render Pipeline/Particles/Unlit", StringComparison.Ordinal) ||
                    shader.name.Contains("UberStylizedWater");
         }
 
@@ -98,29 +93,11 @@ namespace LumiWorld.EditorTools
             string passName = snippet.passName ?? "";
             bool isDiag = IsTargetDiagnosticShader(shader);
 
-            // These shaders are used by world terrain, nature props, and the ocean.
-            // Keep their variants: stripping every ForwardLit fragment variant makes
-            // affected meshes render as flat fallback colors in Player builds.
-            if (shader.name.Contains("SG_HexGround_TopSide") ||
-                shader.name.Contains("SG_LowpolyNature") ||
-                shader.name.Contains("glTF-pbrMetallicRoughness") ||
-                shader.name.Equals("Universal Render Pipeline/Lit", StringComparison.Ordinal) ||
-                shader.name.Equals("Universal Render Pipeline/Unlit", StringComparison.Ordinal) ||
-                shader.name.Equals("Universal Render Pipeline/Particles/Unlit", StringComparison.Ordinal) ||
-                shader.name.Contains("UberStylizedWater"))
-            {
-                Debug.Log(string.Format("[LumiWorldShaderStripper] Preserved {0} ({1} | {2} | {3}): {4} variants",
-                    shader.name, passName, snippet.shaderType, snippet.passType, beforeCount));
-                return;
-            }
-
             if (passName.IndexOf("MotionVectors", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 passName.IndexOf("Universal 2D", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 passName.IndexOf("Universal2D", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 passName.Equals("GBuffer", StringComparison.OrdinalIgnoreCase) ||
                 passName.Equals("Meta", StringComparison.OrdinalIgnoreCase) ||
-                passName.Equals("DepthNormals", StringComparison.OrdinalIgnoreCase) ||
-                passName.Equals("DepthNormalsOnly", StringComparison.OrdinalIgnoreCase) ||
                 snippet.passType == PassType.Meta ||
                 snippet.passType == PassType.MotionVectors)
             {

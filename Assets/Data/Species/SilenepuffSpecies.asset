@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
+  m_Name: SilenepuffSpecies
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
+  speciesID: silenepuff
+  speciesName: Silenepuff
+  description: "Ch\u00fa c\u1eebu b\u00f4ng cao nguy\u00ean m\u1ec1m m\u1ea1i pha n\u00e9t lanh l\u1ee3i c\u1ee7a s\u00f3c r\u1eebng v\u00e0 s\u1eafc l\u00f4ng thanh nh\u00e3 c\u1ee7a Galume, nh\u1eb9 nh\u00e0ng n\u1ea3y b\u01b0\u1edbc tr\u00ean \u0111\u1ed3i gi\u00f3."
+  locomotionType: 0
+  baseWalkSpeed: 0.55
+  baseRunSpeed: 1.05
+  flightAltitude: 1.35
+  personalRadius: 0.34
+  yOffset: 0
+  baseResourceAmount: 1
+  baseProductionInterval: 25
+  weight1Star: 50
+  weight2Star: 28
+  weight3Star: 14
+  weight4Star: 6
+  weight5Star: 2
+  traitPool: 000000000100000002000000030000000400000005000000

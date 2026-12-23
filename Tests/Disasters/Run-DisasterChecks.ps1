@@ -24,6 +24,7 @@ $references = Get-ChildItem (Join-Path $referenceVersion.FullName 'ref/net8.0') 
 
 $sourceFiles = @(
     (Join-Path $PSScriptRoot 'DisasterTestTypes.cs'),
+    (Join-Path $projectRoot 'Assets/Acs/Scripts/Thermal/ThermalExposureCore.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Disaster/DisasterDataTypes.cs'),
     (Join-Path $projectRoot 'Assets/Project/Script/Disaster/DisasterBalance.cs'),
     (Join-Path $PSScriptRoot 'DisasterChecks.cs')

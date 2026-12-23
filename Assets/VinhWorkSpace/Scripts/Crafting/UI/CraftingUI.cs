@@ -56,8 +56,13 @@ namespace LumiWorld.Economy.Crafting
         public void OpenRecipe(CraftingRecipeData recipe)
         {
             if (recipe == null || ui == null) return;
-            currentTab = recipe.category == CraftingCategory.Food ? TabFilter.Food :
-                recipe.category == CraftingCategory.Herbal ? TabFilter.Herbal : TabFilter.Paper;
+            currentTab = recipe.category switch
+            {
+                CraftingCategory.Food => TabFilter.Food,
+                CraftingCategory.Refined => TabFilter.Refined,
+                CraftingCategory.Herbal => TabFilter.Herbal,
+                _ => TabFilter.Paper
+            };
             selectedRecipe = recipe;
             selectedQuantity = 1;
             CloseIngredientPopover();
@@ -114,17 +119,7 @@ namespace LumiWorld.Economy.Crafting
                 ClaimAllCompletedJobs
             );
 
-            subscribedInventory = ResourceInventory.Instance;
-            if (subscribedInventory != null) subscribedInventory.OnInventoryChanged += HandleInventoryChanged;
-
-            subscribedQueue = CraftingQueueSystem.Instance;
-            if (subscribedQueue != null)
-            {
-                subscribedQueue.OnJobStarted += HandleJobUpdated;
-                subscribedQueue.OnJobCompleted += HandleJobUpdated;
-                subscribedQueue.OnJobClaimed += HandleJobUpdated;
-                subscribedQueue.OnQueueChanged += Refresh;
-            }
+            EnsureRuntimeSubscriptions();
 
             if (CraftingCatalog.All.Count > 0)
                 SelectRecipe(CraftingCatalog.All[0]);
@@ -132,8 +127,41 @@ namespace LumiWorld.Economy.Crafting
             Refresh();
         }
 
+        private void EnsureRuntimeSubscriptions()
+        {
+            var inv = ResourceInventory.Instance;
+            if (subscribedInventory != inv)
+            {
+                if (subscribedInventory != null) subscribedInventory.OnInventoryChanged -= HandleInventoryChanged;
+                subscribedInventory = inv;
+                if (subscribedInventory != null) subscribedInventory.OnInventoryChanged += HandleInventoryChanged;
+            }
+
+            var queue = CraftingQueueSystem.Instance;
+            if (subscribedQueue != queue)
+            {
+                if (subscribedQueue != null)
+                {
+                    subscribedQueue.OnJobStarted -= HandleJobUpdated;
+                    subscribedQueue.OnJobCompleted -= HandleJobUpdated;
+                    subscribedQueue.OnJobClaimed -= HandleJobUpdated;
+                    subscribedQueue.OnQueueChanged -= Refresh;
+                }
+                subscribedQueue = queue;
+                if (subscribedQueue != null)
+                {
+                    subscribedQueue.OnJobStarted += HandleJobUpdated;
+                    subscribedQueue.OnJobCompleted += HandleJobUpdated;
+                    subscribedQueue.OnJobClaimed += HandleJobUpdated;
+                    subscribedQueue.OnQueueChanged += Refresh;
+                }
+                RefreshBadge();
+            }
+        }
+
         private void Update()
         {
+            EnsureRuntimeSubscriptions();
             if (!IsOpen) return;
             if (popRoutine == null && ui != null && ui.panel != null)
             {
@@ -316,13 +344,14 @@ namespace LumiWorld.Economy.Crafting
             var inventory = ResourceInventory.Instance;
             CraftingRecipeData firstVisible = null;
 
+            var readyCards = new List<RecipeCardView>();
+            var lowCards = new List<RecipeCardView>();
+
             foreach (var card in ui.recipeCards)
             {
-                bool matchesTab = MatchesFilter(card.recipe, currentTab);
-                card.root.gameObject.SetActive(matchesTab);
-                if (!matchesTab) continue;
-
-                if (firstVisible == null) firstVisible = card.recipe;
+                bool isVisible = MatchesFilter(card.recipe, currentTab) && HasAnyOwnedIngredient(card.recipe, inventory);
+                card.root.gameObject.SetActive(isVisible);
+                if (!isVisible) continue;
 
                 bool isSelected = selectedRecipe != null && selectedRecipe.recipeID == card.recipe.recipeID;
                 card.background.color = LumiWorldUITheme.Slot;
@@ -339,6 +368,7 @@ namespace LumiWorld.Economy.Crafting
                     }
                     card.status.text = "Ready";
                     card.status.color = LumiWorldUITheme.Success;
+                    readyCards.Add(card);
                 }
                 else
                 {
@@ -349,11 +379,48 @@ namespace LumiWorld.Economy.Crafting
                     }
                     card.status.text = "Low";
                     card.status.color = LumiWorldUITheme.Warning;
+                    lowCards.Add(card);
                 }
             }
 
-            if ((selectedRecipe == null || !MatchesFilter(selectedRecipe, currentTab)) && firstVisible != null)
-                SelectRecipe(firstVisible);
+            // Đẩy các công thức Ready (đủ nguyên liệu) lên đầu danh sách, Low xuống dưới
+            int siblingIdx = 0;
+            for (int i = 0; i < readyCards.Count; i++)
+            {
+                readyCards[i].root.SetSiblingIndex(siblingIdx++);
+                if (firstVisible == null) firstVisible = readyCards[i].recipe;
+            }
+            for (int i = 0; i < lowCards.Count; i++)
+            {
+                lowCards[i].root.SetSiblingIndex(siblingIdx++);
+                if (firstVisible == null) firstVisible = lowCards[i].recipe;
+            }
+
+            bool selectedStillVisible = selectedRecipe != null
+                && MatchesFilter(selectedRecipe, currentTab)
+                && HasAnyOwnedIngredient(selectedRecipe, inventory);
+            if (!selectedStillVisible)
+            {
+                if (firstVisible != null)
+                    SelectRecipe(firstVisible);
+                else
+                    selectedRecipe = null;
+            }
+        }
+
+        private static bool HasAnyOwnedIngredient(CraftingRecipeData recipe, ResourceInventory inventory)
+        {
+            if (recipe == null || inventory == null || recipe.inputs == null || recipe.inputs.Count == 0)
+                return false;
+
+            for (int i = 0; i < recipe.inputs.Count; i++)
+            {
+                var input = recipe.inputs[i];
+                if (input == null || string.IsNullOrEmpty(input.resourceId)) continue;
+                if (inventory.GetAmount(input.resourceId) > 0)
+                    return true;
+            }
+            return false;
         }
 
         private bool MatchesFilter(CraftingRecipeData recipe, TabFilter filter)
@@ -378,7 +445,28 @@ namespace LumiWorld.Economy.Crafting
 
         private void RefreshInspector()
         {
-            if (selectedRecipe == null || ui == null) return;
+            if (ui == null) return;
+            if (selectedRecipe == null)
+            {
+                if (ui.inspectorTitle != null) ui.inspectorTitle.text = "No recipes unlocked yet";
+                if (ui.inspectorOutputText != null) ui.inspectorOutputText.text = "Gather at least 1 ingredient to unlock recipes";
+                if (ui.inspectorIcon != null)
+                {
+                    ui.inspectorIcon.sprite = EconomyHUD.CircleSprite;
+                    ui.inspectorIcon.color = new Color(0.85f, 0.83f, 0.78f, 0.45f);
+                }
+                EconomyHUD.ClearChildren(ui.ingredientsContainer);
+                if (ui.durationText != null) ui.durationText.text = "-";
+                if (ui.quantityText != null) ui.quantityText.text = "0";
+                if (ui.btnStartCraft != null) ui.btnStartCraft.interactable = false;
+                if (ui.btnStartCraftLabel != null)
+                {
+                    ui.btnStartCraftLabel.text = "Craft";
+                    ui.btnStartCraftLabel.color = LumiWorldUITheme.Text;
+                }
+                if (ui.btnStartCraftIcon != null) ui.btnStartCraftIcon.color = LumiWorldUITheme.Text;
+                return;
+            }
 
             var inventory = ResourceInventory.Instance;
             var outRes = selectedRecipe.outputResource;
@@ -497,7 +585,10 @@ namespace LumiWorld.Economy.Crafting
             CraftingRecipeData subRecipe = CraftingCatalog.FindByOutput(resourceId);
             BiomeAffinity? sourceAffinity = ResolveBiomeAffinity(resourceId);
             string biomeName = sourceAffinity.HasValue ? sourceAffinity.Value.ToString() : "Leafwood";
-            string sourceLabel = subRecipe != null ? "Crafting recipe" : $"{biomeName} harvest";
+            // Tài nguyên hiếm không khai thác được: chỉ rơi khi thu hoạch biome có thú lai Epic/Legend tương ứng.
+            bool isRareDrop = subRecipe == null && resourceId.IndexOf(".rare.", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            string sourceLabel = subRecipe != null ? "Crafting recipe"
+                : isRareDrop ? "Rare drop · Epic/Legend hybrid" : $"{biomeName} harvest";
             Sprite sourceIcon = subRecipe != null ? LumiWorldUITheme.Glyph("G-02") : LumiWorldUITheme.BiomeEmblem(biomeName);
 
             RectTransform overlay = EconomyHUD.CreateRect("IngredientPopoverOverlay", ui.panel);
@@ -652,7 +743,14 @@ namespace LumiWorld.Economy.Crafting
         private static BiomeAffinity? ResolveBiomeAffinity(string resourceId)
         {
             if (string.IsNullOrEmpty(resourceId)) return null;
+            // Ưu tiên dữ liệu khai thác thật (ResourceProductionCatalog): đúng cho mọi đảo, kể cả Ember Dune.
+            if (LumiWorld.Acs.HabitatRuntimeManager.TryGetActive(out var habitats) && habitats.Catalog != null)
+            {
+                var definition = LumiWorld.Acs.HabitatEligibilityService.FindDefinition(habitats.Catalog, resourceId);
+                if (definition != null && definition.affinity != BiomeAffinity.None) return definition.affinity;
+            }
             string lower = resourceId.ToLowerInvariant();
+            if (lower.Contains(".rare.")) return null;
             if (lower.Contains("leafwood") || lower.Contains("oak") || lower.Contains("bark") || lower.Contains("sticks") || lower.Contains("tender_leaves") || lower.Contains("raspberries") || lower.Contains("acorns"))
                 return BiomeAffinity.Leafwood;
             if (lower.Contains("bloomfield") || lower.Contains("daisies") || lower.Contains("dandelion") || lower.Contains("nectar") || lower.Contains("lavender") || lower.Contains("wheat") || lower.Contains("wheet"))
@@ -663,6 +761,10 @@ namespace LumiWorld.Economy.Crafting
             if (lower.Contains("lilywater")) return BiomeAffinity.Lilywater;
             if (lower.Contains("streamstone")) return BiomeAffinity.Streamstone;
             if (lower.Contains("rainleaf")) return BiomeAffinity.Rainleaf;
+            if (lower.Contains("sundunes")) return BiomeAffinity.Sundunes;
+            if (lower.Contains("savannah")) return BiomeAffinity.Savannah;
+            if (lower.Contains("oasis")) return BiomeAffinity.Oasis;
+            if (lower.Contains("ember")) return BiomeAffinity.Ember;
             return BiomeAffinity.Leafwood;
         }
 
@@ -682,12 +784,12 @@ namespace LumiWorld.Economy.Crafting
             var queue = CraftingQueueSystem.Instance;
             if (queue.TryStartCrafting(selectedRecipe, selectedQuantity, out string error))
             {
-                StartCoroutine(EconomyHUD.FloatText(ui.panel, $"- Crafted {selectedRecipe.recipeName} ×{selectedQuantity}", accentColor, 17f, new Vector2(0f, 60f), new Vector2(0f, 130f), 1.2f));
+                StartCoroutine(EconomyHUD.FloatText(ui.panel, $"- Crafted {selectedRecipe.recipeName} ×{selectedQuantity}", accentColor, 17f, new Vector2(0f, 240f), new Vector2(0f, 290f), 1.2f));
                 Refresh();
             }
             else
             {
-                StartCoroutine(EconomyHUD.FloatText(ui.panel, error, missingColor, 16f, new Vector2(0f, 60f), new Vector2(0f, 130f), 1.5f));
+                StartCoroutine(EconomyHUD.FloatText(ui.panel, error, missingColor, 16f, new Vector2(0f, 240f), new Vector2(0f, 290f), 1.5f));
             }
         }
 

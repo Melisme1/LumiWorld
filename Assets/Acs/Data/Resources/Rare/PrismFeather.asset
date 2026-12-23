@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: PrismFeather
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.rare.prism_feather
+  resourceName: Prism Feather
+  description: Iridescent seven-hued plume drifted along Prismagale's gale ward.
+  icon: {fileID: 21300000, guid: d9772a488a7017f48a83cbf6ccbee51d, type: 3}
+  resourceColor: {r: 0.3764706, g: 0.64705884, b: 0.98039216, a: 1}
+  hexColor: '#60A5FA'
+  baseValue: 95
+  maxStackSize: 999

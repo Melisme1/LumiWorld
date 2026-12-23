@@ -355,7 +355,7 @@ public static class WorldChecks
             var eng = new RhythmMinigameEngine();
             bool? finishedSuccess = null;
             eng.OnSessionFinished += (ok, _) => finishedSuccess = ok;
-            eng.Initialize(AnimalRank.Common, 25f);
+            eng.Initialize(AnimalDifficulty.Easy, 25f);
             float beforeStart = eng.TimeRemaining;
             eng.Tick(1.0f);
             AssertNear(beforeStart, eng.TimeRemaining, 0.001f, "ReadyCountdown pauses session clock until StartPlaying");
@@ -383,7 +383,7 @@ public static class WorldChecks
         Record("WF-16", "TC_16_01b", "TC-16-01", "M", "Rhythm timing window boundaries & premature SPACE guard", () =>
         {
             var eng = new RhythmMinigameEngine();
-            eng.Initialize(AnimalRank.Rare, 25f);
+            eng.Initialize(AnimalDifficulty.Hard, 25f);
             eng.StartPlaying();
 
             // Premature strike BEFORE completing arrows must NOT penalize Miss
@@ -411,7 +411,7 @@ public static class WorldChecks
             var eng = new RhythmMinigameEngine();
             bool? finishedSuccess = null;
             eng.OnSessionFinished += (ok, _) => finishedSuccess = ok;
-            eng.Initialize(AnimalRank.Common, 10f);
+            eng.Initialize(AnimalDifficulty.Easy, 10f);
             eng.StartPlaying();
 
             var first = eng.CurrentSequence[0];
@@ -457,7 +457,7 @@ public static class WorldChecks
             sky.Initialize(RunnerEnvironmentMode.Sky, 5f, 99); // high lives to guarantee surviving random spawns to duration
             for (int i = 0; i < 110; i++) sky.Tick(0.05f);
             AssertTrue(sky.IsFinished && skyWin == true, "Reaching duration ends in Victory");
-            AssertNear(2.45f, sky.SpeedMultiplier, 0.001f, "SpeedMultiplier reaches 2.45x at 100% progress");
+            AssertNear(2.05f, sky.SpeedMultiplier, 0.001f, "SpeedMultiplier reaches 2.05x at 100% progress");
             AssertNear(1.0f, sky.Progress, 0.001f, "Progress reaches 1.0");
             _ = finished;
         });
@@ -468,13 +468,13 @@ public static class WorldChecks
             eng.Initialize(RunnerEnvironmentMode.Sky, 10f, 3);
             eng.SetThrust(true);
             for (int i = 0; i < 40; i++) eng.Tick(0.05f);
-            float maxY = RunnerMinigameEngine.TrackHeight - RunnerMinigameEngine.PlayerSize - 8f;
+            float maxY = RunnerMinigameEngine.TrackHeight - RunnerMinigameEngine.PlayerSize;
             AssertNear(maxY, eng.PlayerY, 0.01f, "Sky Y clamps at ceiling bound");
 
             // Invalid boundary defaults
             var badInit = new RunnerMinigameEngine();
             badInit.Initialize(RunnerEnvironmentMode.Ground, -10f, 0);
-            AssertNear(18f, badInit.Duration, 0.01f, "Duration <= 1s falls back to 18f");
+            AssertNear(24f, badInit.Duration, 0.01f, "Duration <= 1s falls back to 24f");
             AssertEqual(3, badInit.MaxLives, "MaxLives <= 0 falls back to 3");
         });
 
@@ -647,7 +647,7 @@ public static class WorldChecks
         {
             var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager();
             islands.Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub();
-            var wetDef = new LumiWorld.Acs.Islands.IslandDefStub { id = "wet", allowsRain = true };
+            var wetDef = new LumiWorld.Acs.Islands.IslandDefStub { id = "wet", allowsRain = true, allowsTerraform = true };
             wetDef.dryTiles[0] = new UnityEngine.GameObject { name = "WetDry0" };
             wetDef.dryTiles[1] = new UnityEngine.GameObject { name = "WetDry1" };
             wetDef.dryTiles[2] = new UnityEngine.GameObject { name = "WetDry2" };
@@ -709,6 +709,90 @@ public static class WorldChecks
             CurrencyWallet.Instance = new CurrencyWallet { Balance = 10 }; // fee is 15
             AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.TryTerraform(raiseTool, wetHex, world), "TC-12-06: Insufficient Coins blocks TryTerraform");
             AssertEqual(10, CurrencyWallet.Instance.Balance, "TC-12-06: Coins untouched on failed terraform");
+        });
+
+        Record("Island 3", "Island3TerrainRules", "IS3-01", "E", "Arid Nature uses prepared land and configured tools", () =>
+        {
+            var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager
+            {
+                Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub()
+            };
+            var pouringRain = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            pouringRain.cardID = "Rain.Wet.Pouring";
+            pouringRain.islandId = "wet";
+            var arid = new LumiWorld.Acs.Islands.IslandDefStub
+            {
+                id = "desert", allowsRain = true, allowsTerraform = true, startingTools = new[] { pouringRain }
+            };
+            islands.Catalog.islands.Add(arid);
+            var hex = new HexCoordinates(90, 0);
+            islands.RegionMap[hex] = arid.id;
+            LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = islands;
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(pouringRain, arid.id),
+                "Locked island rejects the shared tool");
+            islands.Unlocked.Add(arid.id);
+            AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanCardBelongToIsland(pouringRain, arid.id),
+                "Unlocked island accepts the configured tool");
+
+            var habitat = new LumiWorld.Acs.HabitatRuntimeManager();
+            habitat.Catalog.Map["oasis_001"] = new LumiWorld.Acs.HabitatDefStub
+            {
+                affinity = LumiWorld.Acs.BiomeAffinity.Oasis,
+                island = LumiWorld.Acs.HabitatIsland.Arid
+            };
+            LumiWorld.Acs.HabitatRuntimeManager.Active = habitat;
+            var oasis = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            oasis.cardType = CardType.Terrain;
+            oasis.cardID = "oasis_001";
+            oasis.islandId = arid.id;
+            var tile = new UnityEngine.GameObject();
+            var info = tile.AddComponent<HexTileInfo>();
+            info.elevationLevel = 2;
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(oasis, hex, tile, out _),
+                "Dry Arid tile rejects Nature placement");
+            info.hasLushEnvironment = true;
+            AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(oasis, hex, tile, out _),
+                "Prepared Arid tile allows Oasis without the Wet elevation rule");
+            AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanUse(oasis, new HexCoordinates(0, 0), tile, out _),
+                "Arid Nature rejected on Starter");
+        });
+
+        Record("Island 3", "Island3TerraformHeightBounds", "FN-41/UTCID06", "B", "An empty Island 3 hex cannot be lowered below 0 or raised above 2", () =>
+        {
+            var previous = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            var island = new LumiWorld.Acs.Islands.IslandDefStub { id = "desert", allowsTerraform = true };
+            var islands = new LumiWorld.Acs.Islands.IslandRuntimeManager
+            {
+                Catalog = new LumiWorld.Acs.Islands.IslandCatalogStub()
+            };
+            islands.Catalog.islands.Add(island);
+            islands.Unlocked.Add(island.id);
+            var hex = new HexCoordinates(90, 0);
+            islands.RegionMap[hex] = island.id;
+            var lower = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            lower.cardType = CardType.Special;
+            lower.elevationChange = -1;
+            var raise = UnityEngine.ScriptableObject.CreateInstance<CardData>();
+            raise.cardType = CardType.Special;
+            raise.elevationChange = 1;
+            var tile = new UnityEngine.GameObject();
+            var info = tile.AddComponent<HexTileInfo>();
+
+            LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = islands;
+            try
+            {
+                info.elevationLevel = 0;
+                AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(lower, hex, tile, -1, out var low)
+                    && low == "Tile is already at Low — switch to Raise.", "Lower at level 0 is rejected by the height limit");
+                AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(raise, hex, tile, 1, out _),
+                    "Raise at level 0 is allowed");
+                info.elevationLevel = 2;
+                AssertTrue(!LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(raise, hex, tile, 1, out var high)
+                    && high == "Tile is already at High — switch to Lower.", "Raise at level 2 is rejected by the height limit");
+                AssertTrue(LumiWorld.Acs.Islands.IslandPlacementRules.CanTerraformTile(lower, hex, tile, -1, out _),
+                    "Lower at level 2 is allowed");
+            }
+            finally { LumiWorld.Acs.Islands.IslandRuntimeManager.Instance = previous; }
         });
     }
 
@@ -876,7 +960,7 @@ public static class WorldChecks
         Record("WF-16", "TC_16_03/04", "TC-16-03/04", "E", "Runner 3-life defeat retains active WildPack disruption for retry", () =>
         {
             var host = new IncidentClusterTarget { ClusterId = "hab_1", HexCount = 3, IsProducing = true };
-            var incident = new WildPackIncident("INC-2", host, null, AnimalRank.Common, null, null, null);
+            var incident = new WildPackIncident("INC-2", host, null, AnimalDifficulty.Easy, null, null, null);
             var runner = new RunnerMinigameEngine();
             runner.Initialize(RunnerEnvironmentMode.Ground, 18f, 3);
             var obsField = typeof(RunnerMinigameEngine).GetField("obstacles", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -990,7 +1074,7 @@ public static class WorldChecks
         Record("WF-16", "TC_16_01d", "TC-16-01", "M", "STATE-09: ActivePack -> Inspecting -> AttemptRunning (Owner)", () =>
         {
             var host = new IncidentClusterTarget { ClusterId = "hab_s", HexCount = 3, IsProducing = true };
-            var inc = new WildPackIncident("INC-S1", host, null, AnimalRank.Common, null, null, null);
+            var inc = new WildPackIncident("INC-S1", host, null, AnimalDifficulty.Easy, null, null, null);
             AssertTrue(inc.IsActive && host.IsDisrupted, "State ActivePack halts host production");
 
             var eng = new RhythmMinigameEngine();
@@ -1009,7 +1093,7 @@ public static class WorldChecks
                 ClusterId = "hab_r", HexCount = 3, IsProducing = true,
                 SetDisruptedAction = _ => stateChanges++
             };
-            var inc = new WildPackIncident("INC-S2", host, null, AnimalRank.Common, null, null, null);
+            var inc = new WildPackIncident("INC-S2", host, null, AnimalDifficulty.Easy, null, null, null);
             AssertEqual(1, stateChanges, "Spawn triggers disrupt once");
 
             inc.Resolve();
@@ -1022,7 +1106,7 @@ public static class WorldChecks
         {
             bool isVisitMode = true; // Guard matching WildAlphaInteractable.HandleMouseClickDetection (WorldLaunch.IsVisit)
             var host = new IncidentClusterTarget { ClusterId = "hab_v", HexCount = 3, IsProducing = true };
-            var inc = new WildPackIncident("INC-S3", host, null, AnimalRank.Uncommon, null, null, null);
+            var inc = new WildPackIncident("INC-S3", host, null, AnimalDifficulty.Normal, null, null, null);
 
             bool attemptAllowed = !isVisitMode && inc.IsActive;
             AssertTrue(!attemptAllowed, "Visitor cannot transition ActivePack/Inspecting into AttemptRunning");

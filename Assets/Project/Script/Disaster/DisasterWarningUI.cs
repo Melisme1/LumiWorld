@@ -260,7 +260,10 @@ namespace LumiWorld.Acs
             worldTagBackground.color = new Color(0.07f, 0.08f, 0.11f, 0.92f);
             worldTagAccentBar.color = accent;
             worldTagText.color = Color.white;
-            worldTagText.text = $"{DisasterCatalog.DisplayName(top.kind)} · {Mathf.CeilToInt(Mathf.Max(0f, (float)top.remainingSeconds))}s";
+            // Thời gian quá lớn (vật cản không hết hạn) thì chỉ hiện tên, không hiện số giây tràn ("-2147…").
+            worldTagText.text = top.remainingSeconds >= PermanentSecondsThreshold || double.IsInfinity(top.remainingSeconds)
+                ? DisasterCatalog.DisplayName(top.kind)
+                : $"{DisasterCatalog.DisplayName(top.kind)} · {Mathf.CeilToInt(Mathf.Max(0f, (float)top.remainingSeconds))}s";
 
             if (pinObstacleHud && onScreen)
             {
@@ -295,8 +298,9 @@ namespace LumiWorld.Acs
             {
                 if (pinObstacleHud)
                 {
+                    // Đặt dưới thanh menu trên cùng (cao ~100 px) để không bị che.
                     tagTargetPosition = new Vector2(0f, canvasRect.rect.height * 0.5f -
-                        worldTagHeight * 0.5f - obstacleHudTopPadding);
+                        worldTagHeight * 0.5f - Mathf.Max(obstacleHudTopPadding, 120f));
                     tagTargetWidth = worldTagWidth;
                     arrowRoot.gameObject.SetActive(false);
                     distanceText.gameObject.SetActive(false);
@@ -425,6 +429,20 @@ namespace LumiWorld.Acs
             if (distanceText != null) distanceText.gameObject.SetActive(false);
         }
 
+        private const double PermanentSecondsThreshold = 365d * 24d * 3600d;
+
+        public static bool IsPermanentIslandObstacle(DisasterInstance d)
+        {
+            if (d == null) return true;
+            if (d.kind != DisasterKind.Obstacle) return false;
+            string id = d.instanceId;
+            if (!string.IsNullOrEmpty(id) &&
+                (id.StartsWith("Reclamation_", System.StringComparison.Ordinal) ||
+                 id.StartsWith(DisasterRuntimeManager.FrostIcePrefix, System.StringComparison.Ordinal)))
+                return true;
+            return d.remainingSeconds >= PermanentSecondsThreshold || double.IsInfinity(d.remainingSeconds);
+        }
+
         private void Refresh()
         {
             // Build() có thể đã thoát sớm (không có Canvas) -> các tham chiếu này còn null.
@@ -433,6 +451,10 @@ namespace LumiWorld.Acs
             shown.Clear();
             if (manager == null) manager = FindAnyObjectByType<DisasterRuntimeManager>();
             if (manager != null) shown.AddRange(manager.ActiveDisasters);
+            // Vật cản cố định của đảo (khai hoang Ember Dune "Reclamation_", khối băng Frostveil "FrostIce_", hoặc bất kỳ
+            // vật cản nào không có thời hạn) là một phần của địa hình, không phải thiên tai đang diễn ra: không hiện thẻ cảnh báo.
+            // Vật cản người chơi khác gửi (có thời hạn) vẫn hiện như cũ.
+            shown.RemoveAll(IsPermanentIslandObstacle);
             if (shown.Count == 0)
             {
                 HideTag();
@@ -479,6 +501,13 @@ namespace LumiWorld.Acs
             foreach (var instance in manager.ActiveDisasters)
             {
                 if (instance == null) continue;
+                if (DisasterRuntimeManager.IsFrostIceInstance(instance.instanceId)) continue;
+                if (instance.kind == DisasterKind.Sandstorm ||
+                    instance.kind == DisasterKind.Heatwave ||
+                    instance.kind == DisasterKind.VolcanicEruption ||
+                    instance.kind == DisasterKind.FrostGale ||
+                    instance.kind == DisasterKind.Blizzard ||
+                    instance.kind == DisasterKind.Hailstorm) continue;
                 if (!alwaysShowHighlights &&
                     Time.unscaledTime - instance.startedAtUnscaledTime > 3f) continue;
 

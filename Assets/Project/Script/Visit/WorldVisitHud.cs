@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using LumiWorld.Acs;
@@ -57,9 +60,130 @@ public class WorldVisitHud : MonoBehaviour
         else BuildOwnPanel();
     }
 
+    private int seenIsland;
+    private Button refreshVisit;
     private void LateUpdate()
     {
         FitToCanvas();
+        if (refreshVisit != null && seenIsland != PlayerLiveUpdates.Visited)
+        {
+            seenIsland = PlayerLiveUpdates.Visited;
+            refreshVisit.GetComponentInChildren<TMP_Text>().text = "Island updated · Refresh";
+        }
+        if (VisitSession.Active) UpdateIslandSwitcher();
+    }
+
+    // =========================================================
+    // VISIT: CHUYỂN NHANH GIỮA CÁC ĐẢO CỦA CHỦ ĐẢO
+    // =========================================================
+
+    private RectTransform islandPanel;
+    private readonly List<(string id, Image bg, TextMeshProUGUI label)> islandChips = new List<(string, Image, TextMeshProUGUI)>();
+    private string islandSignature = string.Empty;
+    private string shownActiveIsland;
+    private float nextIslandScan;
+
+    private void UpdateIslandSwitcher()
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (islands == null) return;
+
+        if (Time.unscaledTime >= nextIslandScan)
+        {
+            nextIslandScan = Time.unscaledTime + 0.5f;
+            var withLand = islands.IslandsWithLand();
+            string signature = string.Join(",", withLand.ConvertAll(i => i.id));
+            if (signature != islandSignature)
+            {
+                islandSignature = signature;
+                BuildIslandSwitcher(withLand);
+                shownActiveIsland = null;
+            }
+        }
+
+        if (shownActiveIsland != islands.ActiveIslandId)
+        {
+            shownActiveIsland = islands.ActiveIslandId;
+            foreach (var chip in islandChips)
+            {
+                bool active = chip.id == shownActiveIsland;
+                chip.bg.color = active ? LumiWorldUITheme.Primary : LumiWorldUITheme.Inset;
+                chip.label.color = active ? Color.white : LumiWorldUITheme.Text;
+            }
+        }
+
+        HandleIslandHotkeys(islands);
+    }
+
+    private void BuildIslandSwitcher(List<LumiWorld.Acs.Islands.IslandDefinition> withLand)
+    {
+        if (islandPanel != null) Destroy(islandPanel.gameObject);
+        islandPanel = null;
+        islandChips.Clear();
+        if (withLand.Count < 2) return; // một đảo thì không cần chuyển
+
+        const float chipHeight = 34f, gap = 8f;
+        int rows = (withLand.Count + 1) / 2;
+        float height = 64f + rows * chipHeight + (rows - 1) * gap;
+        islandPanel = EconomyHUD.CreateRect("IslandSwitcher", transform);
+        SetTopLeft(islandPanel, new Vector2(ColumnX, -PanelTop - 296f - 10f), new Vector2(ColumnWidth, height));
+        Image bg = islandPanel.gameObject.AddComponent<Image>();
+        bg.sprite = LumiWorldUITheme.WindowSprite;
+        bg.type = Image.Type.Sliced;
+        bg.color = LumiWorldUITheme.Window;
+        bg.raycastTarget = true;
+        LumiWorldUITheme.AddSoftElevation(islandPanel.gameObject, 4f, 0.20f);
+
+        TextMeshProUGUI title = EconomyHUD.CreateText("Title", islandPanel, 15f, LumiWorldUITheme.Text, TextAlignmentOptions.Left);
+        SetTopLeft(title.rectTransform, new Vector2(18f, -10f), new Vector2(ColumnWidth - 36f, 22f));
+        title.font = LumiWorldUITheme.Body ?? title.font;
+        title.fontStyle = FontStyles.Bold;
+        title.text = "Islands";
+        TextMeshProUGUI hint = CreateLine(islandPanel, new Vector2(18f, -32f), new Vector2(ColumnWidth - 36f, 20f));
+        hint.fontSize = 12f;
+        hint.text = withLand.Count > 1 ? $"Press 1–{withLand.Count} or Tab to jump" : string.Empty;
+
+        float chipWidth = (ColumnWidth - 32f - gap) / 2f;
+        for (int i = 0; i < withLand.Count; i++)
+        {
+            var island = withLand[i];
+            string id = island.id;
+            string name = string.IsNullOrEmpty(island.displayName) ? id : island.displayName;
+            var pos = new Vector2(16f + (i % 2) * (chipWidth + gap), -58f - (i / 2) * (chipHeight + gap));
+            Button button = AddButton(islandPanel, $"{i + 1}  {name}", pos, new Vector2(chipWidth, chipHeight),
+                LumiWorldUITheme.Inset, LumiWorldUITheme.Text, () => GoToIsland(id));
+            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
+            label.fontSize = 14f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            islandChips.Add((id, (Image)button.targetGraphic, label));
+        }
+    }
+
+    private void HandleIslandHotkeys(LumiWorld.Acs.Islands.IslandRuntimeManager islands)
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || islandChips.Count < 2 || GameDialogUI.IsAnyOpen || EconomyHUD.IsWindowOpen) return;
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        if (selected != null && selected.GetComponent<TMP_InputField>() != null) return;
+
+        Key[] digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 };
+        for (int i = 0; i < islandChips.Count && i < digits.Length; i++)
+            if (keyboard[digits[i]].wasPressedThisFrame) { GoToIsland(islandChips[i].id); return; }
+
+        if (keyboard.tabKey.wasPressedThisFrame)
+        {
+            int current = islandChips.FindIndex(c => c.id == islands.ActiveIslandId);
+            int step = keyboard.shiftKey.isPressed ? -1 : 1;
+            int next = ((current < 0 ? 0 : current) + step + islandChips.Count) % islandChips.Count;
+            GoToIsland(islandChips[next].id);
+        }
+    }
+
+    private static void GoToIsland(string id)
+    {
+        LumiWorld.Acs.Islands.IslandRuntimeManager.Instance?.FocusIslandInVisit(id);
+        GameAudioManager.Instance?.PlayClick();
     }
 
     // =========================================================
@@ -68,6 +192,10 @@ public class WorldVisitHud : MonoBehaviour
 
     private void BuildOwnPanel()
     {
+        // Trade offers on your own island live in the top-right HUD bar, left of the bell (TradeOffersButton).
+        // The floating pill is kept only as a fallback for scenes without that bar.
+        if (FindAnyObjectByType<CollapsibleHUDToolbar>() != null) return;
+
         // Compact trade-offer notification pill (hidden until an incoming offer arrives)
         tradeAlertPill = EconomyHUD.CreateRect("TradeOfferAlertPill", transform);
         SetTopLeft(tradeAlertPill, new Vector2(ColumnX, -PanelTop), new Vector2(260f, 42f));
@@ -123,7 +251,7 @@ public class WorldVisitHud : MonoBehaviour
 
     private void BuildVisitPanel()
     {
-        RectTransform panel = CreatePanel(new Vector2(ColumnWidth, 248f));
+        RectTransform panel = CreatePanel(new Vector2(ColumnWidth, 296f));
 
         TextMeshProUGUI title = EconomyHUD.CreateText("Title", panel, 20f, LumiWorldUITheme.Text, TextAlignmentOptions.Left);
         SetTopLeft(title.rectTransform, new Vector2(18f, -14f), new Vector2(ColumnWidth - 36f, 28f));
@@ -145,6 +273,18 @@ public class WorldVisitHud : MonoBehaviour
             () => listings = ListingsWindow.Open(listings, transform, VisitSession.OwnerId, VisitSession.OwnerName));
         AddButton(panel, "Trade cards", new Vector2(16f, -192f), new Vector2(ColumnWidth - 32f, 40f), LumiWorldUITheme.Primary, Color.white,
             () => tradeOffer = TradeOfferWindow.Open(tradeOffer, transform, VisitSession.OwnerId, VisitSession.OwnerName));
+        seenIsland = PlayerLiveUpdates.Visited;
+        refreshVisit = AddButton(panel, "Refresh island", new Vector2(16f, -240f),
+            new Vector2(ColumnWidth - 32f, 40f), LumiWorldUITheme.Inset, LumiWorldUITheme.Text, () =>
+            {
+                if (!VisitSession.Active || GameDialogUI.IsAnyOpen) return;
+                refreshVisit.interactable = false;
+                StartCoroutine(WorldShareService.Visit(VisitSession.OwnerId, message =>
+                {
+                    if (refreshVisit != null) refreshVisit.interactable = true;
+                    GameDialogUI.ShowNotice(message);
+                }));
+            });
     }
 
     private static void GoHome()

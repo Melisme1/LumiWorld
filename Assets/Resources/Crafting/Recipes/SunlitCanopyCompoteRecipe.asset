@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: SunlitCanopyCompoteRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.food.sunlit_canopy_compote
+  recipeName: Sunlit Canopy Compote
+  description: Velvety sunlit tropical fruit compote steeped in pure nectar and dried
+    forest berries.
+  category: 0
+  recipeIcon: {fileID: 21300000, guid: dd7a45f4888bf554f988bb317872bf6b, type: 3}
+  outputResource: {fileID: 11400000, guid: 39b29156cdb7c7e489c74a147928a9bc, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.rare.golden_canopy_fruit
+    amount: 1
+  - resourceId: resource.bloomfield.nectar_essence
+    amount: 1
+  - resourceId: resource.food.dried_wild_berries_mix
+    amount: 1
+  isEdible: 1
+  craftDurationSeconds: 30
+  feedingExpBonus: 600

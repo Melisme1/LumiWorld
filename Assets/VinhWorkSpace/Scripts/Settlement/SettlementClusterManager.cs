@@ -539,6 +539,42 @@ public class SettlementClusterManager : MonoBehaviour
     /// <summary>
     /// Cập nhật lại quy hoạch cụm khi có thay đổi địa hình/sông suối trên ô định cư
     /// </summary>
+    /// <summary>
+    /// Gỡ building khỏi một ô (thẻ Return khôi phục ô). Tường rào và hạ tầng của cụm nằm ngoài ô đất,
+    /// nên phải xoá theo cluster id; các ô building còn lại của cụm cũ được gom và dựng lại (có thể tách làm nhiều cụm).
+    /// </summary>
+    public void RemoveSettlement(HexCoordinates coords)
+    {
+        bool hadTile = _settlementTiles.Remove(coords);
+        var remaining = new List<HexCoordinates>();
+        if (_tileClusterMap.TryGetValue(coords, out int oldId))
+        {
+            if (_clusters.TryGetValue(oldId, out var hexes) && hexes != null)
+                foreach (var hex in hexes)
+                    if (!hex.Equals(coords)) remaining.Add(hex);
+            _clusters.Remove(oldId);
+
+            if (SettlementBorderBuilder.Instance != null) SettlementBorderBuilder.Instance.DestroyClusterBorders(oldId);
+            if (_sharedInfrastructureContainers.TryGetValue(oldId, out GameObject infra) && infra != null)
+            {
+                infra.SetActive(false);
+                infra.transform.SetParent(null, false);
+                if (Application.isPlaying) Destroy(infra);
+                else DestroyImmediate(infra);
+            }
+            _sharedInfrastructureContainers.Remove(oldId);
+
+            // Xoá id cũ của các ô còn lại để mỗi phần cụm tách ra nhận id riêng, không dùng chung tường rào.
+            foreach (var hex in remaining) _tileClusterMap.Remove(hex);
+        }
+        _tileClusterMap.Remove(coords);
+
+        foreach (var hex in remaining)
+            if (!_tileClusterMap.ContainsKey(hex)) RefreshSettlementAt(hex);
+
+        if (hadTile) OnBuildingClustersChanged?.Invoke();
+    }
+
     public void RefreshSettlementAt(HexCoordinates coords)
     {
         if (!_settlementTiles.TryGetValue(coords, out SettlementTile tile) || tile == null) return;

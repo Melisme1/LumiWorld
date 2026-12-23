@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: swan
   speciesName: "Lotelle"
-  description: "Loài thiên nga thanh nhã mang sắc hoa sen cao quý, ngự trị trên những mặt hồ Lilywater êm đềm."
+  description: "Thi\u00ean nga hoa sen thanh nh\u00e3 c\u1ed5 tr\u1eafng cao v\u00fat, \u0111\u00f4i c\u00e1nh x\u1ebfp t\u1ea7ng nh\u01b0 \u0111\u00f3a sen h\u1ed3ng n\u1edf r\u1ed9 m\u1ed7i khi th\u1ea3 m\u00ecnh tr\u00f4i tr\u00ean m\u1eb7t h\u1ed3 t\u0129nh."
   locomotionType: 2
   baseWalkSpeed: 0.45
   baseRunSpeed: 0.9

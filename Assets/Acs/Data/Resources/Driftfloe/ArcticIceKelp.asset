@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: ArcticIceKelp
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.driftfloe.arctic_ice_kelp
+  resourceName: Arctic Ice-Kelp
+  description: Broad deep-teal marine kelp ribbons fringed with sparkling frost-lace
+    crystals.
+  icon: {fileID: 21300000, guid: 174e58daf161a2b55e9de07c1d356021, type: 3}
+  resourceColor: {r: 0.16862746, g: 0.5529412, b: 0.6509804, a: 1}
+  hexColor: '#2B8DA6'
+  baseValue: 25
+  maxStackSize: 999

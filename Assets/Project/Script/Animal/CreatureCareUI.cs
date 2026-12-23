@@ -252,6 +252,16 @@ public class CreatureCareUI : MonoBehaviour
         windowModal.gameObject.SetActive(true);
     }
 
+    private float nextLiveRefreshTime;
+
+    private void Update()
+    {
+        if (windowModal == null || !windowModal.gameObject.activeSelf) return;
+        if (Time.unscaledTime < nextLiveRefreshTime) return;
+        nextLiveRefreshTime = Time.unscaledTime + 0.25f;
+        RefreshData();
+    }
+
     public void RefreshData()
     {
         string id = CreatureCareManager.KeyOf(currentAnimal, currentIdentity);
@@ -263,17 +273,26 @@ public class CreatureCareUI : MonoBehaviour
 
         creatureNameText.text = $"★ {name} ★";
         rankBadgeText.text = $"GDD RANK: <color=#38BDF8>{currentRank}</color>";
-        statsText.text = $"{star}★ · Trait: {traitStr}";
+
+        var illness = ResourceProductionRuntime.Instance != null ? ResourceProductionRuntime.Instance.GetIllnessState(id) : null;
+        string healthSuffix = string.Empty;
+        if (illness != null && illness.IsIll)
+            healthSuffix = $"\n<color=#F87171>Ill: {CreatureIllnessSettings.GetIllnessDisplayName(illness.Kind, illness.Severity)}</color>";
+        else if (illness != null && illness.IsRecovering)
+            healthSuffix = $"\n<color=#34D399>Recovering ({Mathf.Max(1, Mathf.CeilToInt((float)illness.RecoverySecondsRemaining))}s)</color>";
+        else if (illness != null && illness.IsPermanentlyImmune)
+            healthSuffix = " · <color=#FACC15>Legend Immune</color>";
+        statsText.text = $"{star}★ · Trait: {traitStr}{healthSuffix}";
 
         int care = CreatureCareManager.Instance != null ? CreatureCareManager.Instance.GetCareProgress(id) : 0;
         careSlider.value = care;
         careProgressLabel.text = $"Care Progress: {care}/100 ({care}%)";
 
         // Cập nhật trạng thái nút Nâng Rank
-        if (currentRank >= CreatureQualityRank.RankIII)
+        if (currentRank >= CreatureQualityRank.RankV)
         {
             rankUpButton.interactable = false;
-            rankUpButtonText.text = "MAX RANK (III)";
+            rankUpButtonText.text = "MAX RANK (V)";
             feedButton.interactable = false;
         }
         else
@@ -282,8 +301,16 @@ public class CreatureCareUI : MonoBehaviour
             bool canRankUp = care >= 100;
             rankUpButton.interactable = canRankUp;
 
-            int cost = currentRank == CreatureQualityRank.RankI ? 15 : 30;
-            string nextRankStr = currentRank == CreatureQualityRank.RankI ? "Rank II" : "Rank III";
+            var nextRank = (CreatureQualityRank)((int)currentRank + 1);
+            int cost = nextRank switch
+            {
+                CreatureQualityRank.RankII => 15,
+                CreatureQualityRank.RankIII => 30,
+                CreatureQualityRank.RankIV => 60,
+                CreatureQualityRank.RankV => 120,
+                _ => 15,
+            };
+            string nextRankStr = $"Rank {CreatureEnhancementRules.GetRankRoman(nextRank)}";
             rankUpButtonText.text = canRankUp ? $"UPGRADE {nextRankStr} (-{cost}C)" : $"NEED 100% CARE\n<size=10>(Cost: {cost}C)</size>";
         }
     }
@@ -305,8 +332,17 @@ public class CreatureCareUI : MonoBehaviour
     private void OnRankUpClicked()
     {
         CreatureQualityRank currentRank = currentIdentity != null ? currentIdentity.QualityRank : CreatureQualityRank.RankI;
-        int cost = currentRank == CreatureQualityRank.RankI ? 15 : 30;
-        string nextRankStr = currentRank == CreatureQualityRank.RankI ? "Rank II" : "Rank III";
+        if (currentRank >= CreatureQualityRank.RankV) return;
+        var nextRank = (CreatureQualityRank)((int)currentRank + 1);
+        int cost = nextRank switch
+        {
+            CreatureQualityRank.RankII => 15,
+            CreatureQualityRank.RankIII => 30,
+            CreatureQualityRank.RankIV => 60,
+            CreatureQualityRank.RankV => 120,
+            _ => 15,
+        };
+        string nextRankStr = $"Rank {CreatureEnhancementRules.GetRankRoman(nextRank)}";
 
         GameDialogUI.ShowConfirm(
             $"Do you want to upgrade this creature to {nextRankStr} for {cost} coins?",

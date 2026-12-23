@@ -319,7 +319,7 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         toastText.fontSize = 14.5f;
         toastText.fontStyle = FontStyles.Bold;
         toastText.color = LumiWorldUITheme.Text;
-        toastText.textWrappingMode = TextWrappingModes.NoWrap;
+        toastText.textWrappingMode = TextWrappingModes.Normal;
         toastText.overflowMode = TextOverflowModes.Ellipsis;
         toastText.raycastTarget = false;
 
@@ -333,7 +333,8 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         string validationError,
         int prospectiveClusterSize,
         int placementFee,
-        bool canAffordFee)
+        bool canAffordFee,
+        string harmonyWarning = null)
     {
         if (cardData == null || tooltipPill == null)
         {
@@ -358,8 +359,11 @@ public class HexPlacementPreviewHUD : MonoBehaviour
             buildReq = BuildingRules.GetConstructionRequirement(cardData.GetBuildingTypeId(), targetLv, cardData.GetBuildingMaxLevel());
         }
 
-        bool hasFee = placementFee > 0;
-        bool hasEnoughCoins = !hasFee || (CurrencyWallet.Instance == null || CurrencyWallet.Instance.CanAfford(placementFee));
+        // Building: Coins phải trả = phí đặt thẻ + Coins xây/nâng cấp lên cấp đó (trước đây chỉ hiện phí đặt thẻ,
+        // nên thiếu Coins xây mà bảng vẫn trông như đủ).
+        int totalCoins = Mathf.Max(0, placementFee) + (buildReq != null ? Mathf.Max(0, buildReq.Coins) : 0);
+        bool hasFee = totalCoins > 0;
+        bool hasEnoughCoins = !hasFee || (CurrencyWallet.Instance == null || CurrencyWallet.Instance.CanAfford(totalCoins));
         if (costGroup != null) costGroup.gameObject.SetActive(hasFee);
 
         float rightUsedW = 16f;
@@ -383,10 +387,10 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         {
             if (costValueText != null)
             {
-                costValueText.text = placementFee.ToString();
+                costValueText.text = totalCoins.ToString();
                 costValueText.color = hasEnoughCoins ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
             }
-            float costW = placementFee >= 10 ? 52f : 42f;
+            float costW = totalCoins >= 100 ? 62f : (totalCoins >= 10 ? 52f : 42f);
             costGroup.sizeDelta = new Vector2(costW, 28f);
             costGroup.anchoredPosition = new Vector2(-rightUsedW + 2f, 0f);
             rightUsedW += costW + 8f;
@@ -449,15 +453,16 @@ public class HexPlacementPreviewHUD : MonoBehaviour
             if (reqDividerObj != null) reqDividerObj.SetActive(false);
         }
 
-        // Inline error note only when tile is blocked or non-building error
-        string inlineErr = string.Empty;
+        bool showWarning = isValid && canAffordFee && !string.IsNullOrEmpty(harmonyWarning);
+        string inlineErr = showWarning ? "! " + harmonyWarning : string.Empty;
         if (!isValid || !canAffordFee)
         {
             // Resource chips already show exact shortages visually; show text only for terrain/coin/placement rules
             bool isResourceShortage = isSettlement && buildReq != null && !BuildingRules.CanAffordRequirement(buildReq, 0, out _);
             if (!hasEnoughCoins)
             {
-                inlineErr = $"Need {placementFee} Coins";
+                int have = CurrencyWallet.Instance != null ? CurrencyWallet.Instance.Balance : 0;
+                inlineErr = $"Need {totalCoins} Coins (have {have})";
             }
             else if (!isResourceShortage && !string.IsNullOrEmpty(validationError))
             {
@@ -474,10 +479,14 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         if (inlineErrorObj != null)
         {
             inlineErrorObj.SetActive(showErr);
-            if (showErr) inlineErrorText.text = inlineErr;
+            if (showErr)
+            {
+                inlineErrorText.color = showWarning ? new Color32(177, 72, 20, 255) : LumiWorldUITheme.Error;
+                inlineErrorText.text = inlineErr;
+            }
         }
 
-        float errW = showErr ? Mathf.Clamp(inlineErrorText.GetPreferredValues(inlineErr).x + 36f, 160f, 380f) : 0f;
+        float errW = showErr ? Mathf.Clamp(inlineErrorText.GetPreferredValues(inlineErr).x + 36f, 160f, showWarning ? 460f : 380f) : 0f;
         float pillW = Mathf.Max(headerW, Mathf.Max(reqColW, errW));
         float pillH = 44f + (shownChips > 0 ? (10f + reqBlockH + 12f) : 0f) + (showErr ? 26f : 0f);
         tooltipPill.sizeDelta = new Vector2(pillW, pillH);
@@ -584,7 +593,9 @@ public class HexPlacementPreviewHUD : MonoBehaviour
         if (toastPanel == null || toastText == null) return;
         float preferred = toastText.GetPreferredValues(message).x;
         float width = Mathf.Clamp(preferred + 40f, 220f, 620f);
-        toastPanel.sizeDelta = new Vector2(width, 40f);
+        // Wrap long feedback instead of losing the recovery instruction to an ellipsis.
+        float height = toastText.GetPreferredValues(message, width - 36f, Mathf.Infinity).y;
+        toastPanel.sizeDelta = new Vector2(width, Mathf.Max(40f, height + 18f));
     }
 
     private IEnumerator HideToastAfterDelay(float duration)

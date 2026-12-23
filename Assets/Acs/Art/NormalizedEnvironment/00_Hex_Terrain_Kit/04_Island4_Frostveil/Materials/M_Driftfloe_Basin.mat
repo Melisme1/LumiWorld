@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Driftfloe_Basin
+  m_Shader: {fileID: 4800000, guid: 3f337247983ffaf44bf9a117353e4ba7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CausticsTex:
+        m_Texture: {fileID: 2800000, guid: 4a1b6613391d39147bc5e6163feefa21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TopTex:
+        m_Texture: {fileID: 2800000, guid: 291c64eafdb0a8242b38d933b4fc9ff0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WaterMask:
+        m_Texture: {fileID: 2800000, guid: a4c509d54c7f7504789a94595577f267, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BedCausticScale: 0.72
+    - _BedCausticSpeed: 0.09
+    - _BedCausticStrength: 0.48
+    - _BevelEdge1: 0.45
+    - _BevelEdge2: 0.86
+    - _BevelRimHighlight: 0.09
+    - _DiffuseWrap: 0.3
+    - _SeamCreaseTint: 0
+    - _ShadowStrength: 0.36
+    - _ShoreGrainStrength: 0.055
+    - _ShoreStart: 0.04
+    - _TopTiling: 0.48
+    - _WaterThreshold: 0.32
+    - _WetGloss: 0.24
+    - _WetnessDarken: 0.08
+    m_Colors:
+    - _BedCausticColor: {r: 0.94, g: 1, b: 0.97, a: 1}
+    - _BedColor: {r: 0.55, g: 0.87, b: 0.95, a: 1}
+    - _BedDeepColor: {r: 0.07, g: 0.26, b: 0.37, a: 1}
+    - _BedMidColor: {r: 0.18, g: 0.53, b: 0.67, a: 1}
+    - _ShoreColor: {r: 0.84, g: 0.95, b: 0.99, a: 1}
+    - _SideBottomColor: {r: 0.1, g: 0.31, b: 0.45, a: 1}
+    - _SideColor: {r: 0.45, g: 0.76, b: 0.9, a: 1}
+    - _TopTint: {r: 0.95, g: 0.99, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: SunlitCanopyCompote
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.food.sunlit_canopy_compote
+  resourceName: Sunlit Canopy Compote
+  description: Velvety sunlit tropical fruit compote steeped in pure nectar and dried
+    forest berries.
+  icon: {fileID: 21300000, guid: dd7a45f4888bf554f988bb317872bf6b, type: 3}
+  resourceColor: {r: 0.9843137, g: 0.57254905, b: 0.23529412, a: 1}
+  hexColor: '#FB923C'
+  baseValue: 240
+  maxStackSize: 999

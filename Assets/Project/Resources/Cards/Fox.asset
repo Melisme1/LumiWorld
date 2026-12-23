@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Fox
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardID: creature_fox
-  cardName: "Cáo"
+  cardName: Fox
   cardImage: {fileID: 21300000, guid: c0c1d2e3f4a500190019000000000019, type: 3}
   cardType: 0
   baseScore: 2
   alwaysBaseScore: 0
-  shopPrice: 50
+  shopPrice: 170
   placementFee: 10
   prefabToPlace: {fileID: 7181911848354186262, guid: c8429846cd809bd4baa1bcdf3118bd18, type: 3}
   placementOffset: {x: 0, y: 0, z: 0}

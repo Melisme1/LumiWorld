@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: FlowerPowderRecipe
   m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
   recipeID: recipe.herbal.flower_powder
-  recipeName: "Herbal Flower Powder"
-  description: "Finely ground blend of wild daisies and dandelions, soothing and calming for wild creatures."
+  recipeName: Herbal Flower Powder
+  description: Finely ground blend of wild daisies and dandelions, soothing and calming
+    for wild creatures.
   category: 2
   recipeIcon: {fileID: 21300000, guid: 36cbc0e659964704bcd5a3ba21d67d76, type: 3}
   outputResource: {fileID: 11400000, guid: f0010001000100010001000100010010, type: 2}

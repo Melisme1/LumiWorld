@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: AuroraPanaceaElixir
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.herbal.aurora_panacea_elixir
+  resourceName: Aurora Panacea Elixir
+  description: An iridescent celestial elixir uniting aurora dew and herbal essences
+    to restore any creature instantly.
+  icon: {fileID: 21300000, guid: 248b9e852e18563f6086c2e6303deef2, type: 3}
+  resourceColor: {r: 0.42352942, g: 0.91764706, b: 0.84705883, a: 1}
+  hexColor: '#6CEAD8'
+  baseValue: 380
+  maxStackSize: 999

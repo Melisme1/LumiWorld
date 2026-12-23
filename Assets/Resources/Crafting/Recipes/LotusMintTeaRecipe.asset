@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ce1d5d2ee04151830710c13684b321, type: 3}
+  m_Name: LotusMintTeaRecipe
+  m_EditorClassIdentifier: Assembly-CSharp::LumiWorld.Economy.Crafting.CraftingRecipeData
+  recipeID: recipe.herbal.lotus_mint_tea
+  recipeName: "Lotus-Mint Herbal Tea"
+  description: "Soothing fragrant infusion blending lotus leaves, cool water mint, and dried dandelion petals."
+  category: 2
+  recipeIcon: {fileID: 21300000, guid: 0a6ed5de5fd475449b60c03908b8795e, type: 3}
+  outputResource: {fileID: 11400000, guid: e3000004000000000000000000000004, type: 2}
+  outputAmount: 1
+  inputs:
+  - resourceId: resource.lilywater.lotus_leaves
+    amount: 3
+  - resourceId: resource.lilywater.water_mint
+    amount: 3
+  - resourceId: resource.bloomfield.dried_dandelion
+    amount: 2
+  - resourceId: resource.streamstone.spring_water
+    amount: 2
+  isEdible: 0
+  craftDurationSeconds: 18
+  feedingExpBonus: 0

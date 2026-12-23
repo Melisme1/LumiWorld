@@ -18,5 +18,5 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 78f4202044e0f174baff894c7b0e9d83, type: 3}
   resourceColor: {r: 1, g: 1, b: 1, a: 1}
   hexColor: '#FFFFFF'
-  baseValue: 0
+  baseValue: 14
   maxStackSize: 999

@@ -4,7 +4,29 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// Cấu hình trọng số cấp sao của Thú Đầu Đàn (Alpha Leader) theo từng Mốc Tiến Trình (Milestone)
+/// Bậc độ khó cho Wild Alpha và Minigame thu phục (1..5).
+/// Tách biệt hoàn toàn với Quality Rank (1★–5★) và Rarity (CardRarity) của thú nuôi.
+/// </summary>
+public enum AnimalDifficulty
+{
+    [InspectorName("Tier 1 - Easy")]
+    Easy = 1,
+
+    [InspectorName("Tier 2 - Normal")]
+    Normal = 2,
+
+    [InspectorName("Tier 3 - Hard")]
+    Hard = 3,
+
+    [InspectorName("Tier 4 - Expert")]
+    Expert = 4,
+
+    [InspectorName("Tier 5 - Master")]
+    Master = 5
+}
+
+/// <summary>
+/// Cấu hình trọng số độ khó của Thú Đầu Đàn (Alpha Leader) theo từng Mốc Tiến Trình (Milestone)
 /// </summary>
 [Serializable]
 public class MilestoneRankWeight
@@ -90,9 +112,9 @@ public class WildIncidentConfig : ScriptableObject
     public List<BiomeSpeciesMapping> biomeSpeciesMappings = new List<BiomeSpeciesMapping>();
 
     /// <summary>
-    /// Tính toán Rank của Thú Đầu Đàn (Alpha Leader) dựa trên Tiến trình người chơi
+    /// Tính toán độ khó của Thú Đầu Đàn (Alpha Leader) dựa trên Tiến trình người chơi
     /// </summary>
-    public AnimalRank RollAlphaRank(int playerMilestoneIndex)
+    public AnimalDifficulty RollAlphaRank(int playerMilestoneIndex)
     {
         MilestoneRankWeight selectedWeight = null;
         // Tìm cấu hình phù hợp với milestone cao nhất mà người chơi đã đạt được
@@ -107,24 +129,24 @@ public class WildIncidentConfig : ScriptableObject
             }
         }
 
-        if (selectedWeight == null) return AnimalRank.Common;
+        if (selectedWeight == null) return AnimalDifficulty.Easy;
 
         float totalWeight = selectedWeight.weight1Star + selectedWeight.weight2Star +
                             selectedWeight.weight3Star + selectedWeight.weight4Star + selectedWeight.weight5Star;
-        if (totalWeight <= 0f) return AnimalRank.Common;
+        if (totalWeight <= 0f) return AnimalDifficulty.Easy;
 
         float roll = Random.Range(0f, totalWeight);
-        if (roll < selectedWeight.weight1Star) return AnimalRank.Common;
+        if (roll < selectedWeight.weight1Star) return AnimalDifficulty.Easy;
         roll -= selectedWeight.weight1Star;
 
-        if (roll < selectedWeight.weight2Star) return AnimalRank.Uncommon;
+        if (roll < selectedWeight.weight2Star) return AnimalDifficulty.Normal;
         roll -= selectedWeight.weight2Star;
 
-        if (roll < selectedWeight.weight3Star) return AnimalRank.Rare;
+        if (roll < selectedWeight.weight3Star) return AnimalDifficulty.Hard;
         roll -= selectedWeight.weight3Star;
 
-        if (roll < selectedWeight.weight4Star) return AnimalRank.Epic;
-        return AnimalRank.Legendary;
+        if (roll < selectedWeight.weight4Star) return AnimalDifficulty.Expert;
+        return AnimalDifficulty.Master;
     }
 
     /// <summary>

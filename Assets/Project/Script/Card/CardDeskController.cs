@@ -136,6 +136,18 @@ public class CardDeskController : MonoBehaviour
 
     private void Start()
     {
+        // Khi đi thăm đảo, khay thẻ không được dựng nhưng Image của CardDesk trong scene vẫn bật
+        // raycast và nằm đè lên tay thẻ chướng ngại, làm không kéo được thẻ. Tắt nó đi.
+        if (WorldLaunch.IsVisit)
+        {
+            Image deskImg = GetComponent<Image>();
+            if (deskImg != null)
+            {
+                deskImg.raycastTarget = false;
+                deskImg.enabled = false;
+            }
+        }
+
         BuildCardTrayUI();
         StartCoroutine(SpawnCards());
     }
@@ -600,7 +612,7 @@ public class CardDeskController : MonoBehaviour
         {
             if (card == null) continue;
             CardUI ui = card.GetComponent<CardUI>();
-            if (ui == null || !BelongsToActiveIsland(ui.CardData)) continue;
+            if (ui == null || ui.CardData == null || ui.CardData.IsBreedingCatalyst() || !BelongsToActiveIsland(ui.CardData)) continue;
             TrayCategory cat = ClassifyCard(ui.CardData);
             countsByCat[cat] = countsByCat[cat] + Mathf.Max(1, ui.Count);
         }
@@ -777,7 +789,8 @@ public class CardDeskController : MonoBehaviour
         foreach (GameObject card in cards)
         {
             CardUI ui = card.GetComponent<CardUI>();
-            bool match = ui != null && BelongsToActiveIsland(ui.CardData) && ClassifyCard(ui.CardData) == activeCategory;
+            bool match = ui != null && ui.CardData != null && !ui.CardData.IsBreedingCatalyst() &&
+                         BelongsToActiveIsland(ui.CardData) && ClassifyCard(ui.CardData) == activeCategory;
             if (match)
             {
                 visibleCards.Add(card);
@@ -1133,8 +1146,31 @@ public class CardDeskController : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Thẻ "Lower Land" cũ đã gộp vào "Raise / Lower Land" (đổi được cả hai hướng). Đảo mới hay quà nào còn phát Lower
+    /// thì đổi sang Raise / Lower, để tay bài không có 2 chồng thẻ giống hệt nhau.
+    /// </summary>
+    private static CardData RedirectMergedCard(CardData cardData)
+    {
+        if (cardData == null) return null;
+        if (string.Equals(cardData.cardID, "terraform.lower", System.StringComparison.OrdinalIgnoreCase))
+        {
+            CardData raiseLower = CardCatalog.Instance != null ? CardCatalog.Instance.Find("terraform.raise") : null;
+            return raiseLower != null ? raiseLower : cardData;
+        }
+        // Thẻ thú bản cũ/trùng (vd Reedle creature_mudskipper) -> bản chính thức trong SpeciesMappingRegistry.
+        string canonicalId = ObsoleteHybridMigration.CanonicalCreatureCardId(cardData.cardID);
+        if (!string.IsNullOrEmpty(canonicalId) && !string.Equals(canonicalId, cardData.cardID, System.StringComparison.OrdinalIgnoreCase))
+        {
+            CardData canonical = CardCatalog.Instance != null ? CardCatalog.Instance.Find(canonicalId) : null;
+            if (canonical != null) return canonical;
+        }
+        return cardData;
+    }
+
     public bool AddCardsWithoutSaving(CardData cardData, int count)
     {
+        cardData = RedirectMergedCard(cardData);
         if (!HandReady || cardData == null || count <= 0) return false;
         string key = GetCardKey(cardData);
         int heldBefore = GetHeldCount(key);
@@ -1239,11 +1275,15 @@ public class CardDeskController : MonoBehaviour
 
     public void AddRewardCard(CardData cardData)
     {
+        cardData = RedirectMergedCard(cardData);
         if (cardData == null)
         {
             Debug.LogWarning("CardDeskController: Reward CardData is null.");
             return;
         }
+
+        // Normalize dual-phase alternate cards (e.g. restored EdenNight) back into their shared base inventory stack (EdenDay).
+        cardData = cardData.GetInventoryCard();
 
         if (cardPrefab == null || cardContainer == null)
         {
@@ -1437,6 +1477,7 @@ public class CardDeskController : MonoBehaviour
     public static string GetCardKey(CardData data)
     {
         if (data == null) return string.Empty;
+        data = data.GetInventoryCard();
         if (!string.IsNullOrEmpty(data.cardID))
         {
             if (string.Equals(data.cardID, "creature_lotusswan", StringComparison.OrdinalIgnoreCase) ||

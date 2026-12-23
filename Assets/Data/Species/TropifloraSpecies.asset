@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
+  m_Name: TropifloraSpecies
+  m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
+  speciesID: tropiflora
+  speciesName: Tropiflora
+  description: "B\u00e1o hoa ch\u00faa t\u1ec3 t\u00e1n r\u1eebng nhi\u1ec7t \u0111\u1edbi r\u1ef1c \u00e1nh n\u1eafng v\u00e0ng\u2013l\u1ee5c, che ch\u1edf r\u1eebng m\u01b0a kh\u1ecfi h\u1ecfa ho\u1ea1n v\u00e0 ban m\u00f9a m\u00e0ng b\u1ed9i thu g\u1ea5p \u0111\u00f4i."
+  locomotionType: 0
+  baseWalkSpeed: 0.55
+  baseRunSpeed: 1.05
+  flightAltitude: 1.35
+  personalRadius: 0.34
+  yOffset: 0
+  baseResourceAmount: 1
+  baseProductionInterval: 25
+  weight1Star: 50
+  weight2Star: 28
+  weight3Star: 14
+  weight4Star: 6
+  weight5Star: 2
+  traitPool: 000000000100000002000000030000000400000005000000

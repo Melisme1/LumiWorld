@@ -1,0 +1,4 @@
+https://lumiworld-tanh.vercel.app/ 200
+https://lumiworld-tanh.vercel.app/topup/ 200
+https://lumiworld-tanh.vercel.app/health 503
+https://lumiworld-api-tanh.vercel.app/health 503

@@ -128,7 +128,7 @@ public sealed class WorldMapRegionCatalog : ScriptableObject
                 spriteResourcePath = "UI/Production/WorldMap/W03_island_desert",
                 normalizedPos = new Vector2(0.265f, 0.775f),
                 heightRatio = 0.35f,
-                isAvailableInGame = false,
+                isAvailableInGame = true,
                 labelOffsetY = -0.49f,
                 pinOffsets = new[]
                 {
@@ -141,11 +141,11 @@ public sealed class WorldMapRegionCatalog : ScriptableObject
             new RegionEntry
             {
                 regionId = "frost",
-                displayName = "Frostspire",
+                displayName = "Frostveil",
                 spriteResourcePath = "UI/Production/WorldMap/W05_island_frost",
                 normalizedPos = new Vector2(0.795f, 0.780f),
                 heightRatio = 0.35f,
-                isAvailableInGame = false,
+                isAvailableInGame = true,
                 labelOffsetY = -0.49f,
                 pinOffsets = new[]
                 {
@@ -157,12 +157,12 @@ public sealed class WorldMapRegionCatalog : ScriptableObject
             },
             new RegionEntry
             {
-                regionId = "coral",
-                displayName = "Coral Deep",
-                spriteResourcePath = "UI/Production/WorldMap/W04_island_coral",
+                regionId = "solumbra",
+                displayName = "Solumbra",
+                spriteResourcePath = "UI/Production/WorldMap/W06_island_solumbra",
                 normalizedPos = new Vector2(0.790f, 0.268f),
-                heightRatio = 0.34f,
-                isAvailableInGame = false,
+                heightRatio = 0.35f,
+                isAvailableInGame = true,
                 labelOffsetY = -0.49f,
                 pinOffsets = new[]
                 {
@@ -176,10 +176,10 @@ public sealed class WorldMapRegionCatalog : ScriptableObject
 
         cat.routes = new List<SeaRoute>
         {
-            new SeaRoute { fromRegionId = "starter", toRegionId = "wet",    activeRoute = true,  curveBend = -0.07f },
-            new SeaRoute { fromRegionId = "starter", toRegionId = "desert", activeRoute = false, curveBend =  0.04f },
-            new SeaRoute { fromRegionId = "wet",     toRegionId = "frost",  activeRoute = false, curveBend = -0.04f },
-            new SeaRoute { fromRegionId = "wet",     toRegionId = "coral",  activeRoute = false, curveBend =  0.04f }
+            new SeaRoute { fromRegionId = "starter", toRegionId = "wet",      activeRoute = true,  curveBend = -0.07f },
+            new SeaRoute { fromRegionId = "wet",     toRegionId = "desert",   activeRoute = true,  curveBend =  0.04f },
+            new SeaRoute { fromRegionId = "desert",  toRegionId = "frost",    activeRoute = true,  curveBend = -0.05f },
+            new SeaRoute { fromRegionId = "frost",   toRegionId = "solumbra", activeRoute = true,  curveBend =  0.06f }
         };
 
         return cat;

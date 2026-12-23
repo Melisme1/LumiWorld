@@ -13,8 +13,10 @@ namespace LumiWorld.Acs
             if (string.IsNullOrEmpty(id)) return fallback ?? "";
             string lower = id.ToLowerInvariant();
 
-            // 15 Thành phẩm chế biến (Crafted Products)
+            // 17 Thành phẩm chế biến (Crafted Products)
             if (lower.Contains("tender_leaves_crispy") || lower.Contains("la non rang") || lower.Contains("la_non_rang")) return "Crispy Roasted Leaves";
+            if (lower.Contains("daisy_pollen_bites")) return "Daisy Pollen Bites";
+            if (lower.Contains("toasted_lichen_crisps")) return "Toasted Lichen Crisps";
             if (lower.Contains("roasted_acorns") || lower.Contains("hat soi rang") || lower.Contains("hat_soi_rang")) return "Roasted Acorns";
             if (lower.Contains("dried_raspberries") || lower.Contains("mam xoi say") || lower.Contains("mam_xoi_say")) return "Dried Raspberries";
             if (lower.Contains("dried_mountain_blueberries") || lower.Contains("viet quat say") || lower.Contains("viet_quat_say")) return "Dried Mountain Blueberries";
@@ -29,6 +31,91 @@ namespace LumiWorld.Acs
             if (lower.Contains("pressed_flower_paper") || lower.Contains("giay hoa ep") || lower.Contains("giay_hoa_ep")) return "Pressed Flower Paper";
             if (lower.Contains("scented_paper") || lower.Contains("giay thom") || lower.Contains("giay_thom")) return "Lavender Scented Paper";
             if (lower.Contains("wild_berry_nut_cake") || lower.Contains("banh hat qua rung") || lower.Contains("banh_hat_qua_rung")) return "Forest Berry Nut Cake";
+
+            // 6 Tài nguyên hiếm (Epic/Legend Rare Drops) & 6 Thành phẩm thượng hạng
+            if (lower.Contains("gale_blossom_pollen")) return "Gale Blossom Pollen";
+            if (lower.Contains("aqua_quartz_relic")) return "Aqua-Quartz Relic";
+            if (lower.Contains("sylvan_essence")) return "Sylvan Essence";
+            if (lower.Contains("prism_feather")) return "Prism Feather";
+            if (lower.Contains("lotus_dew_pearl")) return "Lotus Dew Pearl";
+            if (lower.Contains("golden_canopy_fruit")) return "Golden Canopy Fruit";
+            if (lower.Contains("gilded_blossom_tart")) return "Gilded Blossom Tart";
+            if (lower.Contains("sunlit_canopy_compote")) return "Sunlit Canopy Compote";
+            if (lower.Contains("sylvan_elixir")) return "Sylvan Revitalizing Elixir";
+            if (lower.Contains("lotus_dew_perfume")) return "Lotus Dew Perfume";
+            if (lower.Contains("prismatic_parchment")) return "Prismatic Pressed Parchment";
+            if (lower.Contains("aqua_quartz_cameo")) return "Polished Aqua-Quartz Cameo";
+
+            // 14 Thành phẩm chế biến liên kết Đảo 2–3
+            if (lower.Contains("cane_syrup")) return "Cane Syrup";
+            if (lower.Contains("glazed_ceramic_vessel")) return "Glazed Ceramic Vessel";
+            if (lower.Contains("tropical_cacao_bites")) return "Tropical Cacao Bites";
+            if (lower.Contains("lotus_mint_tea")) return "Lotus-Mint Herbal Tea";
+            if (lower.Contains("spiced_date_pear_jam")) return "Spiced Date-Pear Jam";
+            if (lower.Contains("desert_crystal_glass")) return "Desert Crystal Glass";
+            if (lower.Contains("baobab_pomegranate_tart")) return "Baobab Pomegranate Tart";
+            if (lower.Contains("saffron_cactus_elixir")) return "Saffron Cactus Elixir";
+            if (lower.Contains("gilded_sun_amber_flask")) return "Gilded Sun-Amber Flask";
+            if (lower.Contains("kopje_terracotta_amphora")) return "Kopje Terracotta Amphora";
+            if (lower.Contains("desert_myrrh_incense")) return "Desert Myrrh Incense";
+            if (lower.Contains("royal_oasis_feast")) return "Royal Oasis Feast";
+            if (lower.Contains("mirage_opal_mirror")) return "Mirage Opal Mirror";
+            if (lower.Contains("obsidian_magma_reliquary")) return "Obsidian Magma Reliquary";
+
+            // 24 Tài nguyên thô Đảo 3 (Ember Dune)
+            if (lower.Contains("golden_silica_sand")) return "Golden Silica Sand";
+            if (lower.Contains("sun_gold_dust")) return "Sun-Gold Dust";
+            if (lower.Contains("prickly_pear")) return "Prickly Pear";
+            if (lower.Contains("raw_sun_amber")) return "Raw Sun-Amber";
+            if (lower.Contains("saffron_threads")) return "Saffron Threads";
+            if (lower.Contains("cactus_blossom")) return "Cactus Blossom";
+            if (lower.Contains("baobab_pod")) return "Baobab Pod";
+            if (lower.Contains("kopje_red_ochre")) return "Kopje Red Ochre";
+            if (lower.Contains("sun_citrine")) return "Sun-Citrine";
+            if (lower.Contains("marula_fruit")) return "Marula Fruit";
+            if (lower.Contains("myrrh_resin")) return "Myrrh Resin";
+            if (lower.Contains("flame_lily")) return "Flame Lily";
+            if (lower.Contains("oasis_salt_crystal")) return "Oasis Salt Crystal";
+            if (lower.Contains("golden_dates")) return "Golden Dates";
+            if (lower.Contains("mirage_opal")) return "Mirage Opal";
+            if (lower.Contains("mirror_quartz")) return "Mirror Quartz";
+            if (lower.Contains("oasis_pomegranate")) return "Oasis Pomegranate";
+            if (lower.Contains("adenium_bloom")) return "Adenium Bloom";
+            if (lower.Contains("sulfur_crystal")) return "Sulfur Crystal";
+            if (lower.Contains("ember_charcoal")) return "Ember Charcoal";
+            if (lower.Contains("hex_basalt")) return "Hex Basalt";
+            if (lower.Contains("obsidian_shards")) return "Obsidian Shards";
+            if (lower.Contains("ember_pepper")) return "Ember Pepper";
+            if (lower.Contains("magma_core")) return "Magma Core";
+
+            // 10 Thành phẩm chế biến liên kết Đảo 4 (Frostveil F1–F10)
+            if (lower.Contains("berry_snowball_gelato")) return "Berry Snowball Gelato";
+            if (lower.Contains("iced_frost_lotus_cooler")) return "Iced Frost-Lotus Cooler";
+            if (lower.Contains("grand_aurora_cloudberry_parfait")) return "Grand Aurora Cloudberry Parfait";
+            if (lower.Contains("cryo_polished_lens")) return "Cryo-Polished Lens";
+            if (lower.Contains("star_silver_filigree")) return "Star-Silver Filigree";
+            if (lower.Contains("hearth_bell_warming_tonic")) return "Hearth-Bell Warming Tonic";
+            if (lower.Contains("aurora_panacea_elixir")) return "Aurora Panacea Elixir";
+            if (lower.Contains("frost_blossom_windchime")) return "Frost-Blossom Windchime";
+            if (lower.Contains("glacial_prism_astrolabe")) return "Glacial Prism Astrolabe";
+            if (lower.Contains("celestial_moon_reliquary")) return "Celestial Moon Reliquary";
+
+            // 15 Tài nguyên thô Đảo 4 (Frostveil)
+            if (lower.Contains("crystal_snow_blossom")) return "Crystal Snow-Blossom";
+            if (lower.Contains("glacier_ice_cube")) return "Glacier Ice Cube";
+            if (lower.Contains("rime_ice_resin")) return "Rime-Ice Resin";
+            if (lower.Contains("arctic_cloudberry")) return "Arctic Cloudberry";
+            if (lower.Contains("arctic_ice_pearl")) return "Arctic Ice-Pearl";
+            if (lower.Contains("frost_lotus_root")) return "Frost-Lotus Root";
+            if (lower.Contains("glacial_lotus_nectar")) return "Glacial Lotus-Nectar";
+            if (lower.Contains("arctic_ice_kelp")) return "Arctic Ice-Kelp";
+            if (lower.Contains("powder_snowball")) return "Powder Snowball";
+            if (lower.Contains("alpine_blue_slate")) return "Alpine Blue-Slate";
+            if (lower.Contains("solfrost_bell_herb")) return "Solfrost Bell-Herb";
+            if (lower.Contains("spire_ice_quartz")) return "Spire Ice-Quartz";
+            if (lower.Contains("aurora_prism_shard")) return "Aurora Prism Shard";
+            if (lower.Contains("lunar_silver_frost_dust")) return "Lunar Silver-Frost Dust";
+            if (lower.Contains("celestial_aurora_dew")) return "Celestial Aurora Dew";
 
             // Nguyên liệu thô (Raw Materials)
             if (lower.Contains("oak_wood") || lower.Contains("go_soi") || lower.Contains("oak")) return "Oak Wood";
@@ -67,8 +154,10 @@ namespace LumiWorld.Acs
             if (string.IsNullOrEmpty(id)) return fallback ?? "";
             string lower = id.ToLowerInvariant();
 
-            // 15 Thành phẩm chế biến
+            // 17 Thành phẩm chế biến
             if (lower.Contains("tender_leaves_crispy")) return "Crispy, aromatic roasted leaves, a favorite crunchy snack for flying squirrels and forest creatures.";
+            if (lower.Contains("daisy_pollen_bites")) return "Warm golden baked bites dusted with sweet daisy pollen, a nourishing starter meal for meadow creatures.";
+            if (lower.Contains("toasted_lichen_crisps")) return "Crisp toasted highland lichen chips with a savory earthy aroma for breezy plateau creatures.";
             if (lower.Contains("roasted_acorns")) return "Aromatic, toasted wild acorns rich in healthy fats and energizing nutrients for creatures.";
             if (lower.Contains("dried_raspberries")) return "Sweet and tangy wild raspberries concentrated with nutrients through gentle breeze drying.";
             if (lower.Contains("dried_mountain_blueberries")) return "Tender, chewy dried highland blueberries that stimulate the appetite of winged creatures.";
@@ -76,13 +165,54 @@ namespace LumiWorld.Acs
             if (lower.Contains("nectar_essence")) return "Distilled floral nectar condensed into luminous, fragrant golden drops.";
             if (lower.Contains("wheat_flour")) return "Finely milled golden wheat flour, the fundamental base for hearty baked goods.";
             if (lower.Contains("herbal_flower_powder")) return "Finely ground blend of wild daisies and dandelions, soothing and calming for wild creatures.";
-            if (lower.Contains("bark_paper")) return "Sturdy rustic parchment handcrafted from fallen oak bark and wood fibers.";
+            if (lower.Contains("bark_paper")) return "Sturdy rustic parchment handcrafted from oak wood fibers.";
             if (lower.Contains("dried_wild_berries_mix") || lower.Contains("berries_mix")) return "A delightful blend of sweet wild raspberries and tangy highland blueberries.";
             if (lower.Contains("honey_glazed_acorns")) return "Crunchy roasted acorns glazed with sweet floral nectar essence, irresistible and wholesome.";
             if (lower.Contains("wild_herbal_syrup") || lower.Contains("forest_syrup")) return "Concocted from nectar essence, aromatic rosemary, and juniper berries to restore vigor.";
             if (lower.Contains("pressed_flower_paper")) return "Artisanal bark parchment delicately embedded with vibrant dried daisy petals.";
             if (lower.Contains("scented_paper")) return "Fine bark paper infused with soothing lavender blossoms, retaining a long-lasting floral fragrance.";
             if (lower.Contains("wild_berry_nut_cake")) return "A masterwork delicacy uniting ingredients from all three biomes: glazed acorns, dried berries, and golden baked flour.";
+
+            // 6 Tài nguyên hiếm & 6 Thành phẩm thượng hạng
+            if (lower.Contains("gale_blossom_pollen")) return "Luminous golden blossom pollen gathered where Breezehorn watches over Bloomfield.";
+            if (lower.Contains("aqua_quartz_relic")) return "Translucent aquamarine crystal cluster unearthed in Streamstone under Karstshell's care.";
+            if (lower.Contains("sylvan_essence")) return "Crystallized emerald vitality formed within Sylvaegis's sanctuary aura.";
+            if (lower.Contains("prism_feather")) return "Iridescent seven-hued plume drifted along Prismagale's gale ward.";
+            if (lower.Contains("lotus_dew_pearl")) return "Rose-tinted pearlescent dewdrop distilled beneath Seraphin's spring blessing.";
+            if (lower.Contains("golden_canopy_fruit")) return "Sun-ripened jewel fruit harvested beneath Tropiflora's sunlit canopy.";
+            if (lower.Contains("gilded_blossom_tart")) return "An artisanal honey-glazed tartlet dusted with Gale Blossom Pollen, prized by gourmands and creatures alike.";
+            if (lower.Contains("sunlit_canopy_compote")) return "Velvety sunlit tropical fruit compote steeped in pure nectar and dried forest berries.";
+            if (lower.Contains("sylvan_elixir")) return "A luminous emerald restorative draught infused with Sylvan Essence and wild herbal syrup.";
+            if (lower.Contains("lotus_dew_perfume")) return "A luxury iridescent floral perfume blended from Lotus Dew Pearl, flower powder, and clear spring water.";
+            if (lower.Contains("prismatic_parchment")) return "A collector's handmade pressed-flower scroll sealed with a shimmering Prism Feather.";
+            if (lower.Contains("aqua_quartz_cameo")) return "A finely polished aquamarine brooch inlaid with golden dried dandelion petals.";
+
+            // 10 Thành phẩm Đảo 4 (Frostveil F1–F10) & 15 Tài nguyên thô Đảo 4
+            if (lower.Contains("berry_snowball_gelato")) return "Chilled snowball gelato drizzled with sweet nectar essence and tangy dried forest raspberries.";
+            if (lower.Contains("iced_frost_lotus_cooler")) return "Refreshing glacial lotus-root infusion steeped over crystal glacier ice cubes and clear spring water.";
+            if (lower.Contains("grand_aurora_cloudberry_parfait")) return "A dazzling layered parfait uniting alpine snowballs, golden cloudberries, tropical cacao, and aurora prism sugar.";
+            if (lower.Contains("cryo_polished_lens")) return "A razor-clear optical lens ground from spire ice-quartz and desert crystal glass using glacial ice cooling.";
+            if (lower.Contains("star_silver_filigree")) return "Delicate lunar silver filigree forged over blue-slate molds with ember charcoal warmth.";
+            if (lower.Contains("hearth_bell_warming_tonic")) return "A soothing golden warming draught brewed from Solfrost Bell-Herb and ember pepper to dispel frost chill.";
+            if (lower.Contains("aurora_panacea_elixir")) return "An iridescent celestial elixir uniting aurora dew and herbal essences to restore any creature instantly.";
+            if (lower.Contains("frost_blossom_windchime")) return "A melodic chime of crystal snow-blossoms and arctic ice-pearls hung from artisan bark paper ribbons.";
+            if (lower.Contains("glacial_prism_astrolabe")) return "A precision celestial astrolabe pairing a cryo-polished lens with mirage opal mirrors and blue-slate rings.";
+            if (lower.Contains("celestial_moon_reliquary")) return "A masterwork crescent reliquary cradling celestial aurora dew atop gilded sun-amber filigree.";
+            if (lower.Contains("crystal_snow_blossom")) return "A six-petaled translucent crystal blossom gathered among Crystalglade's shimmering canopy.";
+            if (lower.Contains("glacier_ice_cube")) return "Pure, slow-melting glacial ice cubes prized for chilled infusions and optical craftsmanship.";
+            if (lower.Contains("rime_ice_resin")) return "Frozen aquamarine sap beads preserving delicate star-shaped frost crystals within.";
+            if (lower.Contains("arctic_cloudberry")) return "Sunlit honey-amber cloudberries nestled inside frost-rimmed boreal calyx leaves.";
+            if (lower.Contains("arctic_ice_pearl")) return "A lustrous pearlescent ice-pearl formed inside dark midnight-slate glacial shells.";
+            if (lower.Contains("frost_lotus_root")) return "Crisp chilled lotus rhizome revealing a symmetrical seven-hole frost-jade cross section.";
+            if (lower.Contains("glacial_lotus_nectar")) return "Silky iridescent lotus nectar shimmering with cool turquoise and pastel violet hues.";
+            if (lower.Contains("arctic_ice_kelp")) return "Broad deep-teal marine kelp ribbons fringed with sparkling frost-lace crystals.";
+            if (lower.Contains("powder_snowball")) return "Soft, freshly packed alpine snowballs gathered beneath Frostspire's fluttering snow spirits.";
+            if (lower.Contains("alpine_blue_slate")) return "Dense blue-charcoal alpine slate slabs cleaved cleanly with pale glacial frost edges.";
+            if (lower.Contains("solfrost_bell_herb")) return "A rare arched alpine herb bearing three frosted crystal bells that glow with gentle golden warmth.";
+            if (lower.Contains("spire_ice_quartz")) return "Towering cobalt-azure hexagonal ice-quartz prisms rooted in dark Frostspire slate.";
+            if (lower.Contains("aurora_prism_shard")) return "An iridescent diamond-cut aurora prism blade shed along Auroradon's celestial trail.";
+            if (lower.Contains("lunar_silver_frost_dust")) return "Fine platinum-silver starlight frost dust drifting in crescent curves beneath Cresselune.";
+            if (lower.Contains("celestial_aurora_dew")) return "A radiant faceted droplet of condensed northern lights formed in the sanctuary of Aurorafield.";
 
             // Nguyên liệu thô
             if (lower.Contains("oak_wood")) return "Sturdy oak timber harvested from ancient Leafwood trees.";
@@ -116,6 +246,14 @@ namespace LumiWorld.Acs
             if (lower.Contains("lilywater")) return "Lilywater";
             if (lower.Contains("streamstone")) return "Streamstone";
             if (lower.Contains("rainleaf")) return "Rainleaf";
+            if (lower.Contains("sundunes")) return "Sundunes";
+            if (lower.Contains("savannah")) return "Savannah";
+            if (lower.Contains("oasis")) return "Oasis";
+            if (lower.Contains("ember")) return "Ember";
+            if (lower.Contains("crystalglade")) return "Crystalglade";
+            if (lower.Contains("frostspire")) return "Frostspire";
+            if (lower.Contains("driftfloe")) return "Driftfloe";
+            if (lower.Contains("aurorafield")) return "Aurorafield";
             if (lower.Contains("dong co") || lower.Contains("đồng cỏ") || lower.Contains("meadow") || lower.Contains("plain")) return "Meadows";
             if (lower.Contains("che bien") || lower.Contains("chế biến") || lower.Contains("craft") || lower.Contains("workshop")) return "Crafting";
             return biome;
@@ -228,8 +366,7 @@ namespace LumiWorld.Acs
             {
                 string name = catalog.speciesRegistry.TryGetActiveBySpeciesId(resident.speciesId, out var mapping) ? mapping.displayName : resident.speciesId;
                 var care = readCare?.Invoke(resident.individualId);
-                string condition = care == null ? "" : care.Status == CreatureHungerStatus.Hungry ? " · Hungry" :
-                    care.Status == CreatureHungerStatus.Eating ? care.WaitingForFood ? " · Waiting for Food" : " · Eating" : " · Healthy";
+                string condition = care == null ? "" : care.Status == CreatureHungerStatus.Hungry ? " · Hungry (Stopped)" : " · Working";
                 names.Add(name + " · " + (resident.role == AffinityRole.Primary ? "Primary" : "Secondary") + " · " + resident.qualityRank.ToString().Replace("Rank", "") + condition);
             }
             model.residents = names.Count == 0 ? "No residents." : string.Join("\n", names);

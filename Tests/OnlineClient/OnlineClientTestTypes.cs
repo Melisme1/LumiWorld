@@ -122,6 +122,7 @@ namespace UnityEngine
         public static int Max(int a, int b) => Math.Max(a, b);
         public static int Min(int a, int b) => Math.Min(a, b);
         public static float Max(float a, float b) => Math.Max(a, b);
+        public static float Min(float a, float b) => Math.Min(a, b);
         public static int Clamp(int value, int min, int max) => value < min ? min : (value > max ? max : value);
         public static float Clamp01(float value) => value < 0f ? 0f : (value > 1f ? 1f : value);
         public static int CeilToInt(float value) => (int)Math.Ceiling(value);
@@ -133,6 +134,7 @@ namespace UnityEngine
     {
         public static float NextValue = 0.5f;
         public static float value => NextValue;
+        public static int Range(int minInclusive, int maxExclusive) => minInclusive;
     }
 
     public static class Resources
@@ -193,12 +195,31 @@ namespace UnityEngine
 
 namespace LumiWorld.Acs
 {
+    public enum EcologicalTemperament { Neutral = 0, Passive = 1, Aggressive = 2 }
+
     public class BiomeSurface { }
     public class HabitatCatalogEntryStub { public HabitatIsland island; public CardData natureCard; }
     public class ResourceCatalogEntryStub { public BiomeAffinity affinity; }
+    public class SpeciesMappingEntry
+    {
+        public string gddKey;
+        public AnimalSpeciesData species;
+        public BiomeAffinity primaryAffinity;
+        public bool IsActive => true;
+    }
+    public class SpeciesMappingRegistry
+    {
+        public List<SpeciesMappingEntry> entries = new List<SpeciesMappingEntry>();
+        public bool TryGetActiveBySpeciesId(string speciesId, out SpeciesMappingEntry entry)
+        {
+            entry = entries.Find(e => e != null && e.IsActive && e.species != null && string.Equals(e.species.speciesID, speciesId, StringComparison.OrdinalIgnoreCase));
+            return entry != null;
+        }
+    }
     public class HabitatCatalogStub
     {
         public readonly List<HabitatCatalogEntryStub> habitats = new List<HabitatCatalogEntryStub>();
+        public SpeciesMappingRegistry speciesRegistry = new SpeciesMappingRegistry();
         public ResourceCatalogEntryStub FindResource(string id) => null;
     }
     public class HabitatRuntimeManager
@@ -216,6 +237,8 @@ namespace LumiWorld.Acs.Islands
     {
         public string id;
         public bool allowsRain;
+        public HexCoordinates center;
+        public int clusterRadius = 2;
     }
 
     public class IslandCatalogStub
@@ -320,6 +343,14 @@ public class ShopCatalog : UnityEngine.ScriptableObject
     public List<CardData> testCards = new List<CardData>();
 }
 
+// Stub: AchievementManager.AddHarmony cộng Harmony vào điểm đảo qua ScoreManager.
+public class ScoreManager : UnityEngine.MonoBehaviour
+{
+    public static ScoreManager Instance { get; set; }
+    public int BonusScore { get; private set; }
+    public void AddBonusScore(int points) { if (points != 0) BonusScore = System.Math.Max(0, BonusScore + points); }
+}
+
 public class CardDeskController : UnityEngine.MonoBehaviour
 {
     public static CardDeskController Instance { get; set; }
@@ -341,14 +372,47 @@ public class CardDeskController : UnityEngine.MonoBehaviour
 }
 
 public static class SaveSync { public static bool SavesSuspended; }
-public static class GemWallet { public static int SyncCalls; public static void SyncAchievementRewards() { SyncCalls++; } }
+public static class GemWallet
+{
+    public static int SyncCalls;
+    public static long Balance = 1000;
+    public static void SyncAchievementRewards() { SyncCalls++; }
+    public static bool CanAfford(long amount) => amount <= 0 || Balance >= amount;
+    public static void Spend(long amount, string reason, Action<bool, string> done)
+    {
+        if (amount <= 0) { done?.Invoke(true, null); return; }
+        if (Balance < amount) { done?.Invoke(false, "Not enough gems."); return; }
+        Balance -= amount;
+        done?.Invoke(true, null);
+    }
+}
 public class PlacedCard { public CardData cardData; }
 public class EconomySaveSystem
 {
     public static EconomySaveSystem Instance { get; set; }
     public EconomySaveData Progress = new EconomySaveData();
+    private readonly Dictionary<string, int> shopPurchaseCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> discoveredCreatures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public int GetShopPurchaseCount(string cardId) => !string.IsNullOrEmpty(cardId) && shopPurchaseCounts.TryGetValue(cardId, out int c) ? c : 0;
+    public void RecordShopPurchase(string cardId, int qty = 1)
+    {
+        if (string.IsNullOrEmpty(cardId) || qty <= 0) return;
+        shopPurchaseCounts[cardId] = GetShopPurchaseCount(cardId) + qty;
+    }
+    public bool IsCreatureDiscovered(string cardId) => !string.IsNullOrEmpty(cardId) && discoveredCreatures.Contains(cardId);
+    public void MarkCreatureDiscovered(string cardId) { if (!string.IsNullOrEmpty(cardId)) discoveredCreatures.Add(cardId); }
     public void MarkDirty() { }
     public bool SaveNow() => true;
+}
+
+public static class BreedingManager
+{
+    public static bool IsNewHybridKey(string key) => false;
+}
+
+public static class HexPlacementController
+{
+    public static HexCoordinates[] GetSuperHexOffsets(int clusterRadius) => Array.Empty<HexCoordinates>();
 }
 
 public class SettlementClusterManager : UnityEngine.MonoBehaviour
@@ -359,6 +423,7 @@ public class SettlementClusterManager : UnityEngine.MonoBehaviour
 
 public class HexWorldGenerator : UnityEngine.MonoBehaviour
 {
+    public readonly Dictionary<HexCoordinates, UnityEngine.GameObject> MapTiles = new Dictionary<HexCoordinates, UnityEngine.GameObject>();
 }
 
 public static class SaveSlot
@@ -374,7 +439,9 @@ public static class WorldShareService
 
 public class CardCatalog
 {
+    public static CardCatalog Instance { get; set; }
     private readonly Dictionary<string, CardData> map = new Dictionary<string, CardData>(StringComparer.Ordinal);
+    public IEnumerable<CardData> AllCards => map.Values;
     public void Register(CardData card)
     {
         if (card != null && !string.IsNullOrEmpty(card.cardID)) map[card.cardID] = card;
@@ -387,6 +454,7 @@ public class WorldSaveSystem
     public static readonly WorldSaveSystem Instance = new WorldSaveSystem();
     public readonly CardCatalog Cards = new CardCatalog();
     public bool IsWorldReady => true;
+    public bool SavesBlocked => false;
 }
 
 public class CreatureCareManager

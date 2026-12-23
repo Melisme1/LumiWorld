@@ -19,9 +19,16 @@ public class WorldSnapshot
     // Ô đã cháy thành tro: người thăm thấy ô đen, không có cây. Snapshot cũ không có trường này.
     public List<HexPointRecord> burned = new List<HexPointRecord>();
 
+    // Ô thành Frozen Ruins (Mưa đá / Bão tuyết Frostveil): người thăm thấy model đổ nát như chủ đảo. Snapshot cũ không có.
+    public List<HexPointRecord> frozenRuins = new List<HexPointRecord>();
+
     // Thiên tai đang chạy lúc Share (cháy rừng, lốc xoáy, hạn hán, vật cản...): người thăm thấy lửa, lốc,
     // khối vật cản và màu ô như chủ đảo. Chỉ để xem, không chạy hay lan. Snapshot cũ không có trường này.
     public List<SnapshotDisasterTile> disasterTiles = new List<SnapshotDisasterTile>();
+
+    // Biome đã ghép (tam giác 3/6/10 ô ở đảo Wet...) để người thăm thấy model biome như chủ đảo.
+    // Thành viên khớp theo placementId của SnapshotPlacement. Snapshot cũ không có: biome hiện từng ô lẻ.
+    public List<HabitatSaveRecord> habitats = new List<HabitatSaveRecord>();
 }
 
 [Serializable]
@@ -29,6 +36,8 @@ public class SnapshotDisasterTile
 {
     public int q, r;
     public bool hasObstacle;
+    public bool isFrozenRuins;
+    public bool isSolumbraRuins;
     public float aridity;
     public List<string> kinds = new List<string>(); // tên DisasterKind đang đánh dấu ô này
 }
@@ -50,6 +59,9 @@ public class SnapshotPlacement
     public int animalTrait;
     public int riverFlowStep = -1;
     public bool riverIsOrigin;
+    // placementId: để khớp thành viên biome (habitats); buildingLevel: cấp công trình. Snapshot cũ thiếu thì để mặc định.
+    public string placementId;
+    public int buildingLevel = 1;
 
     public static SnapshotPlacement From(PlacementRecord record) => new SnapshotPlacement
     {
@@ -57,6 +69,7 @@ public class SnapshotPlacement
         displayedScore = record.displayedScore, qualityRank = record.qualityRank,
         animalName = record.animalName, animalStar = record.animalStar, animalTrait = record.animalTrait,
         riverFlowStep = record.riverFlowStep, riverIsOrigin = record.riverIsOrigin,
+        placementId = record.placementId, buildingLevel = record.buildingLevel,
     };
 
     public PlacementRecord ToRecord() => new PlacementRecord
@@ -64,6 +77,7 @@ public class SnapshotPlacement
         cardID = cardID, q = q, r = r, clusterId = clusterId, displayedScore = displayedScore,
         qualityRank = qualityRank, animalName = animalName, animalStar = animalStar, animalTrait = animalTrait,
         riverFlowStep = riverFlowStep, riverIsOrigin = riverIsOrigin,
+        placementId = placementId, buildingLevel = buildingLevel >= 1 ? buildingLevel : 1,
     };
 }
 
@@ -114,7 +128,16 @@ public class WorldVisitResponse
     public string highestIslandId;
     public WorldSnapshot snapshot;
 
-    public string RegionId => string.IsNullOrEmpty(highestIslandId) ? "starter" : highestIslandId.Trim().ToLowerInvariant();
+    // Server cũ không trả highestIslandId ở cấp ngoài: lấy vùng từ snapshot mà chủ đảo đã gửi.
+    public string RegionId
+    {
+        get
+        {
+            string id = !string.IsNullOrEmpty(highestIslandId) ? highestIslandId
+                : snapshot != null ? snapshot.highestIslandId : null;
+            return string.IsNullOrEmpty(id) ? "starter" : id.Trim().ToLowerInvariant();
+        }
+    }
 }
 
 [Serializable]

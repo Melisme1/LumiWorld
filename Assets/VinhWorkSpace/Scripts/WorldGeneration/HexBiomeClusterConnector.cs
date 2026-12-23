@@ -263,46 +263,71 @@ public class HexBiomeClusterConnector : MonoBehaviour
         {
             List<int> candidateClusterIds = new List<int>(eligibleNeighborClusters.Keys);
             candidateClusterIds.Sort();
-            int primaryClusterId = candidateClusterIds[0];
-            int totalMergedSize = 1;
 
+            int totalMergedSize = 1;
             foreach (var cId in candidateClusterIds)
             {
                 totalMergedSize += clusterSizes.ContainsKey(cId) ? clusterSizes[cId] : 1;
             }
 
-            if (totalMergedSize <= limit)
+            int bestClusterId = candidateClusterIds[0];
+            if (totalMergedSize > limit)
             {
-                placedCard.clusterId = primaryClusterId;
-                for (int i = 1; i < candidateClusterIds.Count; i++)
-                {
-                    int otherId = candidateClusterIds[i];
-                    foreach (var c in allCards)
-                    {
-                        if (c != null && c.clusterId == otherId)
-                        {
-                            c.clusterId = primaryClusterId;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                int bestClusterId = primaryClusterId;
                 int maxAdjCount = -1;
-
-                foreach (var kvp in eligibleNeighborClusters)
+                foreach (var cId in candidateClusterIds)
                 {
-                    int adjCount = kvp.Value.Count;
+                    int adjCount = eligibleNeighborClusters[cId].Count;
                     if (adjCount > maxAdjCount)
                     {
                         maxAdjCount = adjCount;
-                        bestClusterId = kvp.Key;
+                        bestClusterId = cId;
                     }
                 }
-
-                placedCard.clusterId = bestClusterId;
             }
+
+            // Greedy subset merge: coalesce any additional neighboring clusters that fit within limit
+            // instead of abandoning all merges when one oversized neighbor pushes totalMergedSize > limit.
+            int mergedSize = 1 + (clusterSizes.ContainsKey(bestClusterId) ? clusterSizes[bestClusterId] : 1);
+            var mergedIds = new HashSet<int> { bestClusterId };
+            var remaining = new List<int>();
+            foreach (var cId in candidateClusterIds)
+            {
+                if (cId != bestClusterId) remaining.Add(cId);
+            }
+            remaining.Sort((a, b) =>
+            {
+                int adjCmp = eligibleNeighborClusters[b].Count.CompareTo(eligibleNeighborClusters[a].Count);
+                if (adjCmp != 0) return adjCmp;
+                int sizeA = clusterSizes.ContainsKey(a) ? clusterSizes[a] : 1;
+                int sizeB = clusterSizes.ContainsKey(b) ? clusterSizes[b] : 1;
+                int sizeCmp = sizeA.CompareTo(sizeB);
+                return sizeCmp != 0 ? sizeCmp : a.CompareTo(b);
+            });
+
+            foreach (int otherId in remaining)
+            {
+                int otherSize = clusterSizes.ContainsKey(otherId) ? clusterSizes[otherId] : 1;
+                if (mergedSize + otherSize <= limit)
+                {
+                    mergedIds.Add(otherId);
+                    mergedSize += otherSize;
+                }
+            }
+
+            if (mergedIds.Count > 1)
+            {
+                foreach (var c in allCards)
+                {
+                    if (c != null && c.clusterId != bestClusterId && mergedIds.Contains(c.clusterId) &&
+                        AreNatureCardsMatching(placedCard.cardData, c.cardData))
+                    {
+                        c.clusterId = bestClusterId;
+                    }
+                }
+                LumiWorld.Acs.HabitatRuntimeManager.NotifyWorldChanged();
+            }
+
+            placedCard.clusterId = bestClusterId;
         }
 
         return placedCard.clusterId;
@@ -438,12 +463,16 @@ public class HexBiomeClusterConnector : MonoBehaviour
                     string edgeKey = GetEdgeKey(centerHex, neighborHex);
                     if (!HasActiveConnectionChild($"SeamBridge_{edgeKey}", _createdEdgeBridges, edgeKey))
                     {
-                        _createdEdgeBridges.Add(edgeKey);
                         CardData bridgeHabitatData = centerHabitatData != null ? centerHabitatData : (neighborCard != null ? neighborCard.cardData : null);
-                        CreateEdgeSeamBridge(centerHex, centerTile, neighborHex, neighborTile, edgeKey, bridgeHabitatData, worldGen);
+                        if (riverCrossesEdge || !UsesNativeStarterEdges(bridgeHabitatData, centerTile, neighborTile))
+                        {
+                            _createdEdgeBridges.Add(edgeKey);
+                            CreateEdgeSeamBridge(centerHex, centerTile, neighborHex, neighborTile, edgeKey, bridgeHabitatData, worldGen);
+                        }
 
                         bool isSettlement = bridgeHabitatData != null && bridgeHabitatData.IsSettlementCard();
-                        if (!riverCrossesEdge && spawnConnectorProps && !clusterEdgeKeys.Contains(edgeKey) && !isSettlement)
+                        if (!riverCrossesEdge && spawnConnectorProps && !clusterEdgeKeys.Contains(edgeKey) && !isSettlement &&
+                            !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(bridgeHabitatData))
                         {
                             HexClusterVegetationSpawner.SpawnEdgeConnectorProps(this, ConnectionsContainer, centerTile, neighborTile, bridgeHabitatData, GetVegetationConfig());
                         }
@@ -455,11 +484,14 @@ public class HexBiomeClusterConnector : MonoBehaviour
         for (int i = 0; i < newCorners.Count; i++)
         {
             var corner = newCorners[i];
-            _createdCornerFillers.Add(corner.cornerKey);
-            CreateCornerFiller(centerTile, corner.tileB, corner.tileC, corner.cornerKey, centerHabitatData);
+            if (!UsesNativeStarterEdges(centerHabitatData, centerTile, corner.tileB, corner.tileC))
+            {
+                _createdCornerFillers.Add(corner.cornerKey);
+                CreateCornerFiller(centerTile, corner.tileB, corner.tileC, corner.cornerKey, centerHabitatData);
+            }
 
             bool isSettlement = centerHabitatData != null && centerHabitatData.IsSettlementCard();
-            if (spawnCornerProps && !isSettlement)
+            if (spawnCornerProps && !isSettlement && !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(centerHabitatData))
             {
                 HexClusterVegetationSpawner.SpawnClusterCornerProps(this, ConnectionsContainer, centerTile, corner.tileB, corner.tileC, centerHabitatData, GetVegetationConfig());
             }
@@ -648,6 +680,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
             topGrassUV, bevelUV, wallUV,
             midPoint, posA, posB, usePlanarUV
         );
+        if (IsNormalizedTileMaterial(tileMat))
+            SampleTileUVs(bridgeMesh, midPoint, tileA, tileB);
         if (bridgeMesh != null)
             _ownedConnectionMeshes.Add(bridgeMesh);
 
@@ -666,7 +700,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
         StartCoroutine(AnimateBridgePopIn(bridgeGo.transform));
 
         bool isSettlement = habitatData != null && habitatData.IsSettlementCard();
-        if (spawnSeamMicroGrass && !isSettlement && !IsPositionNearRiver(midPoint, 0.40f))
+        if (spawnSeamMicroGrass && !isSettlement && !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(habitatData) &&
+            !IsPositionNearRiver(midPoint, 0.40f))
         {
             HexClusterVegetationSpawner.SpawnBorderMicroGrass(this, ConnectionsContainer, midPoint, u, v, halfEdge, elevatedTopY, habitatData, GetVegetationConfig());
         }
@@ -701,6 +736,8 @@ public class HexBiomeClusterConnector : MonoBehaviour
             cornerFillerRadius, topGrassUV, cornerKey, 6,
             center, posA, posB, posC, usePlanarUV
         );
+        if (IsNormalizedTileMaterial(tileMat))
+            SampleTileUVs(cornerMesh, center, tileA, tileB, tileC);
         if (cornerMesh != null)
             _ownedConnectionMeshes.Add(cornerMesh);
 
@@ -719,7 +756,7 @@ public class HexBiomeClusterConnector : MonoBehaviour
         StartCoroutine(AnimateBridgePopIn(cornerGo.transform));
 
         bool isSettlement = habitatData != null && habitatData.IsSettlementCard();
-        if (spawnSeamMicroGrass && !isSettlement)
+        if (spawnSeamMicroGrass && !isSettlement && !LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(habitatData))
         {
             HexClusterVegetationSpawner.SpawnCornerMicroGrass(this, ConnectionsContainer, center, surfaceY, habitatData, GetVegetationConfig());
         }
@@ -951,6 +988,90 @@ public class HexBiomeClusterConnector : MonoBehaviour
         return null;
     }
 
+    private static bool IsNormalizedTileMaterial(Material material) => material != null &&
+        (material.name.StartsWith("Mat_ST_", StringComparison.Ordinal) ||
+         material.name.StartsWith("Mat_WET_", StringComparison.Ordinal) ||
+         material.name.StartsWith("Mat_IS3_", StringComparison.Ordinal) ||
+         material.name.StartsWith("Mat_IS4_", StringComparison.Ordinal));
+
+    private static bool UsesNativeStarterEdges(CardData card, params GameObject[] tiles)
+    {
+        if (!LumiWorld.Acs.HabitatDiorama.UsesClusterLayout(card)) return false;
+        for (int index = 0; index < tiles.Length; index++)
+        {
+            var info = tiles[index] != null ? tiles[index].GetComponent<HexTileInfo>() : null;
+            if (info != null && info.biomeSurface != null) return true;
+        }
+        Material material = GetTileMaterial(tiles[0]);
+        MeshFilter first = GetTileMeshFilter(tiles[0]);
+        Mesh mesh = first != null ? first.sharedMesh : null;
+        bool isStarterLush = mesh != null && mesh.name.StartsWith("ST_", StringComparison.Ordinal) &&
+            mesh.name.IndexOf("_Lush_", StringComparison.Ordinal) >= 0 && material != null &&
+            material.name.StartsWith("Mat_ST_", StringComparison.Ordinal);
+        bool isIsland3Normalized = mesh != null && mesh.name.StartsWith("IS3_", StringComparison.Ordinal) &&
+            material != null && material.name.StartsWith("Mat_IS3_", StringComparison.Ordinal);
+        bool isIsland4Normalized = mesh != null && mesh.name.StartsWith("IS4_", StringComparison.Ordinal) &&
+            material != null && material.name.StartsWith("Mat_IS4_", StringComparison.Ordinal);
+        if (!isStarterLush && !isIsland3Normalized && !isIsland4Normalized) return false;
+
+        // The imported base hexes meet at full width. Leave their narrow bevel visible
+        // instead of covering the tile tops with the old 0.20 m connector strip.
+        for (int index = 1; index < tiles.Length; index++)
+        {
+            MeshFilter next = GetTileMeshFilter(tiles[index]);
+            if (next == null || next.sharedMesh != mesh || GetTileMaterial(tiles[index]) != material ||
+                Mathf.Abs(first.transform.position.y - next.transform.position.y) > .01f ||
+                (first.transform.lossyScale - next.transform.lossyScale).sqrMagnitude > .0001f) return false;
+        }
+        return true;
+    }
+
+    private static void SampleTileUVs(Mesh mesh, Vector3 origin, params GameObject[] tiles)
+    {
+        // The imported atlas has separate top and cliff islands. Read the UV from the
+        // actual rotated ground at each end of the bridge instead of tiling the whole atlas.
+        var colliders = Array.ConvertAll(tiles, tile => tile.GetComponent<MeshCollider>());
+        if (Array.Exists(colliders, collider => collider == null || !collider.enabled)) return;
+        Physics.SyncTransforms();
+        Vector3[] vertices = mesh.vertices;
+        Vector3[] normals = mesh.normals;
+        Vector2[] uv = mesh.uv;
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3 world = origin + vertices[i];
+            MeshCollider nearest = colliders[0];
+            float best = float.PositiveInfinity;
+            foreach (var collider in colliders)
+            {
+                Vector3 offset = world - collider.transform.position;
+                float distance = offset.x * offset.x + offset.z * offset.z;
+                if (distance >= best) continue;
+                best = distance;
+                nearest = collider;
+            }
+
+            var bounds = nearest.bounds;
+            Vector3 sample = world;
+            Ray ray;
+            if (normals[i].y > 0.5f)
+            {
+                sample = Vector3.Lerp(sample, bounds.center, 0.035f);
+                sample.y = bounds.max.y + 1f;
+                ray = new Ray(sample, Vector3.down);
+            }
+            else
+            {
+                Vector3 outward = Vector3.ProjectOnPlane(sample - bounds.center, Vector3.up).normalized;
+                sample.y = Mathf.Clamp(sample.y, bounds.min.y + 0.02f, bounds.max.y - 0.1f);
+                ray = new Ray(sample + outward, -outward);
+            }
+            if (nearest.Raycast(ray, out var hit, bounds.size.magnitude + 2f))
+                uv[i] = hit.textureCoord;
+        }
+        mesh.uv = uv;
+        mesh.RecalculateTangents();
+    }
+
     /// <summary>
     /// Kiểm tra xem ô lục giác có đang dùng chất liệu vân ảnh thực tế (Planar UV) thay cho bảng màu Palette cũ hay không.
     /// </summary>
@@ -959,10 +1080,10 @@ public class HexBiomeClusterConnector : MonoBehaviour
         if (mat != null)
         {
             Texture tex = null;
-            if (mat.HasProperty("_MainTex")) tex = mat.GetTexture("_MainTex");
-            else if (mat.HasProperty("_BaseMap")) tex = mat.GetTexture("_BaseMap");
-            else if (mat.HasProperty("_TopTex")) tex = mat.GetTexture("_TopTex");
-            else if (mat.HasProperty("_TopAlbedo")) tex = mat.GetTexture("_TopAlbedo");
+            if (mat.HasProperty("_BaseMap")) tex = mat.GetTexture("_BaseMap");
+            if (tex == null && mat.HasProperty("_MainTex")) tex = mat.GetTexture("_MainTex");
+            if (tex == null && mat.HasProperty("_TopTex")) tex = mat.GetTexture("_TopTex");
+            if (tex == null && mat.HasProperty("_TopAlbedo")) tex = mat.GetTexture("_TopAlbedo");
             if (tex != null && tex.width > 256) return true;
         }
         if (tileObj != null)

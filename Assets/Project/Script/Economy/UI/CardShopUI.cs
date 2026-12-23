@@ -23,8 +23,27 @@ public class CardShopUI : MonoBehaviour
     {
         Nature,
         Creatures,
+        Buildings,
         Special
     }
+
+    private enum ShopSortMode
+    {
+        Default = 0,
+        PriceAsc = 1,
+        PriceDesc = 2,
+        UnownedFirst = 3,
+        RarityDesc = 4
+    }
+
+    private enum PaymentCurrency
+    {
+        Coins = 0,
+        Gems = 1
+    }
+
+    private static readonly Color GemAccentColor = new Color(0.49f, 0.23f, 0.93f, 1f);
+    private static readonly Color GemAccentBorder = new Color(0.36f, 0.14f, 0.72f, 1f);
 
     private const float PanelWidth = 880f;
     private const float PanelHeight = 560f;
@@ -42,25 +61,31 @@ public class CardShopUI : MonoBehaviour
     {
         All = 0,
         Biome = 1,
-        Building = 2
+        Building = 2,
+        Island = 3,
+        SpecialGroup = 4,
+        CreatureIsland = 5   // mọi thú sống được ở ít nhất một biome của đảo
     }
 
     private readonly struct RegionFilterOption : IEquatable<RegionFilterOption>
     {
         public readonly RegionFilterKind kind;
         public readonly BiomeAffinity biome;
+        public readonly string key;
         public readonly string label;
 
-        public RegionFilterOption(RegionFilterKind kind, BiomeAffinity biome, string label)
+        public RegionFilterOption(RegionFilterKind kind, BiomeAffinity biome, string label, string key = "")
         {
             this.kind = kind;
             this.biome = biome;
             this.label = label;
+            this.key = key ?? string.Empty;
         }
 
-        public bool Equals(RegionFilterOption other) => kind == other.kind && biome == other.biome;
+        public bool Equals(RegionFilterOption other) =>
+            kind == other.kind && biome == other.biome && string.Equals(key, other.key, StringComparison.OrdinalIgnoreCase);
         public override bool Equals(object obj) => obj is RegionFilterOption other && Equals(other);
-        public override int GetHashCode() => ((int)kind * 397) ^ (int)biome;
+        public override int GetHashCode() => (((int)kind * 397) ^ (int)biome) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(key ?? string.Empty);
     }
 
     private sealed class ShopCardRegionInfo
@@ -102,7 +127,10 @@ public class CardShopUI : MonoBehaviour
         public Image raiseArrow;
         public Image lowerArrow;
         public TextMeshProUGUI nameText;
-        public TextMeshProUGUI priceText;
+        public Image coinPriceIcon;
+        public TextMeshProUGUI coinPriceText;
+        public Image gemPriceIcon;
+        public TextMeshProUGUI gemPriceText;
         public RectTransform floatLayer;
         public Coroutine punch;
     }
@@ -113,6 +141,19 @@ public class CardShopUI : MonoBehaviour
         public Button button;
         public RoundedCapsuleGraphic bg;
         public TextMeshProUGUI label;
+    }
+
+    /// <summary>Tab Creatures: một thanh dropdown cho mỗi đảo, bên trong là các biome của đảo đó.</summary>
+    private class IslandDropdownView
+    {
+        public HabitatIsland island;
+        public string islandLabel;
+        public readonly List<BiomeAffinity> biomes = new List<BiomeAffinity>();
+        public RectTransform rect;
+        public Button button;
+        public RoundedCapsuleGraphic bg;
+        public TextMeshProUGUI label;
+        public Image chevron;
     }
 
     private class TabView
@@ -133,6 +174,9 @@ public class CardShopUI : MonoBehaviour
 
     private readonly List<TabView> tabViews = new List<TabView>();
     private readonly List<FilterChipView> filterChips = new List<FilterChipView>();
+    private readonly List<IslandDropdownView> islandDropdowns = new List<IslandDropdownView>();
+    private IslandDropdownView openDropdown;
+    private GameObject dropdownLayer;
     private readonly List<TileView> allTiles = new List<TileView>();
     private readonly List<TileView> visibleTiles = new List<TileView>();
     private readonly Dictionary<CardData, ShopCardRegionInfo> regionInfoCache = new Dictionary<CardData, ShopCardRegionInfo>();
@@ -160,10 +204,18 @@ public class CardShopUI : MonoBehaviour
     private RoundedCapsuleGraphic detailSecondaryPillBg;
     private TextMeshProUGUI detailSecondaryLabel;
     private TextMeshProUGUI detailBuyPriceValue;
+    private Image detailBuyPriceIcon;
     private TextMeshProUGUI detailFeeValue;
     private TMP_InputField qtyInput;
     private Button minusBtn;
     private Button plusBtn;
+    private Button coinCurrencyBtn;
+    private RoundedCapsuleGraphic coinCurrencyBg;
+    private TextMeshProUGUI coinCurrencyLabel;
+    private Button gemCurrencyBtn;
+    private RoundedCapsuleGraphic gemCurrencyBg;
+    private TextMeshProUGUI gemCurrencyLabel;
+    private Image totalCurrencyIcon;
     private TextMeshProUGUI totalPriceText;
     private Button buyButton;
     private Image buyBtnBg;
@@ -179,6 +231,12 @@ public class CardShopUI : MonoBehaviour
 
     private ShopTab activeTab = ShopTab.Nature;
     private RegionFilterOption activeFilter = new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All");
+    private ShopSortMode activeSortMode = ShopSortMode.Default;
+    private Button sortButton;
+    private RoundedCapsuleGraphic sortButtonBg;
+    private TextMeshProUGUI sortButtonLabel;
+    private PaymentCurrency selectedCurrency = PaymentCurrency.Coins;
+    private bool pendingGemPurchase;
     private CardData selectedCard;
     private int selectedQuantity = 1;
     private float panelScale = 1f;
@@ -199,6 +257,7 @@ public class CardShopUI : MonoBehaviour
         {
             wallet.OnBalanceChanged += HandleBalanceChanged;
         }
+        GemWallet.Changed += HandleGemsChanged;
     }
 
     private void LateUpdate()
@@ -209,6 +268,7 @@ public class CardShopUI : MonoBehaviour
 
     private void OnDisable()
     {
+        pendingGemPurchase = false;
         if (panel != null) panel.localScale = Vector3.one;
         foreach (TileView tile in allTiles)
         {
@@ -224,27 +284,58 @@ public class CardShopUI : MonoBehaviour
         {
             wallet.OnBalanceChanged -= HandleBalanceChanged;
         }
+        GemWallet.Changed -= HandleGemsChanged;
     }
 
     public void Open()
     {
         if (window == null || IsOpen) return;
+        pendingGemPurchase = false;
         transform.SetAsLastSibling();
         window.SetActive(true);
         EconomyHUD.BringWindowToFront(window);
         SyncStageScale(force: true);
         HideIslandPopover();
         regionInfoCache.Clear();
+        GemWallet.Refresh();
         SelectTab(activeTab);
 
         if (popRoutine != null) StopCoroutine(popRoutine);
         popRoutine = StartCoroutine(PopIn());
     }
 
+    public void OpenNatureTab() => OpenTab(ShopTab.Nature);
+    public void OpenCreaturesTab() => OpenTab(ShopTab.Creatures);
+    public void OpenSpecialCard(string cardKey = null) => OpenTab(ShopTab.Special, cardKey);
+
+    private void OpenTab(ShopTab tab, string selectCardKey = null)
+    {
+        activeTab = tab;
+        if (IsOpen) SelectTab(tab);
+        else Open();
+
+        if (!string.IsNullOrEmpty(selectCardKey))
+        {
+            foreach (TileView tile in visibleTiles)
+            {
+                if (tile?.card == null) continue;
+                string id = tile.card.cardID ?? string.Empty;
+                string nm = tile.card.cardName ?? string.Empty;
+                if (id.IndexOf(selectCardKey, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    nm.IndexOf(selectCardKey, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    SelectCard(tile.card);
+                    break;
+                }
+            }
+        }
+    }
+
     public void Close()
     {
         if (!IsOpen) return;
         HideIslandPopover();
+        CloseIslandDropdown();
         window.SetActive(false);
         EconomyHUD.MarkWindowClosed();
     }
@@ -295,6 +386,21 @@ public class CardShopUI : MonoBehaviour
         Refresh();
     }
 
+    private void HandleGemsChanged(long balance, long gained)
+    {
+        if (!IsOpen || !isActiveAndEnabled) return;
+        Refresh();
+    }
+
+    private void SelectCurrency(PaymentCurrency currency)
+    {
+        if (selectedCard != null && CardShop.IsGemCard(selectedCard) && currency == PaymentCurrency.Coins)
+            return;
+        if (selectedCurrency == currency) return;
+        selectedCurrency = currency;
+        Refresh();
+    }
+
     private void SelectTab(ShopTab nextTab)
     {
         activeTab = nextTab;
@@ -314,6 +420,7 @@ public class CardShopUI : MonoBehaviour
     {
         activeFilter = nextFilter;
         HideIslandPopover();
+        CloseIslandDropdown();
 
         foreach (FilterChipView chip in filterChips)
         {
@@ -347,7 +454,12 @@ public class CardShopUI : MonoBehaviour
             if (match) matched.Add(tile);
         }
 
-        if (activeFilter.kind == RegionFilterKind.Biome && activeFilter.biome != BiomeAffinity.None)
+        if (activeSortMode != ShopSortMode.Default)
+        {
+            Dictionary<string, int> handCounts = activeSortMode == ShopSortMode.UnownedFirst ? CardShop.CountHand() : null;
+            matched.Sort((a, b) => CompareTilesBySortMode(a.card, b.card, activeSortMode, handCounts));
+        }
+        else if (activeFilter.kind == RegionFilterKind.Biome && activeFilter.biome != BiomeAffinity.None)
         {
             matched.Sort((a, b) =>
             {
@@ -410,20 +522,68 @@ public class CardShopUI : MonoBehaviour
         if (!IsOpen) return;
 
         Dictionary<string, int> hand = CardShop.CountHand();
-        int balance = wallet != null ? wallet.Balance : 0;
+        int coinBalance = wallet != null ? wallet.Balance : 0;
+        long gemBalance = GemWallet.Balance;
 
         foreach (TileView tile in visibleTiles)
         {
             bool isSelected = tile.card == selectedCard;
             if (tile.selectionBorder != null) tile.selectionBorder.enabled = isSelected;
 
-            int price = CardShop.GetPrice(tile.card);
-            int minRequired = CardShop.GetRequiredCoins(tile.card, 1);
-            tile.priceText.text = FormatNumber(price);
-            tile.priceText.color = balance >= minRequired ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+            bool isGemCard = CardShop.IsGemCard(tile.card);
+            if (tile.coinPriceIcon != null) tile.coinPriceIcon.gameObject.SetActive(!isGemCard);
+            if (tile.coinPriceText != null) tile.coinPriceText.gameObject.SetActive(!isGemCard);
+
+            if (!isGemCard)
+            {
+                int coinPrice = CardShop.GetPrice(tile.card);
+                int minCoinReq = CardShop.GetRequiredCoins(tile.card, 1);
+                if (tile.coinPriceIcon != null) tile.coinPriceIcon.sprite = EconomyHUD.CoinSprite;
+                if (tile.coinPriceText != null)
+                {
+                    tile.coinPriceText.text = FormatNumber(coinPrice);
+                    tile.coinPriceText.color = coinBalance >= minCoinReq ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+                }
+            }
+
+            int gemPrice = CardShop.GetGemPrice(tile.card);
+            int minGemReq = CardShop.GetRequiredGems(tile.card, 1);
+            if (tile.gemPriceIcon != null) tile.gemPriceIcon.sprite = GemTopupUI.GemSprite;
+            if (tile.gemPriceText != null)
+            {
+                tile.gemPriceText.text = FormatNumber(gemPrice);
+                bool gemOffline = gemBalance < 0;
+                tile.gemPriceText.color = (gemOffline || gemBalance >= minGemReq) ? GemAccentBorder : LumiWorldUITheme.Error;
+            }
         }
 
+        UpdateCurrencyToggleStyles();
         RefreshInspector(hand);
+    }
+
+    private void UpdateCurrencyToggleStyles()
+    {
+        bool gemOnlyCard = selectedCard != null && CardShop.IsGemCard(selectedCard);
+        bool useGems = gemOnlyCard || selectedCurrency == PaymentCurrency.Gems;
+        if (coinCurrencyBtn != null) coinCurrencyBtn.interactable = !gemOnlyCard;
+        if (coinCurrencyBg != null && coinCurrencyLabel != null)
+        {
+            coinCurrencyBg.ConfigurePill(
+                !useGems ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot,
+                !useGems ? LumiWorldUITheme.Primary : LumiWorldUITheme.Edge,
+                radius: 14f, fullCapsule: true, borderWidth: !useGems ? 1.5f : 1.3f, shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f);
+            coinCurrencyLabel.color = !useGems ? Color.white : (gemOnlyCard ? LumiWorldUITheme.Muted : LumiWorldUITheme.Text);
+            coinCurrencyLabel.fontStyle = !useGems ? FontStyles.Bold : FontStyles.Normal;
+        }
+        if (gemCurrencyBg != null && gemCurrencyLabel != null)
+        {
+            gemCurrencyBg.ConfigurePill(
+                useGems ? GemAccentColor : LumiWorldUITheme.Slot,
+                useGems ? GemAccentBorder : LumiWorldUITheme.Edge,
+                radius: 14f, fullCapsule: true, borderWidth: useGems ? 1.5f : 1.3f, shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f);
+            gemCurrencyLabel.color = useGems ? Color.white : LumiWorldUITheme.Text;
+            gemCurrencyLabel.fontStyle = useGems ? FontStyles.Bold : FontStyles.Normal;
+        }
     }
 
     private void RefreshInspector(Dictionary<string, int> hand)
@@ -486,7 +646,7 @@ public class CardShopUI : MonoBehaviour
                 string primaryText = regionInfo.primaryBiome != BiomeAffinity.None
                     ? FormatBiomeName(regionInfo.primaryBiome)
                     : regionInfo.badgeLabel;
-                ApplyInspectorPillStyle(detailIslandPillBg, detailIslandLabel, primaryText, regionInfo.badgeColor, 114f, 82f, 24f);
+                ApplyInspectorPillStyle(detailIslandPillBg, detailIslandLabel, primaryText, regionInfo.badgeColor, 114f, 58f, 24f);
             }
         }
         if (detailSecondaryPillBtn != null)
@@ -496,29 +656,73 @@ public class CardShopUI : MonoBehaviour
             if (showSecondary)
             {
                 Color secColor = GetBiomeBadgeColor(regionInfo.secondaryBiome);
-                ApplyInspectorPillStyle(detailSecondaryPillBg, detailSecondaryLabel, FormatSecondaryBadgeText(regionInfo), secColor, 114f, 110f, 22f);
+                ApplyInspectorPillStyle(detailSecondaryPillBg, detailSecondaryLabel, FormatSecondaryBadgeText(regionInfo), secColor, 114f, 86f, 22f);
             }
         }
 
-        int unitPrice = CardShop.GetPrice(selectedCard);
+        bool gemOnlyCard = CardShop.IsGemCard(selectedCard);
+        bool useGems = gemOnlyCard || selectedCurrency == PaymentCurrency.Gems;
         int fee = Mathf.Max(0, selectedCard.placementFee);
-        int totalCost = unitPrice * selectedQuantity;
-        int required = CardShop.GetRequiredCoins(selectedCard, selectedQuantity);
-        bool affordable = wallet != null && wallet.CanAfford(required);
         bool cappedOnePerIsland = selectedCard.onePerIsland && CardShop.GetRemainingPerIslandShopAllowance(selectedCard) < selectedQuantity;
-        bool canBuy = CardShop.CanBuy(selectedCard, selectedQuantity);
 
-        detailBuyPriceValue.text = FormatNumber(unitPrice) + " coins";
+        if (detailFeeValue != null && detailFeeValue.transform.parent != null)
+            detailFeeValue.transform.parent.gameObject.SetActive(!gemOnlyCard);
         detailFeeValue.text = FormatNumber(fee) + " coins";
 
-        totalPriceText.text = FormatNumber(totalCost) + " coins";
-        totalPriceText.color = affordable ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+        if (useGems)
+        {
+            int unitGems = CardShop.GetGemPrice(selectedCard);
+            int totalGems = CardShop.GetRequiredGems(selectedCard, selectedQuantity);
+            bool gemsOffline = GemWallet.Balance < 0;
+            bool affordable = GemWallet.CanAfford(totalGems);
+            bool canBuy = !pendingGemPurchase && CardShop.CanBuyWithGems(selectedCard, selectedQuantity);
 
-        buyButton.interactable = canBuy;
-        buyBtnBg.color = canBuy ? LumiWorldUITheme.Primary : new Color(0.62f, 0.59f, 0.55f, 1f);
-        buyBtnIcon.color = Color.white;
-        buyBtnLabel.color = Color.white;
-        buyBtnLabel.text = cappedOnePerIsland ? "1 per island" : (affordable ? "Buy card" : "Need " + FormatNumber(required));
+            if (detailBuyPriceIcon != null) detailBuyPriceIcon.sprite = GemTopupUI.GemSprite;
+            if (totalCurrencyIcon != null) totalCurrencyIcon.sprite = GemTopupUI.GemSprite;
+
+            detailBuyPriceValue.text = FormatNumber(unitGems) + " gems";
+            totalPriceText.text = FormatNumber(totalGems) + " gems";
+            totalPriceText.color = (gemsOffline || affordable) ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+
+            bool undiscoveredCreature = selectedCard.cardType == CardType.Creature && !CardShop.HasEverOwnedCreature(selectedCard);
+            buyButton.interactable = canBuy;
+            buyBtnBg.color = canBuy ? GemAccentColor : LumiWorldUITheme.Disabled;
+            buyBtnIcon.color = canBuy ? Color.white : LumiWorldUITheme.Text;
+            buyBtnLabel.color = canBuy ? Color.white : LumiWorldUITheme.Text;
+            buyBtnLabel.text = pendingGemPurchase
+                ? "Buying..."
+                : (undiscoveredCreature
+                    ? "Discover first"
+                    : (cappedOnePerIsland
+                        ? "1 per island"
+                        : (affordable
+                            ? "Buy with Gems"
+                            : (gemsOffline ? "Gems offline" : "Need " + FormatNumber(totalGems)))));
+        }
+        else
+        {
+            int unitPrice = CardShop.GetPrice(selectedCard);
+            int totalCost = CardShop.GetRequiredCoins(selectedCard, selectedQuantity);
+            int required = totalCost;
+            bool affordable = wallet != null && wallet.CanAfford(required);
+            bool canBuy = CardShop.CanBuy(selectedCard, selectedQuantity);
+
+            if (detailBuyPriceIcon != null) detailBuyPriceIcon.sprite = EconomyHUD.CoinSprite;
+            if (totalCurrencyIcon != null) totalCurrencyIcon.sprite = EconomyHUD.CoinSprite;
+
+            detailBuyPriceValue.text = FormatNumber(unitPrice) + " coins";
+            totalPriceText.text = FormatNumber(totalCost) + " coins";
+            totalPriceText.color = affordable ? LumiWorldUITheme.Text : LumiWorldUITheme.Error;
+
+            bool undiscoveredCreature = selectedCard.cardType == CardType.Creature && !CardShop.HasEverOwnedCreature(selectedCard);
+            buyButton.interactable = canBuy;
+            buyBtnBg.color = canBuy ? LumiWorldUITheme.Primary : LumiWorldUITheme.Disabled;
+            buyBtnIcon.color = canBuy ? Color.white : LumiWorldUITheme.Text;
+            buyBtnLabel.color = canBuy ? Color.white : LumiWorldUITheme.Text;
+            buyBtnLabel.text = undiscoveredCreature
+                ? "Discover first"
+                : (cappedOnePerIsland ? "1 per island" : (affordable ? "Buy card" : "Need " + FormatNumber(required)));
+        }
     }
 
     private void ShowIslandPopover(CardData card, RectTransform anchor)
@@ -560,13 +764,42 @@ public class CardShopUI : MonoBehaviour
 
     private void OnBuyClicked()
     {
-        if (selectedCard == null) return;
+        if (selectedCard == null || pendingGemPurchase) return;
         CardData cardToBuy = selectedCard;
         int qty = Mathf.Clamp(selectedQuantity, 1, 99);
-        int unitPrice = CardShop.GetPrice(cardToBuy);
-        int totalPrice = unitPrice * qty;
+        bool isGemOnly = CardShop.IsGemCard(cardToBuy);
         string cardName = CardShop.CardName(cardToBuy);
 
+        if (isGemOnly || selectedCurrency == PaymentCurrency.Gems)
+        {
+            int unitGems = CardShop.GetGemPrice(cardToBuy);
+            int totalGems = unitGems * qty;
+            string gemQuestion = qty == 1
+                ? $"Buy 1× {cardName} for {totalGems} Gems?"
+                : $"Buy {qty}× {cardName} for {totalGems} Gems ({unitGems} each)?";
+
+            GameDialogUI.ShowConfirm(gemQuestion, () =>
+            {
+                pendingGemPurchase = true;
+                Refresh();
+                CardShop.TryBuyWithGems(cardToBuy, qty, (ok, message) =>
+                {
+                    pendingGemPurchase = false;
+                    if (!ok)
+                    {
+                        GameDialogUI.ShowNotice(string.IsNullOrEmpty(message) ? "Not enough Gems to buy this card!" : message);
+                        Refresh();
+                        return;
+                    }
+                    PlayPurchaseFeedback(cardToBuy, qty);
+                    Refresh();
+                });
+            }, title: "BUY WITH GEMS");
+            return;
+        }
+
+        int unitPrice = CardShop.GetPrice(cardToBuy);
+        int totalPrice = unitPrice * qty;
         string question = qty == 1
             ? $"Buy 1× {cardName} for {totalPrice} Coins?"
             : $"Buy {qty}× {cardName} for {totalPrice} Coins ({unitPrice} each)?";
@@ -579,16 +812,20 @@ public class CardShopUI : MonoBehaviour
                 return;
             }
 
-            TileView tile = visibleTiles.Find(t => t.card == cardToBuy);
-            if (tile != null)
-            {
-                Punch(ref tile.punch, tile.rect, 1.05f);
-                string floatTxt = qty == 1 ? "+1 card" : $"+{qty} cards";
-                StartCoroutine(EconomyHUD.FloatText(tile.floatLayer, floatTxt, LumiWorldUITheme.Success, 20f,
-                    new Vector2(0f, 16f), new Vector2(0f, 54f), 1f));
-            }
+            PlayPurchaseFeedback(cardToBuy, qty);
             Refresh();
         }, title: "BUY CARD");
+    }
+
+    private void PlayPurchaseFeedback(CardData cardToBuy, int qty)
+    {
+        TileView tile = visibleTiles.Find(t => t.card == cardToBuy);
+        if (tile == null) return;
+
+        Punch(ref tile.punch, tile.rect, 1.05f);
+        string floatTxt = qty == 1 ? "+1 card" : $"+{qty} cards";
+        StartCoroutine(EconomyHUD.FloatText(tile.floatLayer, floatTxt, LumiWorldUITheme.Success, 20f,
+            new Vector2(0f, 16f), new Vector2(0f, 54f), 1f));
     }
 
     private void Punch(ref Coroutine routine, Transform target, float peak)
@@ -668,15 +905,19 @@ public class CardShopUI : MonoBehaviour
 
         LumiWorldUITheme.CreateCloseButton(panel, 22f, 14f, Close, 34f);
 
-        // Category Sub-Tabs (Nature | Creatures | Special if present)
+        // Category Sub-Tabs (Nature | Creatures | Buildings | Special)
         IReadOnlyList<CardData> catalogCards = CardShop.Cards;
+        bool hasBuildings = false;
         bool hasSpecial = false;
         foreach (CardData c in catalogCards)
         {
-            if (ClassifyShopCard(c) == ShopTab.Special) { hasSpecial = true; break; }
+            ShopTab t = ClassifyShopCard(c);
+            if (t == ShopTab.Buildings) hasBuildings = true;
+            else if (t == ShopTab.Special) hasSpecial = true;
         }
 
-        BuildTabs(hasSpecial);
+        BuildTabs(hasBuildings, hasSpecial);
+        BuildSortButton();
         BuildFilterBar();
         BuildLeftGrid(catalogCards);
         BuildRightInspector();
@@ -693,16 +934,20 @@ public class CardShopUI : MonoBehaviour
         LumiWorldUITheme.PlaceTopLeft(filterBarRect, 24f, FilterBarTop, GridAreaWidth, 26f);
     }
 
-    private void BuildTabs(bool includeSpecial)
+    private void BuildTabs(bool includeBuildings, bool includeSpecial)
     {
         var defs = new List<(ShopTab tab, string label, string glyph, float w)>
         {
-            (ShopTab.Nature, "Nature", "G-11", 122f),
-            (ShopTab.Creatures, "Creatures", "G-12", 134f)
+            (ShopTab.Nature, "Nature", "G-11", 100f),
+            (ShopTab.Creatures, "Creatures", "G-12", 114f)
         };
+        if (includeBuildings)
+        {
+            defs.Add((ShopTab.Buildings, "Buildings", "G-13", 108f));
+        }
         if (includeSpecial)
         {
-            defs.Add((ShopTab.Special, "Special", "G-14", 122f));
+            defs.Add((ShopTab.Special, "Special", "G-14", 98f));
         }
 
         float curX = 24f;
@@ -715,17 +960,121 @@ public class CardShopUI : MonoBehaviour
                 "Tab_" + d.label,
                 d.label,
                 d.glyph,
-                13.5f,
+                12.5f,
                 () => SelectTab(captured),
                 out Image bg,
                 out Image ic,
                 out TextMeshProUGUI lbl,
                 out Shadow sh);
             LumiWorldUITheme.PlaceTopLeft((RectTransform)btn.transform, curX, 60f, d.w, 32f);
-            curX += d.w + 8f;
+            curX += d.w + 6f;
 
             tabViews.Add(new TabView { tab = d.tab, button = btn, bg = bg, icon = ic, label = lbl, shadow = sh });
         }
+    }
+
+    private void BuildSortButton()
+    {
+        sortButtonBg = LumiWorldUITheme.CreateVectorSurface(
+            panel,
+            "SortButton",
+            LumiWorldUITheme.Slot,
+            LumiWorldUITheme.Edge,
+            radius: 16f,
+            borderThickness: 1.2f,
+            shadowDepth: 0f,
+            shadowAlpha: 0f,
+            fullCapsule: true,
+            raycastTarget: true);
+        LumiWorldUITheme.PlaceTopLeft(sortButtonBg.rectTransform, 24f + GridAreaWidth - 112f, 60f, 112f, 32f);
+
+        sortButtonLabel = LumiWorldUITheme.CreateLabel(
+            sortButtonBg.rectTransform,
+            "Label",
+            GetSortButtonText(activeSortMode),
+            11f,
+            LumiWorldUITheme.Text,
+            true,
+            TextAlignmentOptions.Center);
+        LumiWorldUITheme.Stretch(sortButtonLabel.rectTransform, 6f);
+
+        sortButton = sortButtonBg.gameObject.AddComponent<Button>();
+        sortButton.targetGraphic = sortButtonBg;
+        LumiWorldUITheme.ApplyButtonDisabledNeutral(sortButton);
+        sortButton.onClick.AddListener(CycleSortMode);
+    }
+
+    private void CycleSortMode()
+    {
+        int next = ((int)activeSortMode + 1) % 5;
+        activeSortMode = (ShopSortMode)next;
+        if (sortButtonLabel != null)
+            sortButtonLabel.text = GetSortButtonText(activeSortMode);
+        if (sortButtonBg != null)
+        {
+            bool active = activeSortMode != ShopSortMode.Default;
+            sortButtonBg.ConfigurePill(
+                active ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot,
+                active ? LumiWorldUITheme.Primary : LumiWorldUITheme.Edge,
+                radius: 16f,
+                fullCapsule: true,
+                borderWidth: 1.2f,
+                shadowAlpha: 0f,
+                shadowDepth: 0f,
+                shadowBlur: 0f);
+            if (sortButtonLabel != null)
+                sortButtonLabel.color = active ? Color.white : LumiWorldUITheme.Text;
+        }
+        ApplyRegionFilter(activeFilter);
+    }
+
+    private static string GetSortButtonText(ShopSortMode mode)
+    {
+        return mode switch
+        {
+            ShopSortMode.PriceAsc => "Sort: Price ↑",
+            ShopSortMode.PriceDesc => "Sort: Price ↓",
+            ShopSortMode.UnownedFirst => "Sort: Unowned",
+            ShopSortMode.RarityDesc => "Sort: Rarity",
+            _ => "Sort: Default"
+        };
+    }
+
+    private int CompareTilesBySortMode(CardData a, CardData b, ShopSortMode mode, Dictionary<string, int> handCounts)
+    {
+        int cmp = 0;
+        switch (mode)
+        {
+            case ShopSortMode.PriceAsc:
+                cmp = ResolveSortPrice(a).CompareTo(ResolveSortPrice(b));
+                break;
+            case ShopSortMode.PriceDesc:
+                cmp = ResolveSortPrice(b).CompareTo(ResolveSortPrice(a));
+                break;
+            case ShopSortMode.UnownedFirst:
+                int oa = 0, ob = 0;
+                if (handCounts != null)
+                {
+                    if (a != null) handCounts.TryGetValue(CardShop.CardKey(a), out oa);
+                    if (b != null) handCounts.TryGetValue(CardShop.CardKey(b), out ob);
+                }
+                bool ua = oa == 0;
+                bool ub = ob == 0;
+                cmp = ub.CompareTo(ua);
+                if (cmp == 0) cmp = oa.CompareTo(ob);
+                break;
+            case ShopSortMode.RarityDesc:
+                cmp = ((int)(b != null ? b.rarity : CardRarity.Common)).CompareTo((int)(a != null ? a.rarity : CardRarity.Common));
+                break;
+        }
+        return cmp != 0 ? cmp : string.Compare(CardShop.CardName(a), CardShop.CardName(b), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int ResolveSortPrice(CardData card)
+    {
+        if (card == null) return 0;
+        if (CardShop.IsGemCard(card)) return CardShop.GetGemPrice(card) * 10;
+        return CardShop.GetPrice(card);
     }
 
     private void BuildLeftGrid(IReadOnlyList<CardData> catalogCards)
@@ -855,8 +1204,8 @@ public class CardShopUI : MonoBehaviour
             LumiWorldUITheme.Stretch(initTmp.rectTransform);
         }
 
-        // Right Column inside Tile (Name + Price only)
-        float infoX = 92f;
+        // Right Column inside Tile (Name + Both Coins & Gems Prices)
+        float infoX = 91f;
         float infoW = TileWidth - infoX - 6f;
 
         tile.nameText = LumiWorldUITheme.CreateLabel(
@@ -870,20 +1219,32 @@ public class CardShopUI : MonoBehaviour
             wrap: true);
         tile.nameText.enableAutoSizing = true;
         tile.nameText.fontSizeMin = 10f;
-        tile.nameText.fontSizeMax = 13f;
-        LumiWorldUITheme.PlaceTopLeft(tile.nameText.rectTransform, infoX, 22f, infoW, 50f);
+        tile.nameText.fontSizeMax = 12.5f;
+        LumiWorldUITheme.PlaceTopLeft(tile.nameText.rectTransform, infoX, 14f, infoW, 48f);
 
-        // Coin Price Row at bottom right of tile
+        // Coin Price Row
         GameObject coinObj = new GameObject("Coin", typeof(RectTransform), typeof(Image));
         coinObj.transform.SetParent(tile.rect, false);
-        LumiWorldUITheme.PlaceTopLeft(coinObj.GetComponent<RectTransform>(), infoX, 98f, 16f, 16f);
-        Image coinImg = coinObj.GetComponent<Image>();
-        coinImg.sprite = EconomyHUD.CoinSprite;
-        coinImg.preserveAspect = true;
-        coinImg.raycastTarget = false;
+        LumiWorldUITheme.PlaceTopLeft(coinObj.GetComponent<RectTransform>(), infoX, 74f, 15f, 15f);
+        tile.coinPriceIcon = coinObj.GetComponent<Image>();
+        tile.coinPriceIcon.sprite = EconomyHUD.CoinSprite;
+        tile.coinPriceIcon.preserveAspect = true;
+        tile.coinPriceIcon.raycastTarget = false;
 
-        tile.priceText = LumiWorldUITheme.CreateLabel(tile.rect, "Price", FormatNumber(CardShop.GetPrice(card)), 13.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
-        LumiWorldUITheme.PlaceTopLeft(tile.priceText.rectTransform, infoX + 20f, 95f, infoW - 20f, 22f);
+        tile.coinPriceText = LumiWorldUITheme.CreateLabel(tile.rect, "CoinPrice", FormatNumber(CardShop.GetPrice(card)), 12.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineLeft);
+        LumiWorldUITheme.PlaceTopLeft(tile.coinPriceText.rectTransform, infoX + 19f, 71f, infoW - 19f, 20f);
+
+        // Gem Price Row
+        GameObject gemObj = new GameObject("Gem", typeof(RectTransform), typeof(Image));
+        gemObj.transform.SetParent(tile.rect, false);
+        LumiWorldUITheme.PlaceTopLeft(gemObj.GetComponent<RectTransform>(), infoX, 99f, 15f, 15f);
+        tile.gemPriceIcon = gemObj.GetComponent<Image>();
+        tile.gemPriceIcon.sprite = GemTopupUI.GemSprite;
+        tile.gemPriceIcon.preserveAspect = true;
+        tile.gemPriceIcon.raycastTarget = false;
+
+        tile.gemPriceText = LumiWorldUITheme.CreateLabel(tile.rect, "GemPrice", FormatNumber(CardShop.GetGemPrice(card)), 12.5f, GemAccentBorder, true, TextAlignmentOptions.MidlineLeft);
+        LumiWorldUITheme.PlaceTopLeft(tile.gemPriceText.rectTransform, infoX + 19f, 96f, infoW - 19f, 20f);
 
         tile.selectionBorder = LumiWorldUITheme.CreateVectorOutline(tile.rect, 15f, 2.5f);
         tile.selectionBorder.enabled = false;
@@ -951,17 +1312,14 @@ public class CardShopUI : MonoBehaviour
         detailTitle.enableAutoSizing = true;
         detailTitle.fontSizeMin = 13f;
         detailTitle.fontSizeMax = 19f;
-        LumiWorldUITheme.PlaceTopLeft(detailTitle.rectTransform, 114f, 16f, 134f, 42f);
+        LumiWorldUITheme.PlaceTopLeft(detailTitle.rectTransform, 114f, 16f, 134f, 38f);
 
-        detailOwned = LumiWorldUITheme.CreateLabel(inspRt, "Owned", "Owned 0", 12.5f, LumiWorldUITheme.Muted, false, TextAlignmentOptions.MidlineLeft);
-        LumiWorldUITheme.PlaceTopLeft(detailOwned.rectTransform, 114f, 60f, 134f, 18f);
-
-        // Primary Biome / Island Pill
+        // Primary Biome / Island Pill (above Owned)
         detailIslandPillBtn = CreateInspectorBiomePill(
             inspRt,
             "DetailIslandPill",
             114f,
-            82f,
+            58f,
             134f,
             24f,
             out detailIslandPillBg,
@@ -972,12 +1330,15 @@ public class CardShopUI : MonoBehaviour
             inspRt,
             "DetailSecondaryPill",
             114f,
-            110f,
+            86f,
             134f,
             22f,
             out detailSecondaryPillBg,
             out detailSecondaryLabel);
         detailSecondaryPillBtn.gameObject.SetActive(false);
+
+        detailOwned = LumiWorldUITheme.CreateLabel(inspRt, "Owned", "Owned 0", 12.5f, LumiWorldUITheme.Muted, true, TextAlignmentOptions.MidlineLeft);
+        LumiWorldUITheme.PlaceTopLeft(detailOwned.rectTransform, 114f, 118f, 134f, 18f);
 
         // Divider
         GameObject div = new GameObject("Divider", typeof(RectTransform), typeof(Image));
@@ -986,11 +1347,11 @@ public class CardShopUI : MonoBehaviour
         div.GetComponent<Image>().color = LumiWorldUITheme.Edge;
 
         // Price Breakdown Rows (No "when placing later")
-        detailBuyPriceValue = BuildDetailCostRow(inspRt, 166f, "Buy price", "G-26");
-        detailFeeValue = BuildDetailCostRow(inspRt, 208f, "Placement fee", "G-34");
+        detailBuyPriceValue = BuildDetailCostRow(inspRt, 164f, "Buy price", "G-26", out detailBuyPriceIcon);
+        detailFeeValue = BuildDetailCostRow(inspRt, 206f, "Placement fee", "G-34", out _);
 
         // Quantity Stepper
-        float stepY = 266f;
+        float stepY = 256f;
         LumiWorldUITheme.CreatePillButton(inspRt, "MinusBtn", "", "Minus", false, 14f, () => StepQuantity(-1), out Image mBg, out _, out _, 14);
         LumiWorldUITheme.PlaceTopLeft((RectTransform)mBg.transform, 42f, stepY, 36f, 34f);
         minusBtn = mBg.GetComponent<Button>();
@@ -1025,20 +1386,29 @@ public class CardShopUI : MonoBehaviour
         LumiWorldUITheme.PlaceTopLeft((RectTransform)pBg.transform, 184f, stepY, 36f, 34f);
         plusBtn = pBg.GetComponent<Button>();
 
+        // Currency Selector (Coins | Gems)
+        float curY = 304f;
+        coinCurrencyBtn = BuildCurrencyChip(
+            inspRt, "PayCoinsBtn", "Coins", EconomyHUD.CoinSprite, 16f, curY, 111f,
+            () => SelectCurrency(PaymentCurrency.Coins), out coinCurrencyBg, out coinCurrencyLabel);
+        gemCurrencyBtn = BuildCurrencyChip(
+            inspRt, "PayGemsBtn", "Gems", GemTopupUI.GemSprite, 135f, curY, 111f,
+            () => SelectCurrency(PaymentCurrency.Gems), out gemCurrencyBg, out gemCurrencyLabel);
+
         // Total Row
         TextMeshProUGUI totalLbl = LumiWorldUITheme.CreateLabel(inspRt, "TotalLabel", "Total", 14.5f, LumiWorldUITheme.Muted, false, TextAlignmentOptions.MidlineLeft);
-        LumiWorldUITheme.PlaceTopLeft(totalLbl.rectTransform, 18f, 326f, 80f, 28f);
+        LumiWorldUITheme.PlaceTopLeft(totalLbl.rectTransform, 18f, 352f, 80f, 28f);
 
         GameObject totCoinObj = new GameObject("TotalCoin", typeof(RectTransform), typeof(Image));
         totCoinObj.transform.SetParent(inspRt, false);
-        LumiWorldUITheme.PlaceTopLeft(totCoinObj.GetComponent<RectTransform>(), 106f, 330f, 20f, 20f);
-        Image totCoin = totCoinObj.GetComponent<Image>();
-        totCoin.sprite = EconomyHUD.CoinSprite;
-        totCoin.preserveAspect = true;
-        totCoin.raycastTarget = false;
+        LumiWorldUITheme.PlaceTopLeft(totCoinObj.GetComponent<RectTransform>(), 106f, 356f, 20f, 20f);
+        totalCurrencyIcon = totCoinObj.GetComponent<Image>();
+        totalCurrencyIcon.sprite = EconomyHUD.CoinSprite;
+        totalCurrencyIcon.preserveAspect = true;
+        totalCurrencyIcon.raycastTarget = false;
 
         totalPriceText = LumiWorldUITheme.CreateLabel(inspRt, "TotalValue", "50 coins", 16f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineRight);
-        LumiWorldUITheme.PlaceTopLeft(totalPriceText.rectTransform, 130f, 326f, 114f, 28f);
+        LumiWorldUITheme.PlaceTopLeft(totalPriceText.rectTransform, 130f, 352f, 114f, 28f);
 
         // Primary Buy CTA
         buyButton = LumiWorldUITheme.CreatePillButton(
@@ -1056,9 +1426,45 @@ public class CardShopUI : MonoBehaviour
         LumiWorldUITheme.PlaceTopLeft((RectTransform)buyButton.transform, 16f, 412f, 230f, 46f);
     }
 
-    private TextMeshProUGUI BuildDetailCostRow(RectTransform parent, float y, string title, string glyphId)
+    private Button BuildCurrencyChip(
+        RectTransform parent,
+        string name,
+        string title,
+        Sprite iconSprite,
+        float x,
+        float y,
+        float w,
+        UnityEngine.Events.UnityAction onClick,
+        out RoundedCapsuleGraphic bg,
+        out TextMeshProUGUI label)
     {
-        Image rowBg = LumiWorldUITheme.CreateRoundedSurface(parent, "Cost_" + title, LumiWorldUITheme.Well, new Color(0.86f, 0.82f, 0.77f, 1f), 11, 1f, 0f, 0f);
+        bg = LumiWorldUITheme.CreateVectorSurface(
+            parent, name, LumiWorldUITheme.Slot, LumiWorldUITheme.Edge,
+            radius: 14f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f, fullCapsule: true, raycastTarget: true);
+        RectTransform rt = bg.rectTransform;
+        LumiWorldUITheme.PlaceTopLeft(rt, x, y, w, 30f);
+
+        GameObject icObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        icObj.transform.SetParent(rt, false);
+        LumiWorldUITheme.PlaceTopLeft(icObj.GetComponent<RectTransform>(), 14f, 7f, 16f, 16f);
+        Image icImg = icObj.GetComponent<Image>();
+        icImg.sprite = iconSprite;
+        icImg.preserveAspect = true;
+        icImg.raycastTarget = false;
+
+        label = LumiWorldUITheme.CreateLabel(rt, "Label", title, 12.5f, LumiWorldUITheme.Text, false, TextAlignmentOptions.MidlineLeft);
+        LumiWorldUITheme.PlaceTopLeft(label.rectTransform, 36f, 2f, w - 44f, 26f);
+
+        Button btn = rt.gameObject.AddComponent<Button>();
+        btn.targetGraphic = bg;
+        LumiWorldUITheme.ApplyButtonDisabledNeutral(btn);
+        btn.onClick.AddListener(onClick);
+        return btn;
+    }
+
+    private TextMeshProUGUI BuildDetailCostRow(RectTransform parent, float y, string title, string glyphId, out Image currencyIcon)
+    {
+        Image rowBg = LumiWorldUITheme.CreateRoundedSurface(parent, "Cost_" + title, LumiWorldUITheme.Window, LumiWorldUITheme.Edge, 11, 1.2f, 0f, 0f);
         RectTransform rt = rowBg.rectTransform;
         LumiWorldUITheme.PlaceTopLeft(rt, 16f, y, 230f, 34f);
 
@@ -1077,10 +1483,10 @@ public class CardShopUI : MonoBehaviour
         GameObject coinObj = new GameObject("Coin", typeof(RectTransform), typeof(Image));
         coinObj.transform.SetParent(rt, false);
         LumiWorldUITheme.PlaceTopLeft(coinObj.GetComponent<RectTransform>(), 134f, 9f, 16f, 16f);
-        Image cImg = coinObj.GetComponent<Image>();
-        cImg.sprite = EconomyHUD.CoinSprite;
-        cImg.preserveAspect = true;
-        cImg.raycastTarget = false;
+        currencyIcon = coinObj.GetComponent<Image>();
+        currencyIcon.sprite = EconomyHUD.CoinSprite;
+        currencyIcon.preserveAspect = true;
+        currencyIcon.raycastTarget = false;
 
         TextMeshProUGUI val = LumiWorldUITheme.CreateLabel(rt, "Value", "50 coins", 12.5f, LumiWorldUITheme.Text, true, TextAlignmentOptions.MidlineRight);
         LumiWorldUITheme.PlaceTopLeft(val.rectTransform, 152f, 5f, 68f, 24f);
@@ -1215,23 +1621,60 @@ public class CardShopUI : MonoBehaviour
     private void RebuildFilterChipsForActiveTab()
     {
         if (filterBarRect == null) return;
+        CloseIslandDropdown();
         EconomyHUD.ClearChildren(filterBarRect);
         filterChips.Clear();
+        islandDropdowns.Clear();
 
-        var biomes = new HashSet<BiomeAffinity>();
-        bool hasBuilding = false;
-        foreach (TileView tile in allTiles)
+        var options = new List<RegionFilterOption>();
+
+        if (activeTab == ShopTab.Nature)
         {
-            if (tile == null || tile.card == null) continue;
-            if (ClassifyShopCard(tile.card) != activeTab || !CardShop.IsAvailable(tile.card)) continue;
-            ShopCardRegionInfo info = GetRegionInfo(tile.card);
-            if (info.primaryBiome != BiomeAffinity.None) biomes.Add(info.primaryBiome);
-            if (info.secondaryBiome != BiomeAffinity.None) biomes.Add(info.secondaryBiome);
-            if (info.tertiaryBiome != BiomeAffinity.None) biomes.Add(info.tertiaryBiome);
-            if (info.isBuilding) hasBuilding = true;
+            // Tab Nature: lọc theo Đảo (gọn hơn nhiều so với 1 chip cho mỗi thẻ biome)
+            var islands = new List<(string key, string label)>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (TileView tile in allTiles)
+            {
+                if (tile == null || tile.card == null) continue;
+                if (ClassifyShopCard(tile.card) != ShopTab.Nature || !CardShop.IsAvailable(tile.card)) continue;
+                string islandKey = ResolveNormalizedIslandKey(tile.card);
+                if (seen.Add(islandKey))
+                    islands.Add((islandKey, FormatShortIslandLabel(islandKey)));
+            }
+            if (islands.Count > 1)
+            {
+                options.Add(new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All"));
+                islands.Sort((a, b) => GetIslandOrder(a.key).CompareTo(GetIslandOrder(b.key)));
+                foreach (var isl in islands)
+                    options.Add(new RegionFilterOption(RegionFilterKind.Island, BiomeAffinity.None, isl.label, isl.key));
+            }
+        }
+        else if (activeTab == ShopTab.Creatures)
+        {
+            // Tab Creatures: 5 thanh dropdown theo đảo, chọn biome bên trong
+            BuildIslandDropdowns();
+            return;
+        }
+        else if (activeTab == ShopTab.Special)
+        {
+            // Tab Special: phân 3 nhóm công dụng rõ ràng (Terraform / Weather / Catalyst)
+            var groups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (TileView tile in allTiles)
+            {
+                if (tile == null || tile.card == null) continue;
+                if (ClassifyShopCard(tile.card) != ShopTab.Special || !CardShop.IsAvailable(tile.card)) continue;
+                groups.Add(ResolveSpecialGroupKey(tile.card));
+            }
+            if (groups.Count > 1)
+            {
+                options.Add(new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All"));
+                if (groups.Contains("terraform")) options.Add(new RegionFilterOption(RegionFilterKind.SpecialGroup, BiomeAffinity.None, "Terraform", "terraform"));
+                if (groups.Contains("weather")) options.Add(new RegionFilterOption(RegionFilterKind.SpecialGroup, BiomeAffinity.None, "Weather / Cure", "weather"));
+                if (groups.Contains("catalyst")) options.Add(new RegionFilterOption(RegionFilterKind.SpecialGroup, BiomeAffinity.None, "Catalyst", "catalyst"));
+            }
         }
 
-        if (biomes.Count == 0)
+        if (options.Count == 0)
         {
             activeFilterBarHeight = 0f;
             filterBarRect.gameObject.SetActive(false);
@@ -1239,21 +1682,6 @@ public class CardShopUI : MonoBehaviour
         }
 
         filterBarRect.gameObject.SetActive(true);
-
-        var options = new List<RegionFilterOption>
-        {
-            new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All")
-        };
-        var sortedBiomes = new List<BiomeAffinity>(biomes);
-        sortedBiomes.Sort((a, b) => ((int)a).CompareTo((int)b));
-        foreach (BiomeAffinity b in sortedBiomes)
-        {
-            options.Add(new RegionFilterOption(RegionFilterKind.Biome, b, FormatBiomeName(b)));
-        }
-        if (hasBuilding)
-        {
-            options.Add(new RegionFilterOption(RegionFilterKind.Building, BiomeAffinity.None, "Building"));
-        }
 
         const float chipH = 22f;
         const float gapX = 4f;
@@ -1309,12 +1737,254 @@ public class CardShopUI : MonoBehaviour
         LumiWorldUITheme.PlaceTopLeft(filterBarRect, 24f, FilterBarTop, GridAreaWidth, activeFilterBarHeight);
     }
 
+    // =========================================================
+    // TAB CREATURES: DROPDOWN THEO ĐẢO
+    // =========================================================
+
+    private static readonly (HabitatIsland island, string label)[] DropdownIslands =
+    {
+        (HabitatIsland.Starter, "Starter"),
+        (HabitatIsland.Wet, "Wet Island"),
+        (HabitatIsland.Arid, "Ember Dune"),
+        (HabitatIsland.Frost, "Frostveil"),
+        (HabitatIsland.Solumbra, "Solumbra")
+    };
+
+    private static bool IsBiomeOnIsland(BiomeAffinity biome, string islandKey) =>
+        biome != BiomeAffinity.None &&
+        string.Equals(HabitatDataRules.GetIsland(biome).ToString(), islandKey, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>"MothhavenDay" -> "Mothhaven Day".</summary>
+    private static string FormatBiomeMenuName(BiomeAffinity biome) =>
+        System.Text.RegularExpressions.Regex.Replace(FormatBiomeName(biome), "(?<=[a-z])(?=[A-Z])", " ");
+
+    private void BuildIslandDropdowns()
+    {
+        const float barH = 28f;
+        const float gap = 6f;
+        float w = (GridAreaWidth - gap * (DropdownIslands.Length - 1)) / DropdownIslands.Length;
+
+        // Chỉ liệt kê biome đang có thú mua được
+        var biomes = new HashSet<BiomeAffinity>();
+        foreach (TileView tile in allTiles)
+        {
+            if (tile == null || tile.card == null) continue;
+            if (ClassifyShopCard(tile.card) != ShopTab.Creatures || !CardShop.IsAvailable(tile.card)) continue;
+            ShopCardRegionInfo info = GetRegionInfo(tile.card);
+            biomes.Add(info.primaryBiome);
+            biomes.Add(info.secondaryBiome);
+            biomes.Add(info.tertiaryBiome);
+        }
+        biomes.Remove(BiomeAffinity.None);
+
+        filterBarRect.gameObject.SetActive(true);
+        for (int i = 0; i < DropdownIslands.Length; i++)
+        {
+            var view = new IslandDropdownView { island = DropdownIslands[i].island, islandLabel = DropdownIslands[i].label };
+            foreach (BiomeAffinity biome in biomes)
+                if (HabitatDataRules.GetIsland(biome) == view.island) view.biomes.Add(biome);
+            view.biomes.Sort((x, y) => ((int)x).CompareTo((int)y));
+
+            view.bg = LumiWorldUITheme.CreateVectorSurface(
+                filterBarRect, "Dropdown_" + view.island, LumiWorldUITheme.Slot, LumiWorldUITheme.Edge,
+                radius: barH * 0.5f, borderThickness: 1.2f, shadowDepth: 0f, shadowAlpha: 0f,
+                fullCapsule: true, raycastTarget: true);
+            view.rect = view.bg.rectTransform;
+            LumiWorldUITheme.PlaceTopLeft(view.rect, i * (w + gap), 0f, w, barH);
+
+            view.label = LumiWorldUITheme.CreateLabel(
+                view.rect, "Label", view.islandLabel, 11.5f, LumiWorldUITheme.Text, false, TextAlignmentOptions.MidlineLeft);
+            view.label.rectTransform.anchorMin = Vector2.zero;
+            view.label.rectTransform.anchorMax = Vector2.one;
+            view.label.rectTransform.offsetMin = new Vector2(12f, 0f);
+            view.label.rectTransform.offsetMax = new Vector2(-24f, 0f);
+            view.label.textWrappingMode = TextWrappingModes.NoWrap;
+            view.label.enableAutoSizing = true;
+            view.label.fontSizeMin = 8.5f;
+            view.label.fontSizeMax = 11.5f;
+
+            RectTransform chevronRt = EconomyHUD.CreateRect("Chevron", view.rect);
+            chevronRt.anchorMin = chevronRt.anchorMax = new Vector2(1f, 0.5f);
+            chevronRt.pivot = new Vector2(1f, 0.5f);
+            chevronRt.anchoredPosition = new Vector2(-10f, 0f);
+            chevronRt.sizeDelta = new Vector2(10f, 10f);
+            view.chevron = chevronRt.gameObject.AddComponent<Image>();
+            view.chevron.preserveAspect = true;
+            view.chevron.raycastTarget = false;
+
+            view.button = view.bg.gameObject.AddComponent<Button>();
+            view.button.targetGraphic = view.bg;
+            LumiWorldUITheme.ApplyButtonDisabledNeutral(view.button);
+            view.button.interactable = view.biomes.Count > 0;   // đảo chưa mở: chưa có thú nào để lọc
+            IslandDropdownView captured = view;
+            view.button.onClick.AddListener(() => ToggleIslandDropdown(captured));
+            islandDropdowns.Add(view);
+        }
+
+        activeFilterBarHeight = barH;
+        LumiWorldUITheme.PlaceTopLeft(filterBarRect, 24f, FilterBarTop, GridAreaWidth, barH);
+        RefreshIslandDropdowns();
+    }
+
+    /// <summary>Thanh của đảo đang lọc được tô đậm và ghi tên biome đã chọn.</summary>
+    private void RefreshIslandDropdowns()
+    {
+        foreach (IslandDropdownView view in islandDropdowns)
+        {
+            if (view.bg == null) continue;
+            bool byBiome = activeFilter.kind == RegionFilterKind.Biome && view.biomes.Contains(activeFilter.biome);
+            bool selected = byBiome || (activeFilter.kind == RegionFilterKind.CreatureIsland &&
+                string.Equals(activeFilter.key, view.island.ToString(), StringComparison.OrdinalIgnoreCase));
+            Color fill = selected ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot;
+            view.bg.ConfigurePill(fill, selected ? fill : LumiWorldUITheme.Edge, radius: 14f, fullCapsule: true,
+                borderWidth: 1.2f, shadowAlpha: 0f, shadowDepth: 0f, shadowBlur: 0f);
+            Color ink = selected ? Color.white : LumiWorldUITheme.Text;
+            if (!view.button.interactable) ink = LumiWorldUITheme.Muted;
+            view.label.text = byBiome ? FormatBiomeMenuName(activeFilter.biome) : view.islandLabel;
+            view.label.color = ink;
+            view.label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+            view.chevron.sprite = LumiWorldUITheme.Glyph(view == openDropdown ? "ChevronUp" : "ChevronDown");
+            view.chevron.enabled = view.chevron.sprite != null;
+            view.chevron.color = ink;
+        }
+    }
+
+    private void ToggleIslandDropdown(IslandDropdownView view)
+    {
+        bool reopen = openDropdown != view;
+        CloseIslandDropdown();
+        if (!reopen || view.biomes.Count == 0) return;
+        openDropdown = view;
+
+        // Lớp trong suốt phủ cả bảng: bấm ra ngoài thì đóng danh sách
+        RectTransform layer = EconomyHUD.CreateRect("IslandDropdownLayer", panel);
+        LumiWorldUITheme.Stretch(layer);
+        layer.SetAsLastSibling();
+        dropdownLayer = layer.gameObject;
+        Image catcher = dropdownLayer.AddComponent<Image>();
+        catcher.color = Color.clear;
+        Button catcherBtn = dropdownLayer.AddComponent<Button>();
+        catcherBtn.transition = Selectable.Transition.None;
+        catcherBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        catcherBtn.onClick.AddListener(CloseIslandDropdown);
+
+        var options = new List<RegionFilterOption>
+        {
+            new RegionFilterOption(RegionFilterKind.All, BiomeAffinity.None, "All islands"),
+            new RegionFilterOption(RegionFilterKind.CreatureIsland, BiomeAffinity.None, "All " + view.islandLabel, view.island.ToString())
+        };
+        foreach (BiomeAffinity biome in view.biomes)
+            options.Add(new RegionFilterOption(RegionFilterKind.Biome, biome, FormatBiomeMenuName(biome)));
+
+        const float itemH = 28f;
+        const float itemGap = 2f;
+        const float pad = 6f;
+        const float listW = 150f;
+        float listH = pad * 2f + options.Count * itemH + (options.Count - 1) * itemGap;
+        float x = Mathf.Min(24f + view.rect.anchoredPosition.x - view.rect.pivot.x * view.rect.sizeDelta.x, 24f + GridAreaWidth - listW);
+        Image list = LumiWorldUITheme.CreateRoundedSurface(
+            layer, "List", LumiWorldUITheme.Slot, LumiWorldUITheme.Edge, 12, 1.2f, 4f, 0.2f, raycastTarget: true);
+        LumiWorldUITheme.PlaceTopLeft(list.rectTransform, x, FilterBarTop + activeFilterBarHeight + 4f, listW, listH);
+
+        for (int i = 0; i < options.Count; i++)
+        {
+            RegionFilterOption option = options[i];
+            bool selected = option.Equals(activeFilter);
+            Color fill = selected ? LumiWorldUITheme.Primary : LumiWorldUITheme.Slot;
+            RoundedCapsuleGraphic item = LumiWorldUITheme.CreateVectorSurface(
+                list.rectTransform, "Option_" + option.label, fill, fill,
+                radius: 9f, borderThickness: 0f, shadowDepth: 0f, shadowAlpha: 0f,
+                fullCapsule: false, raycastTarget: true);
+            LumiWorldUITheme.PlaceTopLeft(item.rectTransform, pad, pad + i * (itemH + itemGap), listW - pad * 2f, itemH);
+            TextMeshProUGUI text = LumiWorldUITheme.CreateLabel(
+                item.rectTransform, "Label", option.label, 11.5f, selected ? Color.white : LumiWorldUITheme.Text,
+                false, TextAlignmentOptions.MidlineLeft);
+            LumiWorldUITheme.StretchHorizontal(text.rectTransform, 10f);
+            text.margin = Vector4.zero;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+
+            Button itemBtn = item.gameObject.AddComponent<Button>();
+            itemBtn.targetGraphic = item;
+            ColorBlock colors = itemBtn.colors;
+            colors.highlightedColor = new Color(0.92f, 0.90f, 0.86f, 1f);
+            colors.pressedColor = new Color(0.86f, 0.83f, 0.78f, 1f);
+            colors.selectedColor = Color.white;
+            itemBtn.colors = colors;
+            itemBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            itemBtn.onClick.AddListener(() => ApplyRegionFilter(option));
+        }
+        RefreshIslandDropdowns();
+    }
+
+    private void CloseIslandDropdown()
+    {
+        openDropdown = null;
+        if (dropdownLayer != null)
+        {
+            dropdownLayer.SetActive(false);
+            Destroy(dropdownLayer);
+            dropdownLayer = null;
+        }
+        RefreshIslandDropdowns();
+    }
+
     private bool MatchesRegionFilter(CardData card, RegionFilterOption filter)
     {
         if (filter.kind == RegionFilterKind.All) return true;
+        if (filter.kind == RegionFilterKind.Island)
+            return string.Equals(ResolveNormalizedIslandKey(card), filter.key, StringComparison.OrdinalIgnoreCase);
+        if (filter.kind == RegionFilterKind.SpecialGroup)
+            return string.Equals(ResolveSpecialGroupKey(card), filter.key, StringComparison.OrdinalIgnoreCase);
         ShopCardRegionInfo info = GetRegionInfo(card);
         if (filter.kind == RegionFilterKind.Building) return info.isBuilding;
+        if (filter.kind == RegionFilterKind.CreatureIsland)
+            return IsBiomeOnIsland(info.primaryBiome, filter.key) || IsBiomeOnIsland(info.secondaryBiome, filter.key) ||
+                   IsBiomeOnIsland(info.tertiaryBiome, filter.key);
         return info.HasBiome(filter.biome);
+    }
+
+    private static string ResolveNormalizedIslandKey(CardData card)
+    {
+        string raw = card != null ? (card.islandId ?? string.Empty).Trim().ToLowerInvariant() : string.Empty;
+        if (raw.Contains("wet")) return "wet";
+        if (raw.Contains("desert") || raw.Contains("ember")) return "desert";
+        if (raw.Contains("frost")) return "frost";
+        if (raw.Contains("solumbra")) return "solumbra";
+        return "starter";
+    }
+
+    private static string FormatShortIslandLabel(string key)
+    {
+        return key switch
+        {
+            "wet" => "Wet Island",
+            "desert" => "Ember Dune",
+            "frost" => "Frostveil",
+            "solumbra" => "Solumbra",
+            _ => "Starter"
+        };
+    }
+
+    private static int GetIslandOrder(string key)
+    {
+        return key switch
+        {
+            "starter" => 0,
+            "wet" => 1,
+            "desert" => 2,
+            "frost" => 3,
+            "solumbra" => 4,
+            _ => 9
+        };
+    }
+
+    private static string ResolveSpecialGroupKey(CardData card)
+    {
+        if (card == null) return "terraform";
+        if (card.IsBreedingCatalyst()) return "catalyst";
+        if (card.IsRainCard() || card.IsWindSweep() || card.IsThermalWarmth() || card.IsDivineRevival())
+            return "weather";
+        return "terraform";
     }
 
     private ShopCardRegionInfo GetRegionInfo(CardData card)
@@ -1349,6 +2019,12 @@ public class CardShopUI : MonoBehaviour
                 info.badgeLabel = info.islandName;
             }
         }
+        else if (tab == ShopTab.Buildings)
+        {
+            info.isBuilding = true;
+            info.badgeLabel = card.sharedAcrossUnlockedIslands ? "All islands" : info.islandName;
+            info.badgeColor = LumiWorldUITheme.Window;
+        }
         else if (tab == ShopTab.Nature)
         {
             if (card.IsSettlementCard())
@@ -1374,7 +2050,27 @@ public class CardShopUI : MonoBehaviour
             // Special cards (Rain, River, Restore, Terraform): show island tag only when locked to a specific island (e.g. Pouring Rain on Rainy marsh)
             bool specificWet = string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)
                                && !card.sharedAcrossUnlockedIslands && !card.IsSharedRainCard();
-            if (specificWet)
+            if (card.IsWindSweep())
+            {
+                info.islandName = info.badgeLabel = "Ember Dune";
+            }
+            else if (card.IsThermalWarmth())
+            {
+                info.islandName = info.badgeLabel = "Frostveil";
+            }
+            else if (card.IsPouringRainCard())
+            {
+                info.islandName = "Wet & Ember Dune";
+                info.badgeLabel = "Wet & Ember Dune";
+                info.badgeColor = LumiWorldUITheme.Window;
+            }
+            else if (card.IsRainbowSunbreak())
+            {
+                info.islandName = "Starter & Wet";
+                info.badgeLabel = "Starter & Wet";
+                info.badgeColor = LumiWorldUITheme.Window;
+            }
+            else if (specificWet)
             {
                 info.islandName = "Rainy marsh";
                 info.badgeLabel = "Rainy marsh";
@@ -1394,6 +2090,8 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return "Starter plain";
         if (card.sharedAcrossUnlockedIslands) return "All islands";
+        if (string.Equals(card.islandId, "frost", StringComparison.OrdinalIgnoreCase)) return "Frostveil";
+        if (card.islandId == "desert") return "Ember Dune";
         if (string.Equals(card.islandId, "wet", StringComparison.OrdinalIgnoreCase)) return "Rainy marsh";
         return LumiWorldUITheme.GetCardOriginIslandName(card);
     }
@@ -1437,6 +2135,9 @@ public class CardShopUI : MonoBehaviour
         {
             case HabitatIsland.Starter: return "Starter plain";
             case HabitatIsland.Wet: return "Rainy marsh";
+            case HabitatIsland.Arid: return "Ember Dune";
+            case HabitatIsland.Frost: return "Frostveil";
+            case HabitatIsland.Solumbra: return "Solumbra";
             default: return "Starter plain";
         }
     }
@@ -1452,6 +2153,20 @@ public class CardShopUI : MonoBehaviour
             case BiomeAffinity.Lilywater: return new Color(0.82f, 0.90f, 0.96f, 1f);
             case BiomeAffinity.Streamstone: return new Color(0.87f, 0.88f, 0.92f, 1f);
             case BiomeAffinity.Rainleaf: return new Color(0.81f, 0.92f, 0.87f, 1f);
+            case BiomeAffinity.Sundunes: return new Color(0.96f, 0.89f, 0.78f, 1f);
+            case BiomeAffinity.Savannah: return new Color(0.95f, 0.87f, 0.76f, 1f);
+            case BiomeAffinity.Oasis: return new Color(0.79f, 0.93f, 0.92f, 1f);
+            case BiomeAffinity.Ember: return new Color(0.95f, 0.83f, 0.80f, 1f);
+            case BiomeAffinity.Crystalglade: return new Color(0.80f, 0.90f, 0.96f, 1f);
+            case BiomeAffinity.Frostspire: return new Color(0.84f, 0.89f, 0.94f, 1f);
+            case BiomeAffinity.Driftfloe: return new Color(0.80f, 0.94f, 0.98f, 1f);
+            case BiomeAffinity.Aurorafield: return new Color(0.91f, 0.86f, 0.98f, 1f);
+            case BiomeAffinity.EdenDay: return new Color(0.97f, 0.86f, 0.86f, 1f);
+            case BiomeAffinity.EdenNight: return new Color(0.86f, 0.84f, 0.95f, 1f);
+            case BiomeAffinity.MothhavenDay: return new Color(0.93f, 0.92f, 0.80f, 1f);
+            case BiomeAffinity.MothhavenNight: return new Color(0.80f, 0.93f, 0.95f, 1f);
+            case BiomeAffinity.StarwellDay: return new Color(0.80f, 0.94f, 0.90f, 1f);
+            case BiomeAffinity.StarwellNight: return new Color(0.84f, 0.85f, 0.97f, 1f);
             default: return LumiWorldUITheme.Window;
         }
     }
@@ -1460,7 +2175,9 @@ public class CardShopUI : MonoBehaviour
     {
         if (card == null) return ShopTab.Nature;
         if (card.cardType == CardType.Creature || card.animalSpeciesData != null) return ShopTab.Creatures;
+        if (card.cardType == CardType.Building || card.IsSettlementCard()) return ShopTab.Buildings;
         if (card.IsRestoreCard() || card.IsRiverCard() || card.IsTileTransformCard() || card.cardType == CardType.Special ||
+            card.IsBreedingCatalyst() || card.IsWindSweep() || card.IsThermalWarmth() || card.IsDivineRevival() ||
             string.Equals(card.cardID, "Rain", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(card.cardID, "River", StringComparison.OrdinalIgnoreCase))
         {

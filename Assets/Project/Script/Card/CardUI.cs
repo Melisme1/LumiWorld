@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using LumiWorld.Acs;
+using LumiWorld.Acs.Islands;
 
 public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -30,6 +31,13 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     [SerializeField] private RectTransform badgeRootRect;
     [SerializeField] private Image badgeBackgroundImage;
 
+    [Header("Deck temperament")]
+    [SerializeField] private bool showTemperamentBadge = true;
+    [SerializeField] private bool showNeutralWhenHarmonyUnlocked = true;
+    private CardTemperamentOverlay temperamentOverlay;
+    private IslandRuntimeManager islandAccess;
+    private const string HarmonyUnlockIsland = "desert";
+
     [Header("Count Badge Juice")]
     [SerializeField] private int badgeShowFromCount = 1;
     [SerializeField] private float badgePunchScale = 1.35f;
@@ -41,6 +49,18 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     public CardData CardData => cardData;
 
+    /// <summary>
+    /// Placement CardData currently active on this card face (returns alternatePhaseCard when flipped on dual-phase Solumbra Nature cards).
+    /// Hand/Shop inventory keys continue using CardData (the shared base stack).
+    /// </summary>
+    public CardData ActivePlacementCardData =>
+        (isAlternatePhaseShown && cardData != null && cardData.alternatePhaseCard != null)
+            ? cardData.alternatePhaseCard
+            : cardData;
+
+    public bool IsAlternatePhaseShown =>
+        isAlternatePhaseShown && cardData != null && cardData.alternatePhaseCard != null;
+
     public bool IsLocked { get; private set; }
     public CardLockType CurrentLockType { get; private set; }
     public string CurrentLockReason { get; private set; }
@@ -48,8 +68,14 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public int Count { get; private set; } = 1;
 
     private Coroutine badgePunchCoroutine;
+    private Coroutine phaseFlipCoroutine;
     private bool cardChromeApplied;
     private bool isPointerHovering;
+    private bool showPhaseFlipButton = true;
+    private bool isAlternatePhaseShown;
+    private RectTransform phaseFlipButtonRect;
+    private Button phaseFlipButton;
+    private Image phaseFlipIconImage;
     private RectTransform artworkMaskRect;
     private Image artworkImage;
     private Image artworkCornerCoverImage;
@@ -69,6 +95,7 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     private void OnEnable()
     {
+        if (cardData != null) RefreshTemperament();
         if (CardLockManager.Instance != null)
         {
             CardLockManager.Instance.OnLockStateChanged += Refresh;
@@ -77,8 +104,14 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     private void OnDisable()
     {
-        isPointerHovering = false;
-        UpdateFrameHighlight();
+        if (phaseFlipCoroutine != null)
+        {
+            StopCoroutine(phaseFlipCoroutine);
+            phaseFlipCoroutine = null;
+            if (artworkMaskRect != null) artworkMaskRect.localScale = Vector3.one;
+        }
+        BindIslandAccess(null);
+        EndCardHover();
 
         if (CardLockManager.HasInstance)
         {
@@ -88,12 +121,17 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (TryGetComponent<CardDrag>(out var drag) && drag.IsDragging) return;
         isPointerHovering = true;
+        temperamentOverlay?.ShowHint(true);
         UpdateFrameHighlight();
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    public void OnPointerExit(PointerEventData eventData) => EndCardHover();
+
+    internal void EndCardHover()
     {
+        temperamentOverlay?.ShowHint(false);
         isPointerHovering = false;
         UpdateFrameHighlight();
     }
@@ -105,8 +143,77 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     public void Setup(CardData data)
     {
+        if (cardData != data)
+        {
+            isAlternatePhaseShown = false;
+        }
         cardData = data;
         Refresh();
+    }
+
+    public bool IsPhaseFlipButton(GameObject candidate)
+    {
+        if (candidate == null || phaseFlipButtonRect == null) return false;
+        return candidate.transform == phaseFlipButtonRect || candidate.transform.IsChildOf(phaseFlipButtonRect);
+    }
+
+    public void TogglePhaseFace()
+    {
+        if (cardData == null || !cardData.HasAlternatePhaseCard || IsLocked) return;
+        SetAlternatePhaseShown(!isAlternatePhaseShown, animate: true);
+    }
+
+    public void SetAlternatePhaseShown(bool showAlternate, bool animate = true)
+    {
+        if (cardData == null || !cardData.HasAlternatePhaseCard)
+        {
+            isAlternatePhaseShown = false;
+            UpdatePhaseFlipButton();
+            return;
+        }
+
+        if (isAlternatePhaseShown == showAlternate) return;
+        isAlternatePhaseShown = showAlternate;
+
+        if (animate && isActiveAndEnabled && gameObject.activeInHierarchy)
+        {
+            GameAudioManager.Instance?.PlayCard();
+            if (phaseFlipCoroutine != null) StopCoroutine(phaseFlipCoroutine);
+            phaseFlipCoroutine = StartCoroutine(PlayPhaseFlipAnimation());
+        }
+        else
+        {
+            Refresh();
+        }
+    }
+
+    private IEnumerator PlayPhaseFlipAnimation()
+    {
+        const float halfDuration = 0.085f;
+        Transform target = artworkMaskRect != null ? artworkMaskRect : transform;
+        Vector3 baseScale = target.localScale;
+        float t = 0f;
+        while (t < halfDuration)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / halfDuration);
+            target.localScale = new Vector3(Mathf.Lerp(baseScale.x, 0.06f, k), baseScale.y, baseScale.z);
+            yield return null;
+        }
+
+        Refresh();
+
+        t = 0f;
+        while (t < halfDuration)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / halfDuration);
+            target.localScale = new Vector3(Mathf.Lerp(0.06f, baseScale.x, k), baseScale.y, baseScale.z);
+            yield return null;
+        }
+
+        target.localScale = baseScale;
+        phaseFlipCoroutine = null;
     }
 
     /// <summary>
@@ -130,6 +237,8 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
         CardUI ui = go.GetComponent<CardUI>();
         ui.autoCreateCountBadge = false;
+        ui.showTemperamentBadge = false;
+        ui.showPhaseFlipButton = false;
         ui.cardImage = rootImg;
         ui.Setup(data);
         DestroyImmediate(ui);
@@ -154,13 +263,15 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     public void Refresh()
     {
         EnsureCardChrome();
+        RefreshTemperament();
 
         if (cardData == null)
         {
             return;
         }
 
-        Sprite resolvedSprite = ResolveCardSprite(cardData);
+        CardData displayData = ActivePlacementCardData;
+        Sprite resolvedSprite = ResolveCardSprite(displayData);
 
         if (artworkImage != null)
         {
@@ -168,7 +279,7 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             CardRarityFrameUtility.ApplyCardOverlays(
                 (RectTransform)transform,
                 artworkMaskRect != null ? artworkMaskRect : (artworkImage.rectTransform.parent as RectTransform),
-                cardData,
+                displayData,
                 ref rarityFrameOverlay,
                 ref terraformRaiseArrow,
                 ref terraformLowerArrow);
@@ -180,9 +291,57 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
         UpdateCountBadge();
         UpdateLockBadge();
+        UpdatePhaseFlipButton();
         UpdateTerraformArrowsVisual();
         UpdateFrameHighlight();
         ApplyRarityBackdropChrome();
+        EnsureOverlaySiblingOrder();
+    }
+
+    private void BindIslandAccess(IslandRuntimeManager manager)
+    {
+        if (islandAccess == manager) return;
+        if (islandAccess != null)
+        {
+            islandAccess.AccessReady -= RefreshTemperament;
+            islandAccess.AccessChanged -= OnIslandAccessChanged;
+        }
+        islandAccess = manager;
+        if (islandAccess != null)
+        {
+            islandAccess.AccessReady += RefreshTemperament;
+            islandAccess.AccessChanged += OnIslandAccessChanged;
+        }
+    }
+
+    private void OnIslandAccessChanged(string id)
+    {
+        if (id == HarmonyUnlockIsland) RefreshTemperament();
+    }
+
+    private void RefreshTemperament()
+    {
+        bool creature = showTemperamentBadge && cardData != null &&
+            (cardData.cardType == CardType.Creature || cardData.animalSpeciesData != null);
+        var temperament = EcologicalTemperament.Neutral;
+        if (creature)
+        {
+            ResourceProductionCatalog catalog = null;
+            if (cardData.animalSpeciesData == null && HabitatRuntimeManager.TryGetActive(out var habitats))
+                catalog = habitats.Catalog;
+            temperament = EcologicalHarmonyRules.ResolveTemperament(cardData, catalog);
+        }
+        bool neutral = temperament == EcologicalTemperament.Neutral;
+        BindIslandAccess(creature && neutral && showNeutralWhenHarmonyUnlocked && isActiveAndEnabled
+            ? IslandRuntimeManager.Instance : null);
+        if (!creature || (neutral && (islandAccess == null || !islandAccess.IsUnlocked(HarmonyUnlockIsland))))
+        {
+            temperamentOverlay?.Hide();
+            return;
+        }
+
+        temperamentOverlay ??= new CardTemperamentOverlay((RectTransform)transform);
+        temperamentOverlay.Display(temperament, isPointerHovering);
         EnsureOverlaySiblingOrder();
     }
 
@@ -201,8 +360,17 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             return Resources.Load<Sprite>("CreatureAvatars/19_Fox") ?? Resources.Load<Sprite>("CreatureAvatars/Fox");
         if (combined.Contains("canoc") || combined.Contains("puffer") || combined.Contains("cá nóc") || combined.Contains("ca noc"))
             return Resources.Load<Sprite>("CreatureAvatars/20_Pufferfish") ?? Resources.Load<Sprite>("CreatureAvatars/Pufferfish");
-        if (combined.Contains("braluff"))
-            return Resources.Load<Sprite>("CreatureAvatars/17_Braluff") ?? Resources.Load<Sprite>("CreatureAvatars/Braluff");
+
+        if (data.animalSpeciesData != null && !string.IsNullOrEmpty(data.animalSpeciesData.speciesName))
+        {
+            Sprite hybridAvt = Resources.Load<Sprite>($"CreatureAvatars/Avatar_{data.animalSpeciesData.speciesName}");
+            if (hybridAvt != null) return hybridAvt;
+        }
+        if (!string.IsNullOrEmpty(data.cardName))
+        {
+            Sprite cardAvt = Resources.Load<Sprite>($"CreatureAvatars/Avatar_{data.cardName}");
+            if (cardAvt != null) return cardAvt;
+        }
 
         return null;
     }
@@ -363,6 +531,72 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         {
             lockBadgeImage.transform.SetAsLastSibling();
         }
+        if (phaseFlipButtonRect != null && phaseFlipButtonRect.gameObject.activeSelf)
+        {
+            phaseFlipButtonRect.SetAsLastSibling();
+        }
+        temperamentOverlay?.BringToFront();
+    }
+
+    private void UpdatePhaseFlipButton()
+    {
+        bool show = showPhaseFlipButton && cardData != null && cardData.HasAlternatePhaseCard;
+        if (!show)
+        {
+            if (phaseFlipButtonRect != null) phaseFlipButtonRect.gameObject.SetActive(false);
+            return;
+        }
+
+        if (phaseFlipButtonRect == null)
+        {
+            CreatePhaseFlipButton();
+        }
+
+        if (phaseFlipButtonRect == null) return;
+        phaseFlipButtonRect.gameObject.SetActive(true);
+        if (phaseFlipButton != null) phaseFlipButton.interactable = !IsLocked;
+        if (phaseFlipIconImage != null)
+        {
+            // When showing Day face, display Moon icon (tap to flip to Night); when showing Night face, display Sun icon (tap to flip to Day).
+            phaseFlipIconImage.sprite = LumiWorldUITheme.PhaseFlipIcon(!isAlternatePhaseShown);
+            phaseFlipIconImage.color = IsLocked ? new Color(0.75f, 0.75f, 0.75f, 0.85f) : Color.white;
+        }
+    }
+
+    private void CreatePhaseFlipButton()
+    {
+        if (!TryGetComponent(out RectTransform cardRect)) return;
+
+        GameObject btnObj = new GameObject("PhaseFlipButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        btnObj.transform.SetParent(cardRect, false);
+
+        phaseFlipButtonRect = btnObj.GetComponent<RectTransform>();
+        phaseFlipButtonRect.anchorMin = new Vector2(0f, 0f);
+        phaseFlipButtonRect.anchorMax = new Vector2(0f, 0f);
+        phaseFlipButtonRect.pivot = new Vector2(0f, 0f);
+        phaseFlipButtonRect.anchoredPosition = new Vector2(10f, 10f);
+        phaseFlipButtonRect.sizeDelta = new Vector2(32f, 32f);
+
+        phaseFlipIconImage = btnObj.GetComponent<Image>();
+        phaseFlipIconImage.preserveAspect = true;
+        phaseFlipIconImage.raycastTarget = true;
+
+        Shadow shadow = btnObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0.08f, 0.06f, 0.14f, 0.36f);
+        shadow.effectDistance = new Vector2(0f, -2f);
+        shadow.useGraphicAlpha = true;
+
+        phaseFlipButton = btnObj.GetComponent<Button>();
+        phaseFlipButton.targetGraphic = phaseFlipIconImage;
+        phaseFlipButton.navigation = new Navigation { mode = Navigation.Mode.None };
+        ColorBlock cb = phaseFlipButton.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
+        cb.pressedColor = new Color(0.88f, 0.88f, 0.92f, 1f);
+        cb.disabledColor = new Color(0.65f, 0.65f, 0.65f, 0.8f);
+        cb.fadeDuration = 0.08f;
+        phaseFlipButton.colors = cb;
+        phaseFlipButton.onClick.AddListener(TogglePhaseFace);
     }
 
     private void ApplyRarityBackdropChrome()

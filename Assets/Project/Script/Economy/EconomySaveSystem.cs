@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -265,8 +265,7 @@ public class EconomySaveSystem : MonoBehaviour
                 }
 
                 if (obstacle == null || string.IsNullOrWhiteSpace(obstacle.kind) ||
-                    !LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasterManager) ||
-                    !disasterManager.ApplyInboxObstacle(obstacle, itemId))
+                    !LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var disasterManager))
                 {
                     return false;
                 }
@@ -276,7 +275,18 @@ public class EconomySaveSystem : MonoBehaviour
                     ? LumiWorld.Acs.DisasterCatalog.DisplayName(obstacleKind)
                     : obstacle.kind;
                 string senderName = string.IsNullOrWhiteSpace(obstacle.senderName) ? "Another player" : obstacle.senderName;
-                appliedObstacleNotice = $"{senderName} sent {obstacleName} to your island at [{obstacle.q}:{obstacle.r}].";
+
+                if (!disasterManager.ApplyInboxObstacle(obstacle, itemId, out bool discard))
+                {
+                    // Lỗi tạm: giữ trên server. Không bao giờ áp được: vẫn ghi id và ack để mục được bỏ khỏi hàng chờ.
+                    if (!discard) return false;
+                    // Không làm phiền người chơi vì một thẻ không có tác dụng (vd. hai Forest Fire gửi vào cùng một ô:
+                    // thẻ sau chờ đến khi ô cháy xong rồi bị bỏ). Chỉ ghi log.
+                    Debug.Log($"[LumiWorld Inbox] {senderName} sent {obstacleName}, but it had no effect. Discarded.");
+                    break;
+                }
+
+                appliedObstacleNotice = $"{senderName} sent you {obstacleName}.";
                 break;
             }
 
@@ -484,14 +494,7 @@ public class EconomySaveSystem : MonoBehaviour
         store = new LocalEconomySaveStore(SaveSlot.PlayerId);
         data = store.Load();
 
-        // Lần đầu đăng nhập mà tài khoản chưa có bản lưu thì lấy bản guest trên máy (nếu có),
-        // để không mất tiến trình đã chơi trước khi có đăng nhập.
-        if (data == null && SaveSlot.IsAccount)
-        {
-            data = new LocalEconomySaveStore(SaveSlot.GuestId).Load();
-            if (data != null) isDirty = true;
-        }
-
+        // Keep guest data in its own slot. An account may only use its verified cloud snapshot.
         data = data ?? new EconomySaveData();
         if (data.islandAccess == null) data.islandAccess = new List<LumiWorld.Acs.Islands.IslandAccessRecord>();
         if (data.achievementProgress == null) data.achievementProgress = new List<AchievementProgressRecord>();
@@ -508,6 +511,11 @@ public class EconomySaveSystem : MonoBehaviour
         if (data.storedCreatures == null) data.storedCreatures = new List<StoredCreatureRecord>();
         if (data.discoveredCreatureIds == null) data.discoveredCreatureIds = new List<string>();
         if (data.craftingJobs == null) data.craftingJobs = new List<CraftingJobRecord>();
+        if (data.autoFeedClusters == null) data.autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
+        if (data.breedingChambers == null) data.breedingChambers = new List<BreedingChamberSaveRecord>();
+
+        // 7 thú lai cũ đã bị xoá trong bản Remaster hybrid: đổi sang thú mới cùng cặp rồi ghi lại.
+        if (ObsoleteHybridMigration.Migrate(data)) isDirty = true;
     }
 
     public bool IsCreatureDiscovered(string cardId)
@@ -515,6 +523,33 @@ public class EconomySaveSystem : MonoBehaviour
         if (string.IsNullOrEmpty(cardId)) return false;
         EnsureLoaded();
         return data.discoveredCreatureIds.Contains(cardId);
+    }
+
+    public int GetShopPurchaseCount(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return 0;
+        EnsureLoaded();
+        if (data.shopPurchaseCounts == null) return 0;
+        var rec = data.shopPurchaseCounts.Find(r => r != null && string.Equals(r.cardId, cardId, StringComparison.Ordinal));
+        return rec != null ? Mathf.Max(0, rec.count) : 0;
+    }
+
+    public void RecordShopPurchase(string cardId, int quantity = 1)
+    {
+        if (string.IsNullOrEmpty(cardId) || quantity <= 0 || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return;
+        EnsureLoaded();
+        if (data.shopPurchaseCounts == null) data.shopPurchaseCounts = new List<ShopPurchaseCountRecord>();
+        var rec = data.shopPurchaseCounts.Find(r => r != null && string.Equals(r.cardId, cardId, StringComparison.Ordinal));
+        if (rec == null)
+        {
+            data.shopPurchaseCounts.Add(new ShopPurchaseCountRecord { cardId = cardId, count = quantity });
+        }
+        else
+        {
+            rec.count = Mathf.Max(0, rec.count) + quantity;
+        }
+        MarkDirty();
+        SaveNow();
     }
 
     public bool MarkCreatureDiscovered(string cardId)

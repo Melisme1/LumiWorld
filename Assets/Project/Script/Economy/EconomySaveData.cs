@@ -60,9 +60,23 @@ public class EconomySaveData
     // Danh sách cardID sinh vật đã từng xuất hiện (trên tay hoặc trên đảo) để giữ trạng thái đã mở khóa trong Collection.
     public List<string> discoveredCreatureIds = new List<string>();
 
+    // Số lần đã mua từng thẻ trong Shop để tính giá lũy tiến chống spam up sao.
+    public List<ShopPurchaseCountRecord> shopPurchaseCounts = new List<ShopPurchaseCountRecord>();
+
     // Hàng chờ chế biến (CraftingQueueSystem). Nguyên liệu đã trừ khỏi kho lúc bắt đầu mẻ,
     // nên mẻ phải nằm cùng file với kho. Mẻ đã nhận thành phẩm bị xóa khỏi danh sách.
     public List<CraftingJobRecord> craftingJobs = new List<CraftingJobRecord>();
+
+    // Mở rộng vĩnh viễn bằng Gem (Nhóm 1): ô ấp 2/3 trong Creation Lab và ô đơn hàng thứ 4 trên Order Board.
+    public bool unlockedLabChamber2;
+    public bool unlockedLabChamber3;
+    public bool unlockedOrderSlot4;
+
+    // Cấu hình Granary Post Auto-Feeding (WF-18 / DEF-18-01) và buồng ấp Creation Lab (WF-05 / DEF-05-02).
+    // Lưu trong EconomySaveData để đồng bộ xuyên máy qua SaveSync và reset sạch khi New Game.
+    public string autoFeedActiveClusterKey;
+    public List<AutoFeedClusterSaveRecord> autoFeedClusters = new List<AutoFeedClusterSaveRecord>();
+    public List<BreedingChamberSaveRecord> breedingChambers = new List<BreedingChamberSaveRecord>();
 
     // ISO 8601 (UTC), chỉ để dễ đọc file khi debug.
     public string savedAtUtc;
@@ -123,6 +137,13 @@ public class StoredCreatureRecord
     public string customName;
     public List<FoodAmountRecord> foods = new List<FoodAmountRecord>();
     public string storedAtUtc;   // ISO 8601 UTC, thứ tự lấy ra khi đặt lại
+    // Trạng thái bệnh đi theo cá thể khi thu hồi về tay (chống exploit thu hồi để tự khỏi). Bản lưu cũ mặc định 0 = Healthy.
+    public int illnessStatus;
+    public int illnessKind;
+    public int illnessSeverity;
+    public double illnessRecoveryRemaining;
+    public double illnessImmunityRemaining;
+    public double illnessContagionRemaining;
 }
 
 /// <summary>
@@ -192,4 +213,42 @@ public class OrderSlotRefill
 {
     public int slot;
     public string refillAtUtc;
+}
+
+/// <summary>
+/// Cấu hình tối đa 3 ô thức ăn và budget của một cụm Granary Post (WF-18).
+/// </summary>
+[Serializable]
+public class AutoFeedClusterSaveRecord
+{
+    public string clusterKey;
+    public List<string> foodIds = new List<string>();
+    public List<int> budgets = new List<int>();
+}
+
+/// <summary>
+/// Trạng thái một buồng lai tạo Creation Lab đang ấp hoặc đã nở chờ nhận (WF-05).
+/// Lưu kèm giờ hoàn thành UTC để tiếp tục đếm thời gian khi tắt game.
+/// </summary>
+[Serializable]
+public class BreedingChamberSaveRecord
+{
+    public int chamberIndex;
+    public int status;                  // BreedingChamberState.Status (0 Empty, 1 Incubating, 2 Done)
+    public string parentACardId;
+    public string parentBCardId;
+    public string recipeName;
+    public string rolledOffspringCardId;
+    public int catalystType;            // BreedingCatalystType
+    public bool hasRerolled;
+    public float totalSeconds;
+    public float elapsedSeconds;
+    public string completeAtUtc;        // ISO 8601 UTC
+}
+
+[Serializable]
+public class ShopPurchaseCountRecord
+{
+    public string cardId;
+    public int count;
 }

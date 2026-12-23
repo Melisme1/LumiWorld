@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7b7652ee60c4d19a56e9a81cc64e26d, type: 3}
+  m_Name: order_desert_ember_savannah_mix
+  m_EditorClassIdentifier: Assembly-CSharp::OrderTemplate
+  templateId: order_desert_ember_savannah_mix
+  customerName: Volcanic Forge Master
+  portrait: {fileID: 0}
+  portraitColor: {r: 0.64, g: 0.20, b: 0.14, a: 1}
+  requirements:
+  - resource: {fileID: 11400000, guid: e3000002000000000000000000000017, type: 2}
+    minAmount: 5
+    maxAmount: 8
+  - resource: {fileID: 11400000, guid: e300000200000000000000000000000c, type: 2}
+    minAmount: 5
+    maxAmount: 8
+  - resource: {fileID: 11400000, guid: e3000002000000000000000000000016, type: 2}
+    minAmount: 8
+    maxAmount: 12
+  rewardMultiplier: 2.05
+  isBaseline: 0
+  minScoreRequired: 135
+  isVipOrder: 0
+  difficulty: 2

@@ -38,6 +38,9 @@ public class MarketSync : MonoBehaviour
     private static int maxCardsPerListing = DefaultMaxCards;
     private static int tradeMaxCardsPerSide = DefaultMaxCards;
 
+    // Giá gốc thẻ thú theo mã chợ ("card.creature_x"), lấy từ marketCardBaseValues của /config
+    private static readonly Dictionary<string, int> cardBaseValues = new Dictionary<string, int>(StringComparer.Ordinal);
+
     // Các opKey đang được gửi, để một thao tác không gửi hai lượt cùng lúc
     private static readonly HashSet<string> inFlight = new HashSet<string>();
 
@@ -46,6 +49,19 @@ public class MarketSync : MonoBehaviour
     public static int ListingHours => listingHours;
     public static int MaxCardsPerListing => maxCardsPerListing;
     public static int TradeMaxCardsPerSide => tradeMaxCardsPerSide;
+
+    /// <summary>
+    /// Giá gốc server dùng cho thẻ có mã chợ marketId. Chưa đọc được /config hoặc server chưa có giá
+    /// cho thẻ đó thì trả false để nơi gọi dùng cách tính cũ.
+    /// </summary>
+    /// <summary>Phát khi bảng giá gốc thẻ lấy từ /config vừa tới hoặc có giá đổi.</summary>
+    public static event Action CardBaseValuesChanged;
+
+    public static bool TryGetCardBaseValue(string marketId, out int baseValue)
+    {
+        baseValue = 0;
+        return !string.IsNullOrEmpty(marketId) && cardBaseValues.TryGetValue(marketId, out baseValue) && baseValue > 0;
+    }
 
     public static MarketSync Instance
     {
@@ -62,6 +78,8 @@ public class MarketSync : MonoBehaviour
     {
         _instance = null;
         inFlight.Clear();
+        cardBaseValues.Clear();
+        CardBaseValuesChanged = null;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -76,6 +94,8 @@ public class MarketSync : MonoBehaviour
 
     private void Start()
     {
+        AuthSession.AccountChanging -= inFlight.Clear;
+        AuthSession.AccountChanging += inFlight.Clear;
         StartCoroutine(ResendLoop());
     }
 
@@ -102,6 +122,26 @@ public class MarketSync : MonoBehaviour
                 if (config.marketMaxPriceFactor > 0f) maxPriceFactor = config.marketMaxPriceFactor;
                 if (config.marketMaxCardsPerListing > 0) maxCardsPerListing = config.marketMaxCardsPerListing;
                 if (config.tradeMaxCardsPerSide > 0) tradeMaxCardsPerSide = config.tradeMaxCardsPerSide;
+                // Server cũ không gửi trường này: giữ nguyên bảng đã có (nếu có)
+                if (config.marketCardBaseValues != null && config.marketCardBaseValues.Length > 0)
+                {
+                    var fresh = new Dictionary<string, int>(StringComparer.Ordinal);
+                    foreach (MarketCardBaseValueDto card in config.marketCardBaseValues)
+                        if (card != null && !string.IsNullOrEmpty(card.id) && card.baseValue > 0)
+                            fresh[card.id] = card.baseValue;
+
+                    bool changed = fresh.Count != cardBaseValues.Count;
+                    if (!changed)
+                        foreach (KeyValuePair<string, int> kv in fresh)
+                            if (!cardBaseValues.TryGetValue(kv.Key, out int old) || old != kv.Value) { changed = true; break; }
+
+                    if (changed)
+                    {
+                        cardBaseValues.Clear();
+                        foreach (KeyValuePair<string, int> kv in fresh) cardBaseValues[kv.Key] = kv.Value;
+                        CardBaseValuesChanged?.Invoke();
+                    }
+                }
             },
             error => Debug.LogWarning($"[LumiWorld Chợ] Không đọc được tham số chợ, dùng mặc định: {error}"));
     }
@@ -111,10 +151,13 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void ResendPending()
     {
-        if (!AuthSession.IsLoggedIn) return;
+        if (!GameSession.Ready) return;
 
         foreach (PendingMarketOp op in EconomySaveSystem.Instance.PendingMarketOps)
+        {
+            if (!SaveSync.CanReplay(op.playerId, op.generation)) continue;
             Send(op, null);
+        }
     }
 
     // =========================================================
@@ -155,6 +198,7 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void Sell(string resourceId, int amount, int priceCoins, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         if (CardTradeIds.IsCardId(resourceId))
         {
             SellCards(resourceId, amount, priceCoins, done);
@@ -236,6 +280,7 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void Buy(MarketListingDto lot, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         bool isCard = CardTradeIds.IsCardId(lot.resourceId);
         ResourceData resource = isCard ? null : ResourceCatalog.Find(lot.resourceId);
         if (isCard ? CardTradeIds.Find(lot.resourceId) == null : resource == null)
@@ -279,6 +324,7 @@ public class MarketSync : MonoBehaviour
     /// </summary>
     public static void Cancel(string listingId, Action<bool, string> done)
     {
+        if (!GameSession.AllowEconomy(done)) return;
         PendingMarketOp op = NewOp(CancelKind);
         op.listingId = listingId;
 
@@ -298,10 +344,10 @@ public class MarketSync : MonoBehaviour
 
         // Kết quả về sau khi đã đổi tài khoản thì bỏ: bản lưu đang mở không còn là của người gửi.
         // Thao tác vẫn nằm trong bản lưu cũ và được gửi lại đúng opKey khi tài khoản đó vào lại.
-        string owner = AuthSession.PlayerId;
+        int owner = GameSession.Epoch;
         bool AccountChanged()
         {
-            if (AuthSession.PlayerId == owner) return false;
+            if (GameSession.Epoch == owner) return false;
             inFlight.Remove(op.opKey);
             return true;
         }
@@ -474,6 +520,8 @@ public class MarketSync : MonoBehaviour
 
     private static PendingMarketOp NewOp(string kind) => new PendingMarketOp
     {
+        playerId = AuthSession.PlayerId,
+        generation = AuthSession.Generation,
         opKey = Guid.NewGuid().ToString("N"),
         kind = kind,
         createdAtUtc = DateTime.UtcNow.ToString("o")

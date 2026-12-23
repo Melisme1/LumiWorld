@@ -11,6 +11,9 @@ using Random = UnityEngine.Random;
 /// </summary>
 public static class AnimalLocomotionRunner
 {
+    private static readonly Vector3[] EdgeNormals = System.Array.ConvertAll(new[] { 0, 1, 2, 3, 4, 5 },
+        direction => HexMetrics.HexToWorldPosition(default(HexCoordinates).GetNeighbor(direction), 0f).normalized);
+
     public static void SeparateInitialPosition(AnimalMovementAI ai)
     {
         var activeAnimals = AnimalMovementAI.GetActiveAnimals();
@@ -149,7 +152,18 @@ public static class AnimalLocomotionRunner
         ai.currentWorldY = Mathf.MoveTowards(ai.currentWorldY, targetWorldY, verticalSpeed * Time.deltaTime);
 
         float bobbing = 0f;
-        if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne)
+        if (ai.IsDormantSleeping)
+        {
+            if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.SleepBobbingAmplitude > 0.0001f)
+            {
+                bobbing = Mathf.Sin(Time.time * 1.15f + (ai.GetEntityId().GetHashCode() & 0xFF) * 0.17f) * ai.SleepBobbingAmplitude;
+            }
+            else if (ai.IsInWater)
+            {
+                bobbing = Mathf.Sin(Time.time * 1.25f + (ai.GetEntityId().GetHashCode() & 0xFF) * 0.13f) * 0.008f;
+            }
+        }
+        else if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne)
         {
             bobbing = Mathf.Sin(Time.time * ai.FlightBobbingFrequency) * ai.FlightBobbingAmplitude;
         }
@@ -160,7 +174,7 @@ public static class AnimalLocomotionRunner
 
         ai.transform.position = new Vector3(flatPos.x, ai.currentWorldY + bobbing, flatPos.z);
 
-        if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne && moveDir.sqrMagnitude > 0.001f)
+        if (!ai.IsDormantSleeping && ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne && moveDir.sqrMagnitude > 0.001f)
         {
             float turnAngle = Vector3.SignedAngle(ai.transform.forward, moveDir, Vector3.up);
             float targetBank = Mathf.Clamp(-turnAngle * 0.45f, -ai.MaxBankAngle, ai.MaxBankAngle);
@@ -169,7 +183,7 @@ public static class AnimalLocomotionRunner
         else
         {
             ai.currentBankAngle = Mathf.MoveTowards(ai.currentBankAngle, 0f, ai.BankSpeed * 20f * Time.deltaTime);
-            if (ai.LocomotionType == AnimalLocomotionType.Flying && ai.IsAirborne && !ai.IsMoving)
+            if (ai.LocomotionType == AnimalLocomotionType.Flying && (ai.IsAirborne || ai.IsDormantSleeping) && !ai.IsMoving)
             {
                 Vector3 rot = ai.transform.eulerAngles;
                 if (Mathf.Abs(Mathf.DeltaAngle(rot.z, ai.currentBankAngle)) > 0.01f)
@@ -182,37 +196,56 @@ public static class AnimalLocomotionRunner
 
     public static Vector3 ClampToValidHabitat(AnimalMovementAI ai, Vector3 candidatePos, Vector3 fallbackPos)
     {
-        HexCoordinates candHex = HexMetrics.WorldToHex(candidatePos);
+        if (!ai.IsPointTraversable(fallbackPos)) return fallbackPos;
+        Vector3 stop = ReachableAlongSegment(ai, fallbackPos, candidatePos);
+        if ((stop - candidatePos).sqrMagnitude < 0.000001f) return stop;
 
-        if (ai.CanMoveToHex(candHex))
+        // Slide the remaining movement along the exposed hex edge. Snap-to-centre
+        // corrections would spend more than the available movement in this frame.
+        float clearance = GetBoundaryClearance(ai, stop, out Vector3 outward);
+        if (clearance > ai.BoundaryMargin + 0.025f) return stop;
+        Vector3 slide = Vector3.ProjectOnPlane(candidatePos - stop, outward);
+        return ReachableAlongSegment(ai, stop, stop + slide);
+    }
+
+    internal static float GetBoundaryClearance(AnimalMovementAI ai, Vector3 position, out Vector3 outward)
+    {
+        HexCoordinates hex = HexMetrics.WorldToHex(position);
+        Vector3 local = position - HexMetrics.HexToWorldPosition(hex, position.y);
+        float nearest = float.PositiveInfinity;
+        outward = Vector3.zero;
+        for (int direction = 0; direction < EdgeNormals.Length; direction++)
         {
-            Vector3 hexCenter = HexMetrics.HexToWorldPosition(candHex, candidatePos.y);
-            Vector3 fromCenter = candidatePos - hexCenter;
-            fromCenter.y = 0f;
+            float clearance = HexMetrics.InnerRadius - Vector3.Dot(local, EdgeNormals[direction]);
+            if (clearance >= nearest || ai.CanMoveToHex(hex.GetNeighbor(direction))) continue;
+            nearest = clearance;
+            outward = EdgeNormals[direction];
+        }
+        return nearest;
+    }
 
-            if (fromCenter.magnitude > ai.SafeHexRadius)
+    private static Vector3 ReachableAlongSegment(AnimalMovementAI ai, Vector3 start, Vector3 end)
+    {
+        int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(start, end) / 0.07f));
+        float reachable = 0f;
+        for (int i = 1; i <= steps; i++)
+        {
+            float next = (float)i / steps;
+            if (ai.IsPointTraversable(Vector3.Lerp(start, end, next)))
             {
-                HexCoordinates furtherHex = HexMetrics.WorldToHex(hexCenter + fromCenter.normalized * 1.45f);
-                if (!ai.CanMoveToHex(furtherHex))
-                {
-                    fromCenter = fromCenter.normalized * ai.SafeHexRadius;
-                    return new Vector3(hexCenter.x + fromCenter.x, candidatePos.y, hexCenter.z + fromCenter.z);
-                }
+                reachable = next;
+                continue;
             }
 
-            return candidatePos;
+            for (int split = 0; split < 7; split++)
+            {
+                float test = (reachable + next) * 0.5f;
+                if (ai.IsPointTraversable(Vector3.Lerp(start, end, test))) reachable = test;
+                else next = test;
+            }
+            return Vector3.Lerp(start, end, reachable);
         }
-
-        Vector3 curCenter = HexMetrics.HexToWorldPosition(ai.currentHex, fallbackPos.y);
-        Vector3 curOffset = fallbackPos - curCenter;
-        curOffset.y = 0f;
-
-        if (curOffset.magnitude > ai.SafeHexRadius)
-        {
-            curOffset = curOffset.normalized * ai.SafeHexRadius;
-        }
-
-        return new Vector3(curCenter.x + curOffset.x, fallbackPos.y, curCenter.z + curOffset.z);
+        return end;
     }
 
     public static float GetSurfaceYAt(AnimalMovementAI ai, Vector3 worldPos)
@@ -234,32 +267,14 @@ public static class AnimalLocomotionRunner
         List<HexCoordinates> roamableHexes = new List<HexCoordinates>();
         ai.GetRoamableHexes(roamableHexes);
 
-        if (roamableHexes.Count > 1)
+        // Work through adjacent members so a concave cluster never needs a shortcut over a gap.
+        roamableHexes.RemoveAll(hex => hex.DistanceTo(ai.currentHex) > 1);
+        if (roamableHexes.Count > 1 && Random.value > Mathf.Min(ai.StayInCurrentHexChance, 0.24f))
         {
-            // Encourage roaming across the entire 3/6/10-hex biome instead of staying stuck in 1 hex
-            float stayChance = Mathf.Min(ai.StayInCurrentHexChance, 0.24f);
-            if (Random.value > stayChance)
-            {
-                List<HexCoordinates> otherHexes = new List<HexCoordinates>();
-                List<HexCoordinates> neighborHexes = new List<HexCoordinates>();
-                for (int i = 0; i < roamableHexes.Count; i++)
-                {
-                    HexCoordinates h = roamableHexes[i];
-                    if (h == ai.currentHex) continue;
-                    otherHexes.Add(h);
-                    if (h.DistanceTo(ai.currentHex) == 1) neighborHexes.Add(h);
-                }
-
-                // 65% pick adjacent hex in biome, 35% pick any hex across the biome so creatures traverse 6/10-hex biomes naturally
-                if (neighborHexes.Count > 0 && (otherHexes.Count == neighborHexes.Count || Random.value < 0.65f))
-                {
-                    targetHex = neighborHexes[Random.Range(0, neighborHexes.Count)];
-                }
-                else if (otherHexes.Count > 0)
-                {
-                    targetHex = otherHexes[Random.Range(0, otherHexes.Count)];
-                }
-            }
+            int homeIndex = roamableHexes.IndexOf(ai.currentHex);
+            int candidate = Random.Range(0, homeIndex < 0 ? roamableHexes.Count : roamableHexes.Count - 1);
+            if (homeIndex >= 0 && candidate >= homeIndex) candidate++;
+            targetHex = roamableHexes[candidate];
         }
 
         float targetSurfaceY = HexMetrics.TileHeight;
@@ -280,8 +295,7 @@ public static class AnimalLocomotionRunner
             {
                 Vector2 randomOffset = Random.insideUnitCircle * ai.MaxWanderRadius;
                 Vector3 airCandidate = new Vector3(hexCenter.x + randomOffset.x, hexCenter.y, hexCenter.z + randomOffset.y);
-                HexCoordinates candHex = HexMetrics.WorldToHex(airCandidate);
-                if (ai.CanMoveToHex(candHex))
+                if (ai.IsPointTraversable(airCandidate))
                 {
                     float dSqr = (airCandidate - myFlat).sqrMagnitude;
                     if (dSqr > bestDistSqr)
@@ -325,9 +339,9 @@ public static class AnimalLocomotionRunner
 
         ai.lastTargetDestination = AnimalSectorNavigator.PickGroundDestination(
             ai.transform.position, ai.currentHex, targetHex, hexCenter,
-            ai.MaxWanderRadius, ai.SafeHexRadius, ai.PreferCameraFacingGlade,
+            ai.MaxWanderRadius, ai.PreferCameraFacingGlade,
             ai.transform.forward, ai.PersonalRadius, ai, AnimalMovementAI.GetActiveAnimals(),
-            ai.tempNearbyObstacles, ai.worldGen, ai.CanMoveToHex, ai.IsPointTraversable);
+            ai.tempNearbyObstacles, ai.worldGen, ai.IsPointTraversable);
 
         return ai.lastTargetDestination;
     }
@@ -354,6 +368,8 @@ public static class AnimalLocomotionRunner
         Vector3 smoothedAvoidance = Vector3.zero;
         string activeMoveClip = moveClip;
         float activeSpeed = speed;
+        float currentSpeed = 0f;
+        Vector3 travelDirection = Vector3.zero;
 
         bool shouldTurnInPlace = ai.TurnBeforeWalking && (!ai.IsAirborne || ai.LocomotionType != AnimalLocomotionType.Flying);
         if (shouldTurnInPlace)
@@ -367,7 +383,7 @@ public static class AnimalLocomotionRunner
 
                 Quaternion faceRot = Quaternion.LookRotation(initialDir);
                 float turnElapsed = 0f;
-                while (Quaternion.Angle(ai.transform.rotation, faceRot) > ai.TurnThresholdAngle && turnElapsed < 0.75f)
+                while (ai.IsMoving && !ai.HasPendingFlee && Quaternion.Angle(ai.transform.rotation, faceRot) > ai.TurnThresholdAngle && turnElapsed < 0.75f)
                 {
                     turnElapsed += Time.deltaTime;
                     ai.transform.rotation = Quaternion.RotateTowards(ai.transform.rotation, faceRot, ai.RotationSpeed * Time.deltaTime);
@@ -391,7 +407,7 @@ public static class AnimalLocomotionRunner
 
         ai.PlayMoveAnimation(activeMoveClip);
 
-        while (elapsed < maxDuration)
+        while (ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping() && elapsed < maxDuration && ai.IsPointTraversable(targetWorldPos))
         {
             float dt = Time.deltaTime;
             if (dt <= 0.00001f)
@@ -413,11 +429,17 @@ public static class AnimalLocomotionRunner
             Vector3 avoidance = AnimalSectorNavigator.ComputeAvoidanceVector(
                 currentPos, flatDir.normalized, ai, AnimalMovementAI.GetActiveAnimals(),
                 ai.LocomotionType, ai.IsAirborne, ai.PersonalRadius, ai.tempNearbyObstacles,
-                ai.worldGen, ai.currentHex, ai.SafeHexRadius, ai.CanMoveToHex, out bool isBlockedDirectly,
+                ai.worldGen, out bool isBlockedDirectly,
                 ai.IsPointTraversable);
+
+            float edgeClearance = GetBoundaryClearance(ai, currentPos, out Vector3 edgeNormal);
+            float towardsEdge = Mathf.Max(0f, Vector3.Dot(flatDir.normalized, edgeNormal));
+            float edgePressure = (1f - Mathf.InverseLerp(ai.BoundaryMargin, 0.42f, edgeClearance)) * towardsEdge;
+            avoidance -= edgeNormal * (edgePressure * 1.25f);
 
             if (isBlockedDirectly)
             {
+                currentSpeed = Mathf.MoveTowards(currentSpeed, 0f, activeSpeed * 6f * dt);
                 blockedTimer += dt;
                 if (blockedTimer > 0.18f)
                 {
@@ -432,11 +454,7 @@ public static class AnimalLocomotionRunner
                 yield return null;
                 continue;
             }
-            else
-            {
-                blockedTimer = 0f;
-                ai.PlayMoveAnimation(activeMoveClip);
-            }
+            ai.PlayMoveAnimation(activeMoveClip);
 
             smoothedAvoidance = Vector3.MoveTowards(smoothedAvoidance, avoidance, 6.0f * dt);
 
@@ -446,6 +464,10 @@ public static class AnimalLocomotionRunner
                 Vector3 combined = flatDir.normalized + smoothedAvoidance * ai.AvoidanceWeight;
                 if (combined.sqrMagnitude > 0.001f) moveDir = combined.normalized;
             }
+
+            travelDirection = travelDirection == Vector3.zero ? moveDir :
+                Vector3.RotateTowards(travelDirection, moveDir, ai.RotationSpeed * Mathf.Deg2Rad * dt, 0f);
+            moveDir = travelDirection;
 
             if (moveDir.sqrMagnitude > 0.001f)
             {
@@ -460,11 +482,9 @@ public static class AnimalLocomotionRunner
                 }
             }
 
-            Vector3 step = moveDir * (activeSpeed * dt);
-            if (step.sqrMagnitude > flatDir.sqrMagnitude)
-            {
-                step = flatDir;
-            }
+            float targetSpeed = Mathf.Min(activeSpeed, flatDir.magnitude * 4.5f) * (1f - edgePressure * 0.55f);
+            currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, activeSpeed * 5f * dt);
+            Vector3 step = moveDir * Mathf.Min(currentSpeed * dt, flatDir.magnitude);
 
             Vector3 candidatePos = currentPos + step;
 
@@ -498,65 +518,40 @@ public static class AnimalLocomotionRunner
                             }
 
                             candidatePos = new Vector3(obs.worldPos.x + pushNorm.x * minSafeDist, candidatePos.y, obs.worldPos.z + pushNorm.z * minSafeDist);
-
-                            float intoNormal = Vector3.Dot(step, -pushNorm);
-                            if (intoNormal > 0f)
-                            {
-                                step += pushNorm * intoNormal;
-                            }
                         }
                     }
                     if (!hadCollision) break;
                 }
             }
 
+            candidatePos = currentPos + Vector3.ClampMagnitude(candidatePos - currentPos, step.magnitude);
             Vector3 nextPos = ClampToValidHabitat(ai, candidatePos, currentPos);
 
             // Prevent LandOnly creatures from stepping into deep water (slide tangentially along the shoreline instead!)
-            if (!ai.IsPointTraversable(nextPos) && ai.IsPointTraversable(currentPos))
+            if ((nextPos - currentPos).sqrMagnitude < 0.05f * step.sqrMagnitude)
             {
                 Vector3 right = Vector3.Cross(Vector3.up, moveDir).normalized;
-                Vector3 slideR = ClampToValidHabitat(ai, currentPos + right * (activeSpeed * dt * 0.75f), currentPos);
-                Vector3 slideL = ClampToValidHabitat(ai, currentPos - right * (activeSpeed * dt * 0.75f), currentPos);
-                if (ai.IsPointTraversable(slideR)) nextPos = slideR;
-                else if (ai.IsPointTraversable(slideL)) nextPos = slideL;
-                else nextPos = currentPos;
+                // A shoreline has no hex-edge normal; follow the side the steering already chose.
+                if (Vector3.Dot(avoidance, right) < 0f) right = -right;
+                nextPos = ClampToValidHabitat(ai, currentPos + right * (step.magnitude * 0.65f), currentPos);
             }
 
             // Framerate-independent movement progress check (fixes >100 FPS jitter & Walk<->Idle animation thrashing!)
             float stepDistSqr = (nextPos - currentPos).sqrMagnitude;
-            float minExpectedStep = Mathf.Max(0.00015f, activeSpeed * dt * 0.18f);
+            float minExpectedStep = Mathf.Max(0.00015f, currentSpeed * dt * 0.18f);
             if (stepDistSqr < minExpectedStep * minExpectedStep)
             {
-                Vector3 hexCenter = HexMetrics.HexToWorldPosition(ai.currentHex, currentPos.y);
-                Vector3 radial = currentPos - hexCenter;
-                radial.y = 0f;
-                bool borderSlid = false;
-                if (radial.sqrMagnitude > 0.01f)
+                blockedTimer += dt;
+                if (blockedTimer > 0.22f)
                 {
-                    Vector3 tangent = Vector3.Cross(Vector3.up, radial).normalized;
-                    Vector3 tangentStep = Vector3.Project(step, tangent);
-                    Vector3 slidePos = ClampToValidHabitat(ai, currentPos + tangentStep, currentPos);
-                    if ((slidePos - currentPos).sqrMagnitude >= minExpectedStep * minExpectedStep && ai.IsPointTraversable(slidePos))
-                    {
-                        nextPos = slidePos;
-                        borderSlid = true;
-                    }
+                    ai.StopMoveAnimation(activeMoveClip);
+                    break;
                 }
-
-                if (!borderSlid)
-                {
-                    blockedTimer += dt;
-                    if (blockedTimer > 0.22f)
-                    {
-                        ai.StopMoveAnimation(activeMoveClip);
-                        break;
-                    }
-                    UpdateElevationAndBanking(ai, currentPos, Vector3.zero);
-                    yield return null;
-                    continue;
-                }
+                UpdateElevationAndBanking(ai, currentPos, Vector3.zero);
+                yield return null;
+                continue;
             }
+            blockedTimer = 0f;
 
             // Smooth mid-stride Land <-> Water state & animation transition for Amphibious creatures (Lotelle & Rivlet)
             if (ai.LocomotionType != AnimalLocomotionType.Flying)
@@ -634,7 +629,7 @@ public static class AnimalLocomotionRunner
         }
 
         float landTimer = 0f;
-        while (Mathf.Abs(ai.currentAltitudeOffset - ai.YOffset) > 0.06f && landTimer < 2.5f)
+        while (!ai.HasPendingFlee && !ai.ShouldBeDormantSleeping() && Mathf.Abs(ai.currentAltitudeOffset - ai.YOffset) > 0.06f && landTimer < 2.5f)
         {
             if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
             landTimer += Time.deltaTime;
@@ -642,6 +637,11 @@ public static class AnimalLocomotionRunner
             yield return null;
         }
 
+        if (ai.HasPendingFlee)
+        {
+            ai.targetAltitudeOffset = ai.FlightAltitude;
+            yield break;
+        }
         ai.isAirborne = false;
         ai.currentAltitudeOffset = ai.YOffset;
 
@@ -669,7 +669,7 @@ public static class AnimalLocomotionRunner
 
         float takeoffTimer = 0f;
         float targetY = ai.FlightAltitude - 0.15f;
-        while (ai.currentAltitudeOffset < targetY && takeoffTimer < 2.0f)
+        while (!ai.ShouldBeDormantSleeping() && ai.currentAltitudeOffset < targetY && takeoffTimer < 2.0f)
         {
             if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
             takeoffTimer += Time.deltaTime;
@@ -689,7 +689,7 @@ public static class AnimalLocomotionRunner
         float elapsed = 0f;
         Quaternion startRot = ai.transform.rotation;
 
-        while (elapsed < duration && !ai.IsMoving)
+        while (elapsed < duration && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
         {
             if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
             elapsed += Time.deltaTime;
@@ -713,7 +713,7 @@ public static class AnimalLocomotionRunner
 
                 float groundWait = Random.Range(ai.MinIdleTime, ai.MaxIdleTime);
                 float elapsed = 0f;
-                while (elapsed < groundWait && !ai.IsMoving)
+                while (elapsed < groundWait && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
                 {
                     if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                     elapsed += Time.deltaTime;
@@ -738,7 +738,7 @@ public static class AnimalLocomotionRunner
 
                 float hoverTime = Random.Range(1.8f, 3.5f);
                 float elapsed = 0f;
-                while (elapsed < hoverTime && !ai.IsMoving)
+                while (elapsed < hoverTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
                 {
                     if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                     elapsed += Time.deltaTime;
@@ -767,7 +767,7 @@ public static class AnimalLocomotionRunner
 
                 float waitTime = Random.Range(ai.MinIdleTime, ai.MaxIdleTime);
                 float elapsed = 0f;
-                while (elapsed < waitTime && !ai.IsMoving)
+                while (elapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
                 {
                     if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                     elapsed += Time.deltaTime;
@@ -811,7 +811,7 @@ public static class AnimalLocomotionRunner
             }
 
             float idleElapsed = 0f;
-            while (idleElapsed < waitTime && !ai.IsMoving)
+            while (idleElapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
             {
                 if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                 idleElapsed += Time.deltaTime;
@@ -831,13 +831,95 @@ public static class AnimalLocomotionRunner
             }
 
             float idleElapsed = 0f;
-            while (idleElapsed < waitTime && !ai.IsMoving)
+            while (idleElapsed < waitTime && !ai.IsMoving && !ai.HasPendingFlee && !ai.ShouldBeDormantSleeping())
             {
                 if (ai.FarmAI != null && ai.FarmAI.currentState != AnimalState.WanderRandom) yield break;
                 idleElapsed += Time.deltaTime;
                 UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
                 yield return null;
             }
+        }
+    }
+
+    /// <summary>
+    /// Chu trình ngủ Dormant của sinh vật Island 5 (Solumbra) khi cụm Biome bước sang pha trái buổi.
+    /// Hạ độ cao mượt xuống sleepAltitude (0m chạm đất hoặc 0.20–0.35m low-hover), ổn định góc bank về 0°,
+    /// lặp mượt clip "Sleep", và thức dậy mượt khi pha Active quay lại.
+    /// </summary>
+    public static IEnumerator DormantSleepRoutine(AnimalMovementAI ai)
+    {
+        ai.isDormantSleeping = true;
+        ai.isMoving = false;
+
+        // 1. Sinh vật bay/lơ lửng: hạ mượt độ cao từ flightAltitude xuống sleepAltitude
+        if (ai.LocomotionType == AnimalLocomotionType.Flying)
+        {
+            ai.targetAltitudeOffset = ai.SleepAltitude;
+            string descentClip = AnimalAnimationClassifier.GetFlightClip(ai.moveClips, preferHover: true);
+            if (ai.anim != null && !string.IsNullOrEmpty(descentClip) && ai.anim.GetClip(descentClip) != null)
+            {
+                ai.anim.CrossFade(descentClip, 0.22f);
+                ai.currentAnimationClip = descentClip;
+            }
+
+            float descendTimer = 0f;
+            while (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee &&
+                   Mathf.Abs(ai.currentAltitudeOffset - ai.SleepAltitude) > 0.025f && descendTimer < 2.5f)
+            {
+                descendTimer += Time.deltaTime;
+                UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
+                yield return null;
+            }
+
+            if (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+            {
+                ai.currentAltitudeOffset = ai.SleepAltitude;
+                ai.isAirborne = ai.SleepAltitude > 0.01f;
+            }
+        }
+
+        // 2. Phát lặp mượt clip "Sleep" trong suốt pha Dormant
+        if (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+        {
+            ai.PlaySleepAnimation(0.35f);
+
+            while (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+            {
+                if (ai.anim != null && ai.HasSleepClip && !ai.anim.IsPlaying(ai.sleepClip))
+                {
+                    ai.PlaySleepAnimation(0.25f);
+                }
+                UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
+                yield return null;
+            }
+        }
+
+        // 3. Thức dậy mượt (Dormant -> Active)
+        ai.isDormantSleeping = false;
+        if (ai.LocomotionType == AnimalLocomotionType.Flying)
+        {
+            string wakeClip = AnimalAnimationClassifier.GetFlightClip(ai.moveClips, preferHover: true);
+            if (ai.anim != null && !string.IsNullOrEmpty(wakeClip) && ai.anim.GetClip(wakeClip) != null)
+            {
+                ai.anim.CrossFade(wakeClip, 0.25f);
+                ai.currentAnimationClip = wakeClip;
+            }
+
+            ai.isAirborne = true;
+            ai.targetAltitudeOffset = ai.FlightAltitude;
+
+            float ascendTimer = 0f;
+            float wakeTarget = ai.FlightAltitude - 0.12f;
+            while (!ai.ShouldBeDormantSleeping() && ai.currentAltitudeOffset < wakeTarget && ascendTimer < 2.0f)
+            {
+                ascendTimer += Time.deltaTime;
+                UpdateElevationAndBanking(ai, ai.transform.position, Vector3.zero);
+                yield return null;
+            }
+        }
+        else
+        {
+            ai.PlayStationaryAnimation();
         }
     }
 
@@ -850,20 +932,43 @@ public static class AnimalLocomotionRunner
         {
             if (ai.anim == null) yield break;
 
-            // Recovery guard: if a LandOnly or AquaticOnly creature ended up in non-traversable terrain (e.g. after Wet biome upgrade 3->6->10), smoothly relocate to nearest valid point inside its biome
-            if (ai.LocomotionType != AnimalLocomotionType.Flying && !ai.IsPointTraversable(ai.transform.position))
+            // Island 5 (Solumbra) Dormant/Sleep cycle: khi cụm Biome đang ngủ trái buổi -> vào DormantSleepRoutine
+            if (ai.ShouldBeDormantSleeping() && !ai.HasPendingFlee)
+            {
+                yield return ai.StartCoroutine(DormantSleepRoutine(ai));
+                continue;
+            }
+
+            // A layout can change around a resident. Ease back to the nearest legal point,
+            // while normal roaming and placement nudges are confined on every step.
+            if (!ai.IsPointTraversable(ai.transform.position))
             {
                 Vector3 safePos = ai.FindNearestTraversablePoint(ai.transform.position);
                 if (ai.IsPointTraversable(safePos))
                 {
-                    ai.UpdateWaterStateAt(safePos, forceImmediate: true);
-                    ai.currentWorldY = ai.ComputeTargetWorldYAt(safePos);
-                    ai.transform.position = new Vector3(safePos.x, ai.currentWorldY, safePos.z);
-                    ai.UpdateCurrentHexFromPosition();
+                    while (!ai.IsPointTraversable(ai.transform.position) && ai.IsPointTraversable(safePos))
+                    {
+                        Vector3 next = Vector3.MoveTowards(ai.transform.position,
+                            new Vector3(safePos.x, ai.transform.position.y, safePos.z), ai.WalkSpeed * Time.deltaTime);
+                        ai.UpdateWaterStateAt(next, forceImmediate: true);
+                        UpdateElevationAndBanking(ai, next, Vector3.zero);
+                        ai.UpdateCurrentHexFromPosition();
+                        yield return null;
+                    }
+                }
+                else
+                {
+                    ai.PlayStationaryAnimation();
+                    yield return new WaitForSeconds(0.25f);
+                    continue;
                 }
             }
 
-            if (ai.LocomotionType == AnimalLocomotionType.Flying)
+            if (ai.TryConsumeFlee(out Vector3 target, out float speed))
+            {
+                yield return ai.StartCoroutine(MoveToTargetRoutine(ai, target, speed, ai.PickMoveClip(true)));
+            }
+            else if (ai.LocomotionType == AnimalLocomotionType.Flying)
             {
                 yield return ai.StartCoroutine(FlyingBehaviorRoutine(ai));
             }

@@ -16,21 +16,18 @@ MonoBehaviour:
   cardName: Breezehorn
   cardImage: {fileID: 21300000, guid: a4501dc66c500d74cb19373952b9b97d, type: 3}
   cardType: 0
-  rarity: 2
+  rarity: 1
   islandId: starter
   sharedAcrossRainIslands: 0
-  sharedAcrossUnlockedIslands: 0
-  onePerIsland: 0
   reusable: 0
   elevationChange: 0
   isTriangleRain: 0
   isTerraformTool: 0
-  isRestoreCard: 0
-  baseScore: 22
+  baseScore: 16
   alwaysBaseScore: 0
-  shopPrice: 160
+  shopPrice: 0
   placementFee: 0
-  prefabToPlace: {fileID: 8771091787928289351, guid: 23bc0b0702b61374fa3f91b69e0521bf, type: 3}
+  prefabToPlace: {fileID: 3718456805891146086, guid: da2c5faefe99ac24b9b3eb76deff9c84, type: 3}
   useEffectPrefab: {fileID: 0}
   useEffectOffset: {x: 0, y: 0.1, z: 0}
   useEffectScale: 1
@@ -40,12 +37,7 @@ MonoBehaviour:
   occupiesTile: 1
   isRiverCard: 0
   isSettlementCard: 0
-  buildingTypeId: 
-  buildingDisplayName: 
-  buildingUpgradeMethod: 0
-  buildingFunctionKind: 1
-  buildingMaxLevel: 5
-  animalSpeciesData: {fileID: 0}
+  animalSpeciesData: {fileID: 11400000, guid: 94b2ab7c42fd0e34998a097187e1a957, type: 2}
   producedResource: {fileID: 0}
   landResourceBonus: 0
   biomeCycleDuration: 30

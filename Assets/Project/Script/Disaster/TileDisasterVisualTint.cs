@@ -41,9 +41,27 @@ namespace LumiWorld.Acs
         [Header("Hệ số màu khi ô BỊ PHỦ")]
         [Tooltip("Hệ số NHÂN vào màu gốc của ô (không phải màu phẳng). Giữ texture và tông đất gốc.")]
         [SerializeField] private Color burnedTint = new Color(0.28f, 0.22f, 0.18f, 1f);
+        [Tooltip("Ô bị Mưa Đá/Bão Tuyết phá hủy về 0% HP: đá băng tối xanh chàm, khác tro cháy đen.")]
+        [SerializeField] private Color frozenRuinsTint = new Color(0.46f, 0.56f, 0.68f, 1f);
+        [Tooltip("Ô Solumbra bị Bão Mặt Trời / Bóng Tối Xâm Thực phá sập về 0% HP: tím than nhật thực, chờ Divine Revival.")]
+        [SerializeField] private Color solumbraRuinsTint = new Color(0.36f, 0.28f, 0.44f, 1f);
+        [SerializeField] private Color solarEclipseTint = new Color(0.78f, 0.64f, 0.48f, 1f);
+        [SerializeField] private Color lunarEclipseTint = new Color(0.78f, 0.48f, 0.56f, 1f);
+        [SerializeField] private Color solarStormTint = new Color(1.00f, 0.66f, 0.36f, 1f);
+        [SerializeField] private Color umbralCorruptionTint = new Color(0.54f, 0.42f, 0.72f, 1f);
         [SerializeField] private Color aridTint = new Color(1.00f, 0.80f, 0.52f, 1f);
         [SerializeField] private Color droughtTint = new Color(1.00f, 0.88f, 0.62f, 1f);
+        [SerializeField] private Color heatwaveTint = new Color(1.00f, 0.85f, 0.62f, 1f);
+        [SerializeField] private Color volcanicTint = new Color(0.80f, 0.56f, 0.46f, 1f);
         [SerializeField] private Color cycloneTint = new Color(0.78f, 0.86f, 1.00f, 1f);
+        [SerializeField] private Color rainSquallTint = new Color(0.82f, 0.90f, 0.98f, 1f);
+        [SerializeField] private Color dampMistTint = new Color(0.84f, 0.96f, 0.92f, 1f);
+        [SerializeField] private Color monsoonTempestTint = new Color(0.60f, 0.70f, 0.86f, 1f);
+        [SerializeField] private Color frostGaleTint = new Color(0.86f, 0.94f, 1.00f, 1f);
+        [SerializeField] private Color blizzardTint = new Color(0.76f, 0.88f, 0.99f, 1f);
+        [SerializeField] private Color hailstormTint = new Color(0.66f, 0.80f, 0.95f, 1f);
+        [Tooltip("Hàn khí tỏa từ Khối Băng: lớp sương xanh băng mát nhẹ, không làm chói trắng.")]
+        [SerializeField] private Color chillTint = new Color(0.76f, 0.90f, 1.00f, 1f);
         [Tooltip("Vật cản: hơi xám lạnh để phân biệt với đất trống.")]
         [SerializeField] private Color obstacleTint = new Color(0.72f, 0.74f, 0.78f, 1f);
 
@@ -168,22 +186,95 @@ namespace LumiWorld.Acs
         /// </summary>
         private Color? ResolveTint(TileDisasterState state)
         {
-            bool any = state.hasObstacle || state.isBurned || state.IsArid || state.HasAnyDisaster;
+            bool any = state.hasObstacle || state.isBurned || state.isFrozenRuins || state.IsArid || state.HasAnyDisaster || state.IsChilled;
             if (!any) return null;
 
             // Cyclone tint takes visual priority over the ash tint so its affected area
             // remains readable even when it passes over a tile burned earlier.
+            if (state.Has(DisasterKind.Sandstorm))
+                return DisasterCatalog.TintMultiplier(DisasterKind.Sandstorm);
+            if (state.Has(DisasterKind.VolcanicEruption))
+            {
+                Color volcanicColor = volcanicTint;
+                volcanicColor.a = 1f;
+                return volcanicColor;
+            }
+            if (state.Has(DisasterKind.Heatwave))
+            {
+                Color heatColor = heatwaveTint;
+                heatColor.a = 1f;
+                return heatColor;
+            }
+            if (state.Has(DisasterKind.MonsoonTempest))
+            {
+                Color monsoonColor = monsoonTempestTint;
+                monsoonColor.a = 1f;
+                return monsoonColor;
+            }
             if (state.Has(DisasterKind.Cyclone))
             {
                 Color cycloneColor = cycloneTint;
                 cycloneColor.a = 1f;
                 return cycloneColor;
             }
+            if (state.Has(DisasterKind.RainSquall))
+            {
+                Color squallColor = rainSquallTint;
+                squallColor.a = 1f;
+                return squallColor;
+            }
+            if (state.Has(DisasterKind.DampMist))
+            {
+                Color mistColor = dampMistTint;
+                mistColor.a = 1f;
+                return mistColor;
+            }
+            if (state.Has(DisasterKind.Hailstorm))
+            {
+                Color hailColor = hailstormTint;
+                hailColor.a = 1f;
+                return hailColor;
+            }
+            if (state.Has(DisasterKind.Blizzard))
+            {
+                Color blizzardColor = blizzardTint;
+                blizzardColor.a = 1f;
+                return blizzardColor;
+            }
+            if (state.Has(DisasterKind.FrostGale))
+            {
+                Color galeColor = frostGaleTint;
+                galeColor.a = 1f;
+                return galeColor;
+            }
+            if (state.Has(DisasterKind.SolarStorm))
+            {
+                Color c = solarStormTint; c.a = 1f; return c;
+            }
+            if (state.Has(DisasterKind.UmbralCorruption))
+            {
+                Color c = umbralCorruptionTint; c.a = 1f; return c;
+            }
+            if (state.Has(DisasterKind.SolarEclipse))
+            {
+                Color c = solarEclipseTint; c.a = 1f; return c;
+            }
+            if (state.Has(DisasterKind.LunarEclipse))
+            {
+                Color c = lunarEclipseTint; c.a = 1f; return c;
+            }
 
             Color tint = Color.white;
             if (state.isBurned) tint *= burnedTint;
+            if (state.isFrozenRuins) tint *= frozenRuinsTint;
+            if (state.isSolumbraRuins) tint *= solumbraRuinsTint;
             if (state.IsArid) tint *= aridTint;
             if (state.Has(DisasterKind.Drought)) tint *= droughtTint;
+            if (state.IsChilled)
+            {
+                float weight = Mathf.Clamp01(state.chillIntensity > 0f ? state.chillIntensity : 0.65f);
+                tint *= Color.Lerp(Color.white, chillTint, weight);
+            }
             if (state.hasObstacle) tint *= obstacleTint;
 
             tint.a = 1f; // giữ alpha đục để không làm ô trong suốt tốn công vô ích
@@ -223,10 +314,26 @@ namespace LumiWorld.Acs
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer == null) continue;
+                // Khói / lửa / lốc / sét (TileDisasterParticles gắn làm con của ô) giữ màu gốc của particle.
+                // Trước đây ô cháy tô luôn cả chúng: lúc vào lại game particle được sinh trước khi tô
+                // nên khói bị nhuộm màu cháy (đen), lửa xỉn màu.
+                if (renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer) continue;
                 if (into.Contains(renderer)) continue;
                 if (skipPlacedCardRenderers && renderer.GetComponentInParent<PlacedCard>() != null) continue;
+                if (IsFrostIceVisualRenderer(renderer.transform, root)) continue;
                 into.Add(renderer);
             }
+        }
+
+        private static bool IsFrostIceVisualRenderer(Transform current, Transform stopAt)
+        {
+            while (current != null && current != stopAt)
+            {
+                if (current.name.StartsWith("FrostIceVisual_", System.StringComparison.Ordinal))
+                    return true;
+                current = current.parent;
+            }
+            return false;
         }
 
         /// <summary>

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: RimeIceResin
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.crystalglade.rime_ice_resin
+  resourceName: Rime-Ice Resin
+  description: Frozen aquamarine sap beads preserving delicate star-shaped frost
+    crystals within.
+  icon: {fileID: 21300000, guid: a79dff95bc05bf0e69c0cfe6cde5c9f2, type: 3}
+  resourceColor: {r: 0.42352942, g: 0.91764706, b: 0.84705883, a: 1}
+  hexColor: '#6CEAD8'
+  baseValue: 20
+  maxStackSize: 999

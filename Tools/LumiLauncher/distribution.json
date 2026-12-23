@@ -1,0 +1,9 @@
+{
+  "origin": "https://lumiworld-tanh.vercel.app/",
+  "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZRFnYxYqfOQjG9Dxqj8lOc+UgN42Hc7yO8EcKVlPjAM3e+3eKg2ZnXRHgFCgfg9lYiqzWex/5Y4YQ7FTCFrOXQ==",
+  "preview": false,
+  "launcherId": "LumiWorld.Launcher",
+  "gameOrigin": "https://pub-848133d6c0cd4a088efb5b8b6cf0c7eb.r2.dev/",
+  "bucket": "lumiworldbuild",
+  "minimumLauncher": "0.4.1"
+}

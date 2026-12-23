@@ -41,6 +41,18 @@ public static class WorldShareService
         }
 
         WorldShareResponse result = JsonUtility.FromJson<WorldShareResponse>(ack);
+        string sentRegion = ResolveLocalHighestIslandId();
+        if (string.IsNullOrEmpty(result.highestIslandId))
+        {
+            // Server chưa lưu/trả vùng đảo: bản đồ sẽ xếp mọi đảo vào Starter Plain.
+            Debug.LogWarning($"[LumiWorld Share] Đã gửi highestIslandId='{sentRegion}' nhưng server không trả trường này. " +
+                             "Server cần lưu highestIslandId của snapshot và trả nó trong /api/v1/worlds, /worlds/{id}, /worlds/regions.");
+            result.highestIslandId = sentRegion;
+        }
+        else if (!string.Equals(result.highestIslandId, sentRegion, StringComparison.OrdinalIgnoreCase))
+        {
+            Debug.LogWarning($"[LumiWorld Share] Đã gửi vùng '{sentRegion}' nhưng server ghi '{result.highestIslandId}'.");
+        }
         Shared?.Invoke(result);
         done?.Invoke(true, "Island shared at [" + result.x + ":" + result.y + "]. Score " + result.score + ".");
     }
@@ -365,6 +377,7 @@ public static class WorldShareService
             score = score,
             highestIslandId = ResolveLocalHighestIslandId(),
             tiles = world.tiles ?? new List<TileRecord>(),
+            habitats = world.habitats ?? new List<HabitatSaveRecord>(),
         };
 
         // Chỉ gửi phần người thăm cần; bản lưu của mình không đổi
@@ -378,11 +391,20 @@ public static class WorldShareService
             {
                 if (tile == null) continue;
                 if (tile.isBurned) snapshot.burned.Add(new HexPointRecord { q = tile.q, r = tile.r });
+                if (tile.isFrozenRuins) snapshot.frozenRuins.Add(new HexPointRecord { q = tile.q, r = tile.r });
 
                 // Thiên tai đang chạy trên ô (trước đây không gửi, nên Share/Update xong người thăm không thấy lửa, lốc, vật cản)
                 bool hasMarks = tile.marks != null && tile.marks.Count > 0;
-                if (!hasMarks && !tile.hasObstacle && tile.aridity <= 0f) continue;
-                var shown = new SnapshotDisasterTile { q = tile.q, r = tile.r, hasObstacle = tile.hasObstacle, aridity = tile.aridity };
+                if (!hasMarks && !tile.hasObstacle && !tile.isFrozenRuins && !tile.isSolumbraRuins && tile.aridity <= 0f) continue;
+                var shown = new SnapshotDisasterTile
+                {
+                    q = tile.q,
+                    r = tile.r,
+                    hasObstacle = tile.hasObstacle,
+                    isFrozenRuins = tile.isFrozenRuins,
+                    isSolumbraRuins = tile.isSolumbraRuins,
+                    aridity = tile.aridity
+                };
                 if (hasMarks)
                     foreach (DisasterMarkRecord mark in tile.marks)
                         if (mark != null && !string.IsNullOrEmpty(mark.kind) && !shown.kinds.Contains(mark.kind)) shown.kinds.Add(mark.kind);

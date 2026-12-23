@@ -11,18 +11,41 @@ namespace LumiWorld.Acs
         public CreatureCareService Care { get; }
         public CreatureFoodStore Food { get; } = new CreatureFoodStore();
         public CreatureFoodRules FoodRules { get; private set; }
+        public event Action<string, string, string, int> FoodConsumed;
         public bool AutoFeedingEnabled { get; set; } = true;
         private CreatureCareRules rules;
         private List<HabitatState> habitats = new List<HabitatState>();
         private Func<HabitatState, List<ProductionSlotRate>> buildRates;
+        private Func<string, bool> externalCanProduce;
+        private Func<double> externalNextBoundarySeconds;
+        private Action<double> externalAdvanceTo;
+        private Func<long> externalRevision;
         private readonly Dictionary<string, string> manualFeedFoodByIndividual = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly HashSet<string> manualFeedRequested = new HashSet<string>(StringComparer.Ordinal);
         private bool producing;
         public bool IsRunning => producing;
         public CareProductionSimulation(ProductionLedger ledger, double gameSeconds)
         { Ledger = ledger ?? throw new ArgumentNullException(nameof(ledger)); Care = new CreatureCareService(gameSeconds); }
 
+        /// <summary>
+        /// Optional decoupled production/boundary gate (e.g. CreatureIllnessService) so recovery boundaries
+        /// split production ledger settlement accurately without coupling CareProductionSimulation to illness rules.
+        /// </summary>
+        public void ConfigureExternalStatusGate(
+            Func<string, bool> canProduce,
+            Func<double> nextBoundarySeconds,
+            Action<double> advanceTo,
+            Func<long> revision)
+        {
+            externalCanProduce = canProduce;
+            externalNextBoundarySeconds = nextBoundarySeconds;
+            externalAdvanceTo = advanceTo;
+            externalRevision = revision;
+        }
+
         public void Synchronize(IReadOnlyList<HabitatState> current, CreatureCareRules rules,
-            Func<HabitatState, List<ProductionSlotRate>> rateFactory, double gameSeconds, CreatureFoodRules foods = null)
+            Func<HabitatState, List<ProductionSlotRate>> rateFactory, double gameSeconds, CreatureFoodRules foods = null,
+            Func<string, double> hungerDecayResolver = null)
         {
             AdvanceTo(gameSeconds); // Previous topology, ranks, config and cached rates.
             habitats = CopyHabitats(current);
@@ -30,7 +53,11 @@ namespace LumiWorld.Acs
             FoodRules = foods;
             Food.Synchronize(habitats);
             foreach (var habitat in habitats)
-                foreach (var resident in habitat.residents) Care.Register(resident.individualId, resident.qualityRank, rules, resident.speciesId);
+            {
+                double decayMultiplier = hungerDecayResolver != null ? hungerDecayResolver(habitat.habitatId) : 1d;
+                foreach (var resident in habitat.residents)
+                    Care.Register(resident.individualId, resident.qualityRank, rules, resident.speciesId, decayMultiplier);
+            }
             buildRates = rateFactory; producing = true;
             PrepareEating(); RefreshRates();
         }
@@ -54,17 +81,12 @@ namespace LumiWorld.Acs
         {
             var preview = PreviewFeed(habitatId, individualId, preferredFoodId, allowDisliked); reason = preview.Reason;
             if (!producing || !AutoFeedingEnabled)
-            { reason = "Hệ thống cho ăn đang dừng."; return false; }
+            { reason = "Feeding is paused right now."; return false; }
+            if (!preview.CanFeed) return false;
+            manualFeedRequested.Add(individualId);
             if (!string.IsNullOrEmpty(preferredFoodId))
                 manualFeedFoodByIndividual[individualId] = preferredFoodId;
-            var curState = Care.Read(individualId);
-            if (curState != null && curState.Status == CreatureHungerStatus.Eating && !string.IsNullOrEmpty(preferredFoodId) && preview.Available > 0)
-            {
-                RefreshActivity(); reason = "Đã bắt đầu ăn từ ngăn thức ăn riêng."; return true;
-            }
-            if (!preview.CanFeed) return false;
-            if (!Care.TryStartEating(individualId)) return false;
-            RefreshActivity(); reason = "Đã bắt đầu ăn từ ngăn thức ăn riêng."; return true;
+            RefreshActivity(); reason = "Fed from its food stock."; return true;
         }
         public void RefreshActivity()
         {
@@ -85,29 +107,40 @@ namespace LumiWorld.Acs
             {
                 foreach (var resident in habitat.residents)
                 {
-                    var state = Care.Read(resident.individualId);
-                    if (state.Satiety >= 100 || state.Status != CreatureHungerStatus.Eating)
-                        manualFeedFoodByIndividual.Remove(resident.individualId);
-                    if (state.IsTakingBite || state.Satiety >= 100) continue;
-                    if (state.Status == CreatureHungerStatus.Healthy && state.Satiety > rules.AutoFeedAtSatiety + 1e-8) continue;
+                    string id = resident.individualId;
+                    bool isManual = manualFeedRequested.Remove(id);
+                    manualFeedFoodByIndividual.TryGetValue(id, out string manualFoodId);
+                    manualFeedFoodByIndividual.Remove(id);
 
-                    manualFeedFoodByIndividual.TryGetValue(resident.individualId, out string manualFoodId);
-                    bool hasManualPreference = state.Status == CreatureHungerStatus.Eating && !string.IsNullOrEmpty(manualFoodId);
-                    var food = ChooseFood(resident, hasManualPreference ? manualFoodId : null, allowDislikedFallback: hasManualPreference);
-                    if (food == null)
+                    var state = Care.Read(id);
+                    if (state == null || state.Satiety >= 100 - 1e-8) continue;
+                    if (!isManual && state.Status == CreatureHungerStatus.Healthy && state.Satiety > rules.AutoFeedAtSatiety + 1e-8) continue;
+
+                    Dictionary<string, int> consumed = null;
+                    while (state != null && state.Satiety < 100 - 1e-8)
                     {
-                        manualFeedFoodByIndividual.Remove(resident.individualId);
-                        continue; // A healthy resident without preferred/normal food can work until empty.
+                        var food = ChooseFood(resident, isManual ? manualFoodId : null, allowDislikedFallback: isManual);
+                        if (food == null) break;
+                        if (!Food.TryTake(id, food.ResourceId, 1)) break;
+                        try
+                        {
+                            if (!Care.ApplyFoodNutrition(id, food.SatietyPerUnit))
+                            {
+                                Food.TryAdd(id, food.ResourceId, 1);
+                                break;
+                            }
+                            consumed ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                            consumed[food.ResourceId] = (consumed.TryGetValue(food.ResourceId, out int count) ? count : 0) + 1;
+                        }
+                        catch { Food.TryAdd(id, food.ResourceId, 1); throw; }
+                        state = Care.Read(id);
                     }
-                    if (state.Status != CreatureHungerStatus.Eating) Care.TryStartEating(resident.individualId);
-                    if (!Food.TryTake(resident.individualId, food.ResourceId, 1)) continue;
-                    try
+
+                    if (consumed != null && FoodConsumed != null)
                     {
-                        if (!Care.TryBeginBite(resident.individualId, food.ResourceId,
-                            food.SatietyPerUnit, 1 / rules.FoodUnitsPerSecond))
-                            Food.TryAdd(resident.individualId, food.ResourceId, 1);
+                        foreach (var kvp in consumed)
+                            FoodConsumed.Invoke(id, resident.speciesId, kvp.Key, kvp.Value);
                     }
-                    catch { Food.TryAdd(resident.individualId, food.ResourceId, 1); throw; }
                 }
             }
         }
@@ -132,20 +165,25 @@ namespace LumiWorld.Acs
             if (double.IsNaN(gameSeconds) || double.IsInfinity(gameSeconds) || gameSeconds < Care.GameSeconds)
                 throw new ArgumentOutOfRangeException(nameof(gameSeconds));
             long initialRevision = Care.Revision;
+            long initialExtRevision = externalRevision != null ? externalRevision() : 0;
+            externalAdvanceTo?.Invoke(Care.GameSeconds);
             PrepareEating();
-            if (Care.Revision != initialRevision) RefreshRates();
+            if (Care.Revision != initialRevision || (externalRevision != null && externalRevision() != initialExtRevision)) RefreshRates();
             while (Care.GameSeconds < gameSeconds)
             {
                 var workers = WorkingIndividuals(out double toCapacity);
+                double extBoundary = externalNextBoundarySeconds != null ? externalNextBoundarySeconds() : double.PositiveInfinity;
                 double seconds = Math.Min(gameSeconds - Care.GameSeconds,
-                    Math.Min(SecondsToAutoFeed(workers), Math.Min(toCapacity, Care.SecondsToNextBoundary(workers))));
+                    Math.Min(extBoundary, Math.Min(SecondsToAutoFeed(workers), Math.Min(toCapacity, Care.SecondsToNextBoundary(workers)))));
                 // Numerical tolerance only; prevents a sub-ulp boundary from stalling the loop.
                 double next = Math.Min(gameSeconds, Care.GameSeconds + Math.Max(seconds, 1e-8));
                 long revision = Care.Revision;
+                long extRevision = externalRevision != null ? externalRevision() : 0;
                 Ledger.Settle(next); // Accrue old rates BEFORE applying hunger/recovery.
                 Care.AdvanceTo(next, workers);
+                externalAdvanceTo?.Invoke(next);
                 PrepareEating();
-                if (Care.Revision != revision) RefreshRates();
+                if (Care.Revision != revision || (externalRevision != null && externalRevision() != extRevision)) RefreshRates();
             }
         }
         private HashSet<string> WorkingIndividuals(out double toCapacity)
@@ -163,7 +201,7 @@ namespace LumiWorld.Acs
                     if (room <= 0) continue;
                     toCapacity = Math.Min(toCapacity, room * 60 / rate.unitsPerMinute);
                     foreach (string id in rate.contributingIndividualIds)
-                        if (Care.CanProduce(id)) workers.Add(id);
+                        if (Care.CanProduce(id) && (externalCanProduce == null || externalCanProduce(id))) workers.Add(id);
                 }
             }
             return workers;
@@ -174,11 +212,14 @@ namespace LumiWorld.Acs
             if (source == null) return result;
             foreach (var h in source)
             {
+                // confirmedFormation phải được chép: biome đảo Wet chỉ mở ô khai thác khi đã ghép (IsFormedBiome).
+                // Thiếu cờ này thì mọi ô của đảo Wet báo "Slot is locked by hex count." và không sản xuất.
                 var copy = new HabitatState { habitatId = h.habitatId, islandId = h.islandId,
-                    natureCardId = h.natureCardId, affinity = h.affinity, island = h.island };
+                    natureCardId = h.natureCardId, affinity = h.affinity, island = h.island,
+                    confirmedFormation = h.confirmedFormation };
                 foreach (var m in h.members) copy.members.Add(new HabitatHexMember { placementId = m.placementId,
                     hex = m.hex, islandId = m.islandId, natureCardId = m.natureCardId, affinity = m.affinity,
-                    island = m.island, connectionClusterId = m.connectionClusterId });
+                    island = m.island, connectionClusterId = m.connectionClusterId, elevationLevel = m.elevationLevel });
                 foreach (var r in h.residents) copy.residents.Add(new HabitatResident { individualId = r.individualId,
                     speciesId = r.speciesId, homeHex = r.homeHex, role = r.role, qualityRank = r.qualityRank });
                 foreach (var s in h.slots) copy.slots.Add(new HabitatResourceSlot { tier = s.tier, index = s.index, selectedResourceId = s.selectedResourceId });

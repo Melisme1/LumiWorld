@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16050f1f46dd45ad90e794f0cd70a4ed, type: 3}
+  m_Name: VisitObstacleCardArt
+  m_EditorClassIdentifier: Assembly-CSharp::VisitObstacleCardArt
+  entries:
+  - kind: ForestFire
+    art: {fileID: -143684995, guid: 24b88ace8dd554c4f9bd3f289a9b33a3, type: 3}
+  - kind: Cyclone
+    art: {fileID: -1736480165, guid: 24b88ace8dd554c4f9bd3f289a9b33a3, type: 3}
+  - kind: Sandstorm
+    art: {fileID: 21300000, guid: 373a69819665ab148b66f84ad4171c65, type: 3}
+  - kind: Heatwave
+    art: {fileID: 21300000, guid: 28c5a64f781443340bd9cdcabda2e7a2, type: 3}
+  - kind: VolcanicEruption
+    art: {fileID: 21300000, guid: 6edc196c84554f44cb98c24c3db8d4b6, type: 3}
+  - kind: FrostGale
+    art: {fileID: 21300000, guid: f426cab33c1352543ae74cc6d080e1a5, type: 3}
+  - kind: Blizzard
+    art: {fileID: 21300000, guid: ec30c2c38c945f14aa801b16ba6432d3, type: 3}
+  - kind: Hailstorm
+    art: {fileID: 21300000, guid: 8f0f3bfced575de4faedbf33c9d01912, type: 3}
+  - kind: RainSquall
+    art: {fileID: -108688169, guid: 504f359eca118ce4982d5d70ff72b206, type: 3}
+  - kind: Drought
+    art: {fileID: 21300000, guid: 4c2a45ae18a5960438d540e97bdb0758, type: 3}
+  - kind: DampMist
+    art: {fileID: 21300000, guid: bc89f8f27ed01124fbd19641d942bfac, type: 3}
+  - kind: MonsoonTempest
+    art: {fileID: 21300000, guid: 61f924e9e2b73db4e83c5a31ea841972, type: 3}

@@ -40,9 +40,22 @@ namespace LumiWorld.Acs
         [TextArea] public string designNotes;
         public Texture2D waterMask1Hex,waterMask3Hex,waterMask6Hex,waterMask10Hex;
         public HexBiomeSurfaceSettings surfaceSettings;
+        public Material lagoonGroundMaterial;
+        public Material lagoonWaterMaterial;
+        [Min(1)] public int lagoonMinHexCount = 3;
+        [Tooltip("Optional seamless welded cluster ground material (LumiWorld/HexClusterGround) used when a formed dry biome spans 3+ hexes to eliminate internal hex boundary seams.")]
+        public Material seamlessGroundMaterial;
+        [Min(2)] public int seamlessGroundMinHexCount = 3;
+        [Tooltip("Optional elevation-matched tile prefabs (Low, Med, High) whose mesh and material replace the underlying hex visual while this habitat owns the tile.")]
+        public GameObject[] tileSurfacePrefabs;
+        [Tooltip("Optional material applied on top of tileSurfacePrefabs (for example lush savannah grass across all elevations or pale oasis sand before the lagoon forms).")]
+        public Material tileSurfaceMaterialOverride;
         public float minSwimWaterDepthMeters=.06f, walkableSampleSpacing=.65f, swimmableSampleSpacing=.48f, creatureAgentRadius=.32f;
         public BiomePropLayer[] layers;
         [Min(0)] public float dryCorridorWidth;
+        [Tooltip("Passable layer used to dress sparse dry tiles in a Starter Island habitat.")]
+        public string tileCoverRole;
+        [Range(0f, 1f)] public float minimumTileCoverage;
         [HideInInspector] public int sizingVersion;
     }
 }

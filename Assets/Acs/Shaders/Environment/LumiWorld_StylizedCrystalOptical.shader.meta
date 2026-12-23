@@ -1,0 +1,10 @@
+fileFormatVersion: 2
+guid: d7a64d7da4d55ed88649ab5880fc9eec
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures:
+  - _CrystalMatCap: {fileID: 2800000, guid: 4dea35b6cb57bbd49aa57e0ebe0b358a, type: 3}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

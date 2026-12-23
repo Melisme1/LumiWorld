@@ -1,0 +1,31 @@
+flowchart TD
+    %% [GAME-01] Core Play Cycle and Progression Loop — Formal Activity Flow (Synchronized Rank I-V & Creation Lab)
+    Start((Start)) --> A1["1. Build / Expand Hex Island\n(FR-2: Terrain, Rivers, Buildings)"]
+    A1 --> D1{"River / Snapshot\nAction?"}
+    D1 -->|"[River / Publish]"| B4["Connect River Segments (FR-9)\n& Publish Snapshot for Visiting (FR-10, 12)"]
+    D1 -->|"[Biome Layout]"| A2["2. Establish Compatible Biomes\n(FR-3: 3 / 6 / 10 Hexes -> 2 / 4 / 6 Cap)"]
+    B4 --> A8
+
+    A2 --> D2{"Wild Alpha\nEncounter?"}
+    D2 -->|"[Yes (FR-16)]"| B2["Tame Wild Alpha\n(RhythmResonance Minigame)"]
+    D2 -->|"[No]"| A3["3. House Owned Creatures\n(FR-4: Quality Ranks I-V, 1.0x-2.3x)"]
+    B2 --> A3
+
+    A3 --> A4["4. Produce Type 1 & Type 2 Resources\n(FR-5: Real-Time & 8h Offline Cap)"]
+    A4 --> D3{"Production\nBlocked?"}
+    D3 -->|"[Incident Active (FR-17)]"| B1["Repair Environmental Disaster\n(Offline Timers Frozen)"]
+    B1 --> A4
+    D3 -->|"[Fullness <= 20% (FR-4)]"| B5["Auto-Feed / Restock Crafted Food\n(600-1500s Satiety Drain)"]
+    B5 --> A4
+    D3 -->|"[Eligible & Buffered]"| A5["5. Harvest to Warehouse\n(FR-5, FR-6: Overflow Guarded)"]
+
+    A5 --> A6["6. Craft (17 Recipes), Care & Enhance\n(FR-4, FR-6: Raise Rank I->V via Care+Fodder+Coins)"]
+    A6 --> D4{"Creation Lab\nBreeding?"}
+    D4 -->|"[Yes (FR-18)]"| B3["Consume 2 Parents + Optional Catalyst\nIncubate 3 Chambers (96/2/2) -> Claim Hybrid"]
+    B3 --> A3
+    D4 -->|"[Economy Cycle]"| A7["7. Orders, Market / Barter & Gem Top-Up\n(FR-7, FR-11, FR-19 VNPay Sandbox)"]
+
+    A7 --> A8["8. Earn Coins, Sandbox Gems & Harmony\n(FR-2, FR-8)"]
+    A8 --> D5{"Expand / Continue\nPlaying?"}
+    D5 -->|"[Unlock / Build Island]"| A1
+    D5 -->|"[Exit Session]"| EndNode(((End)))

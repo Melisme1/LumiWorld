@@ -24,7 +24,7 @@ MonoBehaviour:
   isTerraformTool: 0
   baseScore: 1
   alwaysBaseScore: 0
-  shopPrice: 75
+  shopPrice: 210
   placementFee: 15
   prefabToPlace: {fileID: 6112672474873694619, guid: 96ac9c98caa5a774ab78690283fcfabe, type: 3}
   useEffectPrefab: {fileID: 0}

@@ -1,0 +1,22 @@
+PASS real launcher pipe to Unity
+PASS A fenced, launcher signed out
+PASS C owns revision 1
+PASS isolated storage and loopback
+PASS confirmation text fits rendered TMP bounds
+PASS pending cannot play, device and sync warning visible
+PASS cancel focused by default
+PASS one confirmation grants generation 2
+PASS game still active after launcher logout
+PASS offline read is not new game or logout
+PASS Continue loads cloud revision 1 in MapBuilding
+PASS market and trade retries require matching player and generation
+PASS prepare delayed reply
+PASS start delayed reply
+PASS request sent
+PASS pending local save retained
+PASS old game blocked on resume
+PASS one replacement notice in Login
+PASS late old reply discarded
+PASS no market, trade or Gem action after loss
+PASS revoked session cannot requeue
+PASS review copy bound to player, generation and revision

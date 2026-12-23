@@ -67,6 +67,7 @@ Shader "Custom/StylizedCloud"
                 return output;
             }
 
+            half4 _LumiCloudTint;
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -85,7 +86,7 @@ Shader "Custom/StylizedCloud"
                 float rim = pow(fresnel, _RimPower);
                 col += _RimColor.rgb * rim * 0.3;
 
-                return half4(col, 1.0);
+                return half4(col * (1.0h + _LumiCloudTint.rgb), 1.0);
             }
             ENDHLSL
         }

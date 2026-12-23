@@ -671,13 +671,13 @@ public static class RhythmMinigameUIBuilder
         _ => ""
     };
 
-    public static string GetRankText(AnimalRank rank) => rank switch
+    public static string GetRankText(AnimalDifficulty rank) => rank switch
     {
-        AnimalRank.Common => "Tier 1 - Common",
-        AnimalRank.Uncommon => "Tier 2 - Uncommon",
-        AnimalRank.Rare => "Tier 3 - Rare",
-        AnimalRank.Epic => "Tier 4 - Epic",
-        AnimalRank.Legendary => "Tier 5 - Legendary",
+        AnimalDifficulty.Easy => "Tier 1 - Easy",
+        AnimalDifficulty.Normal => "Tier 2 - Normal",
+        AnimalDifficulty.Hard => "Tier 3 - Hard",
+        AnimalDifficulty.Expert => "Tier 4 - Expert",
+        AnimalDifficulty.Master => "Tier 5 - Master",
         _ => $"Tier {(int)rank}"
     };
 }

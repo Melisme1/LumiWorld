@@ -177,21 +177,71 @@ namespace UnityEngine
 
 namespace LumiWorld.Acs
 {
+    public enum EcologicalTemperament { Neutral = 0, Passive = 1, Aggressive = 2 }
+
+    public class SpeciesMappingEntry
+    {
+        public string gddKey;
+        public AnimalSpeciesData species;
+        public CardData creatureCard;
+        public SpeciesIntegrationStatus integrationStatus = SpeciesIntegrationStatus.Active;
+        public bool IsActive => integrationStatus == SpeciesIntegrationStatus.Active;
+        public AffinityRole GetRole(BiomeAffinity affinity) => AffinityRole.Primary;
+    }
+
+    public class SpeciesMappingRegistry : UnityEngine.ScriptableObject
+    {
+        public List<SpeciesMappingEntry> entries = new List<SpeciesMappingEntry>();
+        public bool TryGetActiveBySpeciesId(string speciesId, out SpeciesMappingEntry entry)
+        {
+            entry = entries.Find(e => e != null && e.IsActive && e.species != null && string.Equals(e.species.speciesID, speciesId, StringComparison.OrdinalIgnoreCase));
+            return entry != null;
+        }
+    }
+
     public class BiomeSurface { }
+    public enum DisasterKind
+    {
+        None = 0, Drought = 1, ForestFire = 2, Flood = 3, BarrenLand = 4,
+        Cyclone = 5, Sandstorm = 6, Heatwave = 7, VolcanicEruption = 8,
+        Blizzard = 9, Frostbite = 10
+    }
+
     public class TileDisasterState
     {
         public bool HasAnyDisaster;
         public bool isBurned;
         public bool hasObstacle;
+        public bool isFrozenRuins;
+        public bool isSolumbraRuins;
+        public bool isChilled;
+        public int chillSourceCount;
+        public float chillIntensity;
+        public float chillExposureSeconds;
+        public float warmthShieldRemainingSeconds;
         public float aridity;
         public bool hasReceivedWater;
         public BiomeAffinity affinity;
+        public HexCoordinates coordinates;
+        public bool IsArid => aridity > 0.01f;
+        public bool Has(DisasterKind kind) => false;
+        public void RefreshVisual() { }
         public static TileDisasterState Ensure(UnityEngine.GameObject go) => go.GetComponent<TileDisasterState>() ?? go.AddComponent<TileDisasterState>();
     }
-    public class HabitatDefStub { public BiomeAffinity affinity; }
+
+    public static class DisasterRuntimeManager
+    {
+        public static bool IsReclamation(TileDisasterState state) => false;
+        public static bool IsFrostIceBlock(TileDisasterState state) => false;
+        public static bool HasActiveSunbreakCurableDisaster(TileDisasterState state) => false;
+        public static bool HasActiveFrostDisaster(TileDisasterState state) => false;
+        public static bool HasActiveSolumbraDisaster(TileDisasterState state) => false;
+    }
+    public class HabitatDefStub { public BiomeAffinity affinity; public HabitatIsland island = HabitatIsland.Wet; }
     public class HabitatCatalogStub
     {
         public readonly Dictionary<string, HabitatDefStub> Map = new Dictionary<string, HabitatDefStub>(StringComparer.Ordinal);
+        public SpeciesMappingRegistry speciesRegistry = new SpeciesMappingRegistry();
         public bool TryGetHabitat(string cardId, out HabitatDefStub def) => Map.TryGetValue(cardId ?? string.Empty, out def);
     }
     public class HabitatRuntimeManager
@@ -210,6 +260,11 @@ namespace LumiWorld.Acs.Islands
     {
         public string id;
         public bool allowsRain;
+        public bool allowsTerraform;
+        public bool allowsSharedSettlements;
+        public CardData[] startingTools = Array.Empty<CardData>();
+        public object[] terrainZones = Array.Empty<object>();
+        public UnityEngine.GameObject[] TerrainAt(HexCoordinates hex) => dryTiles;
         public UnityEngine.GameObject[] dryTiles = new UnityEngine.GameObject[3];
         public UnityEngine.GameObject[] lushTiles = new UnityEngine.GameObject[3];
     }

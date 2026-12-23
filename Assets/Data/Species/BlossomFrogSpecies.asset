@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: blossomfrog
   speciesName: Puddleaf
-  description: A lively blossom-crowned frog that hops gracefully between rain-kissed
-    leaves and puffs its throat in cheerful croaks.
+  description: "\u1ebech hoa r\u1eebng m\u01b0a nh\u1ecf nh\u1eafn m\u1eaft to lanh l\u1ee3i, l\u01b0ng v\u00e0 m\u00e0ng ch\u00e2n \u0111i\u1ec3m c\u00e1nh hoa nhi\u1ec7t \u0111\u1edbi h\u1ed3ng\u2013ng\u1ecdc, nh\u1ea3y nh\u00f3t gi\u1eefa l\u00e1 r\u1ed9ng \u0111\u1ecdng s\u01b0\u01a1ng."
   locomotionType: 0
   baseWalkSpeed: 0.48
   baseRunSpeed: 0.96

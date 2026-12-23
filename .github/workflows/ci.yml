@@ -11,14 +11,15 @@ jobs:
   client-pure-csharp:
     name: Client Pure-C# Checks (World, Islands, Disasters, OnlineClient, Care, Crafting, Time)
     runs-on: windows-latest
-    if: hashFiles('Tests/Run-AllChecks.ps1') != ''
     steps:
       - uses: actions/checkout@v4
       - name: Setup .NET 8 SDK
+        if: hashFiles('Tests/Run-AllChecks.ps1') != ''
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
       - name: Run Pure-C# Gameplay & Domain Suites
+        if: hashFiles('Tests/Run-AllChecks.ps1') != ''
         shell: pwsh
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File Tests\Run-AllChecks.ps1
@@ -28,3 +29,4 @@ jobs:
         with:
           name: lumiworld-client-check-results
           path: Temp/*/results.json
+          if-no-files-found: ignore

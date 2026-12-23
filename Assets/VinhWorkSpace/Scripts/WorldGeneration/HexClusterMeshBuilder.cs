@@ -226,8 +226,8 @@ public static class HexClusterMeshBuilder
 
             int next = (i + 1) % segments + 1;
             triangles[i * 3 + 0] = 0;
-            triangles[i * 3 + 1] = i + 1;
-            triangles[i * 3 + 2] = next;
+            triangles[i * 3 + 1] = next;
+            triangles[i * 3 + 2] = i + 1;
         }
 
         Mesh cornerMesh = new Mesh();

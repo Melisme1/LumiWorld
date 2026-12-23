@@ -19,18 +19,15 @@ MonoBehaviour:
   rarity: 2
   islandId: wet
   sharedAcrossRainIslands: 0
-  sharedAcrossUnlockedIslands: 0
-  onePerIsland: 0
   reusable: 0
   elevationChange: 0
   isTriangleRain: 0
   isTerraformTool: 0
-  isRestoreCard: 0
-  baseScore: 22
+  baseScore: 24
   alwaysBaseScore: 0
-  shopPrice: 180
+  shopPrice: 0
   placementFee: 0
-  prefabToPlace: {fileID: 8771091787928289351, guid: 827f03c6e8aef5b43bd55e307ec6d4f2, type: 3}
+  prefabToPlace: {fileID: 2781263816577528713, guid: 0e45dc2c3aa149b46adf6819b54bcfca, type: 3}
   useEffectPrefab: {fileID: 0}
   useEffectOffset: {x: 0, y: 0.1, z: 0}
   useEffectScale: 1
@@ -40,12 +37,7 @@ MonoBehaviour:
   occupiesTile: 1
   isRiverCard: 0
   isSettlementCard: 0
-  buildingTypeId: 
-  buildingDisplayName: 
-  buildingUpgradeMethod: 0
-  buildingFunctionKind: 1
-  buildingMaxLevel: 5
-  animalSpeciesData: {fileID: 0}
+  animalSpeciesData: {fileID: 11400000, guid: ae39d684091dd0848a2ad0f9c8917572, type: 2}
   producedResource: {fileID: 0}
   landResourceBonus: 0
   biomeCycleDuration: 30

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5841cf8ae74a4a8db7468bd91e5f4303, type: 3}
+  m_Name: GlacialPrismAstrolabe
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceData
+  resourceID: resource.craft.glacial_prism_astrolabe
+  resourceName: Glacial Prism Astrolabe
+  description: A precision celestial astrolabe pairing a cryo-polished lens with
+    mirage opal mirrors and blue-slate rings.
+  icon: {fileID: 21300000, guid: e7c6346d3d4e6192720a313576d493b8, type: 3}
+  resourceColor: {r: 0.34901962, g: 0.72156864, b: 0.9607843, a: 1}
+  hexColor: '#59B8F5'
+  baseValue: 680
+  maxStackSize: 999

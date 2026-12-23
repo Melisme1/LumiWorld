@@ -58,6 +58,9 @@ public class CardDrag : MonoBehaviour,
     // tại mỗi frame để điểm nắm luôn nằm đúng dưới con trỏ.
     private Vector2 dragGrabOffset;
 
+    // Đang kéo thẻ Raise / Lower: TerraformToolController lo ô được chọn thay cho HexSinglePlacementController.
+    private bool draggingTerraform;
+
     // Important:
     // CardHover uses this to know whether
     // the card is currently being dragged.
@@ -95,7 +98,9 @@ public class CardDrag : MonoBehaviour,
 
         if (isOverBoard)
         {
-            bool isOverTile = (singlePlacementController != null && singlePlacementController.IsHoveringValidTile);
+            bool isOverTile = draggingTerraform
+                ? TerraformToolController.IsDragHoveringValidTile
+                : (singlePlacementController != null && singlePlacementController.IsHoveringValidTile);
 
             if (isOverTile)
             {
@@ -150,7 +155,8 @@ public class CardDrag : MonoBehaviour,
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (cardUI != null && cardUI.CardData != null && cardUI.CardData.IsTerraformTool())
+        // Clicking the bottom-left Day/Night phase flip button should never start a card drag.
+        if (cardUI != null && eventData != null && cardUI.IsPhaseFlipButton(eventData.pointerPressRaycast.gameObject ?? eventData.pointerEnter))
         {
             return;
         }
@@ -162,7 +168,16 @@ public class CardDrag : MonoBehaviour,
             return;
         }
 
+        draggingTerraform = false;
+        if (cardUI != null && cardUI.CardData != null && cardUI.CardData.IsTerraformTool())
+        {
+            TerraformToolController terraform = TerraformToolController.Instance;
+            if (terraform == null || !terraform.BeginCardDrag(cardUI)) return;
+            draggingTerraform = true;
+        }
+
         IsDragging = true;
+        cardUI?.EndCardHover();
         IsReturningToHand = false;
         targetTilt = 0f;
         currentTilt = 0f;
@@ -198,9 +213,9 @@ public class CardDrag : MonoBehaviour,
                 : FindAnyObjectByType<HexSinglePlacementController>();
         }
 
-        if (singlePlacementController != null && cardUI != null)
+        if (!draggingTerraform && singlePlacementController != null && cardUI != null)
         {
-            singlePlacementController.StartPreview(cardUI.CardData);
+            singlePlacementController.StartPreview(cardUI.ActivePlacementCardData);
         }
 
         if (returnCoroutine != null)
@@ -242,7 +257,7 @@ public class CardDrag : MonoBehaviour,
         float deltaX = eventData.delta.x;
         targetTilt = Mathf.Clamp(-deltaX * tiltStrength, -maxTiltAngle, maxTiltAngle);
 
-        if (singlePlacementController != null)
+        if (!draggingTerraform && singlePlacementController != null)
         {
             singlePlacementController.UpdatePreview(eventData.position);
         }
@@ -293,8 +308,18 @@ public class CardDrag : MonoBehaviour,
 
         HabitatDiamondBadgeManager.Instance?.OnStopDraggingCreature();
 
+        // Raise / Lower: thả vào ô chỉ chọn ô; thẻ về tay, Apply mới tiêu hao stack.
+        if (draggingTerraform)
+        {
+            draggingTerraform = false;
+            TerraformToolController.Instance?.EndCardDrag(cardUI, eventData.position);
+            if (canvasGroup != null) canvasGroup.blocksRaycasts = true;
+            ReturnToHand();
+            return;
+        }
+
         bool placedSuccessfully = false;
-        CardData draggedCard = cardUI != null ? cardUI.CardData : null;
+        CardData draggedCard = cardUI != null ? cardUI.ActivePlacementCardData : null;
         bool isPreviewing = singlePlacementController != null && singlePlacementController.IsPreviewing;
         bool lacksCoins = draggedCard != null && draggedCard.placementFee > 0 && !CurrencyWallet.Instance.CanAfford(draggedCard.placementFee);
 
@@ -309,11 +334,33 @@ public class CardDrag : MonoBehaviour,
 
         if (placedSuccessfully)
         {
-            if (draggedCard != null && draggedCard.cardType == CardType.Terrain)
+            bool hasDedicatedPlacementSfx = draggedCard != null && (
+                draggedCard.cardType == CardType.Creature ||
+                draggedCard.cardType == CardType.Building ||
+                draggedCard.IsSettlementCard() ||
+                draggedCard.IsRiverCard() ||
+                draggedCard.IsRainCard() ||
+                draggedCard.IsWindSweep() ||
+                draggedCard.IsThermalWarmth() ||
+                draggedCard.IsRainbowSunbreak() ||
+                draggedCard.IsSolumbraShift() ||
+                draggedCard.IsDivineRevival() ||
+                draggedCard.IsRestoreCard() ||
+                draggedCard.IsTerraformTool() ||
+                draggedCard.IsTileTransformCard());
+
+            if (draggedCard != null && draggedCard.cardType == CardType.Terrain && !hasDedicatedPlacementSfx)
             {
-                GameAudioManager.Instance?.PlayPlace();
+                if (string.Equals(draggedCard.islandId, "frost", System.StringComparison.OrdinalIgnoreCase))
+                    GameAudioManager.Instance?.PlayFrostBiomePlace();
+                else if (string.Equals(draggedCard.islandId, "solumbra", System.StringComparison.OrdinalIgnoreCase) ||
+                         LumiWorld.Acs.LumiWorldUITheme.IsSolumbraName(draggedCard.cardID) ||
+                         LumiWorld.Acs.LumiWorldUITheme.IsSolumbraName(draggedCard.cardName))
+                    GameAudioManager.Instance?.PlaySolumbraBiomePlace($"{draggedCard.cardID} {draggedCard.cardName}");
+                else
+                    GameAudioManager.Instance?.PlayPlace();
             }
-            else
+            else if (!hasDedicatedPlacementSfx)
             {
                 GameAudioManager.Instance?.PlayCard();
             }
@@ -434,7 +481,12 @@ public class CardDrag : MonoBehaviour,
 
         HabitatDiamondBadgeManager.Instance?.OnStopDraggingCreature();
 
-        if (singlePlacementController != null)
+        if (draggingTerraform)
+        {
+            draggingTerraform = false;
+            TerraformToolController.Instance?.Deactivate();
+        }
+        else if (singlePlacementController != null)
         {
             singlePlacementController.CancelPreview();
         }

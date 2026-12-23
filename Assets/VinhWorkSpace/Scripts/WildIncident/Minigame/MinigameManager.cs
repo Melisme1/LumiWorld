@@ -33,6 +33,7 @@ public class MinigameManager : MonoBehaviour
     private GameObject activeModalCanvasObj;
     private IMinigameSession activeSession;
 
+    public static bool HasActiveSession => _instance != null && _instance.IsMinigameActive;
     public bool IsMinigameActive => activeSession != null && activeSession.IsActive;
 
     private void Awake()

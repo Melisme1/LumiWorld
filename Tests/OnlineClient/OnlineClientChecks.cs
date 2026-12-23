@@ -122,7 +122,7 @@ public static class OnlineClientChecks
     // -------------------------------------------------------------------------
     private static void RunWorldMapAndSnapshotChecks()
     {
-        Run("TC-22-01", "M", "[TC-F10-01] SnapshotPlacement.From strips private IDs & WorldMapLayout maps 10-col grid", () =>
+        Run("TC-22-01", "M", "[TC-F10-01] SnapshotPlacement.From keeps placementId for habitats, strips animalId & WorldMapLayout maps 10-col grid", () =>
         {
             var rec = new PlacementRecord
             {
@@ -135,8 +135,8 @@ public static class OnlineClientChecks
             AssertEqual(2, snap.qualityRank, "Preserves display rank");
             AssertEqual("Bambi", snap.animalName, "Preserves display name");
             var restored = snap.ToRecord();
-            AssertTrue(string.IsNullOrEmpty(restored.placementId) && string.IsNullOrEmpty(restored.animalId),
-                "Visitor restore has zero owner internal IDs");
+            AssertEqual("SECRET_UUID_999", restored.placementId, "Preserves placementId for biome habitat matching");
+            AssertTrue(string.IsNullOrEmpty(restored.animalId), "Visitor restore strips private animalId");
 
             AssertEqual(10, WorldMapLayout.Columns, "10-column World Map grid");
             var pos1 = WorldMapLayout.SlotPosition(1, 1);
@@ -280,7 +280,7 @@ public static class OnlineClientChecks
         {
             var deer = ScriptableObject.CreateInstance<CardData>(); deer.cardID = "creature_deer"; deer.cardName = "Forest Deer";
             var cat  = ScriptableObject.CreateInstance<CardData>(); cat.cardID  = "creature_caterpillar"; cat.cardName = "Caterpillar";
-            var bral = ScriptableObject.CreateInstance<CardData>(); bral.cardID = "creature_braluff"; bral.cardName = "Braluff";
+            var bral = ScriptableObject.CreateInstance<CardData>(); bral.cardID = "creature_pinepang"; bral.cardName = "Pinepang";
 
             var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
             recipe.parentA = deer;
@@ -317,8 +317,8 @@ public static class OnlineClientChecks
 
         Run("TC-05-14", "M", "TC_05_14_roll_offspring: 98% Common, 1.5% Epic, 0.5% Legend + fallback when rarer missing", () =>
         {
-            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_bloomhorn";
-            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_mossgarg";
+            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_florawisp";
+            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_karstshell";
             var legend = ScriptableObject.CreateInstance<CardData>(); legend.cardID = "creature_breezehorn";
 
             var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
@@ -340,13 +340,42 @@ public static class OnlineClientChecks
             UnityEngine.Random.NextValue = 0.0f;
             AssertEqual(common, recipe.RollOffspring(), "Roll 0.0 returns Common");
 
-            // Recipe with no Epic/Legend (e.g. Braluff) always falls back to Common
+            // Recipe with no Epic/Legend always falls back to Common
             var simpleRecipe = ScriptableObject.CreateInstance<BreedingRecipe>();
             simpleRecipe.offspring = common;
             simpleRecipe.epicRate = 0.015f;
             simpleRecipe.legendRate = 0.005f;
             UnityEngine.Random.NextValue = 0.999f;
             AssertEqual(common, simpleRecipe.RollOffspring(), "Missing epic/legend falls back to Common");
+            UnityEngine.Random.NextValue = 0.5f;
+        });
+
+        Run("TC-05-15", "M", "BreedingRecipe default 96%/2%/2% rates + Silver (6% Epic) & Gold (6% Epic, 6% Legend) catalysts", () =>
+        {
+            var common = ScriptableObject.CreateInstance<CardData>(); common.cardID = "creature_florawisp";
+            var epic   = ScriptableObject.CreateInstance<CardData>(); epic.cardID   = "creature_karstshell";
+            var legend = ScriptableObject.CreateInstance<CardData>(); legend.cardID = "creature_breezehorn";
+
+            var recipe = ScriptableObject.CreateInstance<BreedingRecipe>();
+            recipe.offspring = common;
+            recipe.epicOffspring = epic;
+            recipe.legendOffspring = legend;
+
+            // Default rates: 96% Common, 2% Epic, 2% Legend
+            recipe.GetEffectiveRates(BreedingCatalystType.None, out float g0, out float e0, out float l0);
+            AssertTrue(Math.Abs(e0 - 0.02f) < 0.0001f && Math.Abs(l0 - 0.02f) < 0.0001f && Math.Abs(g0 - 0.96f) < 0.0001f, "Default rates 96%/2%/2%");
+
+            // Silver catalyst: x3 Epic (6%), Legend stays 2%, Common 92%
+            recipe.GetEffectiveRates(BreedingCatalystType.Silver, out float g1, out float e1, out float l1);
+            AssertTrue(Math.Abs(e1 - 0.06f) < 0.0001f && Math.Abs(l1 - 0.02f) < 0.0001f && Math.Abs(g1 - 0.92f) < 0.0001f, "Silver catalyst rates 92%/6%/2%");
+
+            // Gold catalyst: x3 Epic (6%), x3 Legend (6%), Common 88%
+            recipe.GetEffectiveRates(BreedingCatalystType.Gold, out float g2, out float e2, out float l2);
+            AssertTrue(Math.Abs(e2 - 0.06f) < 0.0001f && Math.Abs(l2 - 0.06f) < 0.0001f && Math.Abs(g2 - 0.88f) < 0.0001f, "Gold catalyst rates 88%/6%/6%");
+
+            UnityEngine.Random.NextValue = 0.95f; // Within top 6% -> Legend under Gold, Common under None
+            AssertEqual(common, recipe.RollOffspring(BreedingCatalystType.None), "0.95 is Common without catalyst");
+            AssertEqual(legend, recipe.RollOffspring(BreedingCatalystType.Gold), "0.95 is Legend with Gold catalyst");
             UnityEngine.Random.NextValue = 0.5f;
         });
     }
@@ -374,15 +403,15 @@ public static class OnlineClientChecks
             return desk;
         }
 
-        Run("TC-19-01/06", "M,F", "TC_19_01_06_buy_charges_price_only: Buy 3x20 charges 60 (placementFee 10 not charged at shop)", () =>
+        Run("TC-19-01/06", "M,F", "TC_19_01_06_buy_charges_escalating_price_only: Buy 3x from base 20 charges 69 (20+23+26; placementFee 10 not charged at shop)", () =>
         {
             var desk = ResetShopEnv(coins: 200, wetUnlocked: true);
             var card = ScriptableObject.CreateInstance<CardData>();
-            card.cardID = "leafwood_001"; card.cardName = "Leafwood"; card.shopPrice = 20; card.placementFee = 10; card.islandId = "starter";
+            card.cardID = "leafwood_001"; card.cardName = "Leafwood"; card.cardType = CardType.Terrain; card.shopPrice = 20; card.placementFee = 10; card.islandId = "starter";
 
-            AssertEqual(60, CardShop.GetRequiredCoins(card, 3), "RequiredCoins = price * qty (60)");
+            AssertEqual(69, CardShop.GetRequiredCoins(card, 3), "RequiredCoins escalates +15%/buy (20+23+26=69)");
             AssertTrue(CardShop.TryBuy(card, 3), "Purchase 3x succeeds");
-            AssertEqual(140, CurrencyWallet.Instance.Balance, "Wallet loses 60 Coins only (placementFee not charged)");
+            AssertEqual(131, CurrencyWallet.Instance.Balance, "Wallet loses 69 Coins only (placementFee not charged)");
             AssertEqual(3, desk.GetHeldCount("leafwood_001"), "3 cards added to hand");
         });
 
@@ -399,16 +428,16 @@ public static class OnlineClientChecks
             AssertTrue(!CardShop.TryBuy(wetCard, 1), "Cannot buy Wet card while locked");
         });
 
-        Run("TC-19-03/04", "E", "TC_19_03_04_visit_and_coins: Visit blocks shop; Coins < price*qty refused cleanly", () =>
+        Run("TC-19-03/04", "E", "TC_19_03_04_visit_and_coins: Visit blocks shop; Coins < escalating price refused cleanly", () =>
         {
-            var desk = ResetShopEnv(coins: 59, wetUnlocked: false);
+            var desk = ResetShopEnv(coins: 68, wetUnlocked: false);
             var card = ScriptableObject.CreateInstance<CardData>();
-            card.cardID = "bloom_001"; card.islandId = "starter"; card.shopPrice = 20; card.placementFee = 10;
+            card.cardID = "bloom_001"; card.cardType = CardType.Terrain; card.islandId = "starter"; card.shopPrice = 20; card.placementFee = 10;
 
-            // Current build checks price * qty (owner override removing placementFee check from CanBuy)
-            AssertTrue(!CardShop.CanBuy(card, 3), "59 < 60 (price*qty) refused");
-            CurrencyWallet.Instance.Balance = 60;
-            AssertTrue(CardShop.CanBuy(card, 3), "60 == 60 succeeds (no extra fee required in shop)");
+            // Escalating +15%/buy from base 20: 20 + 23 + 26 = 69 (placementFee not checked in shop)
+            AssertTrue(!CardShop.CanBuy(card, 3), "68 < 69 (escalating price for 3x) refused");
+            CurrencyWallet.Instance.Balance = 69;
+            AssertTrue(CardShop.CanBuy(card, 3), "69 == 69 succeeds (no extra fee required in shop)");
 
             WorldLaunch.IsVisit = true;
             AssertTrue(!CardShop.IsAvailable(card) && !CardShop.TryBuy(card, 1), "Visit mode blocks CardShop");
@@ -420,7 +449,7 @@ public static class OnlineClientChecks
         {
             var desk = ResetShopEnv(coins: 500, wetUnlocked: false);
             var tool = ScriptableObject.CreateInstance<CardData>();
-            tool.cardID = "RaiseLand"; tool.reusable = true; tool.shopPrice = 50; tool.islandId = "starter";
+            tool.cardID = "RaiseLand"; tool.cardType = CardType.Special; tool.reusable = true; tool.shopPrice = 50; tool.islandId = "starter";
 
             AssertTrue(!CardShop.CanBuy(tool, 2), "Reusable qty=2 refused");
             AssertTrue(CardShop.TryBuy(tool, 1), "First reusable qty=1 succeeds");

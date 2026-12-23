@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
   speciesID: peacock
   speciesName: "Peacock"
-  description: "Lo\xE0i chim quý ph\xE1i v\u1EDBi b\u1ED9 l\xF4ng r\u1EF1c r\u1EE1
-    ng\u1EF1 tr\u1ECB tr\xEAn \u0111\u1EC9nh n\xFAi, mang l\u1EA1i ph\xFAc kh\xED
-    v\xE0 t\xE0i l\u1ED9c d\u1ED3i d\xE0o."
+  description: "Chim c\u00f4ng gi\u00f3 qu\u00fd ph\u00e1i c\u00f3 \u0111u\u00f4i qu\u1ea1t x\u1ebfp t\u1eeb nh\u1eefng phi\u1ebfn c\u1ecf \u0111u\u00f4i ch\u1ed3n \u00e1nh v\u00e0ng\u2013o\u1ea3i h\u01b0\u01a1ng, x\u00f2e r\u1ed9ng \u0111\u00f3n gi\u00f3 tr\u00ean \u0111\u1ed3i cao."
   locomotionType: 0
   baseWalkSpeed: 0.45
   baseRunSpeed: 0.9

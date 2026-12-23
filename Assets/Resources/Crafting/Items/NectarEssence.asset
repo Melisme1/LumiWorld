@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: NectarEssence
   m_EditorClassIdentifier: Assembly-CSharp::ResourceData
   resourceID: resource.bloomfield.nectar_essence
-  resourceName: "Pure Nectar Essence"
-  description: "Distilled floral nectar condensed into luminous, fragrant golden drops."
+  resourceName: Pure Nectar Essence
+  description: Distilled floral nectar condensed into luminous, fragrant golden drops.
   icon: {fileID: 21300000, guid: 210ca3a4e0ff4355b48227f9e5982a34, type: 3}
   resourceColor: {r: 1, g: 0.7, b: 0.1, a: 1}
   hexColor: '#FFB31A'

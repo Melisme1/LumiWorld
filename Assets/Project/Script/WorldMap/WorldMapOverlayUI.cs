@@ -233,8 +233,12 @@ public sealed class WorldMapOverlayUI : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    private int seenIslands;
+    private float nextMapRefresh;
     private void Update()
     {
+        if (IsOpen && !isBusy && GameSession.Ready && seenIslands != PlayerLiveUpdates.Islands &&
+            Time.unscaledTime >= nextMapRefresh) RefreshAllData();
         if (overlayRoot == null || !overlayRoot.activeSelf) return;
 
         SyncResponsiveScale();
@@ -757,6 +761,10 @@ public sealed class WorldMapOverlayUI : MonoBehaviour
 
         TextMeshProUGUI subHint = CreateText(hudRect, "SwitchHint", "Click an island on the map to filter", 9.2f, ColInkSepia, useDisplayFont: false, bold: false, align: TextAlignmentOptions.MidlineLeft);
         LumiWorldUITheme.PlaceTopLeft(subHint.rectTransform, 16f, 39f, 224f, 15f);
+        Button homeRegion = CreateVectorButton(hudRect, "HomeRegion", "Go to my island", 9f,
+            ColParchmentWell, ColParchmentBorder, ColInkDark, out _, out _, fullCapsule: true, borderWidth: 1f, shadowAlpha: 0f);
+        LumiWorldUITheme.PlaceTopRight((RectTransform)homeRegion.transform, 14f, 40f, 104f, 17f);
+        homeRegion.onClick.AddListener(FocusOwnRegion);
 
         Button allBtn = CreateVectorButton(hudRect, "AllFilterBtn", "All", 9.5f, ColParchmentWell, ColParchmentBorder, ColInkDark,
             out _, out _, fullCapsule: true, borderWidth: 1.0f, shadowAlpha: 0f);
@@ -924,6 +932,8 @@ public sealed class WorldMapOverlayUI : MonoBehaviour
 
     private void RefreshAllData()
     {
+        seenIslands = PlayerLiveUpdates.Islands;
+        nextMapRefresh = Time.unscaledTime + 2f;
         if (refreshRoutine != null) StopCoroutine(refreshRoutine);
         refreshRoutine = StartCoroutine(RefreshAllRoutine());
     }
@@ -1492,6 +1502,22 @@ public sealed class WorldMapOverlayUI : MonoBehaviour
     // =========================================================
     // USER INTERACTIONS
     // =========================================================
+
+    private void FocusOwnRegion()
+    {
+        var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+        if (WorldLaunch.IsVisit || islands == null || string.IsNullOrEmpty(activeRegionId) ||
+            islands.Catalog.Find(activeRegionId) == null ||
+            islands.Stage(activeRegionId) == LumiWorld.Acs.Islands.IslandAccessStage.Hidden)
+        {
+            ShowFooterStatus("Select a discovered island in your world.");
+            return;
+        }
+        string region = activeRegionId;
+        Close();
+        islands.FocusIsland(region);
+        islands.RequestUnlock(region);
+    }
 
     private void OnRegionClicked(RegionView rv)
     {

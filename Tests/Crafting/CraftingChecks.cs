@@ -35,7 +35,7 @@ internal static class CraftingChecks
 
     public static int Main()
     {
-        Run("[TC-02-01] All 15 standard recipes registered in CraftingCatalog", TestCatalogRegistration);
+        Run("[TC-02-01] All 17 standard recipes registered in CraftingCatalog", TestCatalogRegistration);
         Run("[TC-02-01] Category grouping matches expected counts", TestCategoryCounts);
         Run("[TC-02-01] Tier 1 direct raw material decomposition", TestTier1Decomposition);
         Run("[TC-02-01] Tier 2 intermediate multi-ingredient decomposition", TestTier2Decomposition);
@@ -58,7 +58,7 @@ internal static class CraftingChecks
     {
         CraftingCatalog.ResetCache();
         var all = CraftingCatalog.All;
-        Equal(15, all.Count, "Total recipes for icon check");
+        Equal(17, all.Count, "Total recipes for icon check");
 
         foreach (var recipe in all)
         {
@@ -79,7 +79,7 @@ internal static class CraftingChecks
     {
         CraftingCatalog.ResetCache();
         var all = CraftingCatalog.All;
-        Equal(15, all.Count, "Total recipe count");
+        Equal(17, all.Count, "Total recipe count");
 
         // Verify key recipes exist
         Assert(CraftingCatalog.Find("recipe.food.crispy_tender_leaves") != null, "Crispy leaves exists");
@@ -96,7 +96,7 @@ internal static class CraftingChecks
         var herbal = CraftingCatalog.GetByCategory(CraftingCategory.Herbal);
         var paper = CraftingCatalog.GetByCategory(CraftingCategory.Paper);
 
-        Equal(7, food.Count, "Food recipes count (edible)");
+        Equal(9, food.Count, "Food recipes count (edible)");
         Equal(3, refined.Count, "Refined intermediate count");
         Equal(2, herbal.Count, "Herbal recipes count");
         Equal(3, paper.Count, "Paper craft recipes count");
@@ -184,11 +184,11 @@ internal static class CraftingChecks
         Equal(2, syrupRaw["resource.windheath.rosemary"], "2 rosemary");
         Equal(2, syrupRaw["resource.windheath.juniper_berries"], "2 juniper");
 
-        // Pressed flower paper = 1 bark paper (2 fallen bark + 1 oak wood) + 2 wild daisies
+        // Pressed flower paper = 1 bark paper (1 oak wood) + 2 wild daisies
         var pressedPaper = CraftingCatalog.Find("recipe.paper.pressed_flower_paper");
         var paperRaw = CraftingCalculator.CalculateRawBreakdown(pressedPaper);
-        Equal(3, paperRaw.Count, "Pressed paper decomposes into 3 raw ingredients");
-        Equal(2, paperRaw["resource.leafwood.fallen_bark"], "2 fallen bark");
+        Equal(2, paperRaw.Count, "Pressed paper decomposes into 2 raw ingredients");
+        Assert(!paperRaw.ContainsKey("resource.leafwood.fallen_bark"), "Bark paper no longer needs fallen bark");
         Equal(1, paperRaw["resource.leafwood.oak_wood"], "1 oak wood");
         Equal(2, paperRaw["resource.bloomfield.wild_daisies"], "2 wild daisies");
     }
@@ -217,7 +217,7 @@ internal static class CraftingChecks
     {
         CraftingCatalog.ResetCache();
         var items = CraftingCatalog.GetWarehouseExtraItems();
-        Equal(17, items.Count, "GetWarehouseExtraItems must have 17 items (2 raw + 15 products)");
+        Equal(25, items.Count, "GetWarehouseExtraItems must have 25 items (2 raw + 23 products)");
 
         var wheat = items.Find(i => i.id == "resource.bloomfield.wheat");
         Assert(wheat.id != null, "Contains wheat");
@@ -234,15 +234,21 @@ internal static class CraftingChecks
         int productCount = 0;
         foreach (var item in items)
         {
-            if (item.id != "resource.bloomfield.wheat" && item.id != "resource.leafwood.fallen_bark")
+            if (item.id == "resource.bloomfield.wheat" ||
+                item.id == "resource.leafwood.fallen_bark" ||
+                item.id.StartsWith("resource.rare.", StringComparison.OrdinalIgnoreCase))
             {
-                Equal("Workshop", item.biome, $"Product {item.id} biome must be 'Workshop'");
+                Assert(!string.IsNullOrEmpty(item.biome), $"Extra/rare {item.id} biome not empty");
+                continue;
+            }
+            if (item.biome == "Workshop")
+            {
                 Assert(!string.IsNullOrEmpty(item.name), $"Product {item.id} name not empty");
                 Assert(!string.IsNullOrEmpty(item.tier), $"Product {item.id} tier not empty");
                 productCount++;
             }
         }
-        Equal(15, productCount, "15 crafted products have biome 'Workshop'");
+        Equal(17, productCount, "17 crafted products have biome 'Workshop'");
     }
 
     private sealed class FakeTimeSource : LumiWorld.Acs.TimeSystem.ITimeSource
