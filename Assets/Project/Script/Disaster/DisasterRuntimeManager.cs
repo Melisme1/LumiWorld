@@ -229,6 +229,21 @@ namespace LumiWorld.Acs
                 if (state == null) continue;
                 state.coordinates = hex;
                 state.isBurned = true;
+                state.health = 0f; // ô đã bị phá: VFX đổ nát (StormWreck đảo Wet) dựa vào HP 0
+                SuppressHabitatOnTile(tileObj);
+                state.RefreshVisual();
+            }
+
+            foreach (HexPointRecord point in VisitSession.FrozenRuinsTiles)
+            {
+                if (point == null) continue;
+                var hex = new HexCoordinates(point.q, point.r);
+                if (!worldGenerator.MapTiles.TryGetValue(hex, out var tileObj) || tileObj == null) continue;
+                var state = TileDisasterState.Ensure(tileObj);
+                if (state == null) continue;
+                state.coordinates = hex;
+                state.isFrozenRuins = true;
+                state.health = 0f;
                 SuppressHabitatOnTile(tileObj);
                 state.RefreshVisual();
             }
@@ -242,6 +257,9 @@ namespace LumiWorld.Acs
         /// </summary>
         private void ApplyVisitDisasterTiles()
         {
+            // Thiên tai phủ cụm (đảo 1–2 và Frostveil) do các VFX manager riêng vẽ theo DisasterInstance:
+            // gom mỗi loại thành một instance chỉ để hiển thị (Update không chạy khi thăm nên không lan, không hết hạn).
+            var visitGroups = new Dictionary<DisasterKind, HexCoordinates>();
             var visitSandstorm = new List<GameObject>();
             var visitHeatwave = new List<GameObject>();
             var visitVolcanic = new List<GameObject>();
@@ -262,7 +280,9 @@ namespace LumiWorld.Acs
                     foreach (string name in shown.kinds)
                     {
                         if (!Enum.TryParse(name, out DisasterKind kind)) continue;
-                        state.Mark(kind, visitId);
+                        bool grouped = IsIsland12ClusterWeatherKind(kind) || kind == DisasterKind.Drought || IsFrostDisasterKind(kind);
+                        state.Mark(kind, grouped ? "visit_" + kind : visitId);
+                        if (grouped && !visitGroups.ContainsKey(kind)) visitGroups[kind] = hex;
                         if (kind == DisasterKind.Sandstorm) visitSandstorm.Add(tileObj);
                         else if (kind == DisasterKind.Heatwave) visitHeatwave.Add(tileObj);
                         else if (kind == DisasterKind.VolcanicEruption) visitVolcanic.Add(tileObj);
@@ -277,6 +297,22 @@ namespace LumiWorld.Acs
                 if (shown.hasObstacle)
                     SpawnObstacleVisual(new DisasterInstance { instanceId = visitId, kind = DisasterKind.Obstacle, origin = hex }, tileObj);
                 state.RefreshVisual();
+            }
+
+            foreach (var group in visitGroups)
+            {
+                var instance = new DisasterInstance
+                {
+                    instanceId = "visit_" + group.Key,
+                    kind = group.Key,
+                    origin = group.Value,
+                    totalSeconds = 1,
+                    remainingSeconds = 1,
+                    startedAtUnscaledTime = Time.unscaledTime
+                };
+                disasters[instance.instanceId] = instance;
+                activeList.Add(instance);
+                DisasterChanged?.Invoke(instance);
             }
 
             if (visitSandstorm.Count > 0 || visitHeatwave.Count > 0 || visitVolcanic.Count > 0)
@@ -777,12 +813,17 @@ namespace LumiWorld.Acs
         }
 
         /// <summary>
-        /// Kiểm tra xem cụm cây/ô môi trường tại toạ độ này có tiếp giáp với bất kỳ ô Nước nào không.
+        /// Kiểm tra xem cụm cây (các ô Lush liền nhau CÙNG môi trường với ô này) có tiếp giáp ô Nước nào không.
         /// Cháy rừng chỉ có thể bùng phát khi cụm cây KHÔNG tiếp giáp ô Nước.
+        /// Trước đây loang qua MỌI ô Lush bất kể môi trường: chỉ cần một ô sông trên đảo là cả đảo
+        /// (Leafwood, Bloomfield, Windheath nối liền nhau) thành chống cháy, nên cháy rừng không bao giờ xảy ra.
         /// </summary>
         public bool ClusterTouchesWater(HexCoordinates startHex)
         {
             if (worldGenerator == null || worldGenerator.MapTiles == null) return false;
+            BiomeAffinity clusterAffinity = worldGenerator.MapTiles.TryGetValue(startHex, out var startObj) && startObj != null
+                ? ResolveAffinity(startObj)
+                : BiomeAffinity.None;
 
             var visited = new HashSet<HexCoordinates>();
             var queue = new Queue<HexCoordinates>();
@@ -808,7 +849,8 @@ namespace LumiWorld.Acs
                         if (!visited.Contains(neighborCoord))
                         {
                             var neighborState = neighborObj.GetComponent<TileDisasterState>();
-                            if (neighborState != null && neighborState.IsLushTile)
+                            if (neighborState != null && neighborState.IsLushTile &&
+                                (clusterAffinity == BiomeAffinity.None || ResolveAffinity(neighborObj) == clusterAffinity))
                             {
                                 visited.Add(neighborCoord);
                                 queue.Enqueue(neighborCoord);

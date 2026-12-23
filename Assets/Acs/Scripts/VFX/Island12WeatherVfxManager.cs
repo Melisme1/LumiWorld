@@ -19,7 +19,8 @@ namespace LumiWorld.Acs
 
         internal static void AttachWhenReady(DisasterRuntimeManager manager)
         {
-            if (!Application.isPlaying || WorldLaunch.IsVisit || !manager || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            // Khi thăm đảo cũng gắn: mây mưa, sương, bão và model StormWreck của chủ đảo vẫn hiện (chỉ để xem).
+            if (!Application.isPlaying || !manager || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             if (!manager.TryGetComponent<Island12WeatherVfxManager>(out _))
                 manager.gameObject.AddComponent<Island12WeatherVfxManager>();
         }

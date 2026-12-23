@@ -57,8 +57,8 @@ public sealed class VisitObstacleHandController : MonoBehaviour
     // Hand chỉ hiện giao của danh sách này với obstacle.allowedKinds của server.
     private static readonly Dictionary<string, string[]> IslandKinds = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
     {
-        { "starter", new[] { "Obstacle", "BarrenLand", "Drought", "Cyclone", "ForestFire" } },
-        { "wet", new[] { "Obstacle", "BarrenLand", "Drought", "Cyclone" } },          // ô đảo Wet không cháy
+        { "starter", new[] { "Obstacle", "BarrenLand", "RainSquall", "Drought", "ForestFire" } },
+        { "wet", new[] { "Obstacle", "DampMist", "Cyclone", "MonsoonTempest" } },      // ô đảo Wet không cháy
         { "desert", new[] { "Obstacle", "Sandstorm", "Heatwave", "VolcanicEruption" } },
         { "frost", new[] { "Obstacle", "FrostGale", "Blizzard", "Hailstorm" } },
     };
