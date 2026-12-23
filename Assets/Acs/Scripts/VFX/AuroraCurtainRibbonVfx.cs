@@ -277,7 +277,7 @@ namespace LumiWorld.Acs.VFX
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
             if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 12; // after the ocean (3010)
             return mat;
         }
 

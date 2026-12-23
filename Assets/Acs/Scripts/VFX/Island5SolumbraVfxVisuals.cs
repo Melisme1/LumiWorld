@@ -90,13 +90,23 @@ namespace LumiWorld.Acs
         static Vector4 Rect(int index) => index<0 ? new Vector4(1,1,0,0) :
             new Vector4(.5f,.5f,(index%2)*.5f,index<2 ? .5f : 0);
 
+        // The ocean (StylizedWater_Mat) renders at queue 3010. Airborne elements must come after it, otherwise the sea
+        // paints over whatever part of them hangs past the island's edge. Ground decals (3 shroud, 4 ruins cap) stay before it.
+        static int QueueFor(int mode) => mode switch
+        {
+            3 or 4 => 2995,
+            5 => 3012,       // photosphere, behind its own ribbons and corona
+            1 or 2 => 3018,  // additive glow, waves
+            _ => 3014        // painted discs, mist
+        };
+
         Material Surface(string texture, int cell, int mode)
         {
             var key = (texture,cell,mode);
             if (materials.TryGetValue(key,out var mat)) return mat;
             bool add = mode==1 || mode==2;
             mat = new Material(shader) { name="IS5 "+texture+" "+cell, hideFlags=HideFlags.DontSave,
-                enableInstancing=true, renderQueue=mode>=3 ? 2995 : add ? 3008 : 3002 };
+                enableInstancing=true, renderQueue=QueueFor(mode) };
             if (texture!=null) mat.mainTexture=Resources.Load<Texture2D>("VFX/Textures/"+texture);
             mat.SetVector("_Cell",Rect(cell));
             mat.SetFloat("_Mode",mode);

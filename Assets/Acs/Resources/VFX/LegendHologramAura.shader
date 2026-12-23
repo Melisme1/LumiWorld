@@ -22,7 +22,7 @@ Shader "LumiWorld/VFX/LegendHologramAura"
         {
             "RenderPipeline" = "UniversalPipeline"
             "RenderType" = "Transparent"
-            "Queue" = "Transparent"
+            "Queue" = "Transparent+12"
             "IgnoreProjector" = "True"
         }
 
