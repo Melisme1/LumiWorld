@@ -28,7 +28,7 @@ Shader "LumiWorld/VFX/StylizedWindRibbon"
         {
             "RenderPipeline" = "UniversalPipeline"
             "RenderType" = "Transparent"
-            "Queue" = "Transparent+10"
+            "Queue" = "Transparent+12"
             "IgnoreProjector" = "True"
         }
 

@@ -2,7 +2,7 @@ Shader "LumiWorld/SolumbraRibbon"
 {
     SubShader
     {
-        Tags { "Queue"="Transparent+5" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
+        Tags { "Queue"="Transparent+16" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
         Pass
         {
             Blend One OneMinusSrcAlpha

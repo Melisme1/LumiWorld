@@ -117,7 +117,10 @@ public class HexPlacementValidator : MonoBehaviour
 
             bool canRestore = info.sourcePrefab != info.originalSourcePrefab;
             foreach (PlacedCard placed in tileObj.GetComponentsInChildren<PlacedCard>(true))
-                if (placed != null && (placed.cardData == null || placed.cardData.occupiesTile)) { canRestore = true; break; }
+                // Thẻ Nature không "chiếm ô" (occupiesTile = false); ở các đảo không có Rain ô đất cũng không đổi model,
+                // nên phải tính cả thẻ sẽ được trả về tay.
+                if (placed != null && (placed.cardData == null || placed.cardData.occupiesTile ||
+                                       HexSinglePlacementController.ShouldReturnCardFromRestoredTile(placed.cardData))) { canRestore = true; break; }
             var restoreState = tileObj.GetComponent<LumiWorld.Acs.TileDisasterState>();
             if (restoreState != null && (restoreState.aridity > 0f || restoreState.hasReceivedWater)) canRestore = true;
             if (!canRestore)

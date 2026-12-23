@@ -523,6 +523,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool cleared = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var sunbreakManager) &&
                 sunbreakManager.TryUseRainbowSunbreak(currentHoverHex, targetTileObj, placementFee);
+            if (cleared) GameAudioManager.Instance?.PlayRainbowSunbreak();
             CancelPreview();
             return cleared;
         }
@@ -531,6 +532,7 @@ public class HexSinglePlacementController : MonoBehaviour
         {
             bool shifted = LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var shiftManager) &&
                 shiftManager.TryUseSolumbraShift(currentHoverHex, targetTileObj, placementFee);
+            if (shifted) GameAudioManager.Instance?.PlaySolumbraShift();
             CancelPreview();
             return shifted;
         }
@@ -1056,9 +1058,16 @@ public class HexSinglePlacementController : MonoBehaviour
             if (ShouldReturnCardFromRestoredTile(placed.cardData))
                 allCardsReturned &= HandCards.AddWithoutSaving(placed.cardData, 1);
         }
-        CardData rainRefund = recordedRain != null ? recordedRain : ResolveIslandRainCard(currentHoverHex);
+        // Ngoài đảo Starter chỉ hoàn Rain khi ô thật sự đã được tưới; đảo không dùng Rain thì không tặng thẻ.
+        string restoreRegion = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance != null
+            ? LumiWorld.Acs.Islands.IslandRuntimeManager.Instance.IslandAt(currentHoverHex) : null;
+        bool onStarter = string.IsNullOrEmpty(restoreRegion) ||
+                         string.Equals(restoreRegion, "starter", System.StringComparison.OrdinalIgnoreCase);
+        bool wasWatered = oldInfo.hasLushEnvironment && !oldInfo.originalHasLushEnvironment;
+        bool refundRain = recordedRain != null || onStarter || wasWatered;
+        CardData rainRefund = recordedRain != null ? recordedRain : refundRain ? ResolveIslandRainCard(currentHoverHex) : null;
         if (rainRefund != null) allCardsReturned &= HandCards.AddWithoutSaving(rainRefund, 1);
-        else Debug.LogWarning("[LumiWorld Restore] No Rain card found to give back for the restored tile.", oldTile);
+        else if (refundRain) Debug.LogWarning("[LumiWorld Restore] No Rain card found to give back for the restored tile.", oldTile);
         if (!allCardsReturned)
         {
             Debug.LogError("Restore card could not return every occupying card to the hand. Restoration was cancelled.", oldTile);
@@ -1179,7 +1188,7 @@ public class HexSinglePlacementController : MonoBehaviour
         return null;
     }
 
-    private static bool ShouldReturnCardFromRestoredTile(CardData card)
+    internal static bool ShouldReturnCardFromRestoredTile(CardData card)
     {
         if (card == null || card.IsRestoreCard() || card.IsTileTransformCard()) return false;
         if (card.IsRiverCard()) return true; // Thẻ River được hoàn như mọi thẻ khác trên ô

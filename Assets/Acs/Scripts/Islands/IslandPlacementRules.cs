@@ -253,7 +253,9 @@ namespace LumiWorld.Acs.Islands
             if (island == null) return false;
             var palette = island.terrainZones?.Length > 0
                 ? island.TerrainAt(hex)
-                : info.hasLushEnvironment ? island.lushTiles : island.dryTiles;
+                // Đảo không có mưa (Frostveil, Solumbra) tạo ô sẵn trạng thái lush nhưng chỉ có một bộ ô (dryTiles).
+                : info.hasLushEnvironment && island.lushTiles != null && island.lushTiles.Length > 0
+                    ? island.lushTiles : island.dryTiles;
             var prefab = palette != null && palette.Length > level ? palette[level] : null;
             if (prefab == null) return false;
             terraforming = true;

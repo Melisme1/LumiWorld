@@ -40,8 +40,8 @@ namespace LumiWorld.Acs.Editor
         private const string SaveCardCatalogPath = "Assets/Data/Save/CardCatalog.asset";
         private const string ResourcesCardCatalogPath = "Assets/Project/Resources/CardCatalog.asset";
         private const string ShopCatalogPath = "Assets/Data/Resources/Shop/ShopCatalog.asset";
-        private const string RaiseCardPath = "Assets/Data/Cards/RaiseLand.asset";
-        private const string LowerCardPath = "Assets/Data/Cards/LowerLand.asset";
+        private const string RaiseCardPath = "Assets/Data/Cards/Raise.asset";
+        private const string LowerCardPath = "Assets/Data/Cards/Lower.asset";
 
         // Dedicated Rendering Layer bit 1 (Layer 1) for Eden Night ED-01B warm point light isolation
         private const uint SolumbraEdenLightLayerMask = 1u << 1;
@@ -771,7 +771,8 @@ namespace LumiWorld.Acs.Editor
             CardData lowerCard = AssetDatabase.LoadAssetAtPath<CardData>(LowerCardPath);
             var tools = new List<CardData>();
             if (raiseCard != null) tools.Add(raiseCard);
-            if (lowerCard != null) tools.Add(lowerCard);
+            if (raiseCard == null && lowerCard != null) tools.Add(lowerCard); // Raise.asset is the merged Raise / Lower card
+            if (raiseCard == null) Debug.LogError($"[Island5] Raise / Lower card not found at {RaiseCardPath}.");
             if (solumbraShiftCard != null) tools.Add(solumbraShiftCard);
 
             sol.id = IslandId;

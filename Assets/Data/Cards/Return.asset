@@ -19,7 +19,7 @@ MonoBehaviour:
   rarity: 0
   islandId: starter
   sharedAcrossRainIslands: 0
-  sharedAcrossUnlockedIslands: 0
+  sharedAcrossUnlockedIslands: 1
   onePerIsland: 0
   reusable: 0
   elevationChange: 0
