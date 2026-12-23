@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {sites,validate,switchSite,reconcile} from '../../../database/scripts/routes.mjs';
+import {sites,validate,switchSite,reconcile,tunnelOrigin} from '../../../database/scripts/routes.mjs';
 const target='https://lumi-test.trycloudflare.com',version={id:'00000000-0000-0000-0000-000000000001'};
 const probe=async()=>{};
 function sample(s){
@@ -67,6 +67,26 @@ for(const s of Object.values(sites)){
   assert.deepEqual(changes,[target,null]);
   console.log('PASS verified snapshot only / failure returns to 503',s.name);
 }
+for(const ok of ['https://lumi-test.trycloudflare.com','https://origin.lumiworld.id.vn'])assert(tunnelOrigin.test(ok));
+for(const bad of ['http://origin.lumiworld.id.vn','https://lumiworld.id.vn','https://www.lumiworld.id.vn','https://api.lumiworld.id.vn',
+  'https://x.origin.lumiworld.id.vn','https://origin.lumiworld.id.vn.evil.com','https://origin.lumiworld.id.vn/','https://origin-lumiworld.id.vn',
+  'https://origin.lumiworld.id.vn:8443','https://ORIGIN.lumiworld.id.vn','https://evil.com/origin.lumiworld.id.vn','https://lumi-test.trycloudflare.com.evil.com'])
+  assert(!tunnelOrigin.test(bad),bad);
+for(const s of Object.values(sites)){
+  const named=sample(s);
+  delete named.routes[1].route.status;
+  named.routes[1].route.dest='https://origin.lumiworld.id.vn/$1';
+  assert.equal(validate(s,named).dest,'https://origin.lumiworld.id.vn/$1');
+  for(const dest of ['https://api.lumiworld.id.vn/$1','https://origin.lumiworld.id.vn/x','https://origin.lumiworld.id.vn.evil.com/$1','https://origin.lumiworld.id.vn']){
+    const x=sample(s);
+    delete x.routes[1].route.status;
+    x.routes[1].route.dest=dest;
+    assert.throws(()=>validate(s,x),/BAD_TARGET/);
+  }
+  // The default probe rejects any other host before it contacts the network or Vercel.
+  await assert.rejects(switchSite(s,'https://api.lumiworld.id.vn','0'.repeat(32),()=>sample(s)),/INVALID_TUNNEL/);
+}
+console.log('PASS named tunnel accepts exactly origin.lumiworld.id.vn');
 const pattern=new RegExp(sites.api.pattern);
 for(const path of ['admin','swagger','api/v1/admin/me','api/v1/auth/admin-transfer','topup/pay','api/v1/inbox/dev-item','api/v1/payments/anything','api/v1/worlds/../admin','api/v1/worlds/regions/extra','api/v1/site/info/extra'])assert(!pattern.test('/'+path));
 for(const path of ['health','api/v1/auth/launcher/ticket','api/v1/auth/launcher/exchange','api/v1/saves/me','api/v1/worlds/','api/v1/worlds/map','api/v1/worlds/regions','api/v1/trades/'+version.id+'/cancel'])assert(pattern.test('/'+path));

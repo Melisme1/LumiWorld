@@ -54,6 +54,12 @@ function Show-LumiStatus {
         elseif ($publicId -ne $localId) { $publicText = 'DIFFERENT INSTANCE' }
         else { $publicText = 'OK'; $color = 'Green' }
     }
+    # The domain is informational until DNS moves; the Vercel link above stays the readiness check.
+    $domainText='NOT CHECKED'
+    if($localId){
+        $domainId=Read-LumiHealth 'https://lumiworld.id.vn'
+        if(!$domainId){$domainText='UNAVAILABLE'}elseif($domainId -ne $localId){$domainText='DIFFERENT INSTANCE'}else{$domainText='OK'}
+    }
     $apiText='OFFLINE'
     if($localId){
         $apiId=Read-LumiHealth 'https://lumiworld-api-tanh.vercel.app'
@@ -71,7 +77,7 @@ function Show-LumiStatus {
             }
         }
     }catch{}
-    Write-Host "[$(Get-Date -Format HH:mm:ss)] Local: $localText | Web: $publicText | API: $apiText | Admin: $admin" -ForegroundColor $color
+    Write-Host "[$(Get-Date -Format HH:mm:ss)] Local: $localText | Web: $publicText | Domain: $domainText | API: $apiText | Admin: $admin" -ForegroundColor $color
 }
 
 $created = $false

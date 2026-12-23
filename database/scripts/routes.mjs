@@ -14,6 +14,9 @@ export const sites={
     pattern:"^/(health|api/v1/(?:ads|auth|config|gems|inbox|leaderboards?|market|payments|rivers|saves|settlements|site|trades|worlds)(?:/.*)?|payments/vnpay/return|payments/vnpay/ipn|topup/pay)$"}
 };
 function guard(ok,code){if(!ok)throw Error(code)}
+// Quick Tunnel names, or exactly the named tunnel host. Never any other host on the domain.
+export const tunnelOrigin=/^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|origin\.lumiworld\.id\.vn)$/;
+const tunnelTarget=dest=>typeof dest==="string"&&dest.endsWith("/$1")&&tunnelOrigin.test(dest.slice(0,-3));
 function command(s,...args){
   const cwd=join("D:/LumiDeploy",s.folder);
   const meta=JSON.parse(readFileSync(join(cwd,".vercel/project.json")));
@@ -33,7 +36,7 @@ export function validate(s,state,diff=false){
     r.route.headers?.["Cache-Control"]==="private, no-store"&&Object.keys(r.route.headers).length===1&&
     Object.keys(r.route).every(k=>["src","headers","status","dest"].includes(k)),"RULE_CHANGED");
   guard(diff?r.action==="~"&&!b.action:state.routes.every(x=>!x.staged&&!x.action),"STAGED_CHANGES");
-  guard((r.route.status===503&&!r.route.dest)||(!r.route.status&&/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/\$1$/.test(r.route.dest)),"BAD_TARGET");
+  guard((r.route.status===503&&!r.route.dest)||(!r.route.status&&tunnelTarget(r.route.dest)),"BAD_TARGET");
   return r.route;
 }
 async function request(url,path,code){
@@ -48,7 +51,7 @@ async function health(url,run){
   guard(h.status==="ok"&&run&&h.instance===run,"INSTANCE_MISMATCH");
 }
 async function verify(origin,run){
-  guard(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)&&/^[0-9a-f]{32}$/.test(run),"INVALID_TUNNEL");
+  guard(typeof origin==="string"&&tunnelOrigin.test(origin)&&/^[0-9a-f]{32}$/.test(run),"INVALID_TUNNEL");
   await Promise.all([health("http://127.0.0.1:18080",run),health(origin,run)]);
 }
 export async function switchSite(s,origin,run,vc=command,probe=verify){

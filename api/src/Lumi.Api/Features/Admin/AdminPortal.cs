@@ -8,7 +8,12 @@ namespace Lumi.Api.Features.Admin;
 // Local QA shares one process. Remote administration has its own loopback listener.
 internal sealed class AdminPortal
 {
+    // Exact public website origins. The Vercel link stays valid while players move to the domain.
+    private static readonly string[] LiveWebs = ["https://lumiworld-tanh.vercel.app", "https://lumiworld.id.vn"];
+    private const string LiveAdmin = "https://lumiworld-admin-tanh.vercel.app";
     internal string Web { get; }
+    // Web first, then AdminPortal:WebAliases. Only remote player/admin modes accept aliases.
+    internal IReadOnlyList<string> Webs { get; }
     internal string Origin { get; }
     internal string Callback => Origin + "/admin/";
     internal byte[] Key { get; }
@@ -25,10 +30,13 @@ internal sealed class AdminPortal
         PlayerOnly = mode == "Player";
         AdminOnly = mode == "Admin";
         Key = Convert.FromBase64String(config["AdminPortal:Key"] ?? "");
+        var aliases = (config["AdminPortal:WebAliases"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Webs = [Web, ..aliases];
         if (Remote)
         {
-            bool live = Web == "https://lumiworld-tanh.vercel.app" && Origin == "https://lumiworld-admin-tanh.vercel.app";
-            bool lab = Web == "http://localhost:18130" && Origin == "http://127.0.0.1:18131"
+            bool live = Webs.All(LiveWebs.Contains) && Webs.Distinct(StringComparer.Ordinal).Count() == Webs.Count
+                && Origin == LiveAdmin;
+            bool lab = Web == "http://localhost:18130" && aliases.Length == 0 && Origin == "http://127.0.0.1:18131"
                 && config["ASPNETCORE_ENVIRONMENT"]=="Testing";
             if ((!live && !lab) || !config.GetValue<bool>("Sessions:Enabled"))
                 throw new InvalidOperationException("Unexpected admin origins.");
@@ -48,7 +56,7 @@ internal sealed class AdminPortal
         var web = new Uri(Web);
         var admin = new Uri(Origin);
         port = admin.Port;
-        if (Web != $"http://localhost:{web.Port}" || Origin != $"http://127.0.0.1:{port}" ||
+        if (aliases.Length != 0 || Web != $"http://localhost:{web.Port}" || Origin != $"http://127.0.0.1:{port}" ||
             port == web.Port || Key.Length != 32 || !config.GetValue<bool>("Sessions:Enabled") ||
             !string.IsNullOrEmpty(config["Demo:Instance"]))
             throw new InvalidOperationException("Admin requires isolated loopback origins, sessions and a separate key.");
@@ -84,7 +92,8 @@ internal sealed class AdminPortal
             {
                 ctx.Response.Headers.CacheControl="private, no-store";
                 if (req.Headers.ContainsKey("Authorization") ||
-                    (!HttpMethods.IsGet(req.Method) && (req.Headers.Origin.ToString()!=(AdminOnly?Origin:Web)
+                    (!HttpMethods.IsGet(req.Method) && (AdminOnly ? req.Headers.Origin.ToString()!=Origin
+                        : !Webs.Contains(req.Headers.Origin.ToString(), StringComparer.Ordinal)
                       || req.Headers["Sec-Fetch-Site"]!="same-origin" || req.Headers["X-Lumi-Web"]!="1")))
                 {
                     await ApiProblem.Create(403,"ORIGIN","Invalid request origin.").ExecuteAsync(ctx);

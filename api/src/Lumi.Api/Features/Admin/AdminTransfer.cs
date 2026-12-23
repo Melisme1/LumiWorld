@@ -22,7 +22,7 @@ internal static class AdminTransfer
     {
         if(!settings.AdminOnly) app.MapPost("/api/v1/auth/admin-transfer", Authorize).RequireAuthorization().RequireRateLimiting("otp");
         if(settings.PlayerOnly) return;
-        app.MapGet("/api/v1/admin/entry",(AdminPortal portal, IHostEnvironment env)=>Results.Ok(new {portal.Web, portal.Callback, environment=env.IsEnvironment("Testing")?"Sandbox":portal.AdminOnly?"Máy chủ thật":"Nội bộ",passwordCheck=portal.AdminOnly}));
+        app.MapGet("/api/v1/admin/entry",(AdminPortal portal, IHostEnvironment env)=>Results.Ok(new {portal.Web, portal.Webs, portal.Callback, environment=env.IsEnvironment("Testing")?"Sandbox":portal.AdminOnly?"Máy chủ thật":"Nội bộ",passwordCheck=portal.AdminOnly}));
         app.MapPost("/api/v1/admin/exchange",Exchange).RequireRateLimiting("otp");
         app.MapGet("/api/v1/admin/me",AuthEndpoints.Me).RequireAdmin();
         app.MapPost("/api/v1/admin/verify",Verify).RequireAdmin().RequireRateLimiting("otp");

@@ -1,5 +1,7 @@
 param([string]$Portal = 'D:\LumiDeploy\portal', [string]$SiteUrl = 'https://lumiworld-tanh.vercel.app')
 $ErrorActionPreference='Stop'
+# Canonical links and the sitemap may use only the exact public website hosts.
+if($SiteUrl -cnotin @('https://lumiworld-tanh.vercel.app','https://lumiworld.id.vn')){throw 'Unexpected site URL.'}
 $src = Join-Path $PSScriptRoot '..\..\src\Lumi.Api\wwwroot'
 $out = Join-Path $Portal 'public'
 if((Test-Path -LiteralPath "$out/launcher") -or (Test-Path -LiteralPath "$out/channels")){

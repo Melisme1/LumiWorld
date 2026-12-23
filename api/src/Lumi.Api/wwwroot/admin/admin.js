@@ -18,7 +18,13 @@ function message(text) {
   $("app").hidden = true;
   $("login-error").textContent = text;
 }
-function toWeb() { location.replace(entry.web + "/tai-khoan/?admin=1"); }
+const webKey = "lumi.admin.web";
+// Return to the website the admin came from, only if the server lists that exact origin.
+function home() {
+  const saved = sessionStorage.getItem(webKey);
+  return Array.isArray(entry.webs) && entry.webs.includes(saved) ? saved : entry.web;
+}
+function toWeb() { location.replace(home() + "/tai-khoan/?admin=1"); }
 function encode(bytes) {
   return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 }
@@ -27,14 +33,19 @@ async function init() {
   try {
     entry = await api("/api/v1/admin/entry",{auth:false});
     if (entry.callback !== location.origin+"/admin/") throw new Error("Sai cổng quản trị.");
-    $("back").href = $("cancel").href = entry.web + "/tai-khoan/";
+    if (params.has("start")) {
+      const from = params.get("web");
+      if (Array.isArray(entry.webs) && entry.webs.includes(from)) sessionStorage.setItem(webKey, from);
+      else sessionStorage.removeItem(webKey);
+    }
+    $("back").href = $("cancel").href = home() + "/tai-khoan/";
     if (params.has("start")) {
       const state=params.get("start");
       if (!/^[\w-]{43}$/.test(state)) return toWeb();
       const verifier=encode(crypto.getRandomValues(new Uint8Array(32)));
       const challenge=encode(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier))));
       sessionStorage.setItem(pendingKey,JSON.stringify({state,verifier}));
-      return location.replace(entry.web+"/tai-khoan/#"+new URLSearchParams({state,challenge}));
+      return location.replace(home()+"/tai-khoan/#"+new URLSearchParams({state,challenge}));
     }
     if (params.has("code")) {
       const saved=JSON.parse(sessionStorage.getItem(pendingKey));
