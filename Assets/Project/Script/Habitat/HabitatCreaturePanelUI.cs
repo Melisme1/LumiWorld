@@ -2075,7 +2075,7 @@ public class HabitatCreaturePanelUI : MonoBehaviour
         if (currentHabitat == null) return;
         if (Time.unscaledTime >= nextResourceRefresh)
         {
-            nextResourceRefresh = Time.unscaledTime + 1f;
+            nextResourceRefresh = Time.unscaledTime + 0.5f;
             RefreshResourceProductionSlots();
             string careSig = BuildPanel1CareSignature();
             if (!string.Equals(careSig, lastPanel1CareSignature, StringComparison.Ordinal))
@@ -3400,7 +3400,14 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             int st = care != null ? (int)care.Status : 0;
             bool wait = care != null && care.WaitingForFood;
             bool low = care != null && care.Status == CreatureHungerStatus.Healthy && care.Satiety <= threshold + 1e-4;
-            sb.Append(r.individualId).Append(':').Append((int)r.qualityRank).Append(':').Append(st).Append(':').Append(pct).Append(':').Append(wait ? '1' : '0').Append(low ? 'L' : 'N').Append('|');
+            var illness = runtime.GetIllnessState(r.individualId);
+            int illSt = illness != null ? (int)illness.Status : 0;
+            int illKind = illness != null ? (int)illness.Kind : 0;
+            int illSev = illness != null ? (int)illness.Severity : 0;
+            int illRecSec = illness != null && illness.IsRecovering ? Mathf.Max(0, Mathf.CeilToInt((float)illness.RecoverySecondsRemaining)) : 0;
+            sb.Append(r.individualId).Append(':').Append((int)r.qualityRank).Append(':').Append(st).Append(':').Append(pct)
+              .Append(':').Append(wait ? '1' : '0').Append(low ? 'L' : 'N')
+              .Append(':').Append(illSt).Append(':').Append(illKind).Append(':').Append(illSev).Append(':').Append(illRecSec).Append('|');
         }
         return sb.ToString();
     }
