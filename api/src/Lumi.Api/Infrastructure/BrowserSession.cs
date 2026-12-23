@@ -4,12 +4,19 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Lumi.Api.Infrastructure;
 
-// A tab selects one host-only HttpOnly cookie. Neither the selector nor a session id
+// The selector names one host-only HttpOnly cookie. Neither the selector nor a session id
 // authenticates the player. The signed claims and the DB row must match every time.
+// Player web: one cookie shared by every tab of the site (selector "web"). Admin: one cookie per tab.
 internal sealed class BrowserSession
 {
     private const string Prefix = "__Host-Lumi-";
     private const string Selector = "X-Lumi-Tab";
+    internal const string WebSelector = "web";
+    private const string WebCookie = Prefix + "Web";
+    internal const string BootstrapPath = "/api/v1/auth/web/session";
+    private static string? CookieName(string selector) =>
+        selector == WebSelector ? WebCookie :
+        Guid.TryParseExact(selector, "N", out var tab) ? Prefix + tab.ToString("N") : null;
     internal static bool IsLogin(HttpContext ctx) =>
         ctx.GetEndpoint()?.Metadata.GetMetadata<BrowserSession>() != null;
 
@@ -18,10 +25,11 @@ internal sealed class BrowserSession
         Path = "/", HttpOnly = true, Secure = true, SameSite = admin ? SameSiteMode.Strict : SameSiteMode.Lax, IsEssential = true
     };
 
-    internal static IResult Start(HttpContext ctx, AuthResponse response, Guid sid, string? csrf = null)
+    internal static IResult Start(HttpContext ctx, AuthResponse response, Guid sid, string? csrf = null, bool admin = false)
     {
-        string tab = Guid.NewGuid().ToString("N");
-        ctx.Response.Cookies.Append(Prefix + tab, response.AccessToken, Options(csrf!=null));
+        // Admin sessions keep one cookie per tab; the player website shares one.
+        string tab = csrf == null && !admin ? WebSelector : Guid.NewGuid().ToString("N");
+        ctx.Response.Cookies.Append(CookieName(tab)!, response.AccessToken, Options(csrf!=null));
         ctx.Response.Headers.CacheControl = "private, no-store";
         return Results.Ok(new { tab, csrf, sessionId = sid, response.PlayerId, response.Username,
             response.DisplayName, response.ExpiresAt });
@@ -45,12 +53,11 @@ internal sealed class BrowserSession
         }
         if (!IsLogin(ctx))
         {
-            if (!Guid.TryParseExact(headers[Selector].ToString(), "N", out var tab))
+            if (CookieName(headers[Selector].ToString()) is not string name)
             {
                 await ApiProblem.Create(401, "WEB_CONTEXT", "Sign in again.").ExecuteAsync(ctx);
                 return;
             }
-            string name = Prefix + tab.ToString("N");
             ctx.Response.OnStarting(() =>
             {
                 var path = ctx.Request.Path;
@@ -70,8 +77,8 @@ internal sealed class BrowserSession
     {
         if (context.Request.Headers.TryGetValue(Selector, out var tab))
         {
-            var key = Prefix + tab.ToString().ToLowerInvariant();
-            if (context.Request.Cookies.TryGetValue(key, out var token)) context.Token = token;
+            if (CookieName(tab.ToString().ToLowerInvariant()) is string key && context.Request.Cookies.TryGetValue(key, out var token))
+                context.Token = token;
             else context.Fail("Missing browser credential.");
         }
         return Task.CompletedTask;
@@ -82,6 +89,21 @@ internal sealed class BrowserSession
         var headers = request.Headers;
         if (!headers.ContainsKey(Selector)) return true;
         bool admin = user.Channel() == "admin" && user.IsAdminToken();
+        // The shared cookie carries web tokens only and a per-tab cookie admin tokens only. A web token in a
+        // per-tab cookie is left over from before the shared session: refuse it and let the 401 delete it.
+        if ((headers[Selector].ToString() == WebSelector) == admin)
+        {
+            if (!admin && user.Channel() == "web") request.HttpContext.Items[typeof(BrowserSession)] = true;
+            return false;
+        }
+        // A newly opened tab asks which shared web session the cookie holds; it cannot name it yet.
+        if (!admin && user.Channel() == "web" && request.Path == BootstrapPath &&
+            headers[Selector].ToString() == WebSelector &&
+            !headers.ContainsKey("X-Lumi-Session") && !headers.ContainsKey("X-Lumi-Player"))
+        {
+            request.HttpContext.Items[typeof(BrowserSession)] = true;
+            return true;
+        }
         bool matches = (admin ? request.Path.StartsWithSegments("/api/v1/admin") ||
                 request.Path == "/api/v1/auth/me" : user.Channel() == "web") &&
             Guid.TryParse(headers["X-Lumi-Session"].ToString(), out var sid) && sid == user.Sid() &&

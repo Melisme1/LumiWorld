@@ -232,6 +232,27 @@ function Get-LumiApiPrint([string]$salt) {
     try{Set-LumiApiEnv;return Get-LumiEnvPrint $before $salt}
     finally{Restore-LumiEnv $before}
 }
+function Save-LumiLog([string]$name) {
+    # Keep the previous run's log: api.log and tunnel.log are rewritten on every start, so move a non-empty one
+    # to logs\<name>-<time>.log first. A failure here must never stop the server from starting.
+    try {
+        $path=Join-Path $root $name
+        $file=Get-Item $path -ErrorAction SilentlyContinue
+        if(!$file -or $file.Length -eq 0){return}
+        $dir=Join-Path $root 'logs'
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        $stamp=$file.LastWriteTime.ToString('yyyyMMdd-HHmmss')
+        $target=Join-Path $dir ("{0}-{1}{2}" -f [IO.Path]::GetFileNameWithoutExtension($name),$stamp,[IO.Path]::GetExtension($name))
+        if(Test-Path $target){$target=$target -replace '(\.[^.]+)$',("-"+[Guid]::NewGuid().ToString('N').Substring(0,6)+'$1')}
+        Move-Item $path $target -ErrorAction Stop
+    } catch { Report "log archive skipped for $name" }
+    try {
+        # Keep 30 days; only the files this archive names (api-, api.err, tunnel-, start- with a timestamp).
+        Get-ChildItem (Join-Path $root 'logs') -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^(api|tunnel|start)-\d{8}-\d{6}(-[0-9a-f]{6})?\.(log|err)$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    } catch {}
+}
 function Start-LumiApi {
     $before = [Environment]::GetEnvironmentVariables()
     try {
@@ -241,6 +262,7 @@ function Start-LumiApi {
         try{$rng.GetBytes($salt)}finally{$rng.Dispose()}
         $script:apiSalt=[Convert]::ToBase64String($salt)
         $script:apiPrint=Get-LumiEnvPrint $before $apiSalt
+        Save-LumiLog 'api.log'; Save-LumiLog 'api.err'
         Start-Process dotnet -WorkingDirectory $ServerDir -WindowStyle Hidden -ArgumentList "$root\AdminRemote\api\Lumi.Api.dll" -PassThru -RedirectStandardOutput "$root\api.log" -RedirectStandardError "$root\api.err"
     } finally {
         Restore-LumiEnv $before
@@ -299,6 +321,7 @@ function Test-LumiTunnelMode($p) {
     return (($cmd -like "*$namedArgs") -eq $namedTunnel)
 }
 function Start-LumiTunnel {
+    Save-LumiLog 'tunnel.log'
     [IO.File]::WriteAllText("$root\tunnel.log",'')
     if(!$namedTunnel){
         return Start-Process $cloud -WindowStyle Hidden -PassThru -ArgumentList $quickArgs

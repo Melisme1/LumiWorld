@@ -1,5 +1,5 @@
-import "./session.js?v=11";
-import { formatSize, formatDay, lines } from "./site-info.js?v=11";
+import "./session.js?v=12";
+import { formatSize, formatDay, lines } from "./site-info.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,7 +15,7 @@ function renderChangelog(text) {
   }
 }
 
-import { releaseInfo } from "./release.js?v=11";
+import { releaseInfo } from "./release.js?v=12";
 releaseInfo().then(info=>{
   if (!info) return;
   $("dlVersion").textContent=info.version;

@@ -1,6 +1,6 @@
 // Trang /tai-khoan/: hồ sơ (auth/me), số Gem, lịch sử đơn nạp. Chưa đăng nhập thì sang /dang-nhap/.
-import { api, getSession, assertSession, notifyRevoked, endAll, logoutSession } from "./api.js?v=11";
-import { ready, loginUrl } from "./session.js?v=11";
+import { api, getSession, assertSession, notifyRevoked, endAll, logoutSession } from "./api.js?v=12";
+import { ready, loginUrl } from "./session.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const number = new Intl.NumberFormat("vi-VN");

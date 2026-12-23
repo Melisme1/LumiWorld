@@ -1,8 +1,8 @@
 // Trang chủ: thanh tài khoản, hướng dẫn tương tác, khối giới thiệu (ảnh poster; có kho video ngoài
 // site.media.baseUrl thì bấm "Phát video" mới tải video), nút tải game.
-import "./session.js?v=11";
+import "./session.js?v=12";
 import { initTutorial } from "./tutorial.js?v=24";
-import { loadSiteInfo, formatSize } from "./site-info.js?v=11";
+import { loadSiteInfo, formatSize } from "./site-info.js?v=12";
 
 initTutorial(document.getElementById("tutorialTabs"), document.getElementById("tutorialGrid"));
 
@@ -71,7 +71,7 @@ loadSiteInfo().then((info) => {
     note.hidden = true;
   }
 }).catch(() => { /* giữ link /tai-game/ và ảnh poster */ });
-import { releaseInfo } from "./release.js?v=11";
+import { releaseInfo } from "./release.js?v=12";
 releaseInfo().then(info=>{
   if(!info) return;
   const link = document.getElementById("homeDownload");

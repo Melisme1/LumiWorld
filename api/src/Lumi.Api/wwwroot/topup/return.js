@@ -1,4 +1,4 @@
-import { api, contextReady, getSession, setSignedOutHandler } from "/assets/js/api.js?v=9";
+import { api, contextReady, getSession, setSignedOutHandler } from "/assets/js/api.js?v=12";
 import { num, orderStatus } from "./labels.js?v=1";
 
 // The signed server response already has a safe outcome, even in a new game tab.

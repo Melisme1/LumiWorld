@@ -1,6 +1,6 @@
 // Trang nạp Gem /topup: HTML/JS tĩnh do LumiServer phục vụ. Đăng nhập bằng tài khoản game,
 // chọn gói (giá do server quyết định), chọn kênh, tạo đơn rồi chuyển sang trang thanh toán của kênh.
-import { api, assertSession, contextReady, getSession, logoutSession, setSignedOutHandler, webLogin } from "/assets/js/api.js?v=9";
+import { api, assertSession, contextReady, getSession, logoutSession, setSignedOutHandler, webLogin } from "/assets/js/api.js?v=12";
 import { packageName, orderStatus, num } from "./labels.js?v=1";
 const $ = (id) => document.getElementById(id);
 

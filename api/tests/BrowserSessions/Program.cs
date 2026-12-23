@@ -50,12 +50,19 @@ foreach(var code in new[]{"00","02"}) {
 Pass("QA transfer + signed local IPN replay");
 using var pw=await Playwright.CreateAsync();
 await using var browser=await pw.Chromium.LaunchAsync(new(){Channel="msedge", Headless=true,Args=new[]{"--host-resolver-rules=MAP localhost 127.0.0.1","--no-proxy-server"}});
-var ctx=await browser.NewContextAsync(new(){ViewportSize=new(){Width=1366,Height=900}});
-ctx.SetDefaultTimeout(6500);
-await ctx.RouteAsync("**/*",r=>r.Request.Url.StartsWith(origin+"/")?r.ContinueAsync():r.AbortAsync());
 int errors=0;
-ctx.Page+=(_,page)=>{page.PageError+=(_,msg)=>{Interlocked.Increment(ref errors);Console.WriteLine("JS error "+msg.Split('\n')[0].Split('?')[0]);};
-page.Response+=(_,r)=>{if(r.Status>=400)Console.WriteLine(r.Status+" "+new Uri(r.Url).AbsolutePath);};};
+// The player website keeps one session per browser (shared by its tabs), so each player is its own browser context.
+async Task<IBrowserContext> NewBrowser() {
+    var c=await browser.NewContextAsync(new(){ViewportSize=new(){Width=1366,Height=900}});
+    c.SetDefaultTimeout(6500);
+    await c.RouteAsync("**/*",r=>r.Request.Url.StartsWith(origin+"/")?r.ContinueAsync():r.AbortAsync());
+    c.Page+=(_,page)=>{page.PageError+=(_,msg)=>{Interlocked.Increment(ref errors);Console.WriteLine("JS error "+msg.Split('\n')[0].Split('?')[0]);};
+    page.Response+=(_,r)=>{if(r.Status>=400)Console.WriteLine(r.Status+" "+new Uri(r.Url).AbsolutePath);};};
+    return c;
+}
+var ctx=await NewBrowser();
+var ctxB=await NewBrowser();
+const string bootstrap="async()=>JSON.stringify(await (await fetch('/api/v1/auth/web/session',{headers:{'X-Lumi-Web':'1','X-Lumi-Tab':'web'}})).json())";
 async Task SignIn(IPage p,string username,string root=origin) {
     await p.GotoAsync(root+"/dang-nhap/?next=/tai-khoan/");
     await p.FillAsync("#authUsername",username);
@@ -71,20 +78,22 @@ async Task CheckAccount(IPage p,string user,string balance,string own,string hid
     await Expect(p.Locator("#orders")).ToContainTextAsync(own);
     await Expect(p.Locator("#orders")).Not.ToContainTextAsync(hidden);
 }
-var a=await ctx.NewPageAsync();var b=await ctx.NewPageAsync();
+var a=await ctx.NewPageAsync();var b=await ctxB.NewPageAsync();
 await Task.WhenAll(SignIn(a,A),SignIn(b,B));
 await CheckAccount(a,A,"55",ca,cb);
 await CheckAccount(b,B,"0",cb,ca);
-var cookies=(await ctx.CookiesAsync()).Where(x=>x.Name.StartsWith("__Host-Lumi-")).ToArray();
-Check(cookies.Length==2 && cookies.All(c=>c.Secure && c.HttpOnly && c.Domain=="localhost" && c.SameSite==SameSiteAttribute.Lax),"cookies");
-foreach(var p in new[]{a,b}) Check(await p.EvaluateAsync<bool>("()=>!document.cookie.includes('Lumi-') && !JSON.stringify([localStorage,sessionStorage]).includes('eyJ') && Object.keys(JSON.parse(sessionStorage['lumi.web.context'])).sort().join(',')==='playerId,sessionId,tab'"),"storage");
-Pass("two concurrent Edge tabs + separate wallets, orders & HttpOnly cookies");
-var contextA=await a.EvaluateAsync<string>("()=>sessionStorage['lumi.web.context']");
-var contextB=await b.EvaluateAsync<string>("()=>sessionStorage['lumi.web.context']");
-Check(contextA!=contextB,"shared session");
+foreach(var c in new[]{ctx,ctxB}) {
+    var cookies=(await c.CookiesAsync()).Where(x=>x.Name.StartsWith("__Host-Lumi-")).ToArray();
+    Check(cookies.Length==1 && cookies[0].Name=="__Host-Lumi-Web" && cookies[0].Secure && cookies[0].HttpOnly && cookies[0].Domain=="localhost" && cookies[0].SameSite==SameSiteAttribute.Lax,"cookies");
+}
+foreach(var p in new[]{a,b}) Check(await p.EvaluateAsync<bool>("()=>!document.cookie.includes('Lumi-') && !JSON.stringify([localStorage,sessionStorage]).includes('eyJ') && !sessionStorage['lumi.web.context']"),"storage");
+Pass("two concurrent Edge browsers + separate wallets, orders & one HttpOnly cookie each");
+var contextA=await a.EvaluateAsync<string>(bootstrap);
+var contextB=await b.EvaluateAsync<string>(bootstrap);
+Check(contextA!=contextB && (string)JsonNode.Parse(contextA)["tab"]=="web","shared session");
 var status=await a.EvaluateAsync<int>("""
 async raw=>{
- const a=JSON.parse(sessionStorage['lumi.web.context']),b=JSON.parse(raw);
+ const a=await (await fetch('/api/v1/auth/web/session',{headers:{'X-Lumi-Web':'1','X-Lumi-Tab':'web'}})).json(),b=JSON.parse(raw);
  return (await fetch('/api/v1/auth/me',{headers:{'X-Lumi-Web':'1','X-Lumi-Tab':a.tab,'X-Lumi-Session':b.sessionId,'X-Lumi-Player':b.playerId}})).status;
 }
 """,contextB);
@@ -101,16 +110,21 @@ await CheckAccount(a,A,"55",ca,cb);
 await b.ReloadAsync();
 await CheckAccount(b,B,"0",cb,ca);
 Pass("mixed headers and missing cookie denied; both original sessions survive refresh");
-var dup=await ctx.RunAndWaitForPageAsync(()=>a.EvaluateAsync("()=>{window.open('/tai-khoan/','_blank')}"));
+var tab2=await ctx.RunAndWaitForPageAsync(()=>a.EvaluateAsync("()=>{window.open('/tai-khoan/','_blank')}"));
+await CheckAccount(tab2,A,"55",ca,cb);
+Check(await tab2.EvaluateAsync<string>(bootstrap)==contextA,"second tab shares the session");
+await tab2.CloseAsync();
+// A second browser of player A (its own web session) for the remote-logout checks below
+var dup=await (await NewBrowser()).NewPageAsync();
+await dup.GotoAsync(origin+"/tai-khoan/");
 await Expect(dup.Locator("#authUsername")).ToBeVisibleAsync();
-Check(await dup.EvaluateAsync<bool>("()=>!sessionStorage['lumi.web.context']"),"duplicate context");
 await a.GotoAsync(origin+"/topup/");
 await CheckAccount(a,A,"55",ca,cb,true);
 await a.GoBackAsync();
 await CheckAccount(a,A,"55",ca,cb);
 await b.GotoAsync(origin+"/topup/");
 await CheckAccount(b,B,"0",cb,ca,true);
-Pass("opener clone rejected, same-tab topup + Back");
+Pass("new tab shares the session, same-tab topup + Back");
 var callback=origin+"/payments/vnpay/return?"+query;
 await b.GotoAsync(callback);
 await Expect(b.Locator("h1")).ToHaveTextAsync("Thanh toán thành công");
@@ -159,11 +173,13 @@ Pass("device list + mobile + cancel + wrong password + remote logout of game alo
 await a.SetViewportSizeAsync(1366,900);
 var secondary=rows.Filter(new(){HasText="Edge",HasNot=a.Locator(".device-badge")});
 await Expect(secondary).ToHaveCountAsync(1);
-string shortLabel="#"+((string)JsonNode.Parse(await dup.EvaluateAsync<string>("()=>sessionStorage['lumi.web.context']"))["sessionId"])[..6].ToUpperInvariant();
+string shortLabel="#"+((string)JsonNode.Parse(await dup.EvaluateAsync<string>(bootstrap))["sessionId"])[..6].ToUpperInvariant();
 await Expect(secondary).ToContainTextAsync(shortLabel);
 await secondary.Locator("button").ClickAsync();
 await Expect(a.Locator("#deviceTarget")).ToContainTextAsync(shortLabel);
 await Confirm(a,password);
+// dup is another browser: it learns of the remote logout at its next check (focus here)
+await dup.EvaluateAsync("()=>window.dispatchEvent(new Event('focus'))");
 await Expect(dup.Locator("#authUsername")).ToBeVisibleAsync();
 await Expect(secondary).ToHaveCountAsync(0);
 await b.ReloadAsync();
@@ -262,7 +278,7 @@ await dup.CheckAsync("#authTerms");
 var webReg=await dup.RunAndWaitForResponseAsync(()=>dup.ClickAsync("#authSubmitBtn"),resp=>resp.Url.EndsWith("/auth/web/register"));
 Check(webReg.Ok && !(await webReg.TextAsync()).Contains("accessToken"),"web register");
 await Expect(dup.Locator("#profileUsername")).ToHaveTextAsync(C);
-var idC=(string)JsonNode.Parse(await dup.EvaluateAsync<string>("()=>sessionStorage['lumi.web.context']"))["sessionId"];
+var idC=(string)JsonNode.Parse(await dup.EvaluateAsync<string>(bootstrap))["sessionId"];
 await Call("auth/sessions/"+idC+"/revoke",new {password},tb,404);
 await dup.RouteAsync("**/auth/logout-current",r=>r.AbortAsync());
 await dup.ClickAsync("#accountLogout");

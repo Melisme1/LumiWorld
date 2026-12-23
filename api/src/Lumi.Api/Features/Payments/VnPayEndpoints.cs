@@ -283,7 +283,7 @@ public static class VnPayEndpoints
             "Cancelled" => "M7 7l10 10M7 17L17 7",
             _ => "M12 6v7M12 17v.2"
         };
-        string script = status == null ? "" : """<script type="module" src="/topup/return.js?v=21"></script>""";
+        string script = status == null ? "" : """<script type="module" src="/topup/return.js?v=22"></script>""";
         string html = $$"""
             <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
             <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">

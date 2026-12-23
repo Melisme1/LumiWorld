@@ -110,8 +110,10 @@ internal static class AdminTransfer
         if (expires>end) expires=end;
         var sid=Guid.NewGuid();
         await using var insert=new NpgsqlCommand("""
+            -- Every tab of the player site shares one web session, so keep a few admin tabs side by side.
             update auth_sessions set revoked_at=clock_timestamp(),reason='renewed'
-                where channel='admin' and source_id=@source and revoked_at is null;
+                where id in (select id from auth_sessions where channel='admin' and source_id=@source and revoked_at is null
+                    order by created_at desc offset 3);
             insert into auth_sessions(id,player_id,channel,source_id,device_label,token_version,expires_at,verified_at)
             select @id,@p,'admin',@source,'Admin',@v,@exp,case when @shared then created_at else clock_timestamp() end
             from auth_sessions where id=@source

@@ -2,8 +2,8 @@
 // Đọc vé rồi xoá khỏi thanh địa chỉ; giữ trong sessionStorage để tải lại trang vẫn xem tiếp được.
 // Đếm giờ bằng vé trên server. Người chơi tự chọn mở liên kết tài trợ ở tab khác.
 // Server tự kiểm tra đủ thời gian; phần thưởng nhận trong game, trang này không cộng gì.
-import "./session.js?v=11";
-import { api } from "./api.js?v=11";
+import "./session.js?v=12";
+import { api, setReloadHold } from "./api.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const TICKET_KEY = "lumiAdTicket";
@@ -13,6 +13,9 @@ const status = $("adStatus");
 const startButton = $("adStart");
 const skipButton = $("adSkip");
 let busy = false;
+let done = false;
+// A sign-in in another tab must not reload this page during or after the countdown.
+setReloadHold(() => busy || done);
 
 function setStatus(text, kind) {
   status.textContent = text;
@@ -51,6 +54,7 @@ function failTicket(error) {
 }
 
 function showDone() {
+  done = true;
   sessionStorage.removeItem(TICKET_KEY);
   startButton.hidden = skipButton.hidden = true;
   $("adSponsor").hidden = true;

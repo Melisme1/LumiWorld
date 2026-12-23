@@ -1,6 +1,6 @@
 // Trang /xep-hang/: 2 bảng Harmony và Thành tựu (top 50 công khai). Đã đăng nhập thì hiện thêm hạng của mình.
-import { api } from "./api.js?v=11";
-import { ready } from "./session.js?v=11";
+import { api } from "./api.js?v=12";
+import { ready } from "./session.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const number = new Intl.NumberFormat("vi-VN");

@@ -75,13 +75,13 @@ public sealed class MarketTests(LumiApiFactory factory)
     [Fact]
     public async Task Crafted_goods_can_be_listed_and_bought()
     {
-        // Bột mì có giá gốc 15 từ migration 004; trước đó bị từ chối UNKNOWN_RESOURCE
+        // Bột mì có giá gốc 40 từ migration 032; trước đó bị từ chối UNKNOWN_RESOURCE
         var seller = await factory.CreateClient().RegisterAsync();
         var buyer = await factory.CreateClient().RegisterAsync();
 
-        var lot = await CreateLotAsync(factory.As(seller), "resource.plain.wheat_flour", 4, 60);
+        var lot = await CreateLotAsync(factory.As(seller), "resource.plain.wheat_flour", 4, 160);
         string id = lot.GetProperty("id").GetString()!;
-        Assert.Equal(15.0, lot.GetProperty("pricePerUnit").GetDouble());
+        Assert.Equal(40.0, lot.GetProperty("pricePerUnit").GetDouble());
 
         var buy = await PostAsync(factory.As(buyer), $"/api/v1/market/listings/{id}/buy", null, Key());
         Assert.Equal(HttpStatusCode.OK, buy.StatusCode);

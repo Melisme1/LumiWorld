@@ -45,6 +45,8 @@ export class ApiError extends Error {
 
 
 // Store only routing metadata. The credential is an HttpOnly host cookie.
+// Player web: one session shared by every tab of this site (cookie selected by "web"); a tab learns it
+// from /api/v1/auth/web/session. Admin: one session per tab, kept in sessionStorage and a Web Lock.
 const admin = new URL(import.meta.url).searchParams.get("scope") === "admin";
 const KEY = admin ? "lumi.admin.context" : "lumi.web.context";
 let current = null;
@@ -54,13 +56,19 @@ let channel;
 try { channel = new BroadcastChannel("lumi.sessions.v1"); } catch { /* polling still works */ }
 
 function read() {
+  if (!admin) return null;
   try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; }
 }
+const WEB = "web";
 function storageError() { return new ApiError(0, "STORAGE", MESSAGES.STORAGE); }
 function changed() { return new ApiError(409, "WEB_CONTEXT", MESSAGES.WEB_CONTEXT); }
 export function getSession() { return current; }
 export function setSignedOutHandler(fn) { signedOut = fn; }
 export function assertSession(session) {
+  if (!admin) {
+    if (!session || session !== current || session.tab !== WEB) throw changed();
+    return;
+  }
   const stored = read();
   if (!session || session !== current || stored?.sessionId !== session.sessionId ||
       stored?.playerId !== session.playerId || stored?.tab !== session.tab) throw changed();
@@ -91,18 +99,66 @@ function release() {
 
 function forget(session, manual = false) {
   if (!session || session !== current) return;
-  if (read()?.tab === session.tab) sessionStorage.removeItem(KEY);
+  if (admin && read()?.tab === session.tab) sessionStorage.removeItem(KEY);
   release();
   signedOut?.(manual);
+  // The shared cookie may now hold another account signed in from a different tab.
+  if (!admin && !manual) setTimeout(rejoin, 0);
 }
 
 export function notifyRevoked(id) {
   channel?.postMessage({ revoked: id });
 }
 
-if (channel) channel.onmessage = e => {
+// A page doing something that must not be cut off (an ad countdown) can hold the reload.
+let holdReload = () => false;
+export function setReloadHold(fn) { holdReload = fn; }
+function reloadForSession() { if (!holdReload()) location.reload(); }
+
+if (channel) channel.onmessage = async e => {
   if (current && e.data?.revoked === current.sessionId) verify();
+  // Another tab signed in (or switched account): this tab shows that session too
+  if (!admin && e.data?.login) {
+    await contextReady;
+    if (e.data.login !== current?.sessionId) reloadForSession();
+  }
 };
+
+// Ask which shared web session the cookie holds: the session, null (signed out) or undefined (not known:
+// network or server error). One request at a time.
+let asking;
+let unknown = false;
+function lookup() {
+  return asking ??= (async () => {
+    try {
+      const response = await fetch("/api/v1/auth/web/session", {
+        headers: { Accept: "application/json", "X-Lumi-Web": "1", "X-Lumi-Tab": WEB },
+        credentials: "same-origin", mode: "same-origin", cache: "no-store", redirect: "error"
+      });
+      if (response.status === 401 || response.status === 403) return null;
+      if (!response.ok) return undefined;
+      const data = await response.json();
+      if (data?.tab !== WEB || typeof data.sessionId !== "string" || typeof data.playerId !== "string") return undefined;
+      return Object.freeze({ tab: WEB, sessionId: data.sessionId, playerId: data.playerId });
+    } catch { return undefined; } finally { asking = null; }
+  })();
+}
+async function bootstrap() {
+  const found = await lookup();
+  unknown = found === undefined;
+  if (found && !current) current = found;
+  return !!found;
+}
+// A guest tab picks up a sign-in made in another tab (missed message, account switch, network back).
+async function rejoin() {
+  if (admin || document.hidden) return;
+  await contextReady;
+  if (current) return;
+  const found = await lookup();
+  unknown = found === undefined;
+  if (found && !current) reloadForSession();
+}
+
 async function verify() {
   if (!current) return;
   try {
@@ -116,7 +172,9 @@ async function verify() {
 }
 
 const stored = read();
-export const contextReady = stored ? claim(stored).catch(() => false) : Promise.resolve(false);
+// Per-tab web context written by earlier versions is no longer used.
+if (!admin) { try { sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } }
+export const contextReady = admin ? (stored ? claim(stored).catch(() => false) : Promise.resolve(false)) : bootstrap();
 window.addEventListener("pagehide", () => {
   // Scrub sensitive DOM and invalidate outstanding requests before the page can enter bfcache.
   document.documentElement.hidden = true;
@@ -124,8 +182,8 @@ window.addEventListener("pagehide", () => {
   channel?.close();
 });
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
-window.addEventListener("focus", verify);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) verify(); });
+window.addEventListener("focus", () => { verify(); rejoin(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { verify(); rejoin(); } });
 setInterval(() => { if (!document.hidden) verify(); }, 15000);
 
 export function clearAdminTab() {
@@ -142,9 +200,10 @@ export async function acceptAdmin(grant) {
 export async function webLogin(mode, body) {
   if (admin) throw changed();
   await contextReady;
-  if (current || read()) throw changed();
-  if (!navigator.locks) throw storageError();
-  try { sessionStorage.setItem(KEY, "null"); sessionStorage.removeItem(KEY); } catch { throw storageError(); }
+  // Not known whether this browser is already signed in: do not replace a session that may be there.
+  if (!current && unknown) await bootstrap();
+  if (unknown) throw new ApiError(0, "NETWORK", MESSAGES.NETWORK);
+  if (current) throw changed();
   const agent = navigator.userAgent;
   const browser = /Edg/.test(agent) ? "Edge" : /Firefox/.test(agent) ? "Firefox" :
     /Chrome/.test(agent) ? "Chrome" : /Safari/.test(agent) ? "Safari" : "Web";
@@ -153,11 +212,11 @@ export async function webLogin(mode, body) {
   const auth = await api("/api/v1/auth/web/" + mode, {
     method: "POST", auth: false, body: { ...body, deviceLabel: browser + " - " + platform }
   });
-  if (!await claim(auth)) throw changed();
-  try { sessionStorage.setItem(KEY, JSON.stringify(current)); }
-  catch { release(); throw storageError(); }
+  if (current || auth?.tab !== WEB || !auth.sessionId || !auth.playerId) throw changed();
+  current = Object.freeze({ tab: WEB, sessionId: auth.sessionId, playerId: auth.playerId });
   const me = await api("/api/v1/auth/me");
   if (!me || me.playerId !== auth.playerId) throw changed();
+  channel?.postMessage({ login: auth.sessionId });
   return me;
 }
 

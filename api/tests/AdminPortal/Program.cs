@@ -166,7 +166,7 @@ await tester.ReloadAsync();await tester.WaitForSelectorAsync("#userChip:not([hid
 Check(await tester.Locator("[data-admin-entry]:not([hidden])").CountAsync()==0,"Player on mobile after refresh");
 Check(await tester.EvaluateAsync<int>("()=>fetch('/api/v1/admin/me').then(r=>r.status)")==404,"Admin API closed on player host");
 async Task<int> Authorize(IPage page,string callback) =>await page.EvaluateAsync<int>("""
- async callback=>{ const api=await import('/assets/js/api.js?v=11');
+ async callback=>{ const api=await import('/assets/js/api.js?v=12');
  try{await api.api("/api/v1/auth/admin-transfer",{method:"POST",body:{state:"a".repeat(43),challenge:"b".repeat(43),callback}});return 200;}catch(e){return e.status;}}
  """,callback);
 Check(await Authorize(tester,admin+"/admin/")==403,"Player cannot obtain grant");
@@ -177,7 +177,7 @@ await tester.ReloadAsync();
 await tester.WaitForSelectorAsync("#accountContent:not([hidden])");
 Check(await Authorize(tester,admin+"/admin/?redirect=other")==403,"Unregistered callback refused");
 Check(await Authorize(tester,admin+"/admin/")==200,"Only registered callback accepted");
-var pendingSid=await tester.EvaluateAsync<string>("()=>JSON.parse(sessionStorage.getItem('lumi.web.context')).sessionId");
+var pendingSid=await tester.EvaluateAsync<string>("async()=>(await (await fetch('/api/v1/auth/web/session',{headers:{'X-Lumi-Web':'1','X-Lumi-Tab':'web'}})).json()).sessionId");
 await tester.ClickAsync("#logoutBtn");
 await tester.WaitForSelectorAsync("#guestActions:not([hidden])");
 Check(Sql($"select count(*) from admin_transfers where source_id='{pendingSid}' and consumed_at is not null")=="1","Web signout cancels pending grant");
@@ -186,7 +186,7 @@ string expiryAttempt=null;
 var extra=await ctx.NewPageAsync();
 extra.Request+=(_,req)=>{ if(req.Url.EndsWith("/admin/exchange")) expiryAttempt=req.PostData; };
 await Login(extra,"demoAdminB");
-var extraSid=await extra.EvaluateAsync<string>("()=>JSON.parse(sessionStorage.getItem('lumi.web.context')).sessionId");
+var extraSid=await extra.EvaluateAsync<string>("async()=>(await (await fetch('/api/v1/auth/web/session',{headers:{'X-Lumi-Web':'1','X-Lumi-Tab':'web'}})).json()).sessionId");
 await Enter(extra);
 var altered=JsonNode.Parse(expiryAttempt);
 altered["verifier"]=new string('a',43);

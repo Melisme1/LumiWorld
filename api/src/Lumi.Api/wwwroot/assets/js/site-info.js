@@ -1,5 +1,5 @@
 // Thông tin bản tải (GET /api/v1/site/info) và cách hiển thị dùng chung cho trang chủ và /tai-game/.
-import { api } from "./api.js?v=11";
+import { api } from "./api.js?v=12";
 
 export function loadSiteInfo() {
   return api("/api/v1/site/info", { auth: false });

@@ -1,6 +1,6 @@
 // Phiên đăng nhập dùng chung mọi trang (và với /topup): thanh tài khoản trên menu, menu di động,
 // đăng xuất. Mở trang thì kiểm tra token bằng /api/v1/auth/me. Chữ từ server đưa vào bằng textContent.
-import { api, getSession, contextReady, logoutSession, setSignedOutHandler } from "./api.js?v=11";
+import { api, getSession, contextReady, logoutSession, setSignedOutHandler } from "./api.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const gemFormat = new Intl.NumberFormat("vi-VN");

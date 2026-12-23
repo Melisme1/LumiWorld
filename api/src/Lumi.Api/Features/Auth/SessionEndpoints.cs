@@ -23,6 +23,9 @@ internal static partial class SessionEndpoints
         auth.MapPost("/game/confirm", Confirm).RequireRateLimiting("launcher");
         auth.MapGet("/game/status", Status);
         auth.MapPost("/game/heartbeat", Heartbeat);
+        // A tab of the website reads which shared web session its cookie holds (the token stays HttpOnly)
+        auth.MapGet("/web/session", (ClaimsPrincipal user) =>
+            Results.Ok(new { tab = BrowserSession.WebSelector, sessionId = user.Sid(), playerId = user.PlayerId() }));
     }
 
     private static NpgsqlCommand Command(NpgsqlTransaction tx, string sql, Guid player)
@@ -116,7 +119,7 @@ internal static partial class SessionEndpoints
         var response = AuthEndpoints.CreateResponse(tokens, player, r.GetString(0), r.GetString(1), r.GetString(2), kind, version, stamp);
         await r.CloseAsync();
         await tx.CommitAsync(ct);
-        return browser == null ? Results.Ok(response) : BrowserSession.Start(browser, response, stamp.Id);
+        return browser == null ? Results.Ok(response) : BrowserSession.Start(browser, response, stamp.Id, admin: channel == "admin");
     }
 
     private static async Task<IResult> List(ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)

@@ -94,6 +94,7 @@ internal static class SessionAccess
             bool allowed = path switch
             {
                 "/api/v1/auth/admin-transfer" => u.Channel() == "web",
+                BrowserSession.BootstrapPath => u.Channel() == "web",
                 "/api/v1/auth/logout-current" => true,
                 "/api/v1/auth/game/status" or "/api/v1/auth/game/start" or "/api/v1/auth/game/confirm" => game,
                 "/api/v1/auth/launcher/ticket" => u.Channel() == "launcher",

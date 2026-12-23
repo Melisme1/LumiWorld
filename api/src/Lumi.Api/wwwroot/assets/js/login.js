@@ -1,7 +1,7 @@
 // Trang /dang-nhap/: tab Đăng nhập / Đăng ký. Kiểm tra đúng luật của server trước khi gửi,
 // chống bấm gửi hai lần, xong thì quay về trang trong ?next= (chỉ đường dẫn nội bộ).
-import { api, webLogin, getSession } from "./api.js?v=11";
-import { ready, safeNext } from "./session.js?v=11";
+import { api, webLogin, getSession } from "./api.js?v=12";
+import { ready, safeNext } from "./session.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 
