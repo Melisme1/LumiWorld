@@ -111,11 +111,26 @@ public static class ResourceCatalog
     public static ResourceData Find(string id) => id == "wood" ? Wood : null;
 }
 public class OrderRequirement { public ResourceData resource; public int minAmount = 1, maxAmount = 1; }
+public enum OrderDifficulty { Easy, Medium, Hard, Vip }
+// These fixtures have no obsolete hybrids and only use starter resources.
+public static class ObsoleteHybridMigration
+{
+    public static bool Migrate(EconomySaveData data) => false;
+}
+namespace LumiWorld.Acs.Islands
+{
+    public sealed class IslandRuntimeManager
+    {
+        public static IslandRuntimeManager Instance => null;
+        public bool IsUnlocked(string id) => id == "starter";
+    }
+}
 public class OrderTemplate : UnityEngine.Object
 {
     public string templateId = "baseline", customerName = "Test";
     public bool isBaseline = true;
     public bool isVipOrder;
+    public OrderDifficulty EffectiveDifficulty => isVipOrder ? OrderDifficulty.Vip : OrderDifficulty.Easy;
     public float rewardMultiplier = 1;
     public int minScoreRequired;
     public List<OrderRequirement> requirements = new List<OrderRequirement>();

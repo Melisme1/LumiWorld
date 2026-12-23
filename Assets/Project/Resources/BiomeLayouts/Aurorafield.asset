@@ -37,6 +37,8 @@ MonoBehaviour:
   lagoonGroundMaterial: {fileID: 0}
   lagoonWaterMaterial: {fileID: 0}
   lagoonMinHexCount: 3
+  seamlessGroundMaterial: {fileID: 2100000, guid: a4020001c1a24e118002000000000009, type: 2}
+  seamlessGroundMinHexCount: 3
   tileSurfacePrefabs:
   - {fileID: 4049104110742632045, guid: 7bae271f39f9d6949b9bc013ee934307, type: 3}
   - {fileID: 1463593139279689794, guid: ca0fe0b7ca16ae547824d27858d72440, type: 3}
@@ -521,7 +523,7 @@ MonoBehaviour:
         maxHeight: 4
         minFootprint: 0
         maxFootprint: 4
-  dryCorridorWidth: 0
+  dryCorridorWidth: 0.46
   tileCoverRole: 
   minimumTileCoverage: 0
   sizingVersion: 0

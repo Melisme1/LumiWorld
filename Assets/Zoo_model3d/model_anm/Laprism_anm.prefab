@@ -152,7 +152,7 @@ MonoBehaviour:
   runSpeed: 0.8
   swimSpeed: 0.62
   flySpeed: 0.85
-  locomotionType: 2
+  locomotionType: 3
   autoDetectFlying: 0
   flightAltitude: 0.5
   flightBobbingFrequency: 3.2

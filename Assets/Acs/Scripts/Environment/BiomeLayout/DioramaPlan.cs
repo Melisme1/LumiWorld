@@ -16,7 +16,7 @@ namespace LumiWorld.Acs
         public CompositionPoint[] guides;
         public string[] clusterAroundParentRole;
         public float radiusMin, radiusMax, spread, spacing, obstacleRadius, yOffset;
-        public float scaleMin = 1, scaleMax = 1, tiltMin, tiltMax, yaw;
+        public float scaleMin = 1, scaleMax = 1, tiltMin, tiltMax, yaw, yawJitter;
         public bool waterHeight;
         public DioramaFacing facing;
         public float crossingLength, crossingPivotToCenter;
@@ -210,7 +210,8 @@ namespace LumiWorld.Acs
                 case DioramaFacing.Outward:
                     return (float)(Math.Atan2(-(cell.z - surface.minZ - surface.length * .5f),
                         cell.x - surface.minX - surface.width * .5f) * 180 / Math.PI);
-                case DioramaFacing.Authored: return rule.yaw;
+                case DioramaFacing.Authored:
+                    return rule.yawJitter > 0.001f ? rule.yaw + Between(random, -rule.yawJitter, rule.yawJitter) : rule.yaw;
                 default: return Between(random, 0, 360);
             }
         }

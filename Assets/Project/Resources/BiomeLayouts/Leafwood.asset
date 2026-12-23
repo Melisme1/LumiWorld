@@ -19,6 +19,8 @@ MonoBehaviour:
   waterMask3Hex: {fileID: 0}
   waterMask6Hex: {fileID: 0}
   waterMask10Hex: {fileID: 0}
+  seamlessGroundMaterial: {fileID: 2100000, guid: a4020001c1a24e118002000000000001, type: 2}
+  seamlessGroundMinHexCount: 3
   surfaceSettings:
     tileHeight: 0
     outerBevelWidth: 0

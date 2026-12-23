@@ -69,6 +69,15 @@ public class HexPlacementValidator : MonoBehaviour
             }
             return thermalManager.CanUseThermalWarmth(coords, tileObj, out lastValidationError);
         }
+        if (cardData != null && cardData.IsRainbowSunbreak())
+        {
+            if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var sunbreakManager))
+            {
+                lastValidationError = "Rainbow Sunbreak is unavailable.";
+                return false;
+            }
+            return sunbreakManager.CanUseRainbowSunbreak(coords, tileObj, out lastValidationError);
+        }
         if (cardData != null && cardData.IsDivineRevival())
         {
             if (!LumiWorld.Acs.DisasterRuntimeManager.TryGetActive(out var revivalManager))
@@ -120,9 +129,13 @@ public class HexPlacementValidator : MonoBehaviour
 
         if (isRainCard)
         {
-            if (disasterState != null && disasterState.Has(LumiWorld.Acs.DisasterKind.Cyclone))
+            if (disasterState != null &&
+                LumiWorld.Acs.DisasterRuntimeManager.HasActiveSunbreakCurableDisaster(disasterState) &&
+                !disasterState.isBurned &&
+                !disasterState.Has(LumiWorld.Acs.DisasterKind.ForestFire) &&
+                !disasterState.Has(LumiWorld.Acs.DisasterKind.Drought))
             {
-                lastValidationError = "Cannot use Rain on a tile affected by a Cyclone";
+                lastValidationError = "Cannot use Rain on this storm — dispel it with Rainbow Sunbreak (Wet Island).";
                 return false;
             }
 

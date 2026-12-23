@@ -11,9 +11,11 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
         _BlizzardTex ("Blizzard Painted Frame (RGBA)", 2D) = "black" {}
         _HailstormTex ("Hailstorm Painted Glacier Frame (RGBA)", 2D) = "black" {}
         _HailstormEmissiveTex ("Hailstorm Cryo Veins Mask (RGB)", 2D) = "black" {}
+        _Island12FrameTex ("Island 1-2 Active Painted Frame (RGBA)", 2D) = "black" {}
+        _Island12EmissiveTex ("Island 1-2 Active Emissive Mask (RGB)", 2D) = "black" {}
 
         _Color ("Tint", Color) = (1, 1, 1, 1)
-        _Mode ("Mode (0=Sand, 1=Heat, 2=Volc, 3=FrostGale, 4=Blizzard, 5=Hail)", Float) = 0
+        _Mode ("Mode (0-2 IS3, 3-5 IS4, 6=RainSquall, 7=Drought, 8=DampMist, 9=Cyclone, 10=Monsoon)", Float) = 0
         _Intensity ("Envelope Intensity", Range(0, 1)) = 0
         _AnimTime ("Unscaled Animation Time", Float) = 0
         _Aspect ("Viewport Aspect (W/H)", Float) = 1.7778
@@ -75,6 +77,8 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
             TEXTURE2D(_BlizzardTex);        SAMPLER(sampler_BlizzardTex);
             TEXTURE2D(_HailstormTex);       SAMPLER(sampler_HailstormTex);
             TEXTURE2D(_HailstormEmissiveTex); SAMPLER(sampler_HailstormEmissiveTex);
+            TEXTURE2D(_Island12FrameTex);   SAMPLER(sampler_Island12FrameTex);
+            TEXTURE2D(_Island12EmissiveTex); SAMPLER(sampler_Island12EmissiveTex);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
@@ -301,7 +305,7 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
                     outRgb = blizCol + half3(0.94, 0.98, 1.0) * flake * 1.05;
                     outAlpha = saturate(max(blizA.a, blizB.a * 0.85) * 0.94 + flake * 0.72);
                 }
-                else
+                else if (_Mode < 5.5)
                 {
                     // ================================================================
                     // MODE 5: HAILSTORM (Tier 3 Heavy) — Dark Frostspire slate-ice corners + pulsing cryogenic cyan cracks & frost shards
@@ -335,6 +339,155 @@ Shader "LumiWorld/UI/AtmosphericEdgeOverlay"
                     outRgb = lerp(haloCol, iceCol, frameA);
                     outRgb += half3(0.75, 0.96, 1.0) * crystalGlint * 1.35;
                     outAlpha = saturate(max(frameA * 0.98, cornerHalo) + crystalGlint * 0.85);
+                }
+                else if (_Mode < 6.5)
+                {
+                    // ================================================================
+                    // MODE 6: RAIN SQUALL (Starter T1) — Cool rain-sky mist curls + slanted fine rain glints
+                    // ================================================================
+                    float breath = lerp(1.06, 1.00, _Intensity) + sin(t * 2.4) * 0.010;
+                    float2 baseUV = (uv - 0.5) * breath + 0.5;
+                    float2 rainWarp = float2(
+                        sin(uv.y * 11.0 - t * 3.6 + uv.x * 4.0) * 0.009,
+                        cos(uv.x * 9.0 + t * 3.2) * 0.008
+                    ) * edgePin;
+
+                    half4 rA = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV + rainWarp));
+                    half4 rB = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV - rainWarp * 0.55));
+
+                    float sheen = 0.5 + 0.5 * sin(uv.x * 9.0 - uv.y * 6.0 - t * 4.2);
+                    half3 rainCol = lerp(rA.rgb, rB.rgb, 0.35) * lerp(0.95, 1.15, sheen * 0.65);
+
+                    float2 dropUV = aspectP * 24.0 + float2(-t * 2.2, t * 7.8);
+                    float2 dCell = floor(dropUV);
+                    float2 dFrac = frac(dropUV) - 0.5;
+                    float dRnd = Hash22(dCell + 19.3).x;
+                    float droplet = step(0.87, dRnd) * smoothstep(0.20, 0.02, length(dFrac * float2(1.8, 0.7))) *
+                                    (0.55 + 0.45 * sin(t * 12.0 + dRnd * 24.0)) * smoothstep(0.08, 0.42, rA.a);
+
+                    outRgb = rainCol + half3(0.86, 0.95, 1.0) * droplet * 0.95;
+                    outAlpha = saturate(max(rA.a, rB.a * 0.85) * 0.90 + droplet * 0.60);
+                }
+                else if (_Mode < 7.5)
+                {
+                    // ================================================================
+                    // MODE 7: DROUGHT (Starter T2) — Parched golden-straw tendrils + lazy dry air shimmer & dust flecks
+                    // ================================================================
+                    float breath = lerp(1.06, 1.00, _Intensity) + sin(t * 2.0) * 0.011;
+                    float2 baseUV = (uv - 0.5) * breath + 0.5;
+                    float2 dryWarp = float2(
+                        sin(uv.y * 13.0 - t * 3.1 + uv.x * 4.5) * 0.008,
+                        cos(uv.x * 10.0 - t * 2.4) * 0.009
+                    ) * edgePin;
+
+                    half4 dA = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV + dryWarp));
+                    half4 dB = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV - dryWarp * 0.6));
+
+                    float dryWave = 0.5 + 0.5 * sin(uv.y * 10.0 - t * 3.4 + uv.x * 5.0);
+                    half3 dryCol = lerp(dA.rgb, dB.rgb, 0.35) * lerp(0.95, 1.18, dryWave * 0.65);
+
+                    float2 dustUV = aspectP * 21.0 + float2(-t * 3.2, -t * 1.4);
+                    float2 sCell = floor(dustUV);
+                    float2 sFrac = frac(dustUV) - 0.5;
+                    float sRnd = Hash22(sCell + 37.9).x;
+                    float mote = step(0.87, sRnd) * smoothstep(0.22, 0.03, length(sFrac)) *
+                                 (0.55 + 0.45 * sin(t * 9.0 + sRnd * 26.0)) * smoothstep(0.08, 0.44, dA.a);
+
+                    outRgb = dryCol + half3(1.0, 0.92, 0.72) * mote * 0.90;
+                    outAlpha = saturate(max(dA.a, dB.a * 0.85) * 0.92 + mote * 0.55);
+                }
+                else if (_Mode < 8.5)
+                {
+                    // ================================================================
+                    // MODE 8: DAMP MIST (Wet T1) — Dreamy lush jade-teal marsh mist + softly pulsing dew spores
+                    // ================================================================
+                    float breath = lerp(1.05, 1.00, _Intensity) + sin(t * 1.7) * 0.012;
+                    float2 baseUV = (uv - 0.5) * breath + 0.5;
+                    float2 mistWarp = float2(
+                        sin(uv.y * 8.0 - t * 2.1 + uv.x * 3.5) * 0.011,
+                        cos(uv.x * 7.5 - t * 1.6) * 0.008
+                    ) * edgePin;
+
+                    half4 mA = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV + mistWarp));
+                    half4 mB = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV - mistWarp * 0.65));
+
+                    float drift = 0.5 + 0.5 * sin(angle * 2.0 + t * 2.1 + radialDist * 4.5);
+                    half3 mistCol = lerp(mA.rgb, mB.rgb, 0.40) * lerp(0.95, 1.14, drift * 0.60);
+
+                    float2 sporeUV = aspectP * 18.0 + float2(sin(t * 1.2 + aspectP.y * 3.0) * 0.35, -t * 1.8);
+                    float2 spCell = floor(sporeUV);
+                    float2 spFrac = frac(sporeUV) - 0.5;
+                    float spRnd = Hash22(spCell + 61.5).x;
+                    float spore = step(0.89, spRnd) * smoothstep(0.24, 0.03, length(spFrac)) *
+                                  (0.45 + 0.55 * sin(t * 6.5 + spRnd * 22.0)) * smoothstep(0.08, 0.42, mA.a);
+
+                    outRgb = mistCol + half3(0.76, 1.0, 0.92) * spore * 1.05;
+                    outAlpha = saturate(max(mA.a, mB.a * 0.85) * 0.90 + spore * 0.65);
+                }
+                else if (_Mode < 9.5)
+                {
+                    // ================================================================
+                    // MODE 9: CYCLONE (Wet T2) — Sweeping clockwise turquoise-teal gale ribbons + leaf-whipped spray
+                    // ================================================================
+                    float swell = lerp(1.07, 1.00, _Intensity) + sin(t * 2.8) * 0.013;
+                    float2 baseUV = (uv - 0.5) * swell + 0.5;
+                    float2 swirlWarp = float2(
+                        sin(uv.y * 11.5 - t * 4.6 + uv.x * 4.5) * 0.013,
+                        cos(uv.x * 9.5 - t * 3.8) * 0.011
+                    ) * edgePin;
+
+                    half4 cA = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV + swirlWarp));
+                    half4 cB = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, saturate(baseUV - swirlWarp * 0.72 + float2(sin(t * 2.4) * 0.006, cos(t * 2.0) * 0.005) * edgePin));
+
+                    float sweep = 0.5 + 0.5 * sin(angle * 2.0 - t * 4.5 + radialDist * 6.5);
+                    half3 cycCol = lerp(cA.rgb, cB.rgb, 0.35);
+                    cycCol *= lerp(0.94, 1.20, sweep * 0.70);
+                    cycCol += half3(0.72, 0.96, 0.98) * (sweep * cA.a * 0.14);
+
+                    float2 sprayUV = aspectP * 22.0 + float2(-t * 8.4, -t * 2.6);
+                    float2 sCell = floor(sprayUV);
+                    float2 sFrac = frac(sprayUV) - 0.5;
+                    float sRnd = Hash22(sCell + 77.3).x;
+                    float spray = step(0.85, sRnd) * smoothstep(0.22, 0.03, length(sFrac)) *
+                                  (0.55 + 0.45 * sin(t * 14.0 + sRnd * 30.0)) * smoothstep(0.06, 0.42, cA.a);
+
+                    outRgb = cycCol + half3(0.88, 0.99, 1.0) * spray * 1.05;
+                    outAlpha = saturate(max(cA.a, cB.a * 0.85) * 0.94 + spray * 0.70);
+                }
+                else
+                {
+                    // ================================================================
+                    // MODE 10: MONSOON TEMPEST (Wet T3 Boss) — Dark thunderclouds + torrential rain + crackling cyan lightning pulses
+                    // ================================================================
+                    float creepScale = lerp(1.10, 1.00, _Intensity);
+                    float tremor = sin(t * 28.0) * 0.0018 * _Intensity * edgePin;
+                    float2 stormUV = (uv - 0.5) * creepScale + 0.5 + float2(tremor, -tremor * 0.6);
+
+                    bool inBounds = stormUV.x >= 0.0 && stormUV.x <= 1.0 && stormUV.y >= 0.0 && stormUV.y <= 1.0;
+                    float2 clampedUV = saturate(stormUV);
+                    half4 frameSample = SAMPLE_TEXTURE2D(_Island12FrameTex, sampler_Island12FrameTex, clampedUV);
+                    half3 boltSample = SAMPLE_TEXTURE2D(_Island12EmissiveTex, sampler_Island12EmissiveTex, clampedUV).rgb;
+
+                    // Crisp stepped storm-lightning flash cadence (double-flicker bursts like real thunderheads)
+                    float flashPulse = saturate(pow(0.5 + 0.5 * sin(t * 7.4 + angle * 1.5), 4.0) +
+                                                0.65 * pow(0.5 + 0.5 * cos(t * 11.2 - radialDist * 10.0), 6.0));
+                    float boltBoost = lerp(0.45, 2.25, flashPulse);
+                    float cornerHalo = smoothstep(0.42, 0.74, radialDist) * (0.20 + 0.16 * flashPulse);
+
+                    float2 rainUV = aspectP * 20.0 + float2(-t * 4.5, t * 9.5);
+                    float2 rCell = floor(rainUV);
+                    float2 rFrac = frac(rainUV) - 0.5;
+                    float rRnd = Hash22(rCell + 95.1).x;
+                    float rainFlash = step(0.85, rRnd) * smoothstep(0.24, 0.02, length(rFrac * float2(2.2, 0.55))) *
+                                      (0.45 + 0.55 * flashPulse) * smoothstep(0.30, 0.64, radialDist);
+
+                    half3 stormCol = frameSample.rgb + boltSample * boltBoost;
+                    half3 haloCol = lerp(half3(0.08, 0.16, 0.30), half3(0.38, 0.86, 1.0), flashPulse * 0.75);
+
+                    float frameA = inBounds ? frameSample.a : 0.0;
+                    outRgb = lerp(haloCol, stormCol, frameA);
+                    outRgb += half3(0.70, 0.95, 1.0) * rainFlash * 1.30;
+                    outAlpha = saturate(max(frameA * 0.98, cornerHalo) + rainFlash * 0.80);
                 }
 
                 half finalAlpha = saturate(outAlpha * _Intensity * _EdgeScale * IN.color.a);

@@ -43,6 +43,9 @@ namespace LumiWorld.Acs
         public Material lagoonGroundMaterial;
         public Material lagoonWaterMaterial;
         [Min(1)] public int lagoonMinHexCount = 3;
+        [Tooltip("Optional seamless welded cluster ground material (LumiWorld/HexClusterGround) used when a formed dry biome spans 3+ hexes to eliminate internal hex boundary seams.")]
+        public Material seamlessGroundMaterial;
+        [Min(2)] public int seamlessGroundMinHexCount = 3;
         [Tooltip("Optional elevation-matched tile prefabs (Low, Med, High) whose mesh and material replace the underlying hex visual while this habitat owns the tile.")]
         public GameObject[] tileSurfacePrefabs;
         [Tooltip("Optional material applied on top of tileSurfacePrefabs (for example lush savannah grass across all elevations or pale oasis sand before the lagoon forms).")]

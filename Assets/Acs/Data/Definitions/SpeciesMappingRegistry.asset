@@ -432,7 +432,7 @@ MonoBehaviour:
     species: {fileID: 11400000, guid: 37e19623b8882ff4e8427fc5c7f1db39, type: 2}
     creatureCard: {fileID: 11400000, guid: 57fbb5e40876cb044b6e79ca200d67b6, type: 2}
     primaryAffinity: 14
-    secondaryAffinity: 0
+    secondaryAffinity: 13
     tertiaryAffinity: 0
     integrationStatus: 0
     ecologicalTemperament: 0
@@ -441,7 +441,7 @@ MonoBehaviour:
     species: {fileID: 11400000, guid: 4538c294c0b260f4d8c5cb185ca332c4, type: 2}
     creatureCard: {fileID: 11400000, guid: 9e83f58590d975b48b10b9a6c4f1f9d1, type: 2}
     primaryAffinity: 14
-    secondaryAffinity: 0
+    secondaryAffinity: 12
     tertiaryAffinity: 0
     integrationStatus: 0
     ecologicalTemperament: 0

@@ -1862,6 +1862,12 @@ public class CardShopUI : MonoBehaviour
                 info.badgeLabel = "Wet & Ember Dune";
                 info.badgeColor = LumiWorldUITheme.Window;
             }
+            else if (card.IsRainbowSunbreak())
+            {
+                info.islandName = "Starter & Wet";
+                info.badgeLabel = "Starter & Wet";
+                info.badgeColor = LumiWorldUITheme.Window;
+            }
             else if (specificWet)
             {
                 info.islandName = "Rainy marsh";

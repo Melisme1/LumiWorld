@@ -28,6 +28,7 @@ public class WorldSaveData
 
     // Điểm thưởng, mốc đã thưởng và lượt mở rộng đất. progress.saved = false ở bản lưu cũ.
     public WorldProgressData progress = new WorldProgressData();
+    public DayNightSaveData dayNight = new DayNightSaveData();
 
     // Habitat (id và tài nguyên đã chọn), hàng chưa thu của từng habitat, và trạng thái từng sinh vật
     // (độ no, thức ăn riêng, điểm chăm sóc, tên đặt). Bản lưu cũ để trống: dựng mới như trước.
@@ -44,6 +45,14 @@ public class WorldSaveData
     // Tiến trình xây dựng / nâng cấp Building đang đếm ngược & tính năng HUD đã mở khóa.
     public BuildingConstructionSaveData buildingConstruction = new BuildingConstructionSaveData();
     public List<string> unlockedFeatures = new List<string>();
+}
+
+[Serializable]
+public class DayNightSaveData
+{
+    public bool saved;
+    public bool isNight;
+    public double remainingSeconds = -1;
 }
 
 [Serializable]

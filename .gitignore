@@ -108,6 +108,7 @@ InitTestScene*.unity*
 Assets/VinhWorkSpace.rar
 Assets/VinhWorkSpace.rar.meta
 Build (1).zip
+Build.rar
 
 # Local server output, Vercel metadata and machine credentials
 /api/**/bin/

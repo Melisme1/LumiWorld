@@ -311,6 +311,15 @@ namespace LumiWorld.Acs.Islands
             }
             else kit.Add((nature, 3));
             if (island.allowsRain && island.rainCard != null && island.startingRain > 0) kit.Add((island.rainCard, island.startingRain));
+            if (island.startingTools != null)
+            {
+                foreach (var tool in island.startingTools)
+                {
+                    if (tool == null || tool.IsTerraformTool()) continue;
+                    int qty = tool.IsRainbowSunbreak() ? 3 : Math.Max(1, island.startingRain);
+                    kit.Add((tool, qty));
+                }
+            }
 
             var heldBefore = new Dictionary<string, int>();
             foreach (var gift in kit)

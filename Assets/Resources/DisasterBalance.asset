@@ -24,18 +24,31 @@ MonoBehaviour:
   cycloneRainParticlePrefab: {fileID: 1094332213853521836, guid: 335a6ca0c00dd9e41a21dea05c691507, type: 3}
   cycloneLightningParticlePrefab: {fileID: 7834434380170384362, guid: 68101499d07aced4aa0ded4acb624942, type: 3}
   rules:
-  - kind: 3
+  - kind: 11
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 1.15
+    restrictToBiomes: 1
+    affectedBiomes: 010000000200000003000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 10
+    durationSeconds: 40
+    rainToCure: 1
+    harvestSpeedMultiplier: 0.65
+  - kind: 2
     enabled: 1
     rainCanCure: 1
-    spawnByTime: 0
-    weight: 0
-    restrictToBiomes: 0
-    affectedBiomes: 
+    spawnByTime: 1
+    weight: 0.95
+    restrictToBiomes: 1
+    affectedBiomes: 010000000200000003000000
     spreadRadius: 2
-    spreadIntervalSeconds: 1
-    maxTiles: 7
-    durationSeconds: 40
-    rainToCure: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 10
+    durationSeconds: 45
+    rainToCure: 1
     harvestSpeedMultiplier: 0
   - kind: 4
     enabled: 1
@@ -43,11 +56,50 @@ MonoBehaviour:
     spawnByTime: 1
     weight: 1
     restrictToBiomes: 1
-    affectedBiomes: 0200000001000000
+    affectedBiomes: 010000000200000003000000
     spreadRadius: 1
     spreadIntervalSeconds: 4
     maxTiles: 7
     durationSeconds: 45
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
+  - kind: 12
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 1.15
+    restrictToBiomes: 1
+    affectedBiomes: 04000000050000000600000007000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 10
+    durationSeconds: 45
+    rainToCure: 1
+    harvestSpeedMultiplier: 0.7
+  - kind: 3
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 0.95
+    restrictToBiomes: 1
+    affectedBiomes: 04000000050000000600000007000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 10
+    durationSeconds: 45
+    rainToCure: 1
+    harvestSpeedMultiplier: 0
+  - kind: 13
+    enabled: 1
+    rainCanCure: 0
+    spawnByTime: 1
+    weight: 0.8
+    restrictToBiomes: 1
+    affectedBiomes: 04000000050000000600000007000000
+    spreadRadius: 2
+    spreadIntervalSeconds: 0
+    maxTiles: 6
+    durationSeconds: 40
     rainToCure: 1
     harvestSpeedMultiplier: 0
   - kind: 5
@@ -133,6 +185,8 @@ MonoBehaviour:
   cycloneRainThreshold: 4
   cycloneRainWindowSeconds: 10
   spawnCycloneOnRainOverdose: 1
+  forestFirePreIsland3WeightScale: 0.35
+  forestFirePostIsland3WeightScale: 1.75
   defaultDurationSeconds: 60
   defaultMaxTiles: 1
   defaultRainToCure: 1

@@ -36,6 +36,14 @@ namespace LumiWorld.Acs.Islands
                 var mgr = IslandRuntimeManager.Instance;
                 return mgr == null || mgr.IsUnlocked(target);
             }
+            if (card.IsRainbowSunbreak())
+            {
+                bool allowedRegion = string.Equals(target, "wet", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(target, "starter", System.StringComparison.OrdinalIgnoreCase);
+                if (!allowedRegion) return false;
+                var mgr = IslandRuntimeManager.Instance;
+                return mgr == null || mgr.IsUnlocked(target);
+            }
             if (card.IsSharedRainCard())
             {
                 var catalog = IslandRuntimeManager.Instance != null ? IslandRuntimeManager.Instance.Catalog : null;
@@ -166,6 +174,18 @@ namespace LumiWorld.Acs.Islands
             if (!card.IsThermalWarmth() && !card.IsDivineRevival() && region == "frost" &&
                 DisasterRuntimeManager.IsFrostIceBlock(state))
             { reason = "Use Thermal Warmth to melt this ice block first."; return false; }
+            if (state != null && DisasterRuntimeManager.HasActiveSunbreakCurableDisaster(state))
+            {
+                bool allowRainOnMixed = card.IsRainCard() &&
+                    (state.Has(DisasterKind.ForestFire) || state.Has(DisasterKind.Drought) || state.isBurned);
+                if (!card.IsRainbowSunbreak() && !card.IsDivineRevival() && !allowRainOnMixed)
+                {
+                    reason = card.IsRainCard()
+                        ? "Use Rainbow Sunbreak (Wet Island) to dispel this storm."
+                        : "Dispel this storm with Rainbow Sunbreak first.";
+                    return false;
+                }
+            }
             if (state != null && DisasterRuntimeManager.HasActiveFrostDisaster(state))
             {
                 if (!card.IsThermalWarmth() && !card.IsDivineRevival())

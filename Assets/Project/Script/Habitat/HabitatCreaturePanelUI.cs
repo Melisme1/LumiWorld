@@ -3145,6 +3145,59 @@ public class HabitatCreaturePanelUI : MonoBehaviour
             });
         }
 
+        if (currentHabitat != null &&
+            HybridAuraResolver.TryGetActive(out var wardResolver))
+        {
+            BiomeHybridAuraSummary wardSummary = wardResolver.GetBiomeSummary(currentHabitat.habitatId);
+            if (wardSummary != null && wardSummary.BlockedDisasters != null && wardSummary.BlockedDisasters.Count > 0)
+            {
+                var byBlocker = new Dictionary<string, (ActiveHybridEffectViewModel effect, List<DisasterKind> kinds)>(StringComparer.Ordinal);
+                foreach (var pair in wardSummary.BlockedDisasters)
+                {
+                    if (pair.Value == null) continue;
+                    string key = !string.IsNullOrEmpty(pair.Value.SpeciesId)
+                        ? pair.Value.SpeciesId
+                        : (pair.Value.DisplayName ?? "ward");
+                    if (!byBlocker.TryGetValue(key, out var entry))
+                    {
+                        entry = (pair.Value, new List<DisasterKind>());
+                        byBlocker[key] = entry;
+                    }
+                    entry.kinds.Add(pair.Key);
+                }
+
+                foreach (var kvp in byBlocker)
+                {
+                    var effect = kvp.Value.effect;
+                    var kinds = kvp.Value.kinds;
+                    var names = new List<string>(kinds.Count);
+                    for (int k = 0; k < kinds.Count; k++)
+                        names.Add(DisasterCatalog.DisplayName(kinds[k]));
+                    string joined = names.Count > 1
+                        ? string.Join(", ", names.GetRange(0, names.Count - 1)) + " & " + names[names.Count - 1]
+                        : names[0];
+                    string badgeText = string.Equals(effect.SpeciesId, "prismagale", StringComparison.OrdinalIgnoreCase)
+                        ? "Storm Ward"
+                        : (string.Equals(effect.SpeciesId, "tropiflora", StringComparison.OrdinalIgnoreCase)
+                            ? "Fire Ward"
+                            : (string.Equals(effect.SpeciesId, "seraphin", StringComparison.OrdinalIgnoreCase)
+                                ? "Drought Ward"
+                                : "Disaster Ward"));
+                    Color accent = effect.Theme != null ? effect.Theme.primaryColor : new Color(0.24f, 0.62f, 0.56f, 1f);
+                    specs.Add(new CreatureBadgeSpec
+                    {
+                        Key = $"LegendWard_{kvp.Key}",
+                        Text = badgeText,
+                        TooltipTitle = !string.IsNullOrEmpty(effect.EffectTitle) ? effect.EffectTitle : $"{effect.DisplayName} Ward",
+                        TooltipDesc = $"{effect.DisplayName} protects this biome from {joined}.",
+                        Fill = Color.Lerp(Color.white, accent, 0.16f),
+                        Border = Color.Lerp(accent, new Color(0.15f, 0.28f, 0.30f, 1f), 0.25f),
+                        TextColor = Color.Lerp(accent, new Color(0.06f, 0.16f, 0.18f, 1f), 0.68f)
+                    });
+                }
+            }
+        }
+
         // 2. Creature Trait Pill (when spawned/linked to AnimalIndividual)
         if (currentSelectedAnimal != null)
         {

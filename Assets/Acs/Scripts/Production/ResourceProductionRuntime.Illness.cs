@@ -18,6 +18,7 @@ namespace LumiWorld.Acs
     /// </summary>
     public sealed partial class ResourceProductionRuntime
     {
+        private const string WetIslandId = "wet";
         private const string DesertIslandId = "desert";
         private const string FrostIslandId = "frost";
 
@@ -49,6 +50,12 @@ namespace LumiWorld.Acs
         // Island Unlock Progression Gates (Confirmed 2026-12-21)
         // ------------------------------------------------------------------
 
+        public static bool IsWetDampIllnessUnlocked()
+        {
+            var islands = IslandRuntimeManager.Instance;
+            return islands != null && islands.IsUnlocked(WetIslandId);
+        }
+
         public static bool IsHeatFeverUnlocked()
         {
             var islands = IslandRuntimeManager.Instance;
@@ -65,11 +72,12 @@ namespace LumiWorld.Acs
         // Lifecycle Wiring (Called from ResourceProductionRuntime)
         // ------------------------------------------------------------------
 
-        private void InitializeIllnessService()
+        private void InitializeIllnessService(double? initialGameSeconds = null)
         {
             if (creatureIllness == null) creatureIllness = new CreatureIllnessSettings();
+            double startSeconds = initialGameSeconds ?? (simulation != null ? simulation.Care.GameSeconds : ProductionSeconds);
             if (illnessService == null)
-                illnessService = new CreatureIllnessService(ProductionSeconds);
+                illnessService = new CreatureIllnessService(startSeconds);
 
             cachedMedicineRules = creatureIllness.BuildMedicineRules();
             illnessFingerprint = JsonUtility.ToJson(creatureIllness);
@@ -130,6 +138,8 @@ namespace LumiWorld.Acs
         private void AdvanceIllnessRecoveryTo(double gameSeconds)
         {
             if (illnessService == null) return;
+            // Guard against sub-microsecond clock read jitter or re-enable timestamp skew.
+            if (gameSeconds < illnessService.GameSeconds) return;
             illnessEventBuffer.Clear();
             illnessService.AdvanceRecoveryTo(gameSeconds, illnessEventBuffer);
             if (illnessEventBuffer.Count > 0)
@@ -242,6 +252,7 @@ namespace LumiWorld.Acs
 
             // 2. Evaluate environmental hazard exposure + mild Quality-Rank spontaneous checks per formed biome.
             DisasterRuntimeManager.TryGetActive(out var disasterMgr);
+            bool wetUnlocked = IsWetDampIllnessUnlocked();
             bool heatUnlocked = IsHeatFeverUnlocked();
             bool frostUnlocked = IsFrostColdUnlocked();
 
@@ -265,6 +276,7 @@ namespace LumiWorld.Acs
                 EvaluateHabitatHazard(
                     habitat,
                     disasterMgr,
+                    wetUnlocked,
                     heatUnlocked,
                     frostUnlocked,
                     out CreatureIllnessKind hazardKind,
@@ -421,6 +433,7 @@ namespace LumiWorld.Acs
         private void EvaluateHabitatHazard(
             HabitatState habitat,
             DisasterRuntimeManager disasterMgr,
+            bool wetUnlocked,
             bool heatUnlocked,
             bool frostUnlocked,
             out CreatureIllnessKind kind,
@@ -447,7 +460,10 @@ namespace LumiWorld.Acs
             bool hasHeatwave = false;
             bool hasSandstorm = false;
             bool hasVolcanic = false;
+            bool hasRainSquall = false;
+            bool hasDampMist = false;
             bool hasCyclone = false;
+            bool hasMonsoonTempest = false;
             bool hasFireOrDrought = false;
 
             for (int m = 0; m < habitat.members.Count; m++)
@@ -489,7 +505,10 @@ namespace LumiWorld.Acs
                         case DisasterKind.Heatwave: hasHeatwave = true; break;
                         case DisasterKind.Sandstorm: hasSandstorm = true; break;
                         case DisasterKind.VolcanicEruption: hasVolcanic = true; break;
+                        case DisasterKind.RainSquall: hasRainSquall = true; break;
+                        case DisasterKind.DampMist: hasDampMist = true; break;
                         case DisasterKind.Cyclone: hasCyclone = true; break;
+                        case DisasterKind.MonsoonTempest: hasMonsoonTempest = true; break;
                         case DisasterKind.ForestFire:
                         case DisasterKind.Drought: hasFireOrDrought = true; break;
                     }
@@ -552,12 +571,16 @@ namespace LumiWorld.Acs
                     break;
 
                 case HabitatIsland.Starter:
-                    if (hasCyclone)
+                    if (hasRainSquall || hasCyclone)
                     {
-                        // After Island 4 unlocks, Starter Rain/Cyclone causes Normal FrostCold; before Island 4, GeneralDamp.
-                        kind = frostUnlocked ? CreatureIllnessKind.FrostCold : CreatureIllnessKind.GeneralDamp;
-                        severity = CreatureIllnessSeverity.Normal;
-                        rateMultiplier = frostUnlocked ? 1.0f : 0.85f;
+                        // Starter RainSquall has ZERO illness risk before Island 2 unlocks;
+                        // after Island 2 unlocks -> low GeneralDamp exposure (or Normal FrostCold after Island 4 unlocks).
+                        if (wetUnlocked)
+                        {
+                            kind = frostUnlocked ? CreatureIllnessKind.FrostCold : CreatureIllnessKind.GeneralDamp;
+                            severity = CreatureIllnessSeverity.Normal;
+                            rateMultiplier = frostUnlocked ? 0.75f : 0.55f;
+                        }
                     }
                     else if (heatUnlocked && hasFireOrDrought)
                     {
@@ -568,11 +591,23 @@ namespace LumiWorld.Acs
                     break;
 
                 case HabitatIsland.Wet:
-                    if (hasCyclone)
+                    if (hasMonsoonTempest)
                     {
                         kind = CreatureIllnessKind.GeneralDamp;
                         severity = CreatureIllnessSeverity.Normal;
-                        rateMultiplier = 0.9f;
+                        rateMultiplier = 1.45f;
+                    }
+                    else if (hasCyclone)
+                    {
+                        kind = CreatureIllnessKind.GeneralDamp;
+                        severity = CreatureIllnessSeverity.Normal;
+                        rateMultiplier = 1.15f;
+                    }
+                    else if (hasDampMist)
+                    {
+                        kind = CreatureIllnessKind.GeneralDamp;
+                        severity = CreatureIllnessSeverity.Normal;
+                        rateMultiplier = 0.75f;
                     }
                     else if (heatUnlocked && hasFireOrDrought)
                     {
@@ -582,6 +617,44 @@ namespace LumiWorld.Acs
                     }
                     break;
             }
+        }
+
+        /// <summary>
+        /// Returns true if the biome at <paramref name="hex"/> has accumulated GeneralDamp exposure
+        /// (used by Rainbow Sunbreak to allow proactively drying a damp biome).
+        /// </summary>
+        public bool HasHabitatDampExposure(HexCoordinates hex)
+        {
+            if (habitatManager == null) return false;
+            HabitatState habitat = habitatManager.FindHabitatByHex(hex);
+            if (habitat == null || string.IsNullOrEmpty(habitat.habitatId)) return false;
+            return habitatExposures.TryGetValue(habitat.habitatId, out var exp) &&
+                   exp.Kind == CreatureIllnessKind.GeneralDamp &&
+                   exp.Seconds > 0.5f;
+        }
+
+        /// <summary>
+        /// Clears accumulated GeneralDamp exposure on all habitats touching <paramref name="hexes"/>
+        /// when Rainbow Sunbreak brightens the biome (does not cure already-sick creatures).
+        /// </summary>
+        public int ClearHabitatDampExposure(IReadOnlyList<HexCoordinates> hexes)
+        {
+            if (habitatManager == null || hexes == null || hexes.Count == 0) return 0;
+            int cleared = 0;
+            var visitedHabitats = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < hexes.Count; i++)
+            {
+                HabitatState habitat = habitatManager.FindHabitatByHex(hexes[i]);
+                if (habitat == null || string.IsNullOrEmpty(habitat.habitatId)) continue;
+                if (!visitedHabitats.Add(habitat.habitatId)) continue;
+                if (habitatExposures.TryGetValue(habitat.habitatId, out var exp) &&
+                    exp.Kind == CreatureIllnessKind.GeneralDamp)
+                {
+                    habitatExposures.Remove(habitat.habitatId);
+                    cleared++;
+                }
+            }
+            return cleared;
         }
 
         private static bool TryResolveSpontaneousIllnessForIsland(

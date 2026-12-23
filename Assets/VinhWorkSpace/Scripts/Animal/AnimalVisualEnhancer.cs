@@ -10,6 +10,9 @@ public class AnimalVisualEnhancer : MonoBehaviour
     [Tooltip("Bật chấm ngọc phát quang lơ lửng trên đỉnh đầu con thú để dễ dàng định vị từ trên cao")]
     [SerializeField] private bool enableOverheadCrest = false;
 
+    [Tooltip("Bật icon avatar nổi lơ lửng trên đầu các Hybrid bậc Epic/Legend (mặc định tắt để tránh che rối màn hình)")]
+    [SerializeField] private bool enableHybridPortraitBadge = false;
+
     [Tooltip("Độ cao nâng thêm phía trên đỉnh đầu/sừng con thú (mét). Tự động cộng dồn với chiều cao thực tế của model.")]
     [SerializeField] private float crestHeightOffset = 0.35f;
 
@@ -78,8 +81,8 @@ public class AnimalVisualEnhancer : MonoBehaviour
         // Tự động tính chiều cao thực tế của đỉnh đầu/sừng con thú
         detectedModelHeight = ComputeModelTopHeight();
 
-        // Tạo chấm ngọc bồng bềnh trên đầu
-        if (!TryCreateHybridBadge() && enableOverheadCrest)
+        // Tạo chấm ngọc bồng bềnh trên đầu (tắt avatar nổi trên đầu Epic/Legend theo mặc định)
+        if (!(enableHybridPortraitBadge && TryCreateHybridBadge()) && enableOverheadCrest)
         {
             SetupOverheadCrest();
         }
@@ -378,6 +381,10 @@ public class AnimalVisualEnhancer : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (hybridBadge != null)
+        {
+            Destroy(hybridBadge.gameObject);
+        }
         if (crestObj != null)
         {
             Destroy(crestObj);

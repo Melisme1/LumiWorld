@@ -12,6 +12,7 @@ Shader "Custom/StylizedWater"
         _WaterClarity("Shallow Water Clarity", Range(0.0, 1.0)) = 0.72
 
         [Header(MultiTierCohesiveWaves_NoGrid)]
+        _LumiCausticMap("Lagoon light patterns", 2D) = "black" {}
         _NormalMap("Primary Ripple Normal", 2D) = "bump" {}
         _DetailNormalMap("Secondary Ripple Normal", 2D) = "bump" {}
         _WaveScale("Multi-Tier Wave Scale", Float) = 0.72
@@ -83,6 +84,8 @@ Shader "Custom/StylizedWater"
                 float  fogFactor    : TEXCOORD3;
             };
 
+            TEXTURE2D(_LumiCausticMap);
+            SAMPLER(sampler_LumiCausticMap);
             TEXTURE2D(_NormalMap);
             SAMPLER(sampler_NormalMap);
             TEXTURE2D(_DetailNormalMap);
@@ -159,6 +162,132 @@ Shader "Custom/StylizedWater"
                 return output;
             }
 
+            // Runtime palette and world-space shore field. Zero enable flag keeps
+            // material previews and unrelated scenes on their original rendering path.
+            float4 _LumiSeaTime, _LumiAurora, _LumiCoastUV;
+            half4 _LumiDeep, _LumiShelf, _LumiGleam;
+            float4 _LumiRipples[8];
+            TEXTURE2D(_LumiCoast);
+            SAMPLER(sampler_LumiCoast);
+
+            float2 cellNoise(float2 p)
+            {
+                float3 q = frac(p.xyx * float3(.1031,.1030,.0973));
+                q += dot(q, q.yzx + 33.33);
+                return frac((q.xx + q.yz) * q.zy);
+            }
+
+            half3 softAurora(float2 p, float t, float2 slope)
+            {
+                float2 q = p + slope*.24;
+                float phase = .68*q.y + .3*q.x + 1.2*sin(q.x*.48 + t*.14) + t*.09;
+                float ribbon = pow(saturate(.5+.5*cos(phase)), 14);
+                float hue = .5+.5*sin(.69*q.x + .21*q.y - t*.22);
+                half3 tint = lerp(half3(.23,.048,.54),half3(.018,.42,.38),hue);
+                float2 cell = floor(p*.55);
+                float2 seed = cellNoise(cell);
+                float2 delta = abs(frac(p*.55) - .18 - .64*seed);
+                float star = saturate(1-length(delta)*26) + .6*saturate(1-min(delta.x,delta.y)*105-length(delta)*9);
+                return tint * ribbon * (.15+.22*hue) + star * step(.86,seed.x) * (.6+.4*sin(t+seed.y*30));
+            }
+
+            // Project the sun/moon onto the wave field. The light and the viewer are
+            // world-space directions, so an orbit changes which crests catch the light.
+            half4 lagoon(float3 pos, float2 screenUV, float2 detail, float farFade, float depth)
+            {
+                float2 p = pos.xz;
+                float t = _LumiSeaTime.x * _WaveSpeed;
+                half night = _LumiSeaTime.y;
+                half dusk = _LumiSeaTime.z;
+                float2 uv = (p-_LumiCoastUV.xy)*_LumiCoastUV.zw;
+                float dist = SAMPLE_TEXTURE2D(_LumiCoast,sampler_LumiCoast,saturate(uv)).r*6;
+                if (_LumiCoastUV.z == 0 || any(uv<0) || any(uv>1)) dist = 6;
+                Light key = GetMainLight(TransformWorldToShadowCoord(pos + float3(detail.x,0,detail.y)*.48));
+                half shadow = key.shadowAttenuation;
+                float3 V = GetWorldSpaceNormalizeViewDir(pos);
+                float3 L = key.direction;
+                float2 drift = sin(p.yx*float2(.82,.63) + float2(-.47,.33)*t);
+                float2 q = p + .33*drift + .068*detail;
+                float2 bend = sin(q.yx*2.6 + sin(q*2.1 + .47*t) + t*.32);
+                float swell = sin(dot(q,float2(.41,.62))-.51*t);
+                float a = dot(q,float2(1.41,2.8)) + bend.x*.52 - t*1.04;
+                float b = dot(q,float2(-.48,4.6)) + bend.y*.65 + t*.83;
+                float2 slope = (.29*detail + .046*drift + float2(.042,.078)*cos(a)
+                              + float2(-.025,.063)*cos(b))*_WaveStrength*farFade;
+                float3 N = normalize(float3(slope.x,1,slope.y));
+                float wave = .5 + .24*sin(a) + .19*sin(b) + .07*swell;
+                float roughness = saturate(.5+detail.x*1.52+detail.y*.56);
+
+                // Vary the apparent sand depth. Only the low tide line follows the exact hex silhouette.
+                float edge = max(0,dist + .047*bend.y + .10*detail.x);
+                float bed = max(0,dist + .22*swell + .23*drift.x + .12*bend.x);
+                float shelf = 1-smoothstep(.25,4.15,bed);
+                float contact = smoothstep(0,1.38,edge);
+                half3 bottom = _LumiShelf.rgb * half3(.77,1.12,1.05) * (.96+.082*swell+.062*bend.y);
+                half3 water = lerp(_LumiDeep.rgb,bottom, shelf*(.45+.44*contact));
+                if (depth < _DepthDistance && dist < 5)
+                {
+                    half3 floorColor = SampleSceneColor(screenUV + slope*.012*saturate(depth));
+                    water = lerp(water, floorColor*_LumiShelf.rgb, .28*_WaterClarity*(1-smoothstep(0,_DepthDistance,depth)));
+                }
+                half3 sunlit = lerp(half3(1,1,1),_LumiGleam.rgb,.32*dusk);
+                water *= (.89 + .18*wave + .09*swell + .37*dot(N.xz,L.xz));
+                // Broad reflected sky, separate from the few bright broken crests.
+                float facing = saturate(dot(N,V));
+                float grazing = (1-facing)*(1-facing);
+                float sky = saturate(grazing*1.5+.036*wave);
+                water = lerp(water, _LumiGleam.rgb, sky*(.052+.43*dusk-.033*night)*(1-.67*shelf));
+                water *= lerp(half3(.76,.87,.96),half3(1,1,1),lerp(.65,1,shadow));
+                water *= lerp(half3(.52,.66,.82),half3(1,1,1),contact);
+                float crest = smoothstep(.57,1,wave+.28*detail.x);
+                water += lerp(half3(.12,.62,.97),sunlit,dusk)*(.002+.062*crest)*(.24+.76*roughness)*(1-.48*night)*(.78+.22*shadow);
+
+                if (dist < 5.5)
+                {
+                    float2 refracted = p*.159 + .009*bend + .026*slope;
+                    float2 rotated = float2(.8*refracted.x+.6*refracted.y,.8*refracted.y-.6*refracted.x);
+                    half ca = SAMPLE_TEXTURE2D(_LumiCausticMap,sampler_LumiCausticMap,refracted + t*float2(.009,.006)).r;
+                    half cb = SAMPLE_TEXTURE2D(_LumiCausticMap,sampler_LumiCausticMap,rotated*1.19 - t*float2(.007,.011)).r;
+                    half focus = ca*(.4+cb*2.1) + .24*cb;
+                    water += lerp(half3(.95,1,.58), _LumiGleam.rgb, saturate(dusk*1.5+night)) *
+                        focus*shelf*contact*(1.04-.67*night)*(.73+.27*drift.y)*(.74+.26*shadow)*farFade;
+
+                    float wash = .5+.5*sin(1.54*t+dot(q,float2(.87,.61))+wave*2);
+                    float lace = saturate(.53+detail.x*2.5+detail.y*.75+.29*bend.y);
+                    float froth = SAMPLE_TEXTURE2D(_LumiCausticMap,sampler_LumiCausticMap,p*1.18+drift*.09+bend*.046+t*.032).r;
+                    float rim = 1-smoothstep(.01,.044+_FoamDistance*.65*lace,edge);
+                    float breaking = 1-smoothstep(.006,.038,abs(edge-.09-.22*wash-.09*detail.y));
+                    float foam = rim*(.19+.58*lace+froth)+breaking*lace*.16*wash + smoothstep(.18,.51,froth)*(.18+.72*lace)*(1-smoothstep(.015,.22,edge));
+                    [unroll] for (int k=0;k<8;k++)
+                    {
+                        float age=_LumiSeaTime.x-_LumiRipples[k].z;
+                        if (_LumiRipples[k].w>0 && age<1.2 && age>=0)
+                        {
+                            float ring=abs(length(p-_LumiRipples[k].xy)-1-age*2.0);
+                            foam += (1-smoothstep(.015,.14,ring))*(1-age/1.2)*.72;
+                        }
+                    }
+                    water = lerp(water,lerp(_FoamColor.rgb,half3(.25,.54,.92),night),saturate(foam)*_FoamColor.a);
+                }
+
+                float2 h = normalize(V.xz+float2(.0001,0)) + normalize(L.xz);
+                float offset = length(h + slope*.47);
+                float trail = exp2(-97*offset*offset);
+                float2 specUV = float2(dot(p,float2(.86,.5)), dot(p,float2(-.5,.86)));
+                float2 facets = UnpackNormal(SAMPLE_TEXTURE2D(_DetailNormalMap,sampler_DetailNormalMap,
+                    specUV*float2(.21,.72)+.035*bend+float2(.017,-.054)*t)).xy;
+                float facet = sin(specUV.y*15+3.4*bend.x+drift.y*4+3*detail.x-1.92*t);
+                float glint = smoothstep(.74,1.34,wave+.24*detail.x+.18*facet+.72*facets.y+.24*facets.x);
+                float streak = trail*( .044+glint*glint*5.2)*(.052+2.67*grazing);
+                water += _LumiGleam.rgb*half3(1+.8*dusk,1,1)*streak*(.54+.69*night+1.81*dusk)*shadow*farFade*(1-.76*shelf);
+                water *= half3(1,1.06,1);
+                water += half3(.018,.21,.37)*night*crest*smoothstep(.94,1,roughness)*smoothstep(.55,.9,facet)*farFade;
+                float region = _LumiAurora.w>1 ? 1 : _LumiAurora.w*(1-smoothstep(_LumiAurora.z,_LumiAurora.z+6,length(p-_LumiAurora.xy)));
+                if (region*night>.001)
+                    water += softAurora(p,t,slope)*region*night*(1-shelf)*farFade;
+                return half4(lerp(_LumiDeep.rgb,water,farFade),1);
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 float2 worldXZ = input.positionWS.xz;
@@ -173,15 +302,8 @@ Shader "Custom/StylizedWater"
                 float waterDepth = max(0.0, sceneEyeDepth - waterEyeDepth);
                 bool hasSubmergedFloor = (waterDepth < 28.0);
 
-                // 1. 5 TẦNG SÓNG GỢN ĐỀU + 2 LỚP NORMAL LỤA XOAY LỆCH GÓC
-                float t = _Time.y * _WaveSpeed;
-                float eps = 0.15;
-                float hCenter = EvalMultiTierOcean(worldXZ, t);
-                float hRight  = EvalMultiTierOcean(worldXZ + float2(eps, 0.0), t);
-                float hUp     = EvalMultiTierOcean(worldXZ + float2(0.0, eps), t);
-
-                float2 procSlope = float2(hCenter - hRight, hCenter - hUp) / eps;
-
+                // Both paths share the two tilted ripple maps. Only previews use the older five-wave field.
+                float t = (_LumiSeaTime.w > 0 ? _LumiSeaTime.x * .58 : _Time.y) * _WaveSpeed;
                 float2 rotXZ = float2(worldXZ.x * 0.755 - worldXZ.y * 0.656, worldXZ.x * 0.656 + worldXZ.y * 0.755);
                 float2 nUV1 = worldXZ * _NormalTiling + float2(t * 0.042, t * 0.028);
                 float2 nUV2 = rotXZ * (_NormalTiling * 1.53) + float2(-t * 0.033, t * 0.046);
@@ -190,9 +312,20 @@ Shader "Custom/StylizedWater"
                 half3 texN2 = UnpackNormal(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, nUV2));
                 float2 microSlope = texN1.xy * 0.55 + texN2.xy * 0.45;
 
+                if (_LumiSeaTime.w > 0)
+                    return lagoon(input.positionWS,screenUV,microSlope,farFade,waterDepth);
+
+                float eps = 0.15;
+                float hCenter = EvalMultiTierOcean(worldXZ, t);
+                float hRight  = EvalMultiTierOcean(worldXZ + float2(eps, 0.0), t);
+                float hUp     = EvalMultiTierOcean(worldXZ + float2(0.0, eps), t);
+
+                float2 procSlope = float2(hCenter - hRight, hCenter - hUp) / eps;
+
                 float2 totalSlope = (procSlope * 1.25 + microSlope * 0.60) * _WaveStrength * farFade;
                 half3 waveNormalWS = (half3)normalize(float3(totalSlope.x, 1.0, totalSlope.y));
                 half waveH = (half)smoothstep(0.18, 0.78, hCenter);
+
 
                 // 2. ĐỒNG BỘ 1 TÔNG MÀU XANH TƯƠI DUY NHẤT (Không còn mảng xanh đậm pha trộn!)
                 // Nền biển hoàn toàn giữ 1 màu xanh tươi (_DeepColor), gợn sóng nổi lên nhờ ánh sáng trên sống sóng

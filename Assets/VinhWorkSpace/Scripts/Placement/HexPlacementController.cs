@@ -744,14 +744,27 @@ public class HexPlacementController : MonoBehaviour
                 var definition = island.Catalog.Find(island.ActiveIslandId);
                 var nature = definition.startingNature[Random.Range(0, definition.startingNature.Length)];
                 for (int i = 0; i < 3; i++) { CardDeskController.Instance.AddRewardCard(nature); grantedKit.Add(nature); }
-                var supplies = definition.startingTools ?? new[] { definition.rainCard };
+                var supplies = new List<CardData>();
+                if (definition.allowsRain && definition.rainCard != null)
+                    supplies.Add(definition.rainCard);
+                if (definition.startingTools != null)
+                {
+                    foreach (var tool in definition.startingTools)
+                    {
+                        if (tool != null && !supplies.Contains(tool))
+                            supplies.Add(tool);
+                    }
+                }
                 foreach (var supply in supplies)
                     if (supply != null && !supply.IsTerraformTool())
-                        for (int i = 0; i < definition.startingRain; i++)
+                    {
+                        int count = supply.IsRainbowSunbreak() ? Mathf.Min(2, definition.startingRain) : definition.startingRain;
+                        for (int i = 0; i < count; i++)
                         {
                             CardDeskController.Instance.AddRewardCard(supply);
                             grantedKit.Add(supply);
                         }
+                    }
             }
             else
             foreach (var card in landPlacementRewardCards)

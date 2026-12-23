@@ -38,6 +38,8 @@ internal static class TimeChecks
     private static int Main()
     {
         Run("[WF-02] Shared clock pause/focus gaps and wall-clock changes", Clock);
+        Run("Day/night boundaries, residual time and manual events", DayNightTransitions);
+        Run("Day/night pause, snapshot, offline freeze and invalid data", DayNightPersistence);
         Run("[TC-02-06] Countdown, suspension, cancellation and completion consumption", Countdown);
         Run("[WF-02/15] Intervals coalesce or count elapsed periods", Intervals);
         Run("[TC-02-01] Work time is explicitly credited, never gained offline", Work);
@@ -48,6 +50,80 @@ internal static class TimeChecks
         Run("[TC-02-06] Long and partitioned timer runs agree", Partitions);
         Console.WriteLine($"{checks} assertions; {failed} failed groups.");
         return failed == 0 ? 0 : 1;
+    }
+
+    private static void DayNightTransitions()
+    {
+        var source = new FakeTimeSource();
+        var clock = new GameClock(source);
+        var cycle = new DayNightCycleService(clock, 10, 6);
+        var events = new List<(DayNightPhase, DayNightPhase, bool)>();
+        cycle.PhaseChanged += (from, to, manual) => events.Add((from, to, manual));
+        Equal(10, cycle.Read().remainingSeconds, "full day");
+        source.Advance(10);
+        cycle.Tick();
+        Assert(events.Count == 1 && events[0] == (DayNightPhase.Day, DayNightPhase.Night, false), "natural boundary");
+        Equal(6, cycle.Read().remainingSeconds, "full night");
+        source.Advance(7.5);
+        Equal(8.5, cycle.Read().remainingSeconds, "read settles excess into day");
+        Assert(events[1] == (DayNightPhase.Night, DayNightPhase.Day, false), "natural dawn");
+        source.Advance(1);
+        cycle.AdvanceBySeconds(24);
+        Equal(5.5, cycle.Read().remainingSeconds, "jump settles real time and multiple phases");
+        Assert(events.Count == 5 && cycle.Read().phase == DayNightPhase.Night, "one event per boundary");
+        Equal(18.5, clock.Read().GameSeconds, "jump does not advance the shared clock");
+        cycle.ForceFlip();
+        Assert(events[5] == (DayNightPhase.Night, DayNightPhase.Day, true), "manual flip");
+        Equal(10, cycle.Read().remainingSeconds, "manual reset");
+        cycle.AdvanceBySeconds(2);
+        cycle.ForceFlip(DayNightPhase.Day);
+        Equal(10, cycle.Read().remainingSeconds, "explicit same-phase reset");
+        Assert(events.Count == 6, "same phase is not a transition");
+        cycle.ForceFlip(DayNightPhase.Night);
+        Equal(6, cycle.Read().remainingSeconds, "explicit target");
+        Assert(events[6] == (DayNightPhase.Day, DayNightPhase.Night, true), "explicit manual event");
+    }
+
+    private static void DayNightPersistence()
+    {
+        var source = new FakeTimeSource();
+        var clock = new GameClock(source);
+        var cycle = new DayNightCycleService(clock);
+        Equal(210, cycle.Read().remainingSeconds, "default day");
+        source.Advance(211.25);
+        clock.SetPaused(true);
+        cycle.AdvanceBySeconds(90);
+        cycle.ForceFlip();
+        source.Advance(10000);
+        Assert(cycle.Read().phase == DayNightPhase.Night, "paused changes blocked");
+        Equal(208.75, cycle.Read().remainingSeconds, "final pre-pause segment counted exactly once");
+        clock.SetPaused(false);
+        source.Advance(2);
+        source.UtcSeconds += 86400;
+        var saved = cycle.Capture();
+        Equal(206.75, saved.remainingSeconds, "resume has no debt or UTC drift");
+        source.Advance(86400);
+        var restored = new DayNightCycleService(clock);
+        int changes = 0;
+        restored.PhaseChanged += (_, _, _) => changes++;
+        source.Advance(500);
+        restored.Restore(JsonSerializer.Deserialize<DayNightCycleSnapshot>(JsonSerializer.Serialize(saved, Json), Json));
+        Equal(206.75, restored.Read().remainingSeconds, "restore ignores offline and rebases");
+        Assert(restored.Read().phase == DayNightPhase.Night && changes == 0, "restore is not a flip");
+        source.Advance(2.25);
+        Equal(204.5, restored.Read().remainingSeconds, "continues from snapshot");
+        foreach (double bad in new[] { -1d, 0, double.NaN, double.PositiveInfinity, 211 })
+        {
+            restored.Restore(new DayNightCycleSnapshot { phase = DayNightPhase.Night, remainingSeconds = bad });
+            Equal(210, restored.Read().remainingSeconds, "invalid remaining falls back to full duration");
+        }
+        restored.Restore(new DayNightCycleSnapshot { phase = (DayNightPhase)42, remainingSeconds = 10 });
+        Assert(restored.Read().phase == DayNightPhase.Day && restored.Read().remainingSeconds == 210, "invalid phase defaults");
+        Throws<ArgumentOutOfRangeException>(() => new DayNightCycleService(clock, 0), "zero day");
+        Throws<ArgumentOutOfRangeException>(() => new DayNightCycleService(clock, 10, double.NaN), "invalid night");
+        Throws<ArgumentOutOfRangeException>(() => cycle.AdvanceBySeconds(-1), "negative debug jump");
+        Throws<ArgumentOutOfRangeException>(() => cycle.AdvanceBySeconds(double.PositiveInfinity), "infinite jump");
+        Throws<ArgumentOutOfRangeException>(() => cycle.ForceFlip((DayNightPhase)8), "invalid target");
     }
 
     private static void Clock()
