@@ -56,6 +56,21 @@ public static class ApiClient
         }
     }
 
+    // Pages opened in the player's browser (guide, rewarded ad, terms) use the site players sign in to,
+    // so the browser shows one address. API calls stay on BaseUrl.
+    private const string PublicWebUrl = "https://lumiworld.id.vn";
+
+    public static string WebUrl
+    {
+        get
+        {
+#if UNITY_EDITOR
+            if (LauncherLogin.TestServer != null) return LauncherLogin.TestServer;
+#endif
+            return PublicWebUrl;
+        }
+    }
+
     public static IEnumerator Post<TRequest, TResponse>(
         string path,
         TRequest body,

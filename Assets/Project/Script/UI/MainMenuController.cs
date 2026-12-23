@@ -425,7 +425,7 @@ public class MainMenuController : MonoBehaviour
 
         if (online)
         {
-            Application.OpenURL(server + TutorialSection);
+            Application.OpenURL(ApiClient.WebUrl + TutorialSection);
             yield break;
         }
 
