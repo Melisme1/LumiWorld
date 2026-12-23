@@ -19,7 +19,7 @@ static class CareChecks
     {
         public readonly ResourceProductionCatalog catalog = new ResourceProductionCatalog();
         public readonly HabitatState habitat = new HabitatState { habitatId = "h", islandId = "i", natureCardId = "leafwood", affinity = BiomeAffinity.Leafwood, island = HabitatIsland.Starter };
-        public readonly ProductionRuntimeSettings settings = new ProductionRuntimeSettings { tier1BufferCap = 10000, tier2BufferCap = 10000 };
+        public readonly ProductionRuntimeSettings settings = new ProductionRuntimeSettings { tier1UnitsPerInterval = 20f, tier1IntervalSeconds = 10f, tier1BufferCap = 10000, tier2BufferCap = 10000 };
         public readonly CareProductionSimulation sim = new CareProductionSimulation(new ProductionLedger(), 0);
         public CreatureCareRules rules = new CreatureCareRules(60, 90, 120, 50, 10);
         public CreatureFoodRules foods = new CreatureFoodRules(new[] { new CreatureFoodRule(Food, 2) }, null);

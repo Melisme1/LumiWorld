@@ -61,7 +61,7 @@ public readonly struct HexCoordinates : IEquatable<HexCoordinates>
 public enum CardRarity { Common = 0, Epic = 1, Legend = 2 }
 public enum AnimalLocomotionType { Ground = 0, Flying = 1, Swimming = 2, Amphibian = 3 }
 public class ResourceData : UnityEngine.Object { public string resourceID; public string resourceName = "Wood"; public int maxStackSize = 10000; }
-public class AnimalSpeciesData { public string speciesID; }
+public class AnimalSpeciesData { public string speciesID; public LumiWorld.Acs.EcologicalTemperament ecologicalTemperament = LumiWorld.Acs.EcologicalTemperament.Neutral; }
 public class CardData
 {
     public string cardID;
@@ -144,6 +144,8 @@ public static class BreedingManager
 }
 namespace LumiWorld.Acs
 {
+    public enum EcologicalTemperament { Neutral = 0, Passive = 1, Aggressive = 2 }
+
     public class HabitatPlacementIdentity
     {
         public string PlacementId;
