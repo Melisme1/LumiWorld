@@ -38,6 +38,9 @@ public class MarketSync : MonoBehaviour
     private static int maxCardsPerListing = DefaultMaxCards;
     private static int tradeMaxCardsPerSide = DefaultMaxCards;
 
+    // Giá gốc thẻ thú theo mã chợ ("card.creature_x"), lấy từ marketCardBaseValues của /config
+    private static readonly Dictionary<string, int> cardBaseValues = new Dictionary<string, int>(StringComparer.Ordinal);
+
     // Các opKey đang được gửi, để một thao tác không gửi hai lượt cùng lúc
     private static readonly HashSet<string> inFlight = new HashSet<string>();
 
@@ -46,6 +49,19 @@ public class MarketSync : MonoBehaviour
     public static int ListingHours => listingHours;
     public static int MaxCardsPerListing => maxCardsPerListing;
     public static int TradeMaxCardsPerSide => tradeMaxCardsPerSide;
+
+    /// <summary>
+    /// Giá gốc server dùng cho thẻ có mã chợ marketId. Chưa đọc được /config hoặc server chưa có giá
+    /// cho thẻ đó thì trả false để nơi gọi dùng cách tính cũ.
+    /// </summary>
+    /// <summary>Phát khi bảng giá gốc thẻ lấy từ /config vừa tới hoặc có giá đổi.</summary>
+    public static event Action CardBaseValuesChanged;
+
+    public static bool TryGetCardBaseValue(string marketId, out int baseValue)
+    {
+        baseValue = 0;
+        return !string.IsNullOrEmpty(marketId) && cardBaseValues.TryGetValue(marketId, out baseValue) && baseValue > 0;
+    }
 
     public static MarketSync Instance
     {
@@ -62,6 +78,8 @@ public class MarketSync : MonoBehaviour
     {
         _instance = null;
         inFlight.Clear();
+        cardBaseValues.Clear();
+        CardBaseValuesChanged = null;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -104,6 +122,26 @@ public class MarketSync : MonoBehaviour
                 if (config.marketMaxPriceFactor > 0f) maxPriceFactor = config.marketMaxPriceFactor;
                 if (config.marketMaxCardsPerListing > 0) maxCardsPerListing = config.marketMaxCardsPerListing;
                 if (config.tradeMaxCardsPerSide > 0) tradeMaxCardsPerSide = config.tradeMaxCardsPerSide;
+                // Server cũ không gửi trường này: giữ nguyên bảng đã có (nếu có)
+                if (config.marketCardBaseValues != null && config.marketCardBaseValues.Length > 0)
+                {
+                    var fresh = new Dictionary<string, int>(StringComparer.Ordinal);
+                    foreach (MarketCardBaseValueDto card in config.marketCardBaseValues)
+                        if (card != null && !string.IsNullOrEmpty(card.id) && card.baseValue > 0)
+                            fresh[card.id] = card.baseValue;
+
+                    bool changed = fresh.Count != cardBaseValues.Count;
+                    if (!changed)
+                        foreach (KeyValuePair<string, int> kv in fresh)
+                            if (!cardBaseValues.TryGetValue(kv.Key, out int old) || old != kv.Value) { changed = true; break; }
+
+                    if (changed)
+                    {
+                        cardBaseValues.Clear();
+                        foreach (KeyValuePair<string, int> kv in fresh) cardBaseValues[kv.Key] = kv.Value;
+                        CardBaseValuesChanged?.Invoke();
+                    }
+                }
             },
             error => Debug.LogWarning($"[LumiWorld Chợ] Không đọc được tham số chợ, dùng mặc định: {error}"));
     }

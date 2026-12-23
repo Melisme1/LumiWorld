@@ -222,6 +222,7 @@ public class CreationLabUI : MonoBehaviour
     private Coroutine adRoutine;
     // Vé quảng cáo đang chờ (null = không có); Completed = server xác nhận đã xem đủ, được claim
     private string adTicketId;
+    private string adTicketWatchUrl;
     private bool adTicketCompleted;
     private bool adClaiming;
     private int adTicketChamberIndex = -1;
@@ -283,6 +284,8 @@ public class CreationLabUI : MonoBehaviour
             adVideoPlayer.errorReceived -= OnAdVideoError;
         }
         StopSpotlightVideo();
+        // Đổi scene khi vé web còn chờ: cất lại để màn sau hỏi tiếp, không mất lượt đã xem
+        if (adTicketId != null) ParkAdTicket(adTicketId, adTicketWatchUrl, adTicketChamberIndex);
         ForgetAdTicket();
         if (adVideoRenderTexture != null)
         {
@@ -469,6 +472,9 @@ public class CreationLabUI : MonoBehaviour
 
     public void Close()
     {
+        // Đóng panel khi đang chờ quảng cáo: xử lý như bấm X (hỏi vé lần cuối, cất vé); chưa có vé thì bỏ yêu cầu xin vé
+        if (adOverlay != null && adOverlay.activeSelf) OnAdCancelled();
+        else if (adTicketId == null && adRoutine != null) { StopCoroutine(adRoutine); adRoutine = null; }
         if (infoNoticeObj != null && infoNoticeObj.activeSelf) ShowInfoNotice(false);
         if (congratsPopup != null && congratsPopup.activeSelf) congratsPopup.SetActive(false);
         if (speedUpDialog != null && speedUpDialog.activeSelf) speedUpDialog.SetActive(false);
@@ -3591,8 +3597,88 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
+        if (adClaiming || adCancelChecking) return;
         if (adRoutine != null) StopCoroutine(adRoutine);
+        // Vé cũ còn đang chờ (đóng cửa sổ khi đang xem dở): xem tiếp vé đó cho buồng đã xin, không xin vé mới
+        // (xin vé mới làm vé đang xem dở hết hạn)
+        if (parkedAdTicketId != null)
+        {
+            adRoutine = StartCoroutine(ResumeParkedAdTicket(openPage: true));
+            return;
+        }
         adRoutine = StartCoroutine(RequestAdTicketRoutine());
+    }
+
+    // Vé web đã mở nhưng người chơi đóng cửa sổ chờ trước khi server báo Completed.
+    // Static để còn giữ khi đổi scene; vé hết hạn trên server sau ads.ticketMinutes.
+    private static string parkedAdTicketId, parkedAdWatchUrl;
+    private static int parkedAdChamber = -1;
+    private bool adPollNow;
+
+    private static void ParkAdTicket(string ticketId, string watchUrl, int chamberIndex)
+    {
+        parkedAdTicketId = ticketId;
+        parkedAdWatchUrl = watchUrl;
+        parkedAdChamber = chamberIndex;
+    }
+
+    private static void ClearParkedAdTicket()
+    {
+        parkedAdTicketId = parkedAdWatchUrl = null;
+        parkedAdChamber = -1;
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (!focused || !isActiveAndEnabled) return;
+        // Quay lại từ trình duyệt: hỏi vé ngay, không chờ hết nhịp hỏi vòng
+        if (adTicketId != null && !adTicketCompleted) adPollNow = true;
+        else if (adTicketId == null && parkedAdTicketId != null && adRoutine == null && !adClaiming)
+            adRoutine = StartCoroutine(ResumeParkedAdTicket(openPage: false));
+    }
+
+    /// <summary>Hỏi lại vé đã cất: Completed thì nhận thưởng cho đúng buồng đã xin vé, còn hạn thì xem tiếp, hết hạn thì bỏ.</summary>
+    private IEnumerator ResumeParkedAdTicket(bool openPage)
+    {
+        string ticketId = parkedAdTicketId, watchUrl = parkedAdWatchUrl;
+        int chamberIndex = parkedAdChamber;
+        AdTicketStatus status = null;
+        ApiError failure = null;
+        yield return ApiClient.Get<AdTicketStatus>(
+            "/api/v1/ads/tickets/" + ticketId, true, s => status = s, e => failure = e);
+        adRoutine = null;
+        if (this == null || ticketId != parkedAdTicketId || adTicketId != null) yield break;
+
+        if (status == null && failure != null && (failure.IsNetworkError || failure.StatusCode == 429 || failure.StatusCode >= 500))
+        {
+            if (openPage) GameDialogUI.ShowNotice(DescribeAdError(failure), title: "Speed Up");
+            yield break;
+        }
+        ClearParkedAdTicket();
+        if (status == null || (status.status != "Completed" && status.status != "Issued" && status.status != "Started"))
+        {
+            // Hết hạn, đã nhận hoặc không còn: xin vé mới nếu người chơi vừa bấm xem quảng cáo
+            if (openPage) adRoutine = StartCoroutine(RequestAdTicketRoutine());
+            yield break;
+        }
+
+        bool completed = status.status == "Completed";
+        if (!completed && !openPage && (window == null || !window.activeInHierarchy))
+        {
+            ParkAdTicket(ticketId, watchUrl, chamberIndex);
+            yield break;
+        }
+        adTicketId = ticketId;
+        adTicketChamberIndex = chamberIndex;
+        adTicketWatchUrl = watchUrl;
+        adTicketCompleted = completed;
+        if (adTicketCompleted)
+        {
+            yield return ClaimAdTicketRoutine();
+            yield break;
+        }
+        if (openPage && !string.IsNullOrEmpty(watchUrl)) Application.OpenURL(watchUrl);
+        StartAdSequence(playLocalVideo: false);
     }
 
     // ─────────────── Quảng cáo có thưởng: vé do server cấp (POST /api/v1/ads/tickets) ───────────────
@@ -3643,8 +3729,9 @@ public class CreationLabUI : MonoBehaviour
         adTicketCompleted = false;
         adTicketChamberIndex = chamberIndex;
 
-        // Trang /xem-quang-cao/ chạy cùng server game đang nối; vé nằm sau dấu # của watchUrl
-        Application.OpenURL(ApiClient.BaseUrl.TrimEnd('/') + ticket.watchUrl);
+        // Trang /xem-quang-cao/ mở trên website chính (cùng backend với API game); vé nằm sau dấu # của watchUrl
+        adTicketWatchUrl = ApiClient.WebUrl + ticket.watchUrl;
+        Application.OpenURL(adTicketWatchUrl);
         StartAdSequence(playLocalVideo: false);
     }
 
@@ -3676,6 +3763,7 @@ public class CreationLabUI : MonoBehaviour
     private void ForgetAdTicket()
     {
         adTicketId = null;
+        adTicketWatchUrl = null;
         adTicketCompleted = false;
         adClaiming = false;
         adTicketChamberIndex = -1;
@@ -3706,7 +3794,10 @@ public class CreationLabUI : MonoBehaviour
                 yield break;
             }
 
-            yield return new WaitForSecondsRealtime(AdPollSeconds);
+            // Lấy lại focus (OnApplicationFocus) thì hỏi ngay, không chờ hết nhịp
+            float nextPoll = Time.realtimeSinceStartup + AdPollSeconds;
+            while (!adPollNow && Time.realtimeSinceStartup < nextPoll) yield return null;
+            adPollNow = false;
         }
     }
 
@@ -3729,9 +3820,15 @@ public class CreationLabUI : MonoBehaviour
         if (this == null) yield break;
         adClaiming = false;
 
-        if (!claimed && failure != null && (failure.IsNetworkError || failure.StatusCode >= 500))
+        if (!claimed && failure != null && (failure.IsNetworkError || failure.StatusCode == 429 || failure.StatusCode >= 500))
         {
-            // Lỗi mạng: giữ vé, cho bấm Claim lại
+            // Lỗi mạng: giữ vé, cho bấm Claim lại; nút Claim không hiện (panel đóng) thì cất vé, lần focus sau nhận tiếp
+            if (adOverlay == null || !adOverlay.activeInHierarchy)
+            {
+                ParkAdTicket(ticketId, adTicketWatchUrl, chamberIndex);
+                ForgetAdTicket();
+                yield break;
+            }
             if (btnAdSkip != null) btnAdSkip.interactable = true;
             if (adSkipLabel != null) adSkipLabel.text = "<b>Claim Reward</b>";
             GameDialogUI.ShowNotice(DescribeAdError(failure), title: "Speed Up");
@@ -3902,7 +3999,8 @@ public class CreationLabUI : MonoBehaviour
                 adProgressBar.transform.parent.gameObject.SetActive(false);
 
             if (adFallbackHeadline != null) adFallbackHeadline.text = "<b>WAITING FOR SPONSOR AD</b>";
-            if (adFallbackSubhead != null) adFallbackSubhead.text = "Click <b>\"Mở quảng cáo\"</b> on the page that opened in your browser and finish the countdown.";
+            // Tên nút phải khớp trang /xem-quang-cao/ (watch-ad.js): "Xem quảng cáo ↗" hoặc "Chỉ chờ"
+            if (adFallbackSubhead != null) adFallbackSubhead.text = "On the page that opened in your browser, click <b>\"Xem quảng cáo\"</b> (or <b>\"Chỉ chờ\"</b>) and keep it open until the countdown finishes.";
             if (adFallbackFeatures != null) adFallbackFeatures.text = "The reward unlocks once the server confirms the ad was watched.";
             if (adFooterText != null) adFooterText.text = "<i>Complete the sponsor countdown in your browser to claim your speed up!</i>";
 
@@ -4020,17 +4118,58 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        bool hadTicket = adTicketId != null;
-        ForgetAdTicket();
         if (adRoutine != null)
         {
             StopCoroutine(adRoutine);
             adRoutine = null;
         }
+
+        // Vé web chưa thấy Completed: lần hỏi vòng kế tiếp có thể chưa tới (2,5 giây) dù trang web đã xem xong.
+        // Hỏi server lần cuối trước khi bỏ vé, để người chơi bấm X ngay khi quay lại game vẫn nhận được thưởng.
+        if (adTicketId != null)
+        {
+            if (!adCancelChecking) StartCoroutine(CancelAdTicketRoutine());
+            return;
+        }
+
+        CloseAdOverlay(false);
+    }
+
+    private bool adCancelChecking;
+
+    private IEnumerator CancelAdTicketRoutine()
+    {
+        adCancelChecking = true;
+        if (btnAdCloseEarly != null) btnAdCloseEarly.interactable = false;
+        string ticketId = adTicketId;
+        AdTicketStatus status = null;
+        yield return ApiClient.Get<AdTicketStatus>(
+            "/api/v1/ads/tickets/" + ticketId, true, s => status = s, _ => { });
+        adCancelChecking = false;
+        if (this == null) yield break;
+        if (btnAdCloseEarly != null) btnAdCloseEarly.interactable = true;
+        if (ticketId != adTicketId) yield break;
+
+        if (status != null && status.status == "Completed")
+        {
+            adTicketCompleted = true;
+            yield return ClaimAdTicketRoutine();
+            yield break;
+        }
+
+        // Còn hạn (hoặc chưa hỏi được vì mất mạng): cất vé lại, xem xong trên web rồi quay lại game vẫn nhận được
+        bool stillOpen = status == null || status.status == "Issued" || status.status == "Started";
+        if (stillOpen) ParkAdTicket(adTicketId, adTicketWatchUrl, adTicketChamberIndex);
+        CloseAdOverlay(stillOpen);
+    }
+
+    private void CloseAdOverlay(bool parked)
+    {
+        ForgetAdTicket();
         StopSpotlightVideo();
         if (adOverlay != null) adOverlay.SetActive(false);
-        if (hadTicket)
-            GameDialogUI.ShowNotice("Ad cancelled. Finish the sponsor ad in your browser to claim the reward.");
+        if (parked)
+            GameDialogUI.ShowNotice("Ad paused. Finish the countdown in your browser, then come back: the speed up is claimed automatically.");
     }
 
     private void ApplySpeedUpBoost(string sourceLabel, int chamberIndex = -1)

@@ -181,6 +181,8 @@ public class MarketUI : MonoBehaviour
     private int _sellQty = 1;
     private int _sellTotalPrice;
     private bool _suppressPriceInputCallback;
+    // Người chơi đã tự gõ đổi giá (không phải giá gợi ý do SyncSellPriceDefaults điền)
+    private bool _sellPriceEdited;
     private bool _isCreatingListing;
     private string _sellFeedback = string.Empty;
     private bool _sellFeedbackError;
@@ -230,6 +232,8 @@ public class MarketUI : MonoBehaviour
             CurrencyWallet.Instance.OnBalanceChanged += HandleBalanceChanged;
         if (ResourceInventory.HasInstance)
             ResourceInventory.Instance.OnInventoryChanged += HandleInventoryChanged;
+        MarketSync.CardBaseValuesChanged -= HandleCardBaseValuesChanged;
+        MarketSync.CardBaseValuesChanged += HandleCardBaseValuesChanged;
     }
 
     private void OnDisable()
@@ -238,6 +242,57 @@ public class MarketUI : MonoBehaviour
             CurrencyWallet.Instance.OnBalanceChanged -= HandleBalanceChanged;
         if (ResourceInventory.HasInstance)
             ResourceInventory.Instance.OnInventoryChanged -= HandleInventoryChanged;
+        MarketSync.CardBaseValuesChanged -= HandleCardBaseValuesChanged;
+    }
+
+    /// <summary>
+    /// Bảng giá gốc thẻ từ /config vừa tới hoặc đổi: làm mới mục bán thẻ đang mở để giá gốc và khoảng giá
+    /// khớp server. Giữ thẻ đang chọn và số lượng; giá chỉ giữ khi người chơi đã tự gõ và còn nằm trong
+    /// khoảng mới, còn giá gợi ý thì điền lại theo giá gốc mới.
+    /// </summary>
+    private void HandleCardBaseValuesChanged()
+    {
+        if (!IsOpen || _activeTab != MarketTab.Sell || _sellCategory != SellCategory.CreatureCards
+            || _isCreatingListing || _sellListContent == null)
+            return;
+
+        string keepId = _selectedSellMarketId;
+        int keepPrice = _sellTotalPrice;
+        bool keepEdited = _sellPriceEdited;
+
+        // Người chơi đang gõ giá: không ghi đè chữ đang gõ. Chỉ cập nhật giá gốc, khoảng giá và nút bán;
+        // OnSellPriceEndEdit sẽ kiểm tra lại theo khoảng mới khi gõ xong.
+        if (keepEdited && _sellPriceInput != null && _sellPriceInput.isFocused)
+        {
+            RefreshSellCatalog(false, syncPrice: false);
+            if (FindSelectedSellEntry()?.MarketId != keepId)
+            {
+                SyncSellPriceDefaults();
+                RefreshSellInspector();
+            }
+            return;
+        }
+
+        RefreshSellCatalog(false);   // điền lại giá gợi ý theo giá gốc mới
+        if (!keepEdited)
+            return;
+
+        SellableEntry entry = FindSelectedSellEntry();
+        if (entry == null || entry.MarketId != keepId)
+            return;
+        MarketSync.PriceRange(_sellQty, entry.BaseValue, out int min, out int max);
+        if (keepPrice < min || keepPrice > max)
+            return;
+
+        _sellTotalPrice = keepPrice;
+        _sellPriceEdited = true;
+        if (_sellPriceInput != null)
+        {
+            _suppressPriceInputCallback = true;
+            _sellPriceInput.text = _sellTotalPrice.ToString(CultureInfo.InvariantCulture);
+            _suppressPriceInputCallback = false;
+        }
+        RefreshSellInspector();
     }
 
     private void OnDestroy()
@@ -1077,7 +1132,7 @@ public class MarketUI : MonoBehaviour
             LumiWorldUITheme.SetSubTabActive(_sellCatBg[i], _sellCatIcon[i], _sellCatLabel[i], _sellCatShadow[i], i == (int)_sellCategory, darkActivePill: false);
     }
 
-    private void RefreshSellCatalog(bool resetScroll)
+    private void RefreshSellCatalog(bool resetScroll, bool syncPrice = true)
     {
         _sellEntries.Clear();
         ClearChildren(_sellListContent);
@@ -1154,7 +1209,8 @@ public class MarketUI : MonoBehaviour
         if (resetScroll && _sellScroll != null)
             _sellScroll.verticalNormalizedPosition = 1f;
 
-        SyncSellPriceDefaults();
+        if (syncPrice)
+            SyncSellPriceDefaults();
         RefreshSellInspector();
     }
 
@@ -1204,9 +1260,11 @@ public class MarketUI : MonoBehaviour
             if (string.IsNullOrEmpty(mId))
                 continue;
 
-            // Server đồng bộ thẻ sinh vật theo base value chuẩn 50 coins (khoảng 25 - 150 coins / lá)
-            // thay vì lấy shopPrice (95, 170...) khiến UI hiển thị vượt mức server cho phép.
-            int baseVal = card.shopPrice > 0 ? Mathf.Min(card.shopPrice, 50) : 50;
+            // Giá gốc lấy đúng bảng server gửi trong /config (thẻ hiếm, lai có giá 60/90/150/250...).
+            // Chưa có bảng (server cũ, mất mạng) thì dùng cách cũ: tối đa 50 Coins, không lấy shopPrice.
+            int baseVal = MarketSync.TryGetCardBaseValue(mId, out int serverBase)
+                ? serverBase
+                : card.shopPrice > 0 ? Mathf.Min(card.shopPrice, 50) : 50;
 
             _sellEntries.Add(new SellableEntry
             {
@@ -1245,6 +1303,7 @@ public class MarketUI : MonoBehaviour
         _sellQty = Mathf.Clamp(_sellQty, 1, Mathf.Max(1, entry.MaxPerListing));
         MarketSync.PriceRange(_sellQty, entry.BaseValue, out int min, out int max);
         _sellTotalPrice = Mathf.Clamp(_sellQty * entry.BaseValue, min, max);
+        _sellPriceEdited = false;
 
         if (_sellPriceInput != null)
         {
@@ -1287,6 +1346,8 @@ public class MarketUI : MonoBehaviour
         if (_suppressPriceInputCallback)
             return;
 
+        // onValueChanged chỉ phát khi nội dung ô thật sự đổi; rời ô nhập không tính là sửa giá
+        _sellPriceEdited = true;
         if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed))
             _sellTotalPrice = Mathf.Max(0, parsed);
         else
@@ -1306,7 +1367,11 @@ public class MarketUI : MonoBehaviour
 
         MarketSync.PriceRange(_sellQty, entry.BaseValue, out int min, out int max);
         if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed))
+        {
+            // Ô trống hoặc không phải số: game tự điền giá gợi ý, không coi là giá người chơi chọn
             parsed = _sellQty * entry.BaseValue;
+            _sellPriceEdited = false;
+        }
 
         _sellTotalPrice = Mathf.Clamp(parsed, min, max);
         _suppressPriceInputCallback = true;
