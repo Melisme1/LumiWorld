@@ -123,6 +123,18 @@ public class CreationLabUI : MonoBehaviour
     private TextMeshProUGUI slotParentBNameLbl;
     private Button slotParentABtn;
     private Button slotParentBBtn;
+    // Breeding Setup stat rows: right edge of the values and the room they have before reaching the labels.
+    private const float StatValueRight = 174f;
+    private const float StatValueWidth = 226f;
+
+    private static void FitStatValue(TextMeshProUGUI label, float minSize, float maxSize)
+    {
+        label.enableAutoSizing = true;
+        label.fontSizeMin = minSize;
+        label.fontSizeMax = maxSize;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+    }
+
     private TextMeshProUGUI valSuccessRateText;
     private TextMeshProUGUI valDurationText;
     private TextMeshProUGUI valCostText;
@@ -1271,45 +1283,45 @@ public class CreationLabUI : MonoBehaviour
             () => SelectCatalyst(BreedingCatalystType.Gold), out btnCatalystGold, out bgCatalystGold, out lblCatalystGold);
 
         // Dynamic Stat Values aligned directly onto pre-printed panel lines (NO extra white box!)
-        // All three values left-align at X = 110f so the digit '8', digit '0', and coin icon form a clean vertical column:
-        // 1. Success Rate value: Shifted left to X = 60f so it sits comfortably inside the panel without touching the right border
-        valSuccessRateText = EconomyHUD.CreateText("Val_Success", rightCol, 13f, GreenSuccess, TextAlignmentOptions.MidlineLeft);
+        // All three values right-align at StatValueRight, so longer text grows left into the empty space
+        // between label and value instead of spilling past the panel's right border.
+        // 1. Success Rate value
+        valSuccessRateText = EconomyHUD.CreateText("Val_Success", rightCol, 13f, GreenSuccess, TextAlignmentOptions.MidlineRight);
         valSuccessRateText.rectTransform.anchorMin = valSuccessRateText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        valSuccessRateText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        valSuccessRateText.rectTransform.anchoredPosition = new Vector2(60f, -51f);
-        valSuccessRateText.rectTransform.sizeDelta = new Vector2(115f, 24f);
-        valSuccessRateText.enableAutoSizing = true;
-        valSuccessRateText.fontSizeMin = 9f;
-        valSuccessRateText.fontSizeMax = 13f;
-        valSuccessRateText.textWrappingMode = TextWrappingModes.NoWrap;
+        valSuccessRateText.rectTransform.pivot = new Vector2(1f, 0.5f);
+        valSuccessRateText.rectTransform.anchoredPosition = new Vector2(StatValueRight, -51f);
+        valSuccessRateText.rectTransform.sizeDelta = new Vector2(StatValueWidth, 24f);
+        FitStatValue(valSuccessRateText, 9f, 13f);
         valSuccessRateText.text = "";
 
-        // 2. Duration value (Aligned onto Line 2 at Y = -86f, starts at X = 110f)
-        valDurationText = EconomyHUD.CreateText("Val_Duration", rightCol, 14f, TextDark, TextAlignmentOptions.MidlineLeft);
+        // 2. Duration value (Line 2 at Y = -86f)
+        valDurationText = EconomyHUD.CreateText("Val_Duration", rightCol, 14f, TextDark, TextAlignmentOptions.MidlineRight);
         valDurationText.rectTransform.anchorMin = valDurationText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        valDurationText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        valDurationText.rectTransform.anchoredPosition = new Vector2(110f, -86f);
-        valDurationText.rectTransform.sizeDelta = new Vector2(80f, 24f);
+        valDurationText.rectTransform.pivot = new Vector2(1f, 0.5f);
+        valDurationText.rectTransform.anchoredPosition = new Vector2(StatValueRight, -86f);
+        valDurationText.rectTransform.sizeDelta = new Vector2(StatValueWidth, 24f);
+        FitStatValue(valDurationText, 9f, 14f);
         valDurationText.text = "";
 
-        // 3. Cost value with Official Coin Sprite (Shifted UP to Y = -115f, coin starts at X = 110f, 50 starts at X = 133f)
+        // 3. Cost value with Official Coin Sprite (Y = -115f; the coin is placed just left of the number)
         coinIconObj = new GameObject("CoinIcon", typeof(RectTransform), typeof(Image));
         coinIconObj.transform.SetParent(rightCol, false);
         RectTransform coinIconRt = coinIconObj.GetComponent<RectTransform>();
         coinIconRt.anchorMin = coinIconRt.anchorMax = new Vector2(0.5f, 0.5f);
-        coinIconRt.pivot = new Vector2(0f, 0.5f);
-        coinIconRt.anchoredPosition = new Vector2(110f, -115f);
+        coinIconRt.pivot = new Vector2(1f, 0.5f);
+        coinIconRt.anchoredPosition = new Vector2(StatValueRight - 24f, -115f);
         coinIconRt.sizeDelta = new Vector2(20f, 20f);
         Image coinIconImg = coinIconObj.GetComponent<Image>();
         coinIconImg.sprite = EconomyHUD.CoinSprite;
         coinIconImg.preserveAspect = true;
         coinIconObj.SetActive(false);
 
-        valCostText = EconomyHUD.CreateText("Val_Cost", rightCol, 15f, GoldColor, TextAlignmentOptions.MidlineLeft);
+        valCostText = EconomyHUD.CreateText("Val_Cost", rightCol, 15f, GoldColor, TextAlignmentOptions.MidlineRight);
         valCostText.rectTransform.anchorMin = valCostText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        valCostText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        valCostText.rectTransform.anchoredPosition = new Vector2(133f, -115f);
-        valCostText.rectTransform.sizeDelta = new Vector2(40f, 24f);
+        valCostText.rectTransform.pivot = new Vector2(1f, 0.5f);
+        valCostText.rectTransform.anchoredPosition = new Vector2(StatValueRight, -115f);
+        valCostText.rectTransform.sizeDelta = new Vector2(StatValueWidth, 24f);
+        FitStatValue(valCostText, 9f, 15f);
         valCostText.text = "";
 
         // Button "Confirm Breed" placed right below Cost line inside the panel
@@ -2707,7 +2719,13 @@ public class CreationLabUI : MonoBehaviour
             if (valSuccessRateText != null) valSuccessRateText.text = activeRecipe.GetSuccessRateSummary(selectedCatalyst);
             if (valDurationText != null)    valDurationText.text = $"<b>{durStr}</b>";
             if (valCostText != null)        valCostText.text = $"<b>{activeRecipe.feeCoins}</b>";
-            if (coinIconObj != null)        coinIconObj.SetActive(true);
+            if (coinIconObj != null)
+            {
+                coinIconObj.SetActive(true);
+                if (valCostText != null)
+                    ((RectTransform)coinIconObj.transform).anchoredPosition =
+                        new Vector2(StatValueRight - valCostText.GetPreferredValues(valCostText.text).x - 4f, -115f);
+            }
         }
         else
         {
