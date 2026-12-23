@@ -30,7 +30,7 @@ MonoBehaviour:
   - kind: Hailstorm
     art: {fileID: 21300000, guid: 8f0f3bfced575de4faedbf33c9d01912, type: 3}
   - kind: RainSquall
-    art: {fileID: 21300000, guid: 64e6b4d4c26863c468a604198fcb2179, type: 3}
+    art: {fileID: -108688169, guid: 504f359eca118ce4982d5d70ff72b206, type: 3}
   - kind: Drought
     art: {fileID: 21300000, guid: 4c2a45ae18a5960438d540e97bdb0758, type: 3}
   - kind: DampMist
