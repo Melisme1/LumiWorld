@@ -213,6 +213,7 @@ namespace LumiWorld.Acs
         public bool isBurned;
         public bool hasObstacle;
         public bool isFrozenRuins;
+        public bool isSolumbraRuins;
         public bool isChilled;
         public int chillSourceCount;
         public float chillIntensity;
@@ -234,6 +235,7 @@ namespace LumiWorld.Acs
         public static bool IsFrostIceBlock(TileDisasterState state) => false;
         public static bool HasActiveSunbreakCurableDisaster(TileDisasterState state) => false;
         public static bool HasActiveFrostDisaster(TileDisasterState state) => false;
+        public static bool HasActiveSolumbraDisaster(TileDisasterState state) => false;
     }
     public class HabitatDefStub { public BiomeAffinity affinity; public HabitatIsland island = HabitatIsland.Wet; }
     public class HabitatCatalogStub
