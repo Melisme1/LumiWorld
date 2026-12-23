@@ -42,9 +42,11 @@ const settingsNames={
   "trade.offerHours": "Hạn đề nghị (giờ)",
   "world.maxTiles": "Số ô tối đa"
 };
+const obstacleNames={ForestFire:"Cháy rừng",Cyclone:"Lốc xoáy",Drought:"Hạn hán",Sandstorm:"Bão cát",Heatwave:"Sóng nhiệt",
+  VolcanicEruption:"Núi lửa phun",FrostGale:"Gió rét",Blizzard:"Bão tuyết",Hailstorm:"Mưa đá"};
 const label=k=>settingsNames[k]||"Giá cơ sở · "+k.split(".").at(-1);
 const show=v=>v===""?"Để trống":v==="true"?"Bật":v==="false"?"Tắt":
-  /^(ForestFire|Cyclone)(,(ForestFire|Cyclone))?$/.test(v)?v.split(",").map(k=>k==="ForestFire"?"Cháy rừng":"Lốc xoáy").join(", "):v;
+  /^[A-Za-z]+(,[A-Za-z]+)*$/.test(v)&&v.split(",").every(k=>obstacleNames[k])?v.split(",").map(k=>obstacleNames[k]).join(", "):v;
 let last=0,lastPanel="",state="loading",group="game";
 function service(){
   const el=$("service-state");
@@ -135,9 +137,9 @@ function edit(item,items,source){
   const related=key.includes("PriceFactor")?["market.minPriceFactor","market.maxPriceFactor"]:
     ["ads.ticketMinutes","ads.watchSeconds"].includes(key)?["ads.ticketMinutes","ads.watchSeconds"]:[];
   const pair=items.find(i=>related.includes(i.key)&&i.key!==key);
-  const options=rule.type==="bool"?["true","false"]:rule.type==="kinds"?["ForestFire","Cyclone","ForestFire,Cyclone","Cyclone,ForestFire"]:null;
+  const options=rule.type==="bool"?["true","false"]:null;
   const action=source?"Khôi phục":"Chỉnh sửa";
-  const hint=rule.type==="int"?`Số nguyên từ ${rule.min} đến ${rule.max}`:rule.type==="factor"?"Lớn hơn 0 đến 100, dùng dấu chấm thập phân":rule.type==="url"?"Liên kết HTTPS hoặc để trống":"Chọn một giá trị";
+  const hint=rule.type==="int"?`Số nguyên từ ${rule.min} đến ${rule.max}`:rule.type==="factor"?"Lớn hơn 0 đến 100, dùng dấu chấm thập phân":rule.type==="url"?"Liên kết HTTPS hoặc để trống":rule.type==="kinds"?"Tên cách nhau bằng dấu phẩy: "+Object.keys(obstacleNames).join(","):"Chọn một giá trị";
   dialog.innerHTML=`<form id="cfg-form">
     <header><h2 id="edit-title">${action} cấu hình</h2>${pill(groups[rule.group])}</header>
     <div><b>${esc(label(key))}</b><small>${esc(key)} · Phiên bản ${esc(version)}</small></div>

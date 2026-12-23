@@ -6,7 +6,7 @@ import {overview,reports} from "./overview.js?v=15";
 import {wireOperations,loadBoard,showSessions} from "./operations.js?v=15";
 import {cases} from "./moderation.js?v=15";
 import {commerce} from "./commerce.js?v=15";
-import {loadConfig} from "./settings.js?v=15";
+import {loadConfig} from "./settings.js?v=16";
 let me=null;
 const pendingKey = "lumi.admin.proof";
 const params = new URLSearchParams(location.hash.slice(1));
@@ -19,16 +19,29 @@ function message(text) {
   $("login-error").textContent = text;
 }
 const webKey = "lumi.admin.web";
-// Return to the website the admin came from, only if the server lists that exact origin.
+// Exact website origins of the live admin, used before (or without) the server's entry answer.
+const liveWebs = location.origin === "https://lumiworld-admin-tanh.vercel.app"
+  ? ["https://lumiworld.id.vn", "https://lumiworld-tanh.vercel.app"] : [];
+// Return to the website the admin came from, only if it is one of the exact listed origins.
+// Blocked storage must not stop the page: the links then lead to the default website.
+function savedWeb() { try { return sessionStorage.getItem(webKey); } catch { return null; } }
 function home() {
-  const saved = sessionStorage.getItem(webKey);
+  const saved = savedWeb();
+  if (!entry) return liveWebs.includes(saved) ? saved : liveWebs[0];
   return Array.isArray(entry.webs) && entry.webs.includes(saved) ? saved : entry.web;
+}
+function setHomeLinks() {
+  const web = home();
+  if (web) $("back").href = $("cancel").href = web + "/tai-khoan/";
 }
 function toWeb() { location.replace(home() + "/tai-khoan/?admin=1"); }
 function encode(bytes) {
   return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 }
 async function init() {
+  // Cancel and "Về website" must lead back even if the entry request below fails.
+  if (params.has("start") && liveWebs.includes(params.get("web"))) { try { sessionStorage.setItem(webKey, params.get("web")); } catch {} }
+  setHomeLinks();
   await contextReady;
   try {
     entry = await api("/api/v1/admin/entry",{auth:false});
@@ -38,7 +51,7 @@ async function init() {
       if (Array.isArray(entry.webs) && entry.webs.includes(from)) sessionStorage.setItem(webKey, from);
       else sessionStorage.removeItem(webKey);
     }
-    $("back").href = $("cancel").href = home() + "/tai-khoan/";
+    setHomeLinks();
     if (params.has("start")) {
       const state=params.get("start");
       if (!/^[\w-]{43}$/.test(state)) return toWeb();

@@ -29,7 +29,12 @@ public sealed record GameConfig
     public int SyncInboxSeconds { get; init; } = 60;
     public int SaveUploadSeconds { get; init; } = 300;
     public int WorldMaxTiles { get; init; } = 500;
+    /// <summary>Market base value of every creature card (market.baseValue.card.*), sorted by id. Older games ignore it.</summary>
+    public MarketCardBaseValue[] MarketCardBaseValues { get; init; } = [];
 }
+
+/// <summary>One card base value: id is "card.creature_x", as the game names market items.</summary>
+public sealed record MarketCardBaseValue(string Id, int BaseValue);
 
 /// <summary>
 /// Đọc game_config. Giữ trong bộ nhớ 30 giây để mỗi request không phải đọc bảng;
@@ -101,7 +106,8 @@ public sealed class GameConfigService(NpgsqlDataSource db)
                 ObstacleNewPlayerProtectionHours = Int(values, "obstacle.newPlayerProtectionHours", defaults.ObstacleNewPlayerProtectionHours),
                 SyncInboxSeconds = Int(values, "sync.inboxSeconds", defaults.SyncInboxSeconds),
                 SaveUploadSeconds = Int(values, "save.uploadSeconds", defaults.SaveUploadSeconds),
-                WorldMaxTiles = Int(values, "world.maxTiles", defaults.WorldMaxTiles)
+                WorldMaxTiles = Int(values, "world.maxTiles", defaults.WorldMaxTiles),
+                MarketCardBaseValues = CardBaseValues(values)
             };
             _loadedAt = DateTimeOffset.UtcNow;
             // A read started before an admin commit must not repopulate the cache afterwards.
@@ -116,6 +122,17 @@ public sealed class GameConfigService(NpgsqlDataSource db)
             _lock.Release();
         }
     }
+
+    private const string CardBaseValuePrefix = "market.baseValue.card.";
+
+    private static MarketCardBaseValue[] CardBaseValues(Dictionary<string, string> values) =>
+        values.Where(kv => kv.Key.StartsWith(CardBaseValuePrefix, StringComparison.Ordinal))
+            .Select(kv => (id: kv.Key["market.baseValue.".Length..],
+                ok: int.TryParse(kv.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int v), v))
+            .Where(x => x.ok)
+            .OrderBy(x => x.id, StringComparer.Ordinal)
+            .Select(x => new MarketCardBaseValue(x.id, x.v))
+            .ToArray();
 
     /// <summary>
     /// Toàn bộ cặp key/value của game_config (cùng cache 30 giây với GetAsync), cho các khóa không nằm trong

@@ -1,0 +1,46 @@
+-- Thẻ thú các đảo mới (Wet bổ sung, Ember Dune, Frostveil) và thú lai chưa có giá gốc trên chợ, nên
+-- server từ chối trao đổi/bán ("Only creature cards can be traded."). Khóa market.baseValue.card.<cardID>
+-- vừa là giá gốc khi bán trên chợ vừa là danh sách thẻ được trao đổi (TradeEndpoints.IsCreatureCardAsync).
+-- Giá gốc: thú thường 50 (Ember Dune / Frostveil 60), thú lai Good 90, Epic 150, Legend 250. Admin chỉnh được.
+-- Đã có khóa thì giữ nguyên giá đang dùng.
+insert into game_config (key, value) values
+    ('market.baseValue.card.creature_lotelle', '50'),
+    ('market.baseValue.card.creature_mossycrab', '50'),
+    ('market.baseValue.card.creature_reedle', '50'),
+    ('market.baseValue.card.creature_florawisp', '90'),
+    ('market.baseValue.card.creature_breezehorn', '150'),
+    ('market.baseValue.card.creature_silenepuff', '90'),
+    ('market.baseValue.card.creature_prismagale', '250'),
+    ('market.baseValue.card.creature_pinepang', '90'),
+    ('market.baseValue.card.creature_sylvaegis', '250'),
+    ('market.baseValue.card.creature_rilljay', '90'),
+    ('market.baseValue.card.creature_karstshell', '150'),
+    ('market.baseValue.card.creature_koipetal', '90'),
+    ('market.baseValue.card.creature_seraphin', '250'),
+    ('market.baseValue.card.creature_quetzalcroak', '90'),
+    ('market.baseValue.card.creature_tropiflora', '250'),
+    ('market.baseValue.card.creature_sparkrunner', '60'),
+    ('market.baseValue.card.creature_gildscarab', '60'),
+    ('market.baseValue.card.creature_agavethorn', '60'),
+    ('market.baseValue.card.creature_ambersting', '60'),
+    ('market.baseValue.card.creature_mesamoth', '60'),
+    ('market.baseValue.card.creature_pyrosable', '60'),
+    ('market.baseValue.card.creature_sunquill', '60'),
+    ('market.baseValue.card.creature_floradiloph', '60'),
+    ('market.baseValue.card.creature_prismfin', '60'),
+    ('market.baseValue.card.creature_vapormel', '60'),
+    ('market.baseValue.card.creature_miraray', '60'),
+    ('market.baseValue.card.creature_miragelynx', '60'),
+    ('market.baseValue.card.creature_cinderlotl', '60'),
+    ('market.baseValue.card.creature_ashplume', '60'),
+    ('market.baseValue.card.creature_calderoise', '60'),
+    ('market.baseValue.card.creature_pyrohawk', '60'),
+    ('market.baseValue.card.creature_rimechime', '60'),
+    ('market.baseValue.card.creature_glacistalk', '60'),
+    ('market.baseValue.card.creature_narvelis', '60'),
+    ('market.baseValue.card.creature_laprism', '60'),
+    ('market.baseValue.card.creature_yukiveil', '60'),
+    ('market.baseValue.card.creature_smilofrost', '60'),
+    ('market.baseValue.card.creature_auroradon', '150'),
+    ('market.baseValue.card.creature_cresselune', '150')
+on conflict (key) do nothing;

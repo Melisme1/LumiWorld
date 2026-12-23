@@ -68,10 +68,32 @@ public sealed class AdminSettingsTests(LumiApiFactory factory)
         var version=(await admin.SettingAsync(key)).GetProperty("version").GetString();
         Assert.Equal("REASON_REQUIRED",await (await admin.PutAsJsonAsync(Route,new {key,value="7",version})).CodeAsync());
         foreach(var (k,v) in new[]{("market.minPriceFactor","4"),("market.listingHours","721"),
-            ("world.maxTiles","-1"),("obstacle.allowedKinds","Unknown"),("site.media.baseUrl","https://a:b@cdn.example/")})
+            ("world.maxTiles","-1"),("obstacle.allowedKinds","Unknown"),("obstacle.allowedKinds","ForestFire,ForestFire"),
+            ("obstacle.allowedKinds","ForestFire, Cyclone"),("obstacle.allowedKinds","ForestFire,"),("obstacle.allowedKinds","forestfire"),("obstacle.allowedKinds",""),("obstacle.allowedKinds","Meteor,Cyclone"),("site.media.baseUrl","https://a:b@cdn.example/")})
             Assert.Equal("CONFIG_VALUE_INVALID",await (await admin.SetConfigAsync(k,v)).CodeAsync());
         Assert.Equal(HttpStatusCode.BadRequest,(await admin.GetAsync(Route+"/history?key=site.download.url")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,(await admin.PutAsJsonAsync(Route,new {key="market.baseValue.fake",value="1",version,reason="test"})).StatusCode);
+    }
+
+    [Fact]
+    public async Task Obstacle_kind_list_accepts_any_known_island_disasters()
+    {
+        var admin=await Admin();
+        const string key="obstacle.allowedKinds";
+        var original=(await admin.SettingAsync(key)).GetProperty("value").GetString()!;
+        try
+        {
+            foreach(var value in new[]{"Sandstorm","FrostGale,Blizzard,Hailstorm","Drought,ForestFire",
+                "ForestFire,Cyclone,Drought,Sandstorm,Heatwave,VolcanicEruption,FrostGale,Blizzard,Hailstorm"})
+            {
+                (await admin.SetConfigAsync(key,value)).EnsureSuccessStatusCode();
+                Assert.Equal(value,(await admin.SettingAsync(key)).GetProperty("value").GetString());
+            }
+        }
+        finally
+        {
+            (await admin.SetConfigAsync(key,original)).EnsureSuccessStatusCode();
+        }
     }
 
     [Fact]
