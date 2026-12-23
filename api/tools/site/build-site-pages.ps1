@@ -56,6 +56,7 @@ function Write-Page($meta, $main, $after) {
     if ($meta["NOINDEX"]) { $robots = "<meta name=`"robots`" content=`"noindex`">`n" }
     $html = $layout.Replace("{{TITLE}}", $meta["TITLE"]).Replace("{{DESC}}", $meta["DESC"]).Replace("{{ROBOTS}}", $robots).Replace("{{SEO}}", (Seo-Tags $meta)).Replace("{{SCRIPT}}", $meta["SCRIPT"]).Replace("{{MAIN}}", $main.TrimEnd()).Replace("{{AFTER}}", $after)
     $html = $html.Replace("{{V}}", $Version)
+    $html = $html -replace '/assets/js/(home|guide)\.js\?v=\d+', '/assets/js/$1.js?v=24'
     $html = $html -replace '/assets/js/watch-ad\.js\?v=\d+', '/assets/js/watch-ad.js?v=23'
     $target = Join-Path $Root $meta["PATH"]
     New-Item -ItemType Directory -Force (Split-Path -Parent $target) | Out-Null

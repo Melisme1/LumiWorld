@@ -1,7 +1,7 @@
 // Trang chủ: thanh tài khoản, hướng dẫn tương tác, khối giới thiệu (ảnh poster; có kho video ngoài
 // site.media.baseUrl thì bấm "Phát video" mới tải video), nút tải game.
 import "./session.js?v=11";
-import { initTutorial } from "./tutorial.js?v=11";
+import { initTutorial } from "./tutorial.js?v=24";
 import { loadSiteInfo, formatSize } from "./site-info.js?v=11";
 
 initTutorial(document.getElementById("tutorialTabs"), document.getElementById("tutorialGrid"));

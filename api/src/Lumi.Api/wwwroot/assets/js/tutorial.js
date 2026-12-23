@@ -1,45 +1,45 @@
 // Hướng dẫn tương tác: 4 chương, ảnh trong /assets/img. Bấm ảnh để phóng to (Esc hoặc bấm nền để đóng).
-const IMG = "/assets/img/";
+const IMG = "/assets/img/tutorial/";
 // Kích thước thật của ảnh WebP (tránh trang nhảy khi ảnh tải xong)
 const SIZES = {
-  "1.webp": [920, 658],
-  "2.webp": [613, 535],
-  "3.webp": [780, 662],
-  "CreatureKhaithac.webp": [1515, 767],
-  "CreatureTame.webp": [602, 487],
-  "Creture.webp": [727, 642],
-  "CretureCollection.webp": [916, 661],
-  "DragCreature.webp": [840, 737],
-  "HamonyCreate.webp": [1213, 650],
-  "HarmornyAchivement.webp": [1168, 730],
-  "HarmornyScore.webp": [280, 287],
-  "Nature.webp": [847, 737],
-  "natureBeauty.webp": [687, 485],
-  "ruleNature.webp": [810, 660]
+  "1-1.webp": [738, 585],
+  "1-2.webp": [800, 575],
+  "1-3.webp": [818, 673],
+  "2-1.webp": [803, 696],
+  "2-2.webp": [760, 668],
+  "2-3.webp": [872, 713],
+  "3-1.webp": [800, 655],
+  "3-2.webp": [1303, 797],
+  "3-3.webp": [1027, 737],
+  "3-4.webp": [1495, 772],
+  "3-5.webp": [743, 625],
+  "4-1.webp": [323, 317],
+  "4-2.webp": [1080, 687],
+  "4-3.webp": [1290, 772]
 };
 
 export const tutorialSteps = {
   "Thẻ bài": [
-    { image: "1.webp", text: "Chọn và kéo lá bài vào ô đất lục giác trên đảo." },
-    { image: "3.webp", text: "Mỗi ô đất khô cần dùng thẻ Mưa để tưới nước trước khi trồng môi trường." },
-    { image: "2.webp", text: "Hoàn tất thao tác và quan sát sự hồi sinh của khối đất." }
+    { image: "1-1.webp", text: "Chọn và kéo lá bài vào ô đất lục giác trên đảo." },
+    { image: "1-2.webp", text: "Mỗi ô đất khô cần dùng thẻ Mưa để tưới nước trước khi trồng môi trường." },
+    { image: "1-3.webp", text: "Hoàn tất thao tác và quan sát sự hồi sinh của khối đất." }
   ],
   "Thẻ môi trường": [
-    { image: "Nature.webp", text: "Chọn thẻ môi trường (Leafwood, Bloomfield, Windheath...) sau khi đã tưới nước." },
-    { image: "ruleNature.webp", text: "Mỗi thẻ môi trường có nguyên tắc đặt dựa trên độ cao của ô Hex." },
-    { image: "natureBeauty.webp", text: "Ghép nhóm từ 3 Hex phù hợp trở lên sẽ tạo cụm môi trường tốt và mở rộng sản xuất." }
+    { image: "2-1.webp", text: "Chọn thẻ môi trường (Leafwood, Bloomfield, Windheath...) sau khi đã tưới nước." },
+    { image: "2-2.webp", text: "Mỗi thẻ môi trường có nguyên tắc đặt dựa trên độ cao của ô Hex." },
+    { image: "2-3.webp", text: "Ghép nhóm từ 3 Hex phù hợp trở lên sẽ tạo cụm môi trường tốt và mở rộng sản xuất." }
   ],
   "Thẻ Thú": [
-    { image: "DragCreature.webp", text: "Kéo thẻ thú vào địa hình đã có cụm Môi trường từ 3 Hex trở lên." },
-    { image: "Creture.webp", text: "Click vào môi trường để xem sản lượng; click vào thú để xem trạng thái & độ no." },
-    { image: "CretureCollection.webp", text: "Những loài thú bạn sở hữu sẽ tự động mở khóa trong bộ sưu tập Collection." },
-    { image: "CreatureKhaithac.webp", text: "Phân công (Assign) các loài thú phù hợp để khai thác tài nguyên hiệu quả." },
-    { image: "CreatureTame.webp", text: "Thỉnh thoảng thú hoang sẽ xuất hiện trên đảo — click vào để thu phục nhé!" }
+    { image: "3-1.webp", text: "Kéo thẻ thú vào địa hình đã có cụm Môi trường từ 3 Hex trở lên." },
+    { image: "3-2.webp", text: "Click vào môi trường để xem sản lượng; click vào thú để xem trạng thái & độ no." },
+    { image: "3-3.webp", text: "Những loài thú bạn sở hữu sẽ tự động mở khóa trong bộ sưu tập Collection." },
+    { image: "3-4.webp", text: "Phân công (Assign) các loài thú phù hợp để khai thác tài nguyên hiệu quả." },
+    { image: "3-5.webp", text: "Thỉnh thoảng thú hoang sẽ xuất hiện trên đảo — click vào để thu phục nhé!" }
   ],
   "Harmony": [
-    { image: "HarmornyScore.webp", text: "Harmony là điểm tiến trình tích lũy khi bạn xây dựng đảo và sử dụng thẻ bài." },
-    { image: "HamonyCreate.webp", text: "Đạt các mốc Harmony sẽ mở khóa thêm ô đất mới và vùng đảo mở rộng." },
-    { image: "HarmornyAchivement.webp", text: "Nhấn vào biểu tượng viên lục giác Harmony để mở bảng Thành tựu nhận Coins & Gem." }
+    { image: "4-1.webp", text: "Harmony là điểm tiến trình tích lũy khi bạn xây dựng đảo và sử dụng thẻ bài." },
+    { image: "4-2.webp", text: "Đạt các mốc Harmony sẽ mở khóa thêm ô đất mới và vùng đảo mở rộng." },
+    { image: "4-3.webp", text: "Nhấn vào biểu tượng viên lục giác Harmony để mở bảng Thành tựu nhận Coins & Gem." }
   ]
 };
 
