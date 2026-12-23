@@ -84,7 +84,7 @@ Check ([IO.File]::ReadAllText($Script) -match '\$config=Resolve-LumiConfig -ForS
 foreach($n in 'Get-LumiOriginSecret','Test-LumiOriginGuard'){Check $fn.ContainsKey($n) "function $n exists"}
 Check ($fn['Test-LumiHealth'] -match "if\(\`$url -ceq \`$namedOrigin\)\{\`$headers\['X-Lumi-Origin'\]") 'health adds secret only for the named host'
 Check ($fn['Set-LumiStatus'] -match "if\(\`$origin -ceq \`$namedOrigin\)\{\`$env:LUMI_ORIGIN_SECRET=" -and $fn['Set-LumiStatus'] -match 'finally \{[^}]*\$env:LUMI_ORIGIN_SECRET=\$null') 'routing tool gets secret only for named host and it is cleared'
-Check ($fn['Start-LumiApi'] -match "if\(\`$namedTunnel\)\{\s*\`$env:OriginGuard__Host='origin\.lumiworld\.id\.vn'") 'API guard enabled only with named tunnel'
+Check ($fn['Set-LumiApiEnv'] -match "if\(\`$namedTunnel\)\{\s*\`$env:OriginGuard__Host='origin\.lumiworld\.id\.vn'") 'API guard enabled only with named tunnel'
 Check ($fn['Test-LumiOriginGuard'] -match "-ne 404" -and $fn['Test-LumiOriginGuard'] -match "-ne 200") 'guard self-test requires 404 without and 200 with secret'
 
 # Owner patterns: both tunnel kinds are recognised, nothing else.
@@ -107,4 +107,90 @@ Check ($text -match "if\(\`$s -cnotin \`$siteHosts\)\{throw") 'site validated ca
 Check (([regex]::Matches($text,'\$env:CLOUDFLARE_TUNNEL_TOKEN=\$null')).Count -eq 2) 'token removed from API and admin child env'
 Check (([regex]::Matches($text,'\$env:LUMI_ORIGIN_SECRET=\$null')).Count -ge 3) 'origin secret removed from child env'
 Check ($text -match "if\(\`$namedTunnel -and !\(Test-LumiOriginGuard\)\)") 'named tunnel refuses an unguarded API'
+# Adopting a running API: settings fingerprint is a salted keyed hash, stable, value-free, and ignores per-run keys.
+foreach($n in 'Restore-LumiEnv','Get-LumiEnvPrint','Get-LumiApiPrint','Set-LumiApiEnv'){Check $fn.ContainsKey($n) "function $n exists"}
+function Get-LumiConfigRoots {@('AllowedHosts','Logging')}
+Invoke-Expression $fn['Restore-LumiEnv'];Invoke-Expression $fn['Get-LumiEnvPrint'];Invoke-Expression $fn['Get-LumiApiPrint']
+$fake=@{LUMI_TEST_SITE='https://lumiworld.id.vn';LUMI_TEST_GUARD='fake-guard-value-0123456789';Demo__Instance='run1';Urls='http://127.0.0.1:1'}
+function Set-LumiApiEnv { foreach($k in $fake.Keys){[Environment]::SetEnvironmentVariable($k,$fake[$k],'Process')} }
+$salt=[Convert]::ToBase64String((1..32|%{[byte]$_}));$salt2=[Convert]::ToBase64String((32..63|%{[byte]$_}))
+$p1=Get-LumiApiPrint $salt
+Check ([string]::IsNullOrEmpty($env:LUMI_TEST_SITE) -and [string]::IsNullOrEmpty($env:Demo__Instance)) 'fingerprint leaves no API setting in this process'
+Check ($p1 -ceq (Get-LumiApiPrint $salt)) 'same settings give the same fingerprint'
+Check ($p1 -cne (Get-LumiApiPrint $salt2)) 'fingerprint depends on the salt'
+Check ($p1 -notmatch 'lumiworld|fake-guard' -and $p1 -match '^[A-Za-z0-9+/]{43}=$') 'fingerprint holds no setting value'
+$fake.Demo__Instance='run2';$fake.Urls='http://127.0.0.1:1;http://localhost:8080'
+Check ($p1 -ceq (Get-LumiApiPrint $salt)) 'run id and listen URLs do not count'
+$fake.LUMI_TEST_SITE='https://lumiworld-tanh.vercel.app'
+Check ($p1 -cne (Get-LumiApiPrint $salt)) 'changed public site changes the fingerprint'
+$fake.LUMI_TEST_SITE='https://lumiworld.id.vn';$fake.LUMI_TEST_GUARD='fake-guard-value-0123456780'
+Check ($p1 -cne (Get-LumiApiPrint $salt)) 'changed guard setting changes the fingerprint'
+$fake.Remove('LUMI_TEST_GUARD')
+Check ($p1 -cne (Get-LumiApiPrint $salt)) 'removed setting changes the fingerprint'
+Check ($fn['Save-LumiState'] -match 'apiSalt=\$apiSalt;apiPrint=\$apiPrint') 'state file keeps salt and fingerprint'
+$env:LumiTest__Inherited='a'
+$p2=Get-LumiApiPrint $salt;$env:LumiTest__Inherited='b'
+Check ($p2 -cne (Get-LumiApiPrint $salt)) 'inherited API configuration (section__key) counts'
+$env:LumiTest__Inherited=$null;$env:LUMITESTPLAIN='a';$p3=Get-LumiApiPrint $salt;$env:LUMITESTPLAIN='b'
+Check ($p3 -ceq (Get-LumiApiPrint $salt)) 'other inherited variables (PATH, TEMP...) do not count'
+$env:LUMITESTPLAIN=$null
+foreach($k in 'RateLimit:PublicPerMinute','AllowedHosts'){
+    [Environment]::SetEnvironmentVariable($k,'1','Process');$p4=Get-LumiApiPrint $salt
+    [Environment]::SetEnvironmentVariable($k,'2','Process')
+    Check ($p4 -cne (Get-LumiApiPrint $salt)) "inherited $k counts"
+    [Environment]::SetEnvironmentVariable($k,$null,'Process')
+}
+Check ($fn['Get-LumiConfigRoots'] -match 'Join-Path \$ServerDir' -and $fn['Get-LumiConfigRoots'] -match "'appsettings\.json'" -and $fn['Get-LumiConfigRoots'] -match 'appsettings\.Production\.json') 'top-level keys come from the appsettings files of the API folder'
+Check ($fn['Get-LumiConfigRoots'] -match '-ErrorAction Stop' -and $fn['Get-LumiConfigRoots'] -notmatch 'catch') 'unreadable appsettings.json fails the check instead of shortening it'
+$T=Join-Path $env:TEMP ('lumi-roots-'+[guid]::NewGuid().ToString('N'))
+$root="$T\deploy";$ServerDir="$T\server";Invoke-Expression $fn['Get-LumiConfigRoots']
+$null=New-Item -ItemType Directory "$root\AdminRemote\api",$ServerDir -Force
+# The published copy beside the DLL is not what the API reads; it must be ignored.
+[IO.File]::WriteAllText("$root\AdminRemote\api\appsettings.json",'{"PublishedOnly":1}')
+$failed=$false;try{$null=Get-LumiConfigRoots}catch{$failed=$true}
+Check $failed 'missing appsettings.json in the API folder throws'
+foreach($body in '{}','','   ','null','[]'){
+    [IO.File]::WriteAllText("$ServerDir\appsettings.json",$body)
+    $failed=$false;try{$null=Get-LumiConfigRoots}catch{$failed=$true}
+    Check $failed "appsettings.json '$body' throws"
+}
+[IO.File]::WriteAllText("$ServerDir\appsettings.json",'{"AllowedHosts":"*","Jwt":{}}')
+$got=@(Get-LumiConfigRoots)
+Check (($got -join ',') -eq 'AllowedHosts,Jwt') 'top-level names come from the folder the API runs in, not the published copy'
+[IO.File]::WriteAllText("$ServerDir\appsettings.Production.json",'{"Sessions":{},"Jwt":{}}')
+$got=@(Get-LumiConfigRoots)
+Check (($got -join ',') -eq 'AllowedHosts,Jwt,Sessions') 'appsettings.Production.json names are added once'
+foreach($body in '','   ','null','[]'){
+    [IO.File]::WriteAllText("$ServerDir\appsettings.Production.json",$body)
+    $failed=$false;try{$null=Get-LumiConfigRoots}catch{$failed=$true}
+    Check $failed "appsettings.Production.json '$body' throws"
+}
+[IO.File]::WriteAllText("$ServerDir\appsettings.Production.json",'{}')
+Check ((@(Get-LumiConfigRoots) -join ',') -eq 'AllowedHosts,Jwt') 'empty Production object is accepted'
+[IO.File]::WriteAllText("$ServerDir\appsettings.Production.json",'{not json')
+$failed=$false;try{$null=Get-LumiConfigRoots}catch{$failed=$true}
+Check $failed 'unreadable appsettings.Production.json throws'
+Remove-Item -LiteralPath $T -Recurse -Force
+function Get-LumiConfigRoots {@('AllowedHosts','Logging')}
+# VNPay settings read straight from the environment (VnPay.cs) count even when inherited.
+$env:VNPAY_TMN_CODE='a';$p5=Get-LumiApiPrint $salt;$env:VNPAY_TMN_CODE='b'
+Check ($p5 -cne (Get-LumiApiPrint $salt)) 'inherited VNPAY_ settings count'
+$env:VNPAY_TMN_CODE=$null
+# A JWT key the API would refuse stops the check before a running API is replaced.
+$jwtEnv=$fn['Set-LumiApiEnv'].Replace(". (Join-Path `$PSScriptRoot '_env.ps1')",'')
+Check ($jwtEnv -cne $fn['Set-LumiApiEnv'] -and $jwtEnv -match 'LUMI_JWT_KEY\.Length -lt 32') 'Set-LumiApiEnv checks the JWT key length'
+$Port=1;$namedTunnel=$false;$local='http://127.0.0.1:1';$site='https://lumiworld.id.vn';$siteAliases=@();$runId='0'
+foreach($n in 31,32){
+    $before=[Environment]::GetEnvironmentVariables()
+    $env:LUMI_JWT_KEY='k'*$n;$env:LUMI_APP_PASSWORD='fake';$failed=$false
+    try{Invoke-Expression $jwtEnv;Set-LumiApiEnv}catch{$failed=$true}finally{Restore-LumiEnv $before}
+    Check ($failed -eq ($n -lt 32)) "JWT key of $n characters $(if($n -lt 32){'refused'}else{'accepted'})"
+}
+Check ([string]::IsNullOrEmpty($env:LUMI_JWT_KEY)) 'JWT test leaves no key in this process'
+function Set-LumiApiEnv { foreach($k in $fake.Keys){[Environment]::SetEnvironmentVariable($k,$fake[$k],'Process')} }
+function Get-LumiConfigRoots {@('AllowedHosts','Logging')}
+$take=$text.IndexOf('$manage=$true');$read=$text.IndexOf('$print=Get-LumiApiPrint')
+Check ($read -gt 0 -and $read -lt $take) '.env is read before the running API is taken over'
+Check ($text -match "if\(\`$same\)\{" -and $text -match "Report 'API settings changed since it started\. Restarting the API\.'") 'adopt only an API with the same settings'
+Check ($text -match '\$salt -match .\^\[A-Za-z0-9\+/\]\{43\}=\$.') 'old state without fingerprint restarts once'
 if($fail){"FAILED $fail";exit 1}else{'ALL PASS'}

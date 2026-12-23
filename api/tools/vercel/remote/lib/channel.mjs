@@ -1,8 +1,9 @@
 import {createCipheriv,createDecipheriv,hkdfSync,randomBytes} from "node:crypto";
 
-export const web="https://lumiworld-tanh.vercel.app", admin="https://lumiworld-admin-tanh.vercel.app";
-// Exact website origins the admin page may return to; web stays the default.
-export const webs=Object.freeze([web,"https://lumiworld.id.vn"]);
+export const web="https://lumiworld.id.vn", admin="https://lumiworld-admin-tanh.vercel.app";
+// Exact website origins the admin page may return to; web (the official domain) is the default.
+// The Vercel link stays accepted for players still using it.
+export const webs=Object.freeze([web,"https://lumiworld-tanh.vercel.app"]);
 export function requireValid(ok){if(!ok)throw Error("Unavailable")}
 export function checkProfile(c,now=Date.now()){
   requireValid(c && /^[a-f0-9]{32}$/.test(c.id)&&/^[a-f0-9]{64}$/.test(c.key)&&

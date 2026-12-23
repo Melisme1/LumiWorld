@@ -1,5 +1,6 @@
 import {execFileSync} from "node:child_process";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync,rmSync,renameSync} from "node:fs";
+import {createHmac,randomBytes} from "node:crypto";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 const cli=join(process.env.APPDATA,"npm/node_modules/vercel/dist/vc.js");
@@ -14,6 +15,22 @@ export const sites={
     pattern:"^/(health|api/v1/(?:ads|auth|config|gems|inbox|leaderboards?|market|payments|rivers|saves|settlements|site|trades|worlds)(?:/.*)?|payments/vnpay/return|payments/vnpay/ipn|topup/pay)$"}
 };
 function guard(ok,code){if(!ok)throw Error(code)}
+// The draft this script created stays recorded until it is published, so a later run can discard exactly
+// that draft (same version, same target) and never a draft made by anyone else.
+const draftDir="D:/LumiDeploy/route-drafts";
+export const fileDrafts={
+  get(s){try{return JSON.parse(readFileSync(join(draftDir,s.folder+".json"),"utf8"))}catch{return null}},
+  set(s,record){
+    mkdirSync(draftDir,{recursive:true});
+    const file=join(draftDir,s.folder+".json"),part=file+".part";
+    writeFileSync(part,JSON.stringify(record));renameSync(part,file);
+  },
+  clear(s){rmSync(join(draftDir,s.folder+".json"),{force:true})}
+};
+export function memoryDrafts(){
+  const saved=new Map();
+  return {get:s=>saved.get(s.folder)??null,set:(s,record)=>saved.set(s.folder,record),clear:s=>saved.delete(s.folder)};
+}
 // Quick Tunnel names, or exactly the named tunnel host. Never any other host on the domain.
 export const tunnelOrigin=/^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|origin\.lumiworld\.id\.vn)$/;
 const tunnelTarget=dest=>typeof dest==="string"&&dest.endsWith("/$1")&&tunnelOrigin.test(dest.slice(0,-3));
@@ -81,15 +98,43 @@ async function verify(origin,run,secret){
   guard(typeof origin==="string"&&tunnelOrigin.test(origin)&&/^[0-9a-f]{32}$/.test(run),"INVALID_TUNNEL");
   await Promise.all([health("http://127.0.0.1:18080",run),health(origin,run,secret)]);
 }
-export async function switchSite(s,origin,run,vc=command,probe=verify,secret=process.env.LUMI_ORIGIN_SECRET){
+// The transform carries the origin secret: record only a keyed hash with its own random salt.
+function transformPrint(value,salt=randomBytes(32).toString("base64")){
+  return value===null?null:{salt,mac:createHmac("sha256",Buffer.from(salt,"base64")).update(JSON.stringify(value)).digest("base64")};
+}
+function sameTransform(value,print){
+  if(print===null)return value===null;
+  return value!==null&&typeof print?.salt==="string"&&typeof print.mac==="string"&&transformPrint(value,print.salt).mac===print.mac;
+}
+function discardOwnDraft(s,routes,versions,drafts){
+  const own=drafts.get(s);
+  guard(own&&typeof own.version==="string"&&/^[0-9a-f-]{36}$/.test(own.version),"STAGED_CHANGES");
+  const diff=routes("list","--diff","--json");
+  let rule;
+  try{rule=validate(s,diff,true)}catch{throw Error("STAGED_CHANGES")}
+  guard(diff.version?.id===own.version&&(rule.dest??null)===own.dest&&own.transform!==undefined&&sameTransform(secretTransform(rule),own.transform),"STAGED_CHANGES");
+  versions(own.version,"discard");
+  return routes("list","--json");
+}
+export async function switchSite(s,origin,run,vc=command,probe=verify,secret=process.env.LUMI_ORIGIN_SECRET,
+    drafts=vc===command?fileDrafts:memoryDrafts()){
   const routes=(...args)=>vc(s,"routes",...args,"--project",s.project);
+  const versions=(id,action)=>vc(s,"api","/v1/projects/"+s.project+"/routes/versions?teamId="+team,
+    "-X","POST","-f","id="+id,"-f","action="+action);
   const target=origin?origin+"/$1":null;
-  const current=validate(s,routes("list","--json"));
+  let state=routes("list","--json");
+  // A draft left by an interrupted run of this script would block every later change, maintenance included.
+  if(Array.isArray(state?.routes)&&state.routes.some(x=>x?.staged||x?.action))state=discardOwnDraft(s,routes,versions,drafts);
+  const current=validate(s,state);
+  // The list is valid and holds no draft at all: only now is the record no longer needed.
+  drafts.clear(s);
   const route=desiredRoute(s,target,secret);
   if(origin)await probe(origin,run,secret);
   if((current.dest??null)!==target||secretTransform(current)!==(route.transforms?.[0].args??null)){
     const update=vc(s,"api","/v1/projects/"+s.project+"/routes/"+s.id+"?teamId="+team,
       "-X","PATCH","--input","-",{body:{route:{name:s.rule,enabled:true,srcSyntax:"regex",route}}});
+    const drafted=update.version?.id;
+    if(typeof drafted==="string"&&/^[0-9a-f-]{36}$/.test(drafted))drafts.set(s,{version:drafted,dest:target,transform:transformPrint(route.transforms?.[0].args??null)});
     const diff=routes("list","--diff","--json");
     const rule=validate(s,diff,true);
     const version=diff.version?.id;
@@ -97,9 +142,9 @@ export async function switchSite(s,origin,run,vc=command,probe=verify,secret=pro
         (rule.dest??null)===target&&secretTransform(rule)===(route.transforms?.[0].args??null),"UNEXPECTED_DIFF");
     if(origin)await probe(origin,run,secret);
     // Promote only the reviewed snapshot, never the latest draft by default.
-    const promoted=vc(s,"api","/v1/projects/"+s.project+"/routes/versions?teamId="+team,
-      "-X","POST","-f","id="+version,"-f","action=promote");
+    const promoted=versions(version,"promote");
     guard(promoted.version?.id===version,"PUBLISH_FAILED");
+    drafts.clear(s);
   }
 }
 async function confirm(s,origin,run){

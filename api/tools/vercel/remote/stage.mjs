@@ -1,7 +1,7 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname} from "node:path";
-import {requireValid} from "./lib/channel.mjs";
+import {requireValid,web as homeWeb} from "./lib/channel.mjs";
 const base="D:/LumiDeploy",src=fileURLToPath(new URL("../../../src/Lumi.Api/wwwroot/",import.meta.url));
 const site=base+"/portal",out=base+"/AdminRemote",web=out+"/web",admin=out+"/portal",code=dirname(fileURLToPath(import.meta.url));
 const read=p=>readFileSync(p,"utf8");
@@ -46,7 +46,8 @@ const pages=admin+"/public/admin/";
 patch(pages+"moderation.js","Cần đăng nhập web lại và có OTP riêng mới vào được quản trị.","Cần đăng nhập lại trên website và có quyền truy cập cổng trên Vercel.");
 patch(pages+"moderation.js","Máy chủ yêu cầu mã mới","Máy chủ yêu cầu xác nhận lại mật khẩu");
 patch(pages+"index.html",/<h1>Xác minh danh tính<\/h1>[\s\S]*?<\/form>/,'<h1>Kiểm tra phiên quản trị</h1>');
-patch(pages+"index.html",'<a id="cancel">','<a id="cancel" href="https://lumiworld-tanh.vercel.app/tai-khoan/">');
+// Before admin.js runs (or if it cannot), Cancel leads to the default website.
+patch(pages+"index.html",'<a id="cancel">','<a id="cancel" href="'+homeWeb+'/tai-khoan/">');
 patch(pages+"admin.js",/  \$\("login-button"\)\.disabled=true;/,"");
 patch(pages+"admin.js",/    if \(result\.needsProof\) \{[\s\S]*?    \}/,'    if(result.needsProof) throw Error("Máy chủ không khớp cấu hình quản trị từ xa.");');
 patch(pages+"admin.js",/    if \(e.status===409 \|\| e.status===429\)[\s\S]*?(?=setSignedOutHandler\()/,'    message(e.message);\n  }\n}\n');

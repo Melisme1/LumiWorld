@@ -154,13 +154,13 @@ function Wait-LumiHealth([string]$url) {
     }
     return $false
 }
-function Start-LumiApi {
-    $before = [Environment]::GetEnvironmentVariables()
-    try {
+function Set-LumiApiEnv {
         . (Join-Path $PSScriptRoot '_env.ps1')
         $env:CLOUDFLARE_TUNNEL_TOKEN=$null
         $env:LUMI_ORIGIN_SECRET=$null
         if (!$env:LUMI_JWT_KEY -or !$env:LUMI_APP_PASSWORD) {throw 'Missing API settings in local .env.'}
+        # The API refuses shorter keys at startup (Program.cs); refuse here, before a running API is replaced.
+        if ($env:LUMI_JWT_KEY.Length -lt 32) {throw 'LUMI_JWT_KEY in local .env must be at least 32 characters.'}
         $env:ASPNETCORE_ENVIRONMENT='Production'
         $env:Urls=$local
         # Keep Play Mode and the public tunnel on one API and one session policy.
@@ -187,14 +187,63 @@ function Start-LumiApi {
         }
         $env:Sessions__Enabled='true'
         $env:Demo__PreviewAds='false'
+}
+function Restore-LumiEnv($before) {
+    # Keep the DB and API settings out of subsequent tunnel and Vercel CLI processes.
+    foreach ($key in [Environment]::GetEnvironmentVariables().Keys) {
+        if ($before[$key] -cne [Environment]::GetEnvironmentVariable($key)) {
+            [Environment]::SetEnvironmentVariable($key, $before[$key], 'Process')
+        }
+    }
+}
+# Fingerprint of the settings an API gets from .env and this script: a keyed hash with a random salt,
+# so the state file never holds a value. The run id and the listen URLs change on every start and are left out.
+# Counted: every variable .env or this script sets, and every inherited variable the API reads as configuration
+# (sections with "__" or ":", ASPNETCORE_, DOTNET_, LUMI_ and VNPAY_ names, top-level keys of the API's appsettings files
+# such as AllowedHosts). Other inherited variables (PATH, TEMP...) are not.
+# A file that cannot be read stops the check (before the running API is taken over), never a silent shorter list.
+function Get-LumiConfigRoots {
+    # The API runs in $ServerDir and reads its configuration there (content root), Production included.
+    # Each file must hold one JSON object; anything else stops the check instead of giving a shorter list.
+    $read={param($name)
+        $json=Get-Content -LiteralPath (Join-Path $ServerDir $name) -Raw -ErrorAction Stop | ConvertFrom-Json
+        if($json -isnot [Management.Automation.PSCustomObject]){throw "Cannot read API $name."}
+        return @($json.PSObject.Properties.Name | Where-Object {![string]::IsNullOrWhiteSpace($_)})
+    }
+    $names=@(& $read 'appsettings.json')
+    if(!$names.Count){throw 'Cannot read API appsettings.json.'}
+    if(Test-Path -LiteralPath (Join-Path $ServerDir 'appsettings.Production.json')){$names+=@(& $read 'appsettings.Production.json')}
+    return @($names | Sort-Object -Unique)
+}
+function Get-LumiEnvPrint($before, [string]$salt) {
+    $after=[Environment]::GetEnvironmentVariables()
+    $names=@($after.Keys) + @($before.Keys) | ForEach-Object {[string]$_} | Sort-Object -Unique
+    $roots=@(Get-LumiConfigRoots)
+    $config={param($key) $key.Contains('__') -or $key.Contains(':') -or $key -match '^(ASPNETCORE_|DOTNET_|LUMI_|VNPAY_)' -or $key -in $roots}
+    $lines=foreach($key in ($names | Where-Object {$_ -cnotin 'Demo__Instance','Urls' -and ($after[$_] -cne $before[$_] -or (& $config $_))} | Sort-Object -CaseSensitive)){
+        "$key=$($after[$key])"
+    }
+    $hmac=[Security.Cryptography.HMACSHA256]::new([Convert]::FromBase64String($salt))
+    try{return [Convert]::ToBase64String($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))))}
+    finally{$hmac.Dispose()}
+}
+function Get-LumiApiPrint([string]$salt) {
+    $before=[Environment]::GetEnvironmentVariables()
+    try{Set-LumiApiEnv;return Get-LumiEnvPrint $before $salt}
+    finally{Restore-LumiEnv $before}
+}
+function Start-LumiApi {
+    $before = [Environment]::GetEnvironmentVariables()
+    try {
+        Set-LumiApiEnv
+        $salt=New-Object byte[] 32
+        $rng=[Security.Cryptography.RandomNumberGenerator]::Create()
+        try{$rng.GetBytes($salt)}finally{$rng.Dispose()}
+        $script:apiSalt=[Convert]::ToBase64String($salt)
+        $script:apiPrint=Get-LumiEnvPrint $before $apiSalt
         Start-Process dotnet -WorkingDirectory $ServerDir -WindowStyle Hidden -ArgumentList "$root\AdminRemote\api\Lumi.Api.dll" -PassThru -RedirectStandardOutput "$root\api.log" -RedirectStandardError "$root\api.err"
     } finally {
-        # Keep the DB and API settings out of subsequent tunnel and Vercel CLI processes.
-        foreach ($key in [Environment]::GetEnvironmentVariables().Keys) {
-            if ($before[$key] -cne [Environment]::GetEnvironmentVariable($key)) {
-                [Environment]::SetEnvironmentVariable($key, $before[$key], 'Process')
-            }
-        }
+        Restore-LumiEnv $before
     }
 }
 function Start-LumiAdmin {
@@ -224,7 +273,7 @@ function Confirm-LumiAdmin {
     try{Start-LumiAdmin}catch{Report 'Admin startup error. Player service continues.'}
 }
 function Save-LumiState {
-    $state=@{instance=$runId;apiId=$server.Id;apiTicks=$server.StartTime.ToUniversalTime().Ticks.ToString();tunnelId=0;tunnelTicks=''}
+    $state=@{instance=$runId;apiId=$server.Id;apiTicks=$server.StartTime.ToUniversalTime().Ticks.ToString();tunnelId=0;tunnelTicks='';apiSalt=$apiSalt;apiPrint=$apiPrint}
     if($tunnel){$state.tunnelId=$tunnel.Id;$state.tunnelTicks=$tunnel.StartTime.ToUniversalTime().Ticks.ToString()}
     [IO.File]::WriteAllText("$stateFile.new",($state|ConvertTo-Json -Compress))
     if(Test-Path $stateFile){[IO.File]::Replace("$stateFile.new",$stateFile,"$stateFile.bak")}
@@ -391,9 +440,29 @@ try{
     }
     if($listener -and (!$server -or $listener.OwningProcess -ne $server.Id -or $listener.LocalAddress -ne '127.0.0.1')){throw 'Unknown listener on player port.'}
     if($server -and !$Stop -and !(Test-LumiHealth $local)){throw 'Cannot confirm API instance.'}
+    $same=$false
+    if($server -and !$Stop){
+        # Read .env before taking charge: settings that cannot be read stop here and leave the running API alone.
+        # An API left from an earlier run is adopted only if .env and this script would give it the same settings
+        # now; an older state file without a fingerprint restarts it once.
+        $salt=[string]$state.apiSalt
+        $known=$salt -match '^[A-Za-z0-9+/]{43}=$'
+        $print=Get-LumiApiPrint $(if($known){$salt}else{[Convert]::ToBase64String((New-Object byte[] 32))})
+        $same=$known -and ([string]$state.apiPrint -ceq $print)
+    }
     $manage=$true
     if(!$Stop){
         if(Test-Path $stopFile){Remove-Item -LiteralPath $stopFile}
+        if($server){
+            if($same){$script:apiSalt=$salt;$script:apiPrint=[string]$state.apiPrint}
+            else{
+                Report 'API settings changed since it started. Restarting the API.'
+                if($tunnel){$null=Set-LumiOffline;Stop-LumiChild $tunnel;$tunnel=$null}
+                Stop-LumiChild $server
+                $server=$null
+                $runId=[guid]::NewGuid().ToString('N')
+            }
+        }
         if(!$server){
             if($tunnel){$null=Set-LumiOffline;Stop-LumiChild $tunnel;$tunnel=$null}
             Report "Starting player API on port $Port"

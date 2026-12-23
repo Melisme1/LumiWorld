@@ -249,6 +249,9 @@ if (portal?.AdminOnly==true) app.Use(portal.Separate);
 app.Use(AdminAudit.Observe);
 if (portal is { AdminOnly:false }) app.Use(portal.Separate);
 if (portal?.AdminOnly!=true) app.UseForwardedHeaders();
+// Behind Vercel and the named tunnel, the loopback hop is cloudflared and the last forwarded address is Vercel.
+// Requests proven by the origin secret take the visitor address Vercel recorded, so limits are per player.
+if (originGuard != null && portal?.AdminOnly!=true) app.Use(OriginGuard.ApplyVisitor);
 app.UseExceptionHandler();
 // Lỗi không có body: /api trả problem+json như trước, đường dẫn web không tồn tại trả wwwroot/404.html
 if (portal?.AdminOnly!=true) app.UseSiteStatusCodePages(app.Environment.WebRootFileProvider);
