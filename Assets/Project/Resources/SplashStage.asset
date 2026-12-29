@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f269b7a3cabc4f4daa1ecf46ab82688, type: 3}
+  m_Name: SplashStage
+  m_EditorClassIdentifier: Assembly-CSharp::SplashStage
+  pieces:
+  - q: 0
+    r: 0
+    tile: {fileID: 846643552139226012, guid: c10000048a144b6289b7996f34397104, type: 3}
+    props:
+    - prefab: {fileID: 4515755941513326255, guid: c4559b5201923694fa668d722a9d3ca6, type: 3}
+      position: {x: -0.25, y: 1.8, z: 0.3}
+      yaw: 20
+      scale: 1
+    - prefab: {fileID: 4834312425760665445, guid: 3c80f1d305b7f614e8faafbc6112f149, type: 3}
+      position: {x: 0.42, y: 1.8, z: 0.12}
+      yaw: 80
+      scale: 1
+    - prefab: {fileID: 13367853473269733, guid: 2529769b4af35354586d5d269986ba11, type: 3}
+      position: {x: 0.05, y: 1.8, z: -0.45}
+      yaw: 0
+      scale: 1
+    - prefab: {fileID: 6835628762234545420, guid: 2e41157f661875b43b45be3a7b019bc1, type: 3}
+      position: {x: -0.55, y: 1.8, z: -0.25}
+      yaw: 0
+      scale: 1
+  - q: 1
+    r: -1
+    tile: {fileID: 8492549821474773207, guid: c10000028a144b6289b7996f34397102, type: 3}
+    props:
+    - prefab: {fileID: 8628955583207902014, guid: c594d34cda58fd44083259f560d7e86e, type: 3}
+      position: {x: -0.28, y: 1, z: 0.25}
+      yaw: 0
+      scale: 1
+    - prefab: {fileID: 6913746793675439641, guid: 6c37b2daafaeaf34eb2172bf72cbbdf9, type: 3}
+      position: {x: 0.42, y: 1, z: -0.05}
+      yaw: 30
+      scale: 1
+    - prefab: {fileID: 540348551203089956, guid: 7d3ac98a7e0496e4589fffe518bd545e, type: 3}
+      position: {x: 0, y: 1, z: -0.55}
+      yaw: 0
+      scale: 1
+    - prefab: {fileID: 445439059727282627, guid: 018c70c89eabda147af3d040bf8c9b78, type: 3}
+      position: {x: -0.55, y: 1, z: -0.3}
+      yaw: 0
+      scale: 1
+  - q: 1
+    r: 0
+    tile: {fileID: 9155414449659300954, guid: 3e7f8bb6a9cd2be4e81f2a19b15e6c11, type: 3}
+    props:
+    - prefab: {fileID: 6382602003906107926, guid: ad27ddd1583a7bb4ea183fe3b4ed73eb, type: 3}
+      position: {x: -0.1, y: 1.8, z: 0.3}
+      yaw: 40
+      scale: 1
+    - prefab: {fileID: 9178020605095354383, guid: 32c893619be95b64eb31135c28bbcfda, type: 3}
+      position: {x: 0.45, y: 1.8, z: -0.15}
+      yaw: 0
+      scale: 1
+    - prefab: {fileID: 6706045438150172936, guid: 4212db1adc1a2bf4d99ae1ecc2696f30, type: 3}
+      position: {x: -0.35, y: 1.8, z: -0.4}
+      yaw: 0
+      scale: 1
+  - q: 0
+    r: -1
+    tile: {fileID: 4959696007203282830, guid: 43cf873c13c2a0d4fa9335d63f05ecb5, type: 3}
+    props: []
+  - q: -2
+    r: 1
+    tile: {fileID: 1548687027083203766, guid: c10000068a144b6289b7996f34397106, type: 3}
+    props:
+    - prefab: {fileID: 3786786864501471232, guid: ad427035a021f5f429b5701aeb3d240e, type: 3}
+      position: {x: 0, y: 2.6, z: 0.2}
+      yaw: 0
+      scale: 1
+    - prefab: {fileID: 3133712790955446391, guid: ece35cfdb8258a6489d3aa18def56973, type: 3}
+      position: {x: 0.45, y: 2.6, z: -0.35}
+      yaw: 0
+      scale: 1
+    - prefab: {fileID: 6054600555144739065, guid: ca01d9c1f54a44441bc2f99dc143424b, type: 3}
+      position: {x: -0.45, y: 2.6, z: -0.4}
+      yaw: 0
+      scale: 1
+  - q: -1
+    r: 1
+    tile: {fileID: 5806338949678016294, guid: 40a123d4ad687024289a25001f283590, type: 3}
+    props:
+    - prefab: {fileID: 5922008878059209936, guid: 43e0bf0d300902743878b985a0a4ac95, type: 3}
+      position: {x: 0, y: 2.6, z: 0.1}
+      yaw: 0
+      scale: 1
+  - q: 0
+    r: 1
+    tile: {fileID: 2175893794668078619, guid: b37ba827132d2c647bed528a3879f152, type: 3}
+    props:
+    - prefab: {fileID: 7086673007036544261, guid: 711f77ac0c72ca441b92fd808413f0b9, type: 3}
+      position: {x: 0, y: 2.6, z: 0.1}
+      yaw: 0
+      scale: 1
+  - q: 2
+    r: -1
+    tile: {fileID: 7083926583255957305, guid: 22d8ff50cd08d7e4c885a31fd1056938, type: 3}
+    props:
+    - prefab: {fileID: 1177002230726312057, guid: e63cf8dec0aadd64ea38259ab33fce92, type: 3}
+      position: {x: -0.2, y: 1, z: 0.25}
+      yaw: 0
+      scale: 1
+    - prefab: {fileID: 1057065604658071181, guid: 2c0ef7e17c0692a428c2c66e1a14c862, type: 3}
+      position: {x: 0.4, y: 1, z: -0.3}
+      yaw: 0
+      scale: 1
+  - q: -1
+    r: 0
+    tile: {fileID: 8176560419611216241, guid: e59a7e17f4ba74c4bbf419660ef0cda3, type: 3}
+    props:
+    - prefab: {fileID: 1057801447492195535, guid: 82d5e061662371749a772d2d1ddd5d4b, type: 3}
+      position: {x: 0, y: 1.8, z: 0.1}
+      yaw: 0
+      scale: 1
+  ocean: {fileID: 2100000, guid: 6096a2fd66df1ad47aa66f1c3accf05c, type: 2}
