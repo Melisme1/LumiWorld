@@ -84,12 +84,14 @@ public static class SplashStageTools
             SceneManager.MoveGameObjectToScene(diorama.Root, scene);
             diorama.Camera.scene = scene;
             diorama.Activate(muteSceneLights: false);
-            diorama.Camera.Render(); // the first frame only compiles shaders
-            foreach (float time in new[] { 0.9f, 1.4f, 3.2f })
+            diorama.SetTime(9f);
+            diorama.Camera.Render(); // compiles the shaders of the whole island
+            diorama.Camera.Render();
+            foreach (float time in new[] { 0.8f, 1.25f, 1.9f, 3.6f })
             {
                 diorama.SetTime(time);
                 diorama.Camera.Render();
-                Save(target, $"{Folder}/t{time:0.0}.png");
+                Save(target, $"{Folder}/t{time:0.00}.png");
             }
         }
         finally

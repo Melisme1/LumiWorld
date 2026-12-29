@@ -20,6 +20,8 @@ public sealed class SplashIntro : MonoBehaviour
     private const float UnitySplashTimeout = 10f;
     private static readonly Color TitleColor = new Color32(255, 246, 226, 255);
     private static readonly Color TitleShade = new Color32(16, 52, 66, 255);
+    private static readonly Color NightSea = new Color32(16, 52, 96, 255);
+    private const float FinishedTime = 9f;
     private static readonly Vector3 StageOrigin = new Vector3(0f, -500f, 0f); // out of sight of the menu camera
 
     private SplashDiorama diorama;
@@ -49,8 +51,17 @@ public sealed class SplashIntro : MonoBehaviour
         for (float waited = 0f; !SplashScreen.isFinished && waited < UnitySplashTimeout; waited += Time.unscaledDeltaTime)
             yield return null;
 #endif
-        // The first frames load meshes and shaders; let them pass before anything moves.
-        for (int i = 0; i < 3; i++) yield return null;
+        // Draw the finished island for a few frames behind a plain cover, so its meshes and shaders are loaded
+        // before the first tile falls.
+        for (int i = 0; i < 4; i++)
+        {
+            diorama.SetTime(FinishedTime);
+            yield return null;
+        }
+        Pose(0f, -1f);
+        yield return null;
+        honeycomb.color = Color.white;
+        honeycomb.SetPicture(picture);
 
         float time = 0f, revealAt = titleStart + LetterDelay * 9 + LetterSeconds + HoldAfterTitle;
         int landed = 0;
@@ -165,7 +176,7 @@ public sealed class SplashIntro : MonoBehaviour
         splash.honeycomb.transform.SetParent(root.transform, false);
         LumiWorldUITheme.Stretch(splash.honeycomb.rectTransform);
         splash.honeycomb.raycastTarget = true; // clicks during the splash must not press a menu button
-        splash.honeycomb.SetPicture(splash.picture);
+        splash.honeycomb.color = NightSea; // plain until the picture is ready
 
         splash.titles = new[]
         {
