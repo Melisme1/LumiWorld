@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -18,6 +19,38 @@ public class GemWallet : MonoBehaviour
     public static event Action<long, long> Changed;
 
     private bool refreshing;
+    private readonly HashSet<string> inFlightScopes = new HashSet<string>(StringComparer.Ordinal);
+
+    private static string PendingSpendPrefKey(string playerId, string reason, string scope)
+    {
+        string owner = string.IsNullOrEmpty(playerId) ? SaveSlot.GuestId : playerId;
+        string s = string.IsNullOrEmpty(scope) ? "default" : scope;
+        return $"GemSpendKey_{owner}_{reason}_{s}";
+    }
+
+    internal static string GetOrCreatePendingSpendKey(string playerId, string reason, string scope)
+    {
+        string prefKey = PendingSpendPrefKey(playerId, reason, scope);
+        string existing = PlayerPrefs.GetString(prefKey, "");
+        if (!string.IsNullOrEmpty(existing)) return existing;
+        string created = Guid.NewGuid().ToString("N");
+        PlayerPrefs.SetString(prefKey, created);
+        PlayerPrefs.Save();
+        return created;
+    }
+
+    internal static void ClearPendingSpendKey(string playerId, string reason, string scope)
+    {
+        string prefKey = PendingSpendPrefKey(playerId, reason, scope);
+        if (!PlayerPrefs.HasKey(prefKey)) return;
+        PlayerPrefs.DeleteKey(prefKey);
+        PlayerPrefs.Save();
+    }
+
+    internal static bool IsRetryableSpendError(ApiError error)
+    {
+        return error == null || error.IsNetworkError || error.StatusCode >= 500;
+    }
 
     public static GemWallet Instance
     {
@@ -170,7 +203,7 @@ public class GemWallet : MonoBehaviour
     /// done(false, lý do) khi không đủ Gem, mất mạng hoặc server từ chối (khi đó không trừ gì).
     /// Trước đây trừ trong bộ nhớ nên lần đọc lại kế tiếp (vào game, New Game, quay lại cửa sổ) số Gem quay về như cũ.
     /// </summary>
-    public static void Spend(long amount, string reason, Action<bool, string> done)
+    public static void Spend(long amount, string reason, Action<bool, string> done, string idempotencyScope = null)
     {
         if (!GameSession.AllowEconomy(done)) return;
         if (amount <= 0)
@@ -183,38 +216,68 @@ public class GemWallet : MonoBehaviour
             done?.Invoke(false, Balance < 0 ? "Gems are not loaded yet. Check your connection." : $"Not enough Gems: need {amount}.");
             return;
         }
-        Instance.StartCoroutine(Instance.SpendRoutine(amount, reason, done));
+        string scopeKey = PendingSpendPrefKey(AuthSession.PlayerId, reason, idempotencyScope);
+        if (!Instance.inFlightScopes.Add(scopeKey))
+        {
+            done?.Invoke(false, "A Gem transaction is already in progress. Please wait.");
+            return;
+        }
+        Instance.StartCoroutine(Instance.SpendRoutine(amount, reason, idempotencyScope, scopeKey, done));
     }
 
-    private IEnumerator SpendRoutine(long amount, string reason, Action<bool, string> done)
+    private IEnumerator SpendRoutine(long amount, string reason, string idempotencyScope, string scopeKey, Action<bool, string> done)
     {
         int account = GameSession.Epoch;
+        string playerId = AuthSession.PlayerId;
+        string idempotencyKey = GetOrCreatePendingSpendKey(playerId, reason, idempotencyScope);
         GemSpendResponse result = null;
         ApiError error = null;
-        yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
-            new GemSpendRequest { amount = amount, reason = reason }, true,
-            r => result = r, e => error = e, Guid.NewGuid().ToString("N"));
-
-        if (GameSession.Epoch != account) yield break;
-        if (result == null)
+        try
         {
-            // Nếu server chưa whitelist reason mới trong gem_spend_reasons (trả lỗi "Gems cannot be spent on this."),
-            // fallback 1 lần sang reason "lab_speedup" đã được server chấp nhận để người chơi dùng Gem ngay.
-            bool rejectedReason = error != null && !error.IsNetworkError &&
-                !string.Equals(reason, "lab_speedup", StringComparison.OrdinalIgnoreCase) &&
-                ((!string.IsNullOrEmpty(error.Code) && error.Code.IndexOf("REASON", StringComparison.OrdinalIgnoreCase) >= 0) ||
-                 (!string.IsNullOrEmpty(error.Detail) && error.Detail.IndexOf("cannot be spent on this", StringComparison.OrdinalIgnoreCase) >= 0));
+            yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
+                new GemSpendRequest { amount = amount, reason = reason }, true,
+                r => result = r, e => error = e, idempotencyKey);
 
-            if (rejectedReason)
+            if (GameSession.Epoch != account) yield break;
+            if (result == null)
             {
-                ApiError fallbackError = null;
-                yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
-                    new GemSpendRequest { amount = amount, reason = "lab_speedup" }, true,
-                    r => result = r, e => fallbackError = e, Guid.NewGuid().ToString("N"));
-                if (GameSession.Epoch != account) yield break;
-                error = fallbackError;
+                // Nếu server chưa whitelist reason mới trong gem_spend_reasons (trả lỗi "Gems cannot be spent on this."),
+                // fallback 1 lần sang reason "lab_speedup" đã được server chấp nhận để người chơi dùng Gem ngay.
+                bool rejectedReason = error != null && !error.IsNetworkError &&
+                    !string.Equals(reason, "lab_speedup", StringComparison.OrdinalIgnoreCase) &&
+                    ((!string.IsNullOrEmpty(error.Code) && error.Code.IndexOf("REASON", StringComparison.OrdinalIgnoreCase) >= 0) ||
+                     (!string.IsNullOrEmpty(error.Detail) && error.Detail.IndexOf("cannot be spent on this", StringComparison.OrdinalIgnoreCase) >= 0));
+
+                if (rejectedReason)
+                {
+                    // Reason bị từ chối vĩnh viễn -> xóa key cũ và dùng key riêng cho fallback "lab_speedup"
+                    ClearPendingSpendKey(playerId, reason, idempotencyScope);
+                    string fallbackKey = GetOrCreatePendingSpendKey(playerId, "lab_speedup", idempotencyScope);
+                    ApiError fallbackError = null;
+                    yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
+                        new GemSpendRequest { amount = amount, reason = "lab_speedup" }, true,
+                        r => result = r, e => fallbackError = e, fallbackKey);
+                    if (GameSession.Epoch != account) yield break;
+                    error = fallbackError;
+                    if (result != null || !IsRetryableSpendError(error))
+                        ClearPendingSpendKey(playerId, "lab_speedup", idempotencyScope);
+                }
+                else if (!IsRetryableSpendError(error))
+                {
+                    // Server trả lỗi 4xx rõ ràng (không trừ Gem) -> xóa pending key
+                    ClearPendingSpendKey(playerId, reason, idempotencyScope);
+                }
+            }
+            else
+            {
+                ClearPendingSpendKey(playerId, reason, idempotencyScope);
             }
         }
+        finally
+        {
+            inFlightScopes.Remove(scopeKey);
+        }
+
         if (result == null)
         {
             // Không đủ Gem trên server (số trên máy cũ hơn): đọc lại để HUD đúng

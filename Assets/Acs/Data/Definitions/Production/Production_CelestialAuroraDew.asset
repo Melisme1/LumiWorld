@@ -20,6 +20,6 @@ MonoBehaviour:
   - gddSpeciesKey: auroradon
     role: 1
     minimumCount: 1
-  - gddSpeciesKey: cresselune
+  - gddSpeciesKey: rimechime
     role: 1
     minimumCount: 1

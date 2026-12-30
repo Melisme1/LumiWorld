@@ -448,7 +448,10 @@ namespace LumiWorld.Tests.Editor
             var seg = segObj.AddComponent<RiverTileSegment>();
             seg.placedHex = new HexCoordinates(1, 0);
             seg.isOrigin = true;
+            yield return null;
             riverMgr.IndexExistingRivers();
+            Assert.AreSame(riverMgr, RiverNetworkManager.Instance, "TC-13 setup: RiverNetworkManager.Instance must match test riverMgr.");
+            Assert.IsTrue(riverMgr.HasRiver(new HexCoordinates(1, 0)), "TC-13 setup: (1,0) stream segment must be indexed.");
 
             // (2,0) High-tier land with biome next to Mid-tier (1,0)
             GameObject highTile = AddTile(worldGen, prefabs, new HexCoordinates(2, 0), terrainTypeIndex: 2, isLush: true);
@@ -629,7 +632,7 @@ namespace LumiWorld.Tests.Editor
             Assert.IsFalse(careMgr.CareCreature("any_pet", out _), "TC-04-12: CreatureCareManager must block care during Visit.");
             bool fed = prodRuntime.DepositCreatureFood("hab_1", "pet_1", "resource.leafwood.dried_raspberries", 1, out string feedReason);
             Assert.IsFalse(fed, "TC-04-12: Feeding from warehouse must fail during Visit.");
-            Assert.AreEqual("Không thể cho sinh vật trên đảo người khác ăn.", feedReason);
+            Assert.AreEqual("You can't feed creatures on another player's island.", feedReason);
 
             WorldLaunch.OpenOwn("playmode_placement_tester");
         }

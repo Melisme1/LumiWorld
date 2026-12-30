@@ -212,6 +212,7 @@ namespace LumiWorld.Acs
 public interface IEconomySaveStore { EconomySaveData Load(); bool Save(EconomySaveData data); }
 public sealed class LocalEconomySaveStore : IEconomySaveStore
 {
+    public bool SavingDisabled { get; set; }
     public LocalEconomySaveStore(string playerId) => throw new InvalidOperationException("Test must not open a player profile.");
     public EconomySaveData Load() => throw new InvalidOperationException();
     public bool Save(EconomySaveData data) => throw new InvalidOperationException();

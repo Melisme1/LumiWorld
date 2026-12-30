@@ -3511,18 +3511,33 @@ public class CreationLabUI : MonoBehaviour
         ApplySpeedUpBoost("300 Coins");
     }
 
+    private bool gemSpeedUpInFlight;
+
+    public static string BuildSpeedUpIdempotencyScope(int chamberIndex, BreedingChamberState chamber)
+    {
+        if (chamber == null) return $"speedup:{chamberIndex}";
+        string a = chamber.parentA != null ? chamber.parentA.cardID : "none";
+        string b = chamber.parentB != null ? chamber.parentB.cardID : "none";
+        string r = chamber.recipe != null ? chamber.recipe.name : "none";
+        int total = Mathf.RoundToInt(chamber.totalSeconds);
+        return $"speedup:{chamberIndex}:{a}:{b}:{r}:{total}";
+    }
+
     private void OnSpeedUpWithGems()
     {
+        if (gemSpeedUpInFlight) return;
         if (IsFocusedTowerUnderConstruction())
         {
             if (speedUpDialog != null) speedUpDialog.SetActive(false);
             ShowTowerUpgradeLockedNotice();
             return;
         }
-        var ch = BreedingManager.Instance?.GetChamber(activeChamberIndex);
-        if (ch == null || !ch.IsBusy) return;
+        int targetChamberIndex = activeChamberIndex;
+        var mgr = BreedingManager.Instance;
+        var targetChamber = mgr?.GetChamber(targetChamberIndex);
+        if (targetChamber == null || !targetChamber.IsBusy) return;
 
-        int gemCost = GetCurrentSpeedUpGemCost();
+        int gemCost = BreedingManager.GetDynamicSpeedUpGemCost(targetChamber.RemainingSeconds);
         if (!GemWallet.CanAfford(gemCost))
         {
             var topup = FindAnyObjectByType<GemTopupUI>();
@@ -3531,23 +3546,54 @@ public class CreationLabUI : MonoBehaviour
             return;
         }
 
-        // Server trừ Gem (lý do "lab_speedup" trong gem_spend_reasons); hoàn tất ngay khi server xác nhận
+        string spendScope = BuildSpeedUpIdempotencyScope(targetChamberIndex, targetChamber);
+        GameDialogUI.ShowConfirm(
+            $"Finish Chamber {targetChamberIndex + 1} immediately for {gemCost} Gems?",
+            onConfirm: () => ExecuteSpeedUpWithGems(targetChamberIndex, targetChamber, gemCost, spendScope),
+            onCancel: null,
+            title: "Confirm Instant Hatch",
+            confirmText: $"Spend {gemCost} Gems",
+            cancelText: "Cancel");
+    }
+
+    private void ExecuteSpeedUpWithGems(int targetChamberIndex, BreedingChamberState targetChamber, int gemCost, string spendScope)
+    {
+        if (gemSpeedUpInFlight) return;
+        if (targetChamber == null || !targetChamber.IsBusy)
+        {
+            GameDialogUI.ShowNotice($"Chamber {targetChamberIndex + 1} is no longer incubating.");
+            return;
+        }
+
+        gemSpeedUpInFlight = true;
+        if (btnSpeedUpGems != null) btnSpeedUpGems.interactable = false;
+
+        // Server trừ Gem (lý do "lab_speedup", tái sử dụng Idempotency-Key theo scope nếu mất phản hồi).
+        // Luôn hoàn tất đúng targetChamberIndex đã xác nhận, kể cả khi người chơi chuyển sang xem chamber khác.
         GemWallet.Spend(gemCost, "lab_speedup", (ok, message) =>
         {
+            gemSpeedUpInFlight = false;
+            if (btnSpeedUpGems != null) btnSpeedUpGems.interactable = true;
+
             if (!ok)
             {
                 GameDialogUI.ShowNotice(string.IsNullOrEmpty(message) ? $"Not enough gems! Need {gemCost} Gems to finish immediately." : message);
                 return;
             }
-            if (speedUpDialog != null) speedUpDialog.SetActive(false);
-            if (BreedingManager.Instance != null)
-                BreedingManager.Instance.CompleteChamberByGemSpeedUp(activeChamberIndex);
+            if (speedUpDialog != null && activeChamberIndex == targetChamberIndex)
+                speedUpDialog.SetActive(false);
+
+            var currentMgr = BreedingManager.Instance;
+            if (currentMgr != null)
+                currentMgr.CompleteChamberByGemSpeedUp(targetChamberIndex);
             else
-                ch.SpeedUp(ch.totalSeconds);
-            GameDialogUI.ShowNotice($"Instant Hatch Ready! (-{gemCost} Gems)");
+                targetChamber.SpeedUp(targetChamber.totalSeconds);
+
+            GameDialogUI.ShowNotice($"Chamber {targetChamberIndex + 1} Instant Hatch Ready! (-{gemCost} Gems)");
             if (currentViewMode == 0) RefreshShelfView();
-            else RefreshProgressView();
-        });
+            else if (activeChamberIndex == targetChamberIndex) RefreshProgressView();
+            else RefreshShelfView();
+        }, spendScope);
     }
 
     private string PickRandomSpotlightVideoPath()

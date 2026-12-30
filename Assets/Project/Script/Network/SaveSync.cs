@@ -12,6 +12,9 @@ public class SaveSync : MonoBehaviour
 {
     private const float MinUploadInterval = 1f;
     private const float RetrySeconds = 2f;
+    public const int MaxSaveBytes = 1024 * 1024;
+    public const string SaveTooLargeMessage =
+        "Your island save exceeds the 1 MiB cloud limit and was not uploaded. Your latest progress is safe on this computer. Remove some placed items or free inventory space, then try again.";
     private const string SavesPath = "/api/v1/saves/me";
 
     private static SaveSync instance;
@@ -19,9 +22,64 @@ public class SaveSync : MonoBehaviour
     private bool pending;
     private bool uploading;
     private bool resetting;
+    private bool oversizedBlocked;
+    private bool oversizedNoticeShown;
     private long localWrite, confirmedWrite, uncertainWrite, logoutWrite;
     private string uncertainId;
     private float nextRetryTime;
+
+    public static bool IsOversizedBlocked => instance != null && instance.oversizedBlocked;
+
+    public static bool IsSaveTooLargeError(ApiError error)
+    {
+        return error != null && (error.StatusCode == 413 || string.Equals(error.Code, "SAVE_TOO_LARGE", StringComparison.Ordinal));
+    }
+
+    public static bool IsPayloadOversized(string jsonBody)
+    {
+        return !string.IsNullOrEmpty(jsonBody) && System.Text.Encoding.UTF8.GetByteCount(jsonBody) > MaxSaveBytes;
+    }
+
+    /// <summary>Returns the most recent SessionReview folder containing an unsynced backup for the player, or null.</summary>
+    public static string GetLatestReviewFolder(string playerId)
+    {
+        if (string.IsNullOrEmpty(playerId)) return null;
+        try
+        {
+            string root = Path.Combine(Application.persistentDataPath, "SessionReview");
+            if (!Directory.Exists(root)) return null;
+            string latest = null;
+            DateTime latestTime = DateTime.MinValue;
+            foreach (string file in Directory.GetFiles(root, "review.json", SearchOption.AllDirectories))
+            {
+                string json = File.ReadAllText(file);
+                if (!json.Contains($"\"playerId\": \"{playerId}\"") && !json.Contains($"\"playerId\":\"{playerId}\""))
+                    continue;
+                DateTime t = File.GetLastWriteTimeUtc(file);
+                if (t >= latestTime)
+                {
+                    latestTime = t;
+                    latest = Path.GetDirectoryName(file);
+                }
+            }
+            return latest;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private void BlockOversizedSave()
+    {
+        oversizedBlocked = true;
+        if (!oversizedNoticeShown)
+        {
+            oversizedNoticeShown = true;
+            GameDialogUI.ShowNotice(SaveTooLargeMessage);
+        }
+        Debug.LogWarning("[LumiWorld Save] Cloud save refused: payload exceeds 1 MiB limit. Local copy retained.");
+    }
 
     /// <summary>
     /// true từ lúc ghi bản server xuống máy (sau 409) cho tới khi scene tải lại xong. Trong lúc này
@@ -106,6 +164,7 @@ public class SaveSync : MonoBehaviour
         {
             instance.StopAllCoroutines();
             instance.pending = instance.uploading = instance.resetting = false;
+            instance.oversizedBlocked = instance.oversizedNoticeShown = false;
             instance.nextRetryTime = 0f;
             instance.localWrite = instance.confirmedWrite = instance.logoutWrite = 0;
             instance.uncertainId = null;
@@ -171,6 +230,7 @@ public class SaveSync : MonoBehaviour
         if (instance == null || !SaveSlot.IsAccount || SavesSuspended || GameSession.Ending) return;
 
         instance.pending = true;
+        instance.oversizedBlocked = false;
         instance.localWrite++;
 
         // Ghi nhớ còn bản chưa gửi, phòng khi thoát game trước khi kịp gửi
@@ -493,7 +553,7 @@ public class SaveSync : MonoBehaviour
     private void Update()
     {
         if (GameSession.Due) StartCoroutine(GameSession.Verify());
-        if (SavesSuspended || !GameSession.Ready || !pending || uploading || resetting) return;
+        if (SavesSuspended || !GameSession.Ready || !pending || uploading || resetting || oversizedBlocked) return;
         if (Time.unscaledTime < nextRetryTime || !AuthSession.IsLoggedIn) return;
         StartCoroutine(Upload());
     }
@@ -564,6 +624,11 @@ public class SaveSync : MonoBehaviour
             while (lines.ReadLine() is string line) compact.Append(line.Trim(' ', '\t'));
             body = compact.ToString();
         }
+        if (IsPayloadOversized(body))
+        {
+            BlockOversizedSave();
+            yield break;
+        }
         nextRetryTime = Time.unscaledTime + MinUploadInterval;
         string ack = null;
         ApiError error = null;
@@ -581,6 +646,11 @@ public class SaveSync : MonoBehaviour
             Confirm(id, result.revision, sending);
             if (result.sharing == "invalid")
                 Debug.LogWarning("[LumiWorld Save] Private save confirmed. Shared snapshot exceeds limits or is invalid.");
+            yield break;
+        }
+        if (IsSaveTooLargeError(error))
+        {
+            BlockOversizedSave();
             yield break;
         }
         if (error != null && error.Code == "SAVE_CONFLICT")
@@ -602,6 +672,8 @@ public class SaveSync : MonoBehaviour
     {
         SetLocalRevision(id, revision);
         uncertainId = null;
+        oversizedBlocked = false;
+        oversizedNoticeShown = false;
         confirmedWrite = write;
         pending = localWrite > write;
         if (!pending) ClearPending(id);

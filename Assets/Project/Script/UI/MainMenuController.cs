@@ -316,8 +316,12 @@ public class MainMenuController : MonoBehaviour
         {
             LoadingScreen.Hide();
             startingGame = false;
+            string reviewNotice = "Unsynced progress was kept for review. No local save was uploaded. Check your cloud save and try again.";
+            string reviewFolder = SaveSync.GetLatestReviewFolder(AuthSession.PlayerId);
+            if (!string.IsNullOrEmpty(reviewFolder))
+                reviewNotice += $"\n\nSaved backup folder:\n{reviewFolder}";
             GameDialogUI.ShowNotice(SaveSync.NeedsReview(AuthSession.PlayerId)
-                ? "Unsynced progress was kept for review. No local save was uploaded. Check the cloud save and try again."
+                ? reviewNotice
                 : "Could not load your cloud save. Check your connection and try again.");
             RefreshPlayButtons(true);
         }));

@@ -46,6 +46,7 @@ namespace LumiWorld.Economy.Crafting
         private bool queueOpen;
         private CraftingRecipeData selectedRecipe;
         private int selectedQuantity = 1;
+        private bool preserveExplicitSelection;
 
         private readonly List<QueueCardView> queueCards = new List<QueueCardView>();
         private ResourceInventory subscribedInventory;
@@ -65,6 +66,7 @@ namespace LumiWorld.Economy.Crafting
             };
             selectedRecipe = recipe;
             selectedQuantity = 1;
+            preserveExplicitSelection = true;
             CloseIngredientPopover();
             Open();
             Refresh();
@@ -252,6 +254,7 @@ namespace LumiWorld.Economy.Crafting
         public void Close()
         {
             if (!IsOpen) return;
+            preserveExplicitSelection = false;
             CloseIngredientPopover();
             ui.window.SetActive(false);
             EconomyHUD.MarkWindowClosed();
@@ -333,6 +336,7 @@ namespace LumiWorld.Economy.Crafting
                 return;
             }
             currentTab = tab;
+            preserveExplicitSelection = false;
             CloseIngredientPopover();
             if (ui.recipeScrollRect != null) ui.recipeScrollRect.verticalNormalizedPosition = 1f;
             Refresh();
@@ -349,7 +353,8 @@ namespace LumiWorld.Economy.Crafting
 
             foreach (var card in ui.recipeCards)
             {
-                bool isVisible = MatchesFilter(card.recipe, currentTab) && HasAnyOwnedIngredient(card.recipe, inventory);
+                bool isExplicit = preserveExplicitSelection && selectedRecipe != null && card.recipe.recipeID == selectedRecipe.recipeID;
+                bool isVisible = MatchesFilter(card.recipe, currentTab) && (isExplicit || HasAnyOwnedIngredient(card.recipe, inventory));
                 card.root.gameObject.SetActive(isVisible);
                 if (!isVisible) continue;
 
@@ -398,7 +403,7 @@ namespace LumiWorld.Economy.Crafting
 
             bool selectedStillVisible = selectedRecipe != null
                 && MatchesFilter(selectedRecipe, currentTab)
-                && HasAnyOwnedIngredient(selectedRecipe, inventory);
+                && (preserveExplicitSelection || HasAnyOwnedIngredient(selectedRecipe, inventory));
             if (!selectedStillVisible)
             {
                 if (firstVisible != null)

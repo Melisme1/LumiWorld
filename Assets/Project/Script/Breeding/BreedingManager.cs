@@ -1246,7 +1246,7 @@ public class BreedingManager : MonoBehaviour
 
             OnChamberStateChanged?.Invoke(chamberIndex);
             done?.Invoke(true, null);
-        });
+        }, $"unlock:{chamberIndex}");
     }
 
     /// <summary>
@@ -1494,6 +1494,7 @@ public class BreedingManager : MonoBehaviour
             return;
         }
 
+        string rerollScope = $"reroll:{chamberIndex}:{(ch.parentA != null ? ch.parentA.cardID : "none")}:{(ch.parentB != null ? ch.parentB.cardID : "none")}:{(ch.rolledOffspring != null ? ch.rolledOffspring.cardID : "none")}";
         GemWallet.Spend(RerollEggGemCost, "lab_reroll", (ok, err) =>
         {
             if (!ok)
@@ -1508,7 +1509,7 @@ public class BreedingManager : MonoBehaviour
             SaveToEconomy(writeImmediately: true);
             OnChamberStateChanged?.Invoke(chamberIndex);
             done?.Invoke(true, ch.rolledOffspring, null);
-        });
+        }, rerollScope);
     }
 
     /// <summary>

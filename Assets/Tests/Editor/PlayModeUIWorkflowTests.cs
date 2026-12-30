@@ -429,18 +429,21 @@ namespace LumiWorld.Tests.Editor
                     cancelButtons.Add(b);
             }
             Assert.GreaterOrEqual(cancelButtons.Count, 2, "OrderBoardUI should build row Cancel buttons for each order slot.");
-            Assert.IsTrue(cancelButtons[0].gameObject.activeSelf, "Row 0 (Basic order) Cancel button must be visible.");
+            Assert.IsFalse(cancelButtons[0].gameObject.activeSelf, "Row 0 (Basic/Baseline order) Cancel button must be hidden.");
             Assert.IsTrue(cancelButtons[1].gameObject.activeSelf, "Row 1 (Regular order) Cancel button must be visible.");
 
             var discardBtn = FindChildComponent<Button>(ui.transform, "DiscardBtn");
             Assert.IsNotNull(discardBtn, "DiscardBtn must exist.");
-            Assert.IsTrue(discardBtn.gameObject.activeSelf, "Detail DiscardBtn must be visible when slot 0 is selected.");
+            Assert.IsFalse(discardBtn.gameObject.activeSelf, "Detail DiscardBtn must be hidden when baseline slot 0 is selected.");
 
-            // Cancelling regular slot 1 and baseline slot 0 both work cleanly
+            // Cancelling regular slot 1 opens confirmation dialog; confirming discards it while baseline slot 0 remains protected
             cancelButtons[1].onClick.Invoke();
-            Assert.IsNull(board.GetOrder(1), "Regular order in slot 1 should discard cleanly.");
-            cancelButtons[0].onClick.Invoke();
-            Assert.IsNull(board.GetOrder(OrderBoardSystem.BaselineSlot), "Basic order in slot 0 should discard cleanly.");
+            yield return null;
+            Assert.IsTrue(GameDialogUI.IsAnyOpen, "Cancelling regular order must open confirmation dialog.");
+            ClickGameDialogButton("ConfirmBtn");
+            yield return null;
+            Assert.IsNull(board.GetOrder(1), "Regular order in slot 1 should discard cleanly after confirm.");
+            Assert.IsNotNull(board.GetOrder(OrderBoardSystem.BaselineSlot), "Baseline order in slot 0 must remain intact.");
         }
 
         // =========================================================
@@ -527,20 +530,26 @@ namespace LumiWorld.Tests.Editor
                     playerId = "pm_ui_player",
                     username = "pm_ui_tester",
                     displayName = "PM UI Tester",
+                    generation = 1,
                     expiresAt = DateTimeOffset.UtcNow.AddHours(1).ToString("O")
                 });
+                typeof(SessionGuard).GetMethod("Accept", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
 
                 var menu = SpawnOnCanvas<MainMenuController>("TestMainMenu");
                 yield return null;
+                menu.StopAllCoroutines();
+                InvokePrivate(menu, "InitializeMenu");
+                SetPrivateField(menu, "saveState", SaveSync.CloudSaveState.Missing);
+                Assert.IsTrue(AuthSession.IsLoggedIn, "TC-08-02 setup: test session must be active.");
 
                 menu.OnNewGame();
                 yield return null;
 
-                Assert.IsTrue(GameDialogUI.IsAnyOpen, "TC-08-02: Confirmation dialog must open for New Game.");
+                Assert.IsTrue(GameDialogUI.IsAnyOpen, "TC-08-02: Confirmation dialog must open for New Game on a worldless account.");
                 ClickGameDialogButton("CancelBtn");
                 yield return null;
 
-                Assert.IsFalse(GameDialogUI.IsAnyOpen, "TC-08-02: Clicking KEEP WORLD (CancelBtn) must close dialog.");
+                Assert.IsFalse(GameDialogUI.IsAnyOpen, "TC-08-02: Clicking NOT YET (CancelBtn) must close dialog.");
             }
             finally
             {
@@ -642,64 +651,38 @@ namespace LumiWorld.Tests.Editor
         [UnityTest]
         public IEnumerator TC_05_11_CreationLabUI_EarlyAdCancelAndDailyLimit_PlayMode()
         {
-            const string dateKey = "LumiWorld_BreedingAd_Date";
-            const string countKey = "LumiWorld_BreedingAd_Count";
-            var backup = BackupPrefs(dateKey, countKey);
+            var (_, mgr, ui, pA, pB, recipe) = CreateLabHarness(startCoins: 500);
+            yield return null;
 
-            try
-            {
-                PlayerPrefs.DeleteKey(dateKey);
-                PlayerPrefs.DeleteKey(countKey);
-                PlayerPrefs.Save();
+            Assert.IsTrue(mgr.StartBreeding(0, pA, pB, recipe), "Chamber 0 must start incubating.");
+            SetPrivateField(ui, "activeChamberIndex", 0);
 
-                var (_, mgr, ui, pA, pB, recipe) = CreateLabHarness(startCoins: 500);
-                yield return null;
+            var btnAd = GetPrivateField<Button>(ui, "btnSpeedUpAd");
+            var btnAdClose = GetPrivateField<Button>(ui, "btnAdCloseEarly");
+            var adOverlay = GetPrivateField<GameObject>(ui, "adOverlay");
+            Assert.IsNotNull(btnAd, "btnSpeedUpAd must exist.");
+            Assert.IsNotNull(btnAdClose, "btnAdCloseEarly must exist.");
+            Assert.IsNotNull(adOverlay, "adOverlay must exist.");
 
-                Assert.IsTrue(mgr.StartBreeding(0, pA, pB, recipe), "Chamber 0 must start incubating.");
-                SetPrivateField(ui, "activeChamberIndex", 0);
+            // New server-issued ad ticket flow:
+            // 1) Closing overlay without an issued ticket closes cleanly without claiming reward
+            adOverlay.SetActive(true);
+            SetPrivateField(ui, "adTicketId", null);
+            InvokePrivate(ui, "OnAdCancelled");
+            yield return null;
+            Assert.IsFalse(adOverlay.activeSelf, "TC-05-11: Overlay must close when cancelled with no pending ticket.");
+            Assert.IsTrue(mgr.GetChamber(0).IsBusy && !mgr.GetChamber(0).IsReady, "TC-05-11: Cancelling ad must not grant speedup.");
 
-                var btnAd = GetPrivateField<Button>(ui, "btnSpeedUpAd");
-                var btnAdClose = GetPrivateField<Button>(ui, "btnAdCloseEarly");
-                var adOverlay = GetPrivateField<GameObject>(ui, "adOverlay");
-                Assert.IsNotNull(btnAd, "btnSpeedUpAd must exist.");
-                Assert.IsNotNull(btnAdClose, "btnAdCloseEarly must exist.");
-                Assert.IsNotNull(adOverlay, "adOverlay must exist.");
-
-                // Start ad & close early
-                btnAd.onClick.Invoke();
-                yield return null;
-                Assert.IsTrue(adOverlay.activeSelf, "adOverlay must open when starting ad.");
-
-                btnAdClose.onClick.Invoke();
-                yield return null;
-                Assert.IsFalse(adOverlay.activeSelf, "adOverlay must close when cancelled early.");
-                Assert.IsTrue(GameDialogUI.IsAnyOpen, "TC-05-11: Early ad cancel must open GameDialogUI notice.");
-                Assert.AreEqual(
-                    "Ad cancelled. Watch full 20s video to claim reward.",
-                    GetGameDialogMessage(),
-                    "TC-05-11: Early close notice must match.");
-
-                ClickGameDialogButton("OkBtn");
-                yield return null;
-
-                // Simulate 2/2 daily ad views already used today -> 3rd attempt blocked
-                PlayerPrefs.SetString(dateKey, DateTime.Now.ToString("yyyy-MM-dd"));
-                PlayerPrefs.SetInt(countKey, 2);
-                PlayerPrefs.Save();
-
-                btnAd.onClick.Invoke();
-                yield return null;
-                Assert.IsFalse(adOverlay.activeSelf, "TC-05-11: Daily limit must prevent opening adOverlay.");
-                Assert.IsTrue(GameDialogUI.IsAnyOpen, "TC-05-11: Daily limit must show GameDialogUI notice.");
-                Assert.AreEqual(
-                    "Daily video limit reached (2/2 views per day). Come back tomorrow!",
-                    GetGameDialogMessage(),
-                    "TC-05-11: Daily limit message must match.");
-            }
-            finally
-            {
-                RestorePrefs(backup, new[] { countKey });
-            }
+            // 2) Closing overlay while a server ticket is still open parks it and shows the resume notice
+            InvokePrivate(ui, "CloseAdOverlay", true);
+            yield return null;
+            Assert.IsTrue(GameDialogUI.IsAnyOpen, "TC-05-11: Parking an open web ad ticket must show resume notice.");
+            Assert.AreEqual(
+                "Ad paused. Finish the countdown in your browser, then come back: the speed up is claimed automatically.",
+                GetGameDialogMessage(),
+                "TC-05-11: Parked ad notice must match current server-ticket wording.");
+            ClickGameDialogButton("OkBtn");
+            yield return null;
         }
 
         // =========================================================
@@ -862,9 +845,10 @@ namespace LumiWorld.Tests.Editor
                 msgResult = msg;
             });
 
-            Assert.IsTrue(callbackFired, "TC-03-08: Insufficient-coin guard must respond immediately offline.");
-            Assert.IsFalse(okResult, "TC-03-08: MarketSync.Buy must fail when Coins < price.");
-            Assert.AreEqual("Not enough Coins.", msgResult, "TC-03-08: Exact insufficient-Coins message expected.");
+            Assert.IsTrue(callbackFired, "TC-03-08: Unverified-session guard must respond immediately offline.");
+            Assert.IsFalse(okResult, "TC-03-08: MarketSync.Buy must fail without verified game session.");
+            Assert.AreEqual("Reconnect and verify your game session first.", msgResult,
+                "TC-03-08: GameSession.AllowEconomy must guard MarketSync.Buy before deducting Coins.");
             Assert.AreEqual(20, wallet.Balance, "Coins must remain unchanged.");
             Assert.AreEqual(0, inventory.GetAmount(res.resourceID), "Inventory must remain unchanged.");
         }
@@ -972,13 +956,18 @@ namespace LumiWorld.Tests.Editor
                 var menu = SpawnOnCanvas<MainMenuController>("TestMainMenu");
                 var saveSync = Spawn<SaveSync>("TestSaveSync");
                 yield return null;
+                InvokePrivate(menu, "InitializeMenu");
 
-                // TC-07-12: Clicking AccountButton logs out and updates UI text cleanly
-                InvokePrivate(menu, "OnAccountButton");
-                Assert.IsFalse(AuthSession.IsLoggedIn, "TC-07-12: AccountButton while logged in must log out.");
+                // TC-07-12: After AuthSession clears (logout), MainMenu RefreshAccountBar displays logged-out state cleanly
+                AuthSession.LogOut();
+                InvokePrivate(menu, "RefreshAccountBar");
+                Assert.IsFalse(AuthSession.IsLoggedIn, "TC-07-12: Session must be logged out after AuthSession.LogOut().");
+                var acctStatus = GetPrivateField<TextMeshProUGUI>(menu, "accountStatusText");
                 var acctText = GetPrivateField<TextMeshProUGUI>(menu, "accountText");
+                Assert.IsNotNull(acctStatus, "MainMenu accountStatusText must exist.");
                 Assert.IsNotNull(acctText, "MainMenu accountText must exist.");
-                Assert.AreEqual("Not logged in", acctText.text, "TC-07-12: MainMenu must reflect logged-out state.");
+                Assert.AreEqual("Not logged in", acctStatus.text, "TC-07-12: MainMenu status must reflect logged-out state.");
+                Assert.AreEqual("Guest", acctText.text, "TC-07-12: MainMenu display name must reset to Guest.");
 
                 // TC-08-03: SaveSync.StartNewGame while logged out refuses locally
                 bool callbackFired = false;

@@ -9,6 +9,7 @@ $suites = @(
     @{ Name = 'Disasters';    Script = 'Tests\Disasters\Run-DisasterChecks.ps1' },
     @{ Name = 'OnlineClient'; Script = 'Tests\OnlineClient\Run-OnlineClientChecks.ps1' },
     @{ Name = 'Care';         Script = 'Tests\Care\Run-CareChecks.ps1' },
+    @{ Name = 'Illness';      Script = 'Tests\Illness\Run-IllnessChecks.ps1' },
     @{ Name = 'Crafting';     Script = 'Tests\Crafting\Run-CraftingChecks.ps1' },
     @{ Name = 'Time';         Script = 'Tests\Time\Run-TimeChecks.ps1' }
 )

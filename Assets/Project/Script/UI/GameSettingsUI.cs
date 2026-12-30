@@ -40,10 +40,11 @@ public class GameSettingsUI : MonoBehaviour
         { "Zoom", "Mouse wheel  ·  Alt + right drag" },
         { "Orbit around the island", "Alt + left drag" },
         { "Place a card", "Drag it from the deck onto a hex" },
-        { "Rotate while placing", "R or E (clockwise)  ·  Q" },
+        { "Rotate while placing", "R or E (clockwise)  ·  Q  ·  mouse wheel" },
         { "Cancel placement", "Esc  ·  right click" },
-        { "Open a habitat or building", "Left click it" },
+        { "Open a habitat or building", "Double-click it" },
         { "Close a window / Settings", "Esc" },
+        { "FPS overlay", "F3 toggle  ·  F4 reset  ·  F5 save CSV" },
         { "Login form", "Tab next field  ·  Enter submit" },
     };
 

@@ -21,7 +21,7 @@ MonoBehaviour:
   alwaysBaseScore: 0
   shopPrice: 210
   placementFee: 10
-  prefabToPlace: {fileID: 2094688748817848076, guid: cd98fbef545b3074d934e7a6843d3793, type: 3}
+  prefabToPlace: {fileID: 3616211192109015671, guid: cd98fbef545b3074d934e7a6843d3793, type: 3}
   placementOffset: {x: 0, y: 0, z: 0}
   replacesTile: 0
   clearPropsOnTransform: 0

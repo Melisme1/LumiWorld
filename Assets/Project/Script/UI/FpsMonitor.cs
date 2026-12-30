@@ -105,7 +105,7 @@ public sealed class FpsMonitor : MonoBehaviour
         windowTime = secondTime = 0f;
         windowFrames = secondFrames = 0;
         lastSavedPath = null;
-        Debug.Log("[FpsMonitor] Bắt đầu lần đo mới.");
+        Debug.Log("[FpsMonitor] Started new measurement.");
     }
 
     private struct Summary
@@ -200,12 +200,12 @@ public sealed class FpsMonitor : MonoBehaviour
         {
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
             lastSavedPath = path;
-            Debug.Log($"[FpsMonitor] Đã ghi kết quả FPS: {path}\n" +
-                      $"avg {s.avgFps:0.0} · min {s.minFps:0.0} · 1% low {s.low1Fps:0.0} · {s.pctSecondsAtTarget:0}% số giây ≥ {TargetFps} FPS");
+            Debug.Log($"[FpsMonitor] Saved FPS report: {path}\n" +
+                      $"avg {s.avgFps:0.0} · min {s.minFps:0.0} · 1% low {s.low1Fps:0.0} · {s.pctSecondsAtTarget:0}% seconds ≥ {TargetFps} FPS");
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[FpsMonitor] Không ghi được file FPS: " + e.Message);
+            Debug.LogWarning("[FpsMonitor] Could not save FPS report: " + e.Message);
         }
     }
 
@@ -234,9 +234,9 @@ public sealed class FpsMonitor : MonoBehaviour
         string text =
             $"<b><color={color}>{currentFps:0} FPS</color></b>  ({(currentFps > 0 ? 1000f / currentFps : 0f):0.0} ms)\n" +
             $"avg {s.avgFps:0.0} · min {s.minFps:0.0} · 1% low {s.low1Fps:0.0}\n" +
-            $"{s.seconds:0}s đo · {s.pctSecondsAtTarget:0}% giây ≥ {TargetFps}\n" +
-            "<size=11>F3 ẩn · F4 đo lại · F5 lưu CSV</size>" +
-            (lastSavedPath != null ? "\n<size=11>Đã lưu ✓</size>" : string.Empty);
+            $"{s.seconds:0}s measured · {s.pctSecondsAtTarget:0}% at ≥ {TargetFps} FPS\n" +
+            "<size=11>F3 toggle · F4 reset · F5 save CSV</size>" +
+            (lastSavedPath != null ? "\n<size=11>Saved ✓</size>" : string.Empty);
 
         GUI.Box(new Rect(Screen.width - 300, Screen.height - 110, 290, 100), text, style);
     }

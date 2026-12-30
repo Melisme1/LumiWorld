@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9c1a415b3d047a4ab5a8f21e51b2c3d, type: 3}
   m_Name: CraggleSpecies
   m_EditorClassIdentifier: Assembly-CSharp::AnimalSpeciesData
-  speciesID: crab
+  speciesID: mossycrab
   speciesName: "Craggle"
   description: "Cua \u0111\u00e1 ph\u1ee7 r\u00eau xanh c\u1ed5 k\u00ednh v\u1edbi mai tr\u00f2n nh\u01b0 t\u1ea3ng cu\u1ed9i \u1ea9m, khi \u0111\u1ee9ng y\u00ean d\u1ec5 h\u00f2a l\u1eabn th\u00e0nh m\u00f4 r\u00eau b\u00ean b\u1edd \u0111\u1ea7m lau."
   locomotionType: 0

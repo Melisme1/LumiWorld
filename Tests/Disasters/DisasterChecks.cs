@@ -254,6 +254,63 @@ public static class DisasterChecks
             AssertTrue(bal.ResolveMaxTiles(DisasterKind.SolarEclipse) >= 30, "SolarEclipse spans all Day biomes");
         });
 
+        Run("FN-42/UTCID03", "M,E", "[Island 3] Ember Dune Heavy Rain requirement, Wind Sweep threshold (4/10s) & destruction policy", () =>
+        {
+            var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
+            bal.FillMissingRules();
+            AssertEqual(4, bal.sandstormWindThreshold, "Sandstorm wind threshold = 4");
+            AssertTrue(Math.Abs(bal.sandstormWindWindowSeconds - 10f) < 0.01f, "Sandstorm wind window = 10s");
+            AssertEqual((int)DisasterRainStrength.Heavy, DisasterCatalog.RequiredRainStrength(DisasterKind.Sandstorm), "Sandstorm requires Heavy rain");
+            AssertEqual((int)DisasterRainStrength.Heavy, DisasterCatalog.RequiredRainStrength(DisasterKind.Heatwave), "Heatwave requires Heavy rain");
+            AssertEqual((int)DisasterRainStrength.Heavy, DisasterCatalog.RequiredRainStrength(DisasterKind.VolcanicEruption), "VolcanicEruption requires Heavy rain");
+            AssertTrue(DisasterCatalog.DestroysTiles(DisasterKind.Sandstorm), "Sandstorm destroys tiles at 0% HP");
+            AssertTrue(DisasterCatalog.DestroysTiles(DisasterKind.VolcanicEruption), "VolcanicEruption destroys tiles at 0% HP");
+            AssertTrue(!DisasterCatalog.DestroysTiles(DisasterKind.Heatwave), "Heatwave is non-destructive");
+            AssertTrue(Math.Abs(bal.ResolveHarvestMultiplier(DisasterKind.Sandstorm) - 0.5f) < 0.01f, "Sandstorm 0.5x harvest");
+        });
+
+        Run("FN-43/UTCID04", "M,B", "[Island 4] Frostveil enum stability, FrostGale vs Blizzard/Hailstorm destruction & thermal shield math", () =>
+        {
+            AssertEqual(8, (int)DisasterKind.FrostGale, "FrostGale enum = 8");
+            AssertEqual(9, (int)DisasterKind.Blizzard, "Blizzard enum = 9");
+            AssertEqual(10, (int)DisasterKind.Hailstorm, "Hailstorm enum = 10");
+            AssertTrue(DisasterCatalog.IsFrostDisaster(DisasterKind.FrostGale), "FrostGale is Frost");
+            AssertTrue(DisasterCatalog.IsFrostDisaster(DisasterKind.Blizzard), "Blizzard is Frost");
+            AssertTrue(DisasterCatalog.IsFrostDisaster(DisasterKind.Hailstorm), "Hailstorm is Frost");
+            AssertTrue(!DisasterCatalog.DestroysTiles(DisasterKind.FrostGale), "FrostGale non-destructive (25% floor)");
+            AssertTrue(DisasterCatalog.DestroysTiles(DisasterKind.Blizzard), "Blizzard can ruin tiles at 0% HP");
+            AssertTrue(DisasterCatalog.DestroysTiles(DisasterKind.Hailstorm), "Hailstorm destroys tiles at 0% HP");
+
+            var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
+            bal.FillMissingRules();
+            var core = new LumiWorld.Acs.Thermal.ThermalExposureCore<string>(bal.CreateThermalSettings());
+            core.RebuildColdCoverage(
+                coldSourceKeys: new[] { "ice_block" },
+                affectedKeysSelector: _ => new[] { "frost_hex" });
+            core.Tick(10f);
+            var chilled = core.GetStateOrNeutral("frost_hex");
+            AssertTrue(chilled.IsChilled && chilled.ExposureSeconds >= 9.9f, "Cold source accumulates chill exposure");
+            core.Tick(0f); // offline / paused delta = 0
+            AssertTrue(Math.Abs(core.GetStateOrNeutral("frost_hex").ExposureSeconds - chilled.ExposureSeconds) < 1e-5f,
+                "Zero delta keeps exposure frozen");
+            core.ApplyWarmth(new[] { "frost_hex" }, 90f);
+            var shielded = core.GetStateOrNeutral("frost_hex");
+            AssertTrue(shielded.IsWarmthShielded && !shielded.IsChilled && shielded.ExposureSeconds == 0f,
+                "Thermal Warmth resets exposure and grants shield");
+        });
+
+        Run("FN-44/UTCID05", "B", "[Island 5] Solumbra Overflip window = 45s & Rain cannot cure Solar/Lunar calamities", () =>
+        {
+            var bal = UnityEngine.ScriptableObject.CreateInstance<DisasterBalance>();
+            bal.FillMissingRules();
+            AssertEqual(3, bal.solumbraOverflipThreshold, "Overflip threshold = 3 flips");
+            AssertTrue(Math.Abs(bal.solumbraOverflipWindowSeconds - 45f) < 0.01f, "Overflip window = 45s");
+            AssertTrue(!bal.CanBeCuredByRain(DisasterKind.SolarEclipse), "Rain cannot cure SolarEclipse");
+            AssertTrue(!bal.CanBeCuredByRain(DisasterKind.LunarEclipse), "Rain cannot cure LunarEclipse");
+            AssertTrue(!bal.CanBeCuredByRain(DisasterKind.SolarStorm), "Rain cannot cure SolarStorm");
+            AssertTrue(!bal.CanBeCuredByRain(DisasterKind.UmbralCorruption), "Rain cannot cure UmbralCorruption");
+        });
+
         int passed = 0;
         foreach (var r in Results)
         {

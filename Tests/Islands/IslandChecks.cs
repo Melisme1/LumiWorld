@@ -76,6 +76,42 @@ public static class IslandChecks
             AssertEqual(0, wallet.Coins, "Exact purchase leaves no Coins in the wallet");
         });
 
+        Run("FN-43/UTCID02", "B", "Island 4 (Frostveil) purchase boundary: 399 Coins rejected, 400 exact accepted", () =>
+        {
+            WorldLaunch.IsVisit = false;
+            var save = new EconomySaveSystem();
+            var wallet = new CurrencyWallet(399);
+            var access = new IslandAccessService(new EconomyIslandAccessStore(save, wallet));
+
+            AssertTrue(access.Discover("frost"), "Frostveil transitions Hidden -> Discovered");
+            AssertEqual(IslandUnlockResult.InsufficientCoins, access.Unlock("frost", 400), "399 Coins rejected");
+            AssertEqual(IslandAccessStage.Discovered, access.GetStage("frost"), "Frostveil stays Discovered");
+            AssertEqual(399, wallet.Coins, "Wallet untouched on rejection");
+
+            wallet.Add(1, CoinReason.StarterKit);
+            AssertEqual(IslandUnlockResult.Success, access.Unlock("frost", 400), "Exact 400 Coins accepted");
+            AssertEqual(IslandAccessStage.Unlocked, access.GetStage("frost"), "Frostveil unlocks");
+            AssertEqual(0, wallet.Coins, "Exact purchase leaves 0 Coins");
+        });
+
+        Run("FN-44/UTCID01", "B", "Island 5 (Solumbra) purchase boundary: 499 Coins rejected, 500 accepted & double-unlock idempotent", () =>
+        {
+            WorldLaunch.IsVisit = false;
+            var save = new EconomySaveSystem();
+            var wallet = new CurrencyWallet(499);
+            var access = new IslandAccessService(new EconomyIslandAccessStore(save, wallet));
+
+            AssertTrue(access.Discover("solumbra"), "Solumbra transitions Hidden -> Discovered");
+            AssertEqual(IslandUnlockResult.InsufficientCoins, access.Unlock("solumbra", 500), "499 Coins rejected");
+            AssertEqual(499, wallet.Coins, "Wallet untouched on rejection");
+
+            wallet.Add(51, CoinReason.StarterKit); // 550 Coins
+            AssertEqual(IslandUnlockResult.Success, access.Unlock("solumbra", 500), "500 Coins accepted");
+            AssertEqual(50, wallet.Coins, "Remaining balance = 50 Coins");
+            AssertEqual(IslandUnlockResult.AlreadyUnlocked, access.Unlock("solumbra", 500), "Double unlock is idempotent");
+            AssertEqual(50, wallet.Coins, "Double unlock never double-charges");
+        });
+
         Run("TC-11-02/03", "E", "[TC-F08-03] Reject unlock when Hidden (NotDiscovered), AlreadyUnlocked, negative cost, or blank ID", () =>
         {
             WorldLaunch.IsVisit = false;
