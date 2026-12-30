@@ -180,7 +180,7 @@ public class CreationLabUI : MonoBehaviour
     private TextMeshProUGUI speedUpGemsTitleText;
     private TextMeshProUGUI speedUpGemsSubText;
 
-    // Spotlight / Rewarded Video Overlay (10-video randomized pool + 2/day limit)
+    // Spotlight / Rewarded Video Overlay (10-video randomized pool + server-configured daily limit, default 5/day)
     private static readonly string[] SpotlightVideoPool = new string[]
     {
         "LumiWorld_Intro.mp4",
