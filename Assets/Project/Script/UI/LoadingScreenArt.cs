@@ -22,7 +22,9 @@ public sealed class LoadingScreenArt : ScriptableObject
         searched = false;
     }
 
-    public static Sprite Background
+    public static Sprite Background => Art != null ? Art.background : null;
+
+    private static LoadingScreenArt Art
     {
         get
         {
@@ -31,7 +33,7 @@ public sealed class LoadingScreenArt : ScriptableObject
                 cached = Resources.Load<LoadingScreenArt>(ResourcePath);
                 searched = true;
             }
-            return cached != null ? cached.background : null;
+            return cached;
         }
     }
 }

@@ -15,7 +15,7 @@ namespace LumiWorld.Acs
         private readonly Vector4[] ripples = new Vector4[8];
         private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         private readonly Renderer ocean;
-        private readonly HexWorldGenerator world;
+        private readonly Func<ICollection<HexCoordinates>> land; // null while there is no world
         private Texture2D field;
         private byte[] pixels;
         private byte[] stamp;
@@ -24,22 +24,27 @@ namespace LumiWorld.Acs
         private double nextCheck;
 
         public IslandShoreline(Renderer ocean, HexWorldGenerator world)
+            : this(ocean, () => world ? world.MapTiles.Keys : null) { }
+
+        // Any set of hexes can have a coast, e.g. the small island on the splash screen.
+        public IslandShoreline(Renderer ocean, Func<ICollection<HexCoordinates>> land)
         {
             this.ocean = ocean;
-            this.world = world;
+            this.land = land;
         }
 
         public void Update(double seconds)
         {
-            if (!ocean || !world) return;
-            var tiles = world.MapTiles;
+            if (!ocean) return;
+            var tiles = land();
+            if (tiles == null) return;
             if (tiles.Count == occupied.Count && seconds < nextCheck) return;
             nextCheck = seconds + .25;
-            if (tiles.Count == occupied.Count && occupied.SetEquals(tiles.Keys)) return;
+            if (tiles.Count == occupied.Count && occupied.SetEquals(tiles)) return;
 
             Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
             bool animate = occupied.Count > 0;
-            foreach (var hex in tiles.Keys)
+            foreach (var hex in tiles)
             {
                 var p = HexMetrics.HexToWorldPosition(hex);
                 var xz = new Vector2(p.x, p.z);
@@ -49,7 +54,7 @@ namespace LumiWorld.Acs
                     ripples[cursor++ % ripples.Length] = new Vector4(p.x, p.z, (float)seconds, 1);
             }
             occupied.Clear();
-            occupied.UnionWith(tiles.Keys);
+            occupied.UnionWith(tiles);
             if (tiles.Count > 0)
             {
                 var size = high - low + Vector2.one * (2 * Padding);
@@ -68,7 +73,7 @@ namespace LumiWorld.Acs
             int height = Mathf.CeilToInt(size.y * scale);
             if (!field || field.width != width || field.height != height)
             {
-                if (field) UnityEngine.Object.Destroy(field);
+                Release(field);
                 field = new Texture2D(width, height, TextureFormat.R8, false, true)
                 {
                     name = "Runtime coastline", wrapMode = TextureWrapMode.Clamp,
@@ -137,7 +142,14 @@ namespace LumiWorld.Acs
                 Array.Clear(ripples, 0, ripples.Length);
                 Bind();
             }
-            if (field) UnityEngine.Object.Destroy(field);
+            Release(field);
+        }
+
+        private static void Release(Texture2D texture)
+        {
+            if (!texture) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+            else UnityEngine.Object.DestroyImmediate(texture); // editor previews
         }
     }
 }
