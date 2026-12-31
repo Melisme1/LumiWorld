@@ -316,6 +316,24 @@ MonoBehaviour:
     additionalFoods: []
     useDefaultSpeciesDiets: 1
     speciesDiets: []
+  creatureIllness:
+    enableIllnessSystem: 1
+    normalRecoverySeconds: 5
+    severeRecoverySeconds: 8
+    postCureImmunitySeconds: 240
+    panaceaBonusImmunitySeconds: 60
+    panaceaCareBonus: 35
+    normalContagionIntervalSeconds: 90
+    heatFeverContagionIntervalSeconds: 75
+    severeFrostContagionIntervalSeconds: 45
+    baseHazardExposureThresholdSeconds: 45
+    island4SevereColdExposureMultiplier: 1.75
+    starterRainCardExposureBurstSeconds: 18
+    exposureDecayPerSecond: 2
+    enableSpontaneousRankRisk: 1
+    spontaneousCheckIntervalSeconds: 75
+    spontaneousBaseChance: 0.03
+    sickAnimationSpeedMultiplier: 0.5
   displayRefreshSeconds: 0.5
   riverProductivityBonus: 0.2
   inventory: {fileID: 0}
