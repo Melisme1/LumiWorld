@@ -82,6 +82,9 @@ public class EconomyHUD : MonoBehaviour
         CreateOverlay<MapStructureInfoUI>("MapStructureInfoUI");
         CreateOverlay<CollapsibleHUDToolbar>("CollapsibleHUDToolbar");
         CreateOverlay<CreationLabUI>("CreationLabUI");
+        CreateOverlay<LumiWorld.Events.EventCenterUI>("EventCenterUI");
+        CreateOverlay<LumiWorld.Events.Tet2026.Tet2026EventHubUI>("Tet2026EventHubUI");
+        _ = LumiWorld.Guardians.IslandGuardianManager.Instance;
 
         if (BreedingManager.Instance == null)
         {

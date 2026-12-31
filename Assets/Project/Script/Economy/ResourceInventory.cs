@@ -82,6 +82,23 @@ public class ResourceInventory : MonoBehaviour
         return amounts.TryGetValue(resourceId, out int amount) ? amount : 0;
     }
 
+    /// <summary>Finds any harvested resource currently in the warehouse with at least <paramref name="minAmount"/> units.</summary>
+    public bool TryFindAnyStock(int minAmount, out string resourceId, out int availableAmount)
+    {
+        resourceId = null;
+        availableAmount = 0;
+        foreach (var kv in amounts)
+        {
+            if (!string.IsNullOrEmpty(kv.Key) && kv.Value >= minAmount)
+            {
+                resourceId = kv.Key;
+                availableAmount = kv.Value;
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Debit stock and commit the destination before notifying inventory/save observers.
     public bool TryConsume(string resourceId, int amount, Func<bool> commitOwner)
     {

@@ -20,15 +20,18 @@ public static class CardRarityFrameUtility
     private const string MatEpicResource     = "CardFrames/Mat_RarityShimmer_Epic";
     private const string MatLegendResource   = "CardFrames/Mat_RarityShimmer_Legend";
     private const string ShimmerShaderName   = "LumiWorld/UI/CardRarityShimmer";
+    private const string PrismaticShaderName = "LumiWorld/UI/CardPrismaticGemShimmer";
 
     private static Sprite s_GoodFrame;
     private static Sprite s_SilverFrame;
     private static Sprite s_GoldFrame;
+    private static Sprite s_PrismaticGemFrame;
     private static Sprite s_ArrowRaise;
     private static Sprite s_ArrowLower;
     private static Material s_GoodShimmerMat;
     private static Material s_EpicShimmerMat;
     private static Material s_LegendShimmerMat;
+    private static Material s_PrismaticGemShimmerMat;
     private static readonly Dictionary<int, Sprite> s_RoundedMasks = new Dictionary<int, Sprite>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -37,12 +40,54 @@ public static class CardRarityFrameUtility
         s_GoodFrame = null;
         s_SilverFrame = null;
         s_GoldFrame = null;
+        s_PrismaticGemFrame = null;
         s_ArrowRaise = null;
         s_ArrowLower = null;
         s_GoodShimmerMat = null;
         s_EpicShimmerMat = null;
         s_LegendShimmerMat = null;
+        s_PrismaticGemShimmerMat = null;
         s_RoundedMasks.Clear();
+    }
+
+    /// <summary>
+    /// Viền thẻ pha lê 7 màu (Prismatic Gem) dùng cho Linh thú Trợ thủ (như Dê Thần Goat).
+    /// Kết hợp cùng <see cref="GetPrismaticGemShimmerMaterial"/> để phản chiếu ánh sáng 7 màu lấp lánh thời gian thực.
+    /// </summary>
+    public static Sprite GetPrismaticGemFrameSprite()
+    {
+        if (s_PrismaticGemFrame == null)
+        {
+            s_PrismaticGemFrame = CreateProceduralRarityRimSprite(
+                "CardFrame_PrismaticGem",
+                new Color(0.92f, 0.96f, 1.0f, 1f),
+                new Color(1.0f, 1.0f, 1.0f, 1f));
+        }
+        return s_PrismaticGemFrame;
+    }
+
+    public static Material GetPrismaticGemShimmerMaterial()
+    {
+        if (s_PrismaticGemShimmerMat != null) return s_PrismaticGemShimmerMat;
+
+        Shader shader = Shader.Find(PrismaticShaderName);
+        if (shader == null || !shader.isSupported)
+            return GetRarityShimmerMaterial(CardRarity.Legend);
+
+        s_PrismaticGemShimmerMat = new Material(shader)
+        {
+            name = "Mat_CardPrismaticGemShimmer_Runtime",
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        s_PrismaticGemShimmerMat.SetFloat("_RainbowSpeed", 0.44f);
+        s_PrismaticGemShimmerMat.SetFloat("_RainbowScale", 1.75f);
+        s_PrismaticGemShimmerMat.SetFloat("_FacetStrength", 0.62f);
+        s_PrismaticGemShimmerMat.SetFloat("_ShimmerSpeed", 0.38f);
+        s_PrismaticGemShimmerMat.SetFloat("_ShimmerWidth", 0.14f);
+        s_PrismaticGemShimmerMat.SetFloat("_ShimmerIntensity", 1.05f);
+        s_PrismaticGemShimmerMat.SetFloat("_GlintSpeed", 2.8f);
+        s_PrismaticGemShimmerMat.SetFloat("_GlintIntensity", 1.25f);
+        return s_PrismaticGemShimmerMat;
     }
 
     public static Sprite GetRarityFrameSprite(CardRarity rarity, HybridTier hybridTier = HybridTier.None)
@@ -382,14 +427,27 @@ public static class CardRarityFrameUtility
 
         if (rarityOverlay != null)
         {
-            LumiWorld.Acs.HybridTier hybridTier = card != null
-                ? LumiWorld.Acs.CreatureEnhancementRules.ResolveRarityTier(CreatureCareManager.ResolveCardSpeciesId(card), card.rarity)
-                : LumiWorld.Acs.HybridTier.None;
-            Sprite frame = card != null ? GetRarityFrameSprite(card.rarity, hybridTier) : null;
-            rarityOverlay.sprite = frame;
-            rarityOverlay.material = frame != null ? GetRarityShimmerMaterial(card.rarity, hybridTier) : null;
-            rarityOverlay.enabled = frame != null;
-            rarityOverlay.color = Color.white;
+            bool isGuardian = card != null && !string.IsNullOrEmpty(card.cardID) &&
+                              card.cardID.StartsWith("guardian.", System.StringComparison.OrdinalIgnoreCase);
+            if (isGuardian)
+            {
+                Sprite prismFrame = GetPrismaticGemFrameSprite();
+                rarityOverlay.sprite = prismFrame;
+                rarityOverlay.material = GetPrismaticGemShimmerMaterial();
+                rarityOverlay.enabled = prismFrame != null;
+                rarityOverlay.color = Color.white;
+            }
+            else
+            {
+                LumiWorld.Acs.HybridTier hybridTier = card != null
+                    ? LumiWorld.Acs.CreatureEnhancementRules.ResolveRarityTier(CreatureCareManager.ResolveCardSpeciesId(card), card.rarity)
+                    : LumiWorld.Acs.HybridTier.None;
+                Sprite frame = card != null ? GetRarityFrameSprite(card.rarity, hybridTier) : null;
+                rarityOverlay.sprite = frame;
+                rarityOverlay.material = frame != null ? GetRarityShimmerMaterial(card.rarity, hybridTier) : null;
+                rarityOverlay.enabled = frame != null;
+                rarityOverlay.color = Color.white;
+            }
         }
 
         bool showArrows = card != null && card.IsTerraformTool();

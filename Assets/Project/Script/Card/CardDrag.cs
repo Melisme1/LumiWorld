@@ -320,6 +320,21 @@ public class CardDrag : MonoBehaviour,
 
         bool placedSuccessfully = false;
         CardData draggedCard = cardUI != null ? cardUI.ActivePlacementCardData : null;
+
+        // Island Guardian card (e.g., Tet 2026 GOAT): dropping anywhere onto the island deploys it soaring overhead!
+        if (draggedCard != null && !string.IsNullOrEmpty(draggedCard.cardID) &&
+            draggedCard.cardID.StartsWith("guardian.", System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (canvasGroup != null) canvasGroup.blocksRaycasts = true;
+            if (eventData.position.y > Screen.height * 0.22f && LumiWorld.Guardians.IslandGuardianManager.Instance != null)
+            {
+                string activeIsland = LumiWorld.Guardians.IslandGuardianManager.GetCurrentIslandId();
+                LumiWorld.Guardians.IslandGuardianManager.Instance.AssignGuardianToIsland(draggedCard.cardID, activeIsland);
+                GameAudioManager.Instance?.PlaySuccessReward();
+            }
+            ReturnToHand();
+            return;
+        }
         bool isPreviewing = singlePlacementController != null && singlePlacementController.IsPreviewing;
         bool lacksCoins = draggedCard != null && draggedCard.placementFee > 0 && !CurrencyWallet.Instance.CanAfford(draggedCard.placementFee);
 

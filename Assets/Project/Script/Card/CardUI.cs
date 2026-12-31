@@ -351,6 +351,8 @@ public class CardUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         if (data.cardImage != null) return data.cardImage;
 
         string id = (data.cardID ?? "").ToLowerInvariant();
+        if (id.Contains("guardian") && id.Contains("goat"))
+            return Resources.Load<Sprite>("Guardians/Goat_CardArt") ?? Resources.Load<Sprite>("Guardians/Goat_Portrait");
         string cname = (data.cardName ?? "").ToLowerInvariant();
         string combined = id + " " + cname + " " + (data.name ?? "").ToLowerInvariant();
 
