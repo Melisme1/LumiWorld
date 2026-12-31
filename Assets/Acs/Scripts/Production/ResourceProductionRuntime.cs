@@ -711,6 +711,50 @@ namespace LumiWorld.Acs
 
         public CreatureCareView GetCareState(string individualId) => simulation?.Care.Read(individualId);
 
+        /// <summary>
+        /// Checks whether any creature on the loaded island currently has satiety below 99% (used by Island Guardians).
+        /// </summary>
+        public bool HasAnyHungryCreatureOnLoadedIsland()
+        {
+            if (habitatManager == null || simulation == null || habitatManager.Habitats == null) return false;
+            foreach (var habitat in habitatManager.Habitats)
+            {
+                if (habitat?.residents == null) continue;
+                foreach (var resident in habitat.residents)
+                {
+                    if (resident == null || string.IsNullOrEmpty(resident.individualId)) continue;
+                    var view = simulation.Care.Read(resident.individualId);
+                    if (view != null && view.Satiety < 99.0) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Restores satiety to 100% for all creatures on the loaded island (used by Island Guardians).
+        /// </summary>
+        public int RestoreAllCreaturesSatietyForGuardian()
+        {
+            if (habitatManager == null || simulation == null || habitatManager.Habitats == null) return 0;
+            int restored = 0;
+            foreach (var habitat in habitatManager.Habitats)
+            {
+                if (habitat?.residents == null) continue;
+                foreach (var resident in habitat.residents)
+                {
+                    if (resident == null || string.IsNullOrEmpty(resident.individualId)) continue;
+                    var view = simulation.Care.Read(resident.individualId);
+                    if (view != null && view.Satiety < 99.5)
+                    {
+                        if (simulation.Care.ApplyFoodNutrition(resident.individualId, 100.0))
+                            restored++;
+                    }
+                }
+            }
+            if (restored > 0) PublishState();
+            return restored;
+        }
+
         public IReadOnlyList<CreatureResidentView> GetResidents(string habitatId)
         {
             var result = new List<CreatureResidentView>();

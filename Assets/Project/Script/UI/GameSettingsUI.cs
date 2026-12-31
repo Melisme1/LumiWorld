@@ -84,6 +84,10 @@ public class GameSettingsUI : MonoBehaviour
     // Account controls
     private TextMeshProUGUI _playerNameText;
     private TextMeshProUGUI _playerSubText;
+    private Button _mailboxBtn;
+    private TextMeshProUGUI _mailboxLabel;
+    private GameObject _accountTabDot;
+    private GameObject _mailboxBtnDot;
     private Button _homeBtn;
     private Button _logoutBtn;
     private Image _logoutBg;
@@ -264,6 +268,20 @@ public class GameSettingsUI : MonoBehaviour
                 () => SwitchTab((SettingsTab)idx),
                 out _tabBg[i], out _tabIcon[i], out _tabLabel[i], out _tabShadow[i]);
             LumiWorldUITheme.PlaceTopLeft(tabBtn.GetComponent<RectTransform>(), tabX, 72f, 136f, 36f);
+            if (i == (int)SettingsTab.Account)
+            {
+                var dotGo = new GameObject("AccountMailDot", typeof(RectTransform));
+                dotGo.transform.SetParent(tabBtn.transform, false);
+                var dotRt = dotGo.GetComponent<RectTransform>();
+                dotRt.anchorMin = dotRt.anchorMax = dotRt.pivot = new Vector2(1f, 1f);
+                dotRt.anchoredPosition = new Vector2(-4f, -4f);
+                dotRt.sizeDelta = new Vector2(11f, 11f);
+                var dotImg = dotGo.AddComponent<Image>();
+                dotImg.sprite = EconomyHUD.CircleSprite;
+                dotImg.color = new Color(0.84f, 0.20f, 0.18f, 1f);
+                dotImg.raycastTarget = false;
+                _accountTabDot = dotGo;
+            }
             tabX += 146f;
         }
 
@@ -576,15 +594,48 @@ public class GameSettingsUI : MonoBehaviour
             cardImg.transform, "PlayerSub", "Signed in", 13f, LumiWorldUITheme.Muted, headingFont: false);
         LumiWorldUITheme.PlaceTopLeft(_playerSubText.rectTransform, 80f, 46f, RowWidth - 100f, 20f);
 
+        _mailboxBtn = LumiWorldUITheme.CreatePillButton(
+            _accountViewGo.transform, "MailboxBtn", "Mailbox", "G-29", false, 15f,
+            OnMailboxClicked, out _, out Image mailIconImg, out _mailboxLabel, radius: 14);
+        if (mailIconImg != null)
+        {
+            var envSpr = Resources.Load<Sprite>("Events/LuckyGames/Icon_Mail_Envelope");
+            if (envSpr != null)
+            {
+                mailIconImg.sprite = envSpr;
+                mailIconImg.color = LumiWorldUITheme.Text;
+                mailIconImg.preserveAspect = true;
+            }
+        }
+        LumiWorldUITheme.PlaceTopLeft(_mailboxBtn.GetComponent<RectTransform>(), 18f, 122f, RowWidth, 46f);
+
+        var mDotGo = new GameObject("MailboxBtnDot", typeof(RectTransform));
+        mDotGo.transform.SetParent(_mailboxBtn.transform, false);
+        var mDotRt = mDotGo.GetComponent<RectTransform>();
+        mDotRt.anchorMin = mDotRt.anchorMax = mDotRt.pivot = new Vector2(1f, 1f);
+        mDotRt.anchoredPosition = new Vector2(-8f, -6f);
+        mDotRt.sizeDelta = new Vector2(12f, 12f);
+        var mDotImg = mDotGo.AddComponent<Image>();
+        mDotImg.sprite = EconomyHUD.CircleSprite;
+        mDotImg.color = new Color(0.84f, 0.20f, 0.18f, 1f);
+        mDotImg.raycastTarget = false;
+        _mailboxBtnDot = mDotGo;
+
         _homeBtn = LumiWorldUITheme.CreatePillButton(
             _accountViewGo.transform, "HomeBtn", "Home", "G-30", false, 15f,
             OnHomeClicked, out _, out _, out _, radius: 14);
-        LumiWorldUITheme.PlaceTopLeft(_homeBtn.GetComponent<RectTransform>(), 18f, 126f, RowWidth, 48f);
+        LumiWorldUITheme.PlaceTopLeft(_homeBtn.GetComponent<RectTransform>(), 18f, 178f, RowWidth, 46f);
 
         _logoutBtn = LumiWorldUITheme.CreatePillButton(
             _accountViewGo.transform, "LogoutBtn", "Log out", "G-31", true, 15f,
             OnLogoutClicked, out _logoutBg, out _logoutIcon, out _logoutLabel, radius: 14);
-        LumiWorldUITheme.PlaceTopLeft(_logoutBtn.GetComponent<RectTransform>(), 18f, 188f, RowWidth, 48f);
+        LumiWorldUITheme.PlaceTopLeft(_logoutBtn.GetComponent<RectTransform>(), 18f, 234f, RowWidth, 46f);
+    }
+
+    private void OnMailboxClicked()
+    {
+        Close();
+        LumiWorld.Events.Mailbox.PlayerMailboxUI.OpenOrCreate();
     }
 
     private void SwitchTab(SettingsTab tab)
@@ -652,11 +703,19 @@ public class GameSettingsUI : MonoBehaviour
             _playerSubText.text = "Not signed in";
         }
 
+        int unread = LumiWorld.Events.Mailbox.PlayerMailboxState.UnclaimedCount;
+        if (_mailboxLabel != null)
+            _mailboxLabel.text = unread > 0 ? $"Mailbox  ({unread} New)" : "Mailbox";
+        if (_accountTabDot != null)
+            _accountTabDot.SetActive(unread > 0);
+        if (_mailboxBtnDot != null)
+            _mailboxBtnDot.SetActive(unread > 0);
+
         if (_homeBtn != null)
             _homeBtn.gameObject.SetActive(!_isMainMenuMode);
 
         RectTransform logoutRt = _logoutBtn.GetComponent<RectTransform>();
-        LumiWorldUITheme.PlaceTopLeft(logoutRt, 18f, _isMainMenuMode ? 126f : 188f, RowWidth, 48f);
+        LumiWorldUITheme.PlaceTopLeft(logoutRt, 18f, _isMainMenuMode ? 178f : 234f, RowWidth, 46f);
 
         if (_logoutLabel != null)
             _logoutLabel.text = loggedIn ? "Log out" : "Log in";

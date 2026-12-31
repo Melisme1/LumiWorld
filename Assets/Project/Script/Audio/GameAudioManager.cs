@@ -4004,6 +4004,74 @@ public class GameAudioManager : MonoBehaviour
             samples[i] = Mathf.Clamp(samples[i] * gain, -0.95f, 0.95f);
     }
 
+    private AudioClip goatBleatClip;
+
+    /// <summary>
+    /// Synthesizes and plays a bright, high-pitched, airy Celestial Goat bleat ("Bê..ê..eeeeee!")
+    /// with crisp "ê/ee" nasal vowel formants and expressive 17 Hz throat bleat vibrato.
+    /// </summary>
+    public void PlayGoatBleat(float volumeScale = 0.88f)
+    {
+        if (goatBleatClip == null)
+        {
+            goatBleatClip = Resources.Load<AudioClip>("Audio/SFX_GoatBleat");
+        }
+        if (goatBleatClip == null)
+        {
+            const int sr = 44100;
+            const float dur = 0.98f;
+            int n = Mathf.RoundToInt(sr * dur);
+            float[] buf = new float[n];
+            float phase = 0f;
+            System.Random rng = new System.Random(2026);
+            float lpNoise = 0f;
+
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                float u = i / (float)n;
+
+                // Soft "b-" onset (0..0.045s) -> clear sustained "ê..eeeeee" -> smooth airy fadeout
+                float attack = Mathf.Clamp01(t / 0.042f);
+                float release = u < 0.72f ? 1f : Mathf.Pow(Mathf.Clamp01((1f - u) / 0.28f), 1.25f);
+                float env = attack * release;
+
+                // Expressive "bê..ê..eeeeee" syllable dip around u=0.22 + rapid 17.5 Hz goat-throat bleat flutter
+                float syllablePulse = 1f - 0.22f * Mathf.Exp(-Mathf.Pow((u - 0.20f) / 0.045f, 2f));
+                float vibRate = Mathf.Lerp(15.5f, 18.8f, u);
+                float vibMod = Mathf.Sin(2f * Mathf.PI * vibRate * t);
+                float tremoloDepth = Mathf.Lerp(0.18f, 0.44f, Mathf.Clamp01((u - 0.06f) / 0.25f));
+                float bleatTremolo = (1f - tremoloDepth * 0.5f) + (tremoloDepth * 0.5f) * vibMod;
+
+                // High, clear, graceful pitch contour: "bê" rises 535 -> 655 Hz, "ê..eeeeee" rings bright 655 -> 605 Hz
+                float onsetRise = 535f + 120f * Mathf.Clamp01(u / 0.14f);
+                float sustainArc = 26f * Mathf.Sin(u * Mathf.PI) - 52f * Mathf.Max(0f, u - 0.25f);
+                float pitch = onsetRise + sustainArc + 22f * vibMod * Mathf.Clamp01(u / 0.15f);
+                phase += 2f * Mathf.PI * pitch / sr;
+
+                // Bright nasal "ê / ee" vowel formants (~640 Hz, ~1280 Hz, ~1920 Hz, ~2560 Hz)
+                float wave = 0.36f * Mathf.Sin(phase)
+                           + 0.34f * Mathf.Sin(2f * phase + 0.25f)
+                           + 0.24f * Mathf.Sin(3f * phase + 0.55f)
+                           + 0.13f * Mathf.Sin(4f * phase)
+                           + 0.05f * Mathf.Sin(5f * phase);
+
+                // Subtle soft breathy "b-" consonant air at very beginning (0..0.05s)
+                float rawN = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lpNoise = lpNoise * 0.82f + rawN * 0.18f;
+                float breath = lpNoise * 0.22f * Mathf.Exp(-t * 48f);
+
+                buf[i] = (wave * syllablePulse * bleatTremolo + breath) * env;
+            }
+            NormalizePeak(buf, 0.78f);
+            goatBleatClip = AudioClip.Create("SFX_GoatBleat", n, 1, sr, false);
+            goatBleatClip.SetData(buf, 0);
+        }
+
+        if (sfxSource != null && goatBleatClip != null)
+            sfxSource.PlayOneShot(goatBleatClip, Mathf.Clamp01(volumeScale));
+    }
+
     private static void ApplySeamlessLoopCrossfade(float[] samples, int fadeSamples)
     {
         int n = samples.Length;

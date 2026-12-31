@@ -90,6 +90,12 @@ public class CardAppear : MonoBehaviour
     {
         targetPosition = finalPosition;
 
+        if (!isActiveAndEnabled)
+        {
+            if (rectTransform != null) rectTransform.anchoredPosition = finalPosition;
+            return;
+        }
+
         if (appearCoroutine != null)
         {
             StopCoroutine(appearCoroutine);
@@ -106,6 +112,8 @@ public class CardAppear : MonoBehaviour
     /// </summary>
     public void PlayPunch(float scaleAmount = 1.15f)
     {
+        if (!isActiveAndEnabled) return;
+
         if (appearCoroutine != null)
         {
             StopCoroutine(appearCoroutine);

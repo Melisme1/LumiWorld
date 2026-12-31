@@ -110,6 +110,23 @@ namespace LumiWorld.Acs
 
         public IReadOnlyList<DisasterInstance> ActiveDisasters => activeList;
 
+        /// <summary>
+        /// Clears all active disasters on the currently loaded island (used by Island Guardians such as Tet 2026 Goat).
+        /// </summary>
+        public int ClearAllActiveDisastersForGuardian()
+        {
+            if (activeList.Count == 0) return 0;
+            var snapshot = new List<DisasterInstance>(activeList);
+            int cleared = 0;
+            foreach (var d in snapshot)
+            {
+                if (d == null) continue;
+                EndDisaster(d);
+                cleared++;
+            }
+            return cleared;
+        }
+
         // Thời gian đàn thú hoang còn ở lại sau khi cháy rừng bùng lên, trước khi bỏ chạy.
         private const float WildPackFleeDelaySeconds = 10f;
         private Coroutine wildPackFleeRoutine;
@@ -584,6 +601,59 @@ namespace LumiWorld.Acs
                 return false;
             }
 
+            // Island Guardian (e.g., Tet 2026 Goat): block 1 visitor sabotage card while Awake -> enter 3h Sleep
+            string currentIslandId = LumiWorld.Guardians.IslandGuardianManager.GetCurrentIslandId();
+            if (LumiWorld.Guardians.IslandGuardianManager.HasInstance &&
+                LumiWorld.Guardians.IslandGuardianManager.Instance.TryInterceptVisitorSabotage(
+                    currentIslandId, kind.ToString()))
+            {
+                appliedInboxObstacleIds.Add(obstacleId);
+                WorldSaveSystem.Instance?.SaveNow();
+                discard = true;
+                return true;
+            }
+
+            // 1) Active Disaster Shield on this island (max 3): auto-block & shatter 1 active shield
+            if (LumiWorld.Shields.DisasterShieldState.TryConsumeActiveShield(currentIslandId, kind.ToString()))
+            {
+                appliedInboxObstacleIds.Add(obstacleId);
+                WorldSaveSystem.Instance?.SaveNow();
+                discard = true;
+                return true;
+            }
+
+            // 2) Passive Reserve Disaster Shield (unlimited): ask owner whether to consume 1 reserve shield
+            if (LumiWorld.Shields.DisasterShieldState.ReserveShields > 0 &&
+                LumiWorld.Shields.DisasterShieldUI.Instance != null)
+            {
+                double pendingDuration = payload.durationSeconds > 0
+                    ? payload.durationSeconds
+                    : balance.ResolveDuration(kind);
+                appliedInboxObstacleIds.Add(obstacleId);
+                LumiWorld.Shields.DisasterShieldUI.Instance.ShowPassiveBlockPrompt(
+                    currentIslandId,
+                    kind.ToString(),
+                    usedShield =>
+                    {
+                        if (usedShield)
+                        {
+                            WorldSaveSystem.Instance?.SaveNow();
+                            return;
+                        }
+                        DisasterInstance spawned = SpawnDisaster(kind, target);
+                        if (spawned != null)
+                        {
+                            spawned.totalSeconds = pendingDuration;
+                            spawned.remainingSeconds = pendingDuration;
+                            spawned.isFromVisitor = true;
+                            lastTick[spawned.instanceId] = clock.NowSeconds;
+                            WorldSaveSystem.Instance?.SaveNow();
+                        }
+                    });
+                discard = true;
+                return true;
+            }
+
             DisasterInstance instance = SpawnDisaster(kind, target);
             if (instance == null)
             {
@@ -694,7 +764,25 @@ namespace LumiWorld.Acs
             float minMinutes = Mathf.Max(0f, balance.minSpawnIntervalMinutes);
             float maxMinutes = Mathf.Max(minMinutes, balance.maxSpawnIntervalMinutes);
             double seconds = Mathf.Lerp(minMinutes, maxMinutes, (float)rng.NextDouble()) * 60.0;
+            // World Boss (Umbral Leviathan) aura: +20% disaster frequency on islands with Storm / Cyclone / Rain
+            if (LumiWorld.Events.WorldBoss.WorldBossState.IsWorldBossActive && IsCurrentIslandAffectedByWorldBoss())
+            {
+                seconds /= LumiWorld.Events.WorldBoss.WorldBossState.GetDisasterFrequencyMultiplier();
+            }
             nextSpawnAt = clock.NowSeconds + seconds;
+        }
+
+        private bool IsCurrentIslandAffectedByWorldBoss()
+        {
+            var islandMgr = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            string id = islandMgr != null && !string.IsNullOrEmpty(islandMgr.ActiveIslandId)
+                ? islandMgr.ActiveIslandId
+                : "starter";
+            // Starter Island (RainSquall) and Wet Island (Cyclone, MonsoonTempest)
+            return id.IndexOf("starter", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   id.IndexOf("wet", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   id.IndexOf("island_1", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   id.IndexOf("island_2", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private void TickSpawn(double now)
