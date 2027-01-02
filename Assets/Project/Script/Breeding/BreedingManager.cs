@@ -58,7 +58,7 @@ public class BreedingChamberState
         elapsedSeconds = 0f;
         progress = 0f;
         status = Status.Incubating;
-        rolledOffspring = r != null ? r.RollOffspring(catalyst) : null;
+        rolledOffspring = r != null ? r.RollOffspring(catalyst, BreedingManager.GuardianRareBonus) : null;
     }
 
     public void Tick(float deltaSeconds)
@@ -1105,6 +1105,17 @@ public class BreedingManager : MonoBehaviour
         }
     }
 
+    /// <summary>Điểm cộng tỉ lệ con hiếm khi Guardian đang thức trên đảo đang mở (Dê Thần: +0.05).</summary>
+    public static float GuardianRareBonus
+    {
+        get
+        {
+            var guardians = LumiWorld.Guardians.IslandGuardianManager.Instance;
+            return guardians != null
+                ? guardians.GetBreedingSuccessBonus(LumiWorld.Guardians.IslandGuardianManager.GetCurrentIslandId()) : 0f;
+        }
+    }
+
     public float GetDurationMultiplier()
     {
         int lv = GetActiveTowerLevel();
@@ -1503,7 +1514,7 @@ public class BreedingManager : MonoBehaviour
             }
 
             ch.hasRerolled = true;
-            ch.rolledOffspring = ch.recipe.RollOffspring(ch.catalystType);
+            ch.rolledOffspring = ch.recipe.RollOffspring(ch.catalystType, GuardianRareBonus);
             if (ch.rolledOffspring != null) EnsureCardFullyConfigured(ch.rolledOffspring);
             SaveToEconomy(writeImmediately: true);
             OnChamberStateChanged?.Invoke(chamberIndex);

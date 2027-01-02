@@ -39,6 +39,11 @@ namespace LumiWorld.Events.LuckyGames
         public bool ClaimedLoginSpin = false;
         public bool ClaimedPlay15mSpin = false;
         public float PlayedSecondsToday = 0f;
+        // Thưởng đã quay ra nhưng chưa nhận: lưu cùng lúc trừ lượt nên tắt game giữa chừng không mất
+        public bool HasPendingPrize = false;
+        public int PendingSlice = 0;
+        public string PendingCardId = "";
+        public string PendingRewardId = "";
     }
 
     /// <summary>
@@ -52,6 +57,7 @@ namespace LumiWorld.Events.LuckyGames
         private const string PrefKey = "LumiWorld.Event.LuckyWheel.v1";
 
         private static LuckyWheelSaveData cached;
+        private static string owner;
         private static float unsavedPlayAccumulator;
         public static event Action Changed;
 
@@ -73,7 +79,7 @@ namespace LumiWorld.Events.LuckyGames
         {
             get
             {
-                if (cached == null) Load();
+                if (cached == null || owner != EventClock.Owner) Load();
                 EnsureDailyReset();
                 return cached;
             }
@@ -81,7 +87,9 @@ namespace LumiWorld.Events.LuckyGames
 
         private static void Load()
         {
-            string raw = PlayerPrefs.GetString(PrefKey, "");
+            owner = EventClock.Owner;
+            cached = null;
+            string raw = PlayerPrefs.GetString(EventClock.AccountKey(PrefKey, owner), "");
             if (!string.IsNullOrEmpty(raw))
             {
                 try { cached = JsonUtility.FromJson<LuckyWheelSaveData>(raw); }
@@ -93,10 +101,9 @@ namespace LumiWorld.Events.LuckyGames
         private static void EnsureDailyReset()
         {
             if (cached == null) return;
-            string today = DateTime.Now.ToString("yyyy-MM-dd");
-            if (!string.Equals(cached.LastDate, today, StringComparison.Ordinal))
+            if (EventClock.IsNewDay(cached.LastDate))
             {
-                cached.LastDate = today;
+                cached.LastDate = EventClock.Today;
                 cached.ClaimedLoginSpin = false;
                 cached.ClaimedPlay15mSpin = false;
                 cached.PlayedSecondsToday = 0f;
@@ -107,7 +114,7 @@ namespace LumiWorld.Events.LuckyGames
         public static void Save()
         {
             if (cached == null) return;
-            PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(cached));
+            PlayerPrefs.SetString(EventClock.AccountKey(PrefKey, owner), JsonUtility.ToJson(cached));
             PlayerPrefs.Save();
             Changed?.Invoke();
         }
@@ -127,7 +134,7 @@ namespace LumiWorld.Events.LuckyGames
 
         public static bool CanClaimLoginSpin => !Data.ClaimedLoginSpin;
         public static bool CanClaimPlay15mSpin => !Data.ClaimedPlay15mSpin && Data.PlayedSecondsToday >= RequiredPlaySeconds;
-        public static bool HasAnyAlert => CanClaimLoginSpin || CanClaimPlay15mSpin || Data.SpinsAvailable > 0;
+        public static bool HasAnyAlert => Data.HasPendingPrize || CanClaimLoginSpin || CanClaimPlay15mSpin || Data.SpinsAvailable > 0;
 
         public static bool TryClaimLoginSpin(out string msg)
         {
@@ -160,9 +167,8 @@ namespace LumiWorld.Events.LuckyGames
         public static bool TryConsumeSpinAndRollSlice(out int sliceIndex)
         {
             var d = Data;
-            if (d.SpinsAvailable <= 0) { sliceIndex = 0; return false; }
+            if (d.SpinsAvailable <= 0 || d.HasPendingPrize) { sliceIndex = 0; return false; }
             d.SpinsAvailable--;
-            Save();
 
             float totalW = 0f;
             for (int i = 0; i < Slices.Length; i++) totalW += Slices[i].HiddenWeight;
@@ -174,10 +180,55 @@ namespace LumiWorld.Events.LuckyGames
                 acc += Slices[i].HiddenWeight;
                 if (roll <= acc) { sliceIndex = i; break; }
             }
+
+            var kind = Slices[sliceIndex].Kind;
+            CardData card = IsCardPrize(kind) ? EventRewardGrantHelper.PickRandomCardByCategory(FilterOf(kind)) : null;
+            d.HasPendingPrize = kind != WheelPrizeKind.LoseTurn;
+            d.PendingSlice = sliceIndex;
+            d.PendingCardId = card != null ? card.EffectiveCardId : "";
+            d.PendingRewardId = d.HasPendingPrize ? Guid.NewGuid().ToString("N") : "";
+            Save();
             return true;
         }
 
-        public static void PreparePrizeForSlice(int sliceIndex, out string title, out string detail, out Sprite icon, out Action grantAction)
+        private static bool IsCardPrize(WheelPrizeKind kind) =>
+            kind != WheelPrizeKind.LoseTurn && kind != WheelPrizeKind.ExtraSpin && kind != WheelPrizeKind.Coins && kind != WheelPrizeKind.Gems;
+
+        private static CardCategoryFilter FilterOf(WheelPrizeKind kind) =>
+            kind == WheelPrizeKind.EpicCard ? CardCategoryFilter.EpicCard
+            : kind == WheelPrizeKind.LegendCard ? CardCategoryFilter.LegendCard
+            : kind == WheelPrizeKind.BiomeCard ? CardCategoryFilter.BiomeCard
+            : kind == WheelPrizeKind.WeatherCard ? CardCategoryFilter.WeatherCard
+            : kind == WheelPrizeKind.SpecialCard ? CardCategoryFilter.SpecialCard
+            : CardCategoryFilter.CommonCreature;
+
+        /// <summary>Cấp phần thưởng đang chờ đúng một lần. Trả false (và giữ lại) khi tay bài chưa nhận được thẻ.</summary>
+        public static bool TryGrantPendingPrize()
+        {
+            var d = Data;
+            if (!d.HasPendingPrize) return false;
+            var kind = Slices[Mathf.Clamp(d.PendingSlice, 0, Slices.Length - 1)].Kind;
+            if (kind == WheelPrizeKind.ExtraSpin) d.SpinsAvailable++;
+            else
+            {
+                if (string.IsNullOrEmpty(d.PendingRewardId)) // thưởng chờ của bản cũ
+                {
+                    d.PendingRewardId = Guid.NewGuid().ToString("N");
+                    Save();
+                }
+                int coins = kind == WheelPrizeKind.Coins ? 500 : kind == WheelPrizeKind.Gems ? 1000
+                    : string.IsNullOrEmpty(d.PendingCardId) ? 400 : 0;
+                if (!EventRewardGrantHelper.TrySaveLuckyReward(d.PendingRewardId, true, coins, d.PendingCardId)) return false;
+            }
+            d.HasPendingPrize = false;
+            d.PendingCardId = "";
+            d.PendingRewardId = "";
+            Save();
+            return true;
+        }
+
+        /// <summary>Nội dung hộp thoại cho kết quả vừa quay (hoặc phần thưởng còn chờ từ lần trước).</summary>
+        public static void DescribePrize(int sliceIndex, out string title, out string detail, out Sprite icon)
         {
             var slice = Slices[Mathf.Clamp(sliceIndex, 0, Slices.Length - 1)];
             switch (slice.Kind)
@@ -186,53 +237,46 @@ namespace LumiWorld.Events.LuckyGames
                     title = "Better Luck Next Spin!";
                     detail = "You landed on Lose Turn. Try again on your next spin!";
                     icon = null;
-                    grantAction = null;
                     return;
 
                 case WheelPrizeKind.ExtraSpin:
                     title = "Bonus Free Spin!";
                     detail = "You won +1 Extra Spin! Click Claim to spin again right now!";
                     icon = Resources.Load<Sprite>("Events/LuckyGames/Icon_LuckyWheel");
-                    grantAction = () => { Data.SpinsAvailable++; Save(); };
                     return;
 
                 case WheelPrizeKind.Coins:
                     title = "Gold Coins Won!";
                     detail = "You won +500 Gold Coins! Click Claim to add to your wallet.";
                     icon = EconomyHUD.CoinSprite;
-                    grantAction = () => CurrencyWallet.Instance?.Add(500, CoinReason.Milestone);
                     return;
 
                 case WheelPrizeKind.Gems:
                     title = "Jackpot Coins Won!";
                     detail = "Lucky hit! +1,000 Gold Coins ready to claim!";
                     icon = EconomyHUD.CoinSprite;
-                    grantAction = () => CurrencyWallet.Instance?.Add(1000, CoinReason.Milestone);
                     return;
 
                 default:
-                    CardCategoryFilter filter = slice.Kind == WheelPrizeKind.EpicCard ? CardCategoryFilter.EpicCard
-                        : slice.Kind == WheelPrizeKind.LegendCard ? CardCategoryFilter.LegendCard
-                        : slice.Kind == WheelPrizeKind.BiomeCard ? CardCategoryFilter.BiomeCard
-                        : slice.Kind == WheelPrizeKind.WeatherCard ? CardCategoryFilter.WeatherCard
-                        : slice.Kind == WheelPrizeKind.SpecialCard ? CardCategoryFilter.SpecialCard
-                        : CardCategoryFilter.CommonCreature;
-
-                    CardData picked = EventRewardGrantHelper.PickRandomCardByCategory(filter);
+                    CardData picked = EventRewardGrantHelper.FindCardByIdOrName(Data.PendingCardId);
                     if (picked != null)
                     {
                         string cardName = !string.IsNullOrEmpty(picked.cardName) ? picked.cardName : picked.name;
                         title = $"{slice.ShortLabel} Won!";
                         detail = $"You won <b>{cardName}</b>!\nClick Claim to add it directly to your Hand!";
                         icon = picked.cardImage;
-                        grantAction = () => EventRewardGrantHelper.GrantSpecificCard(picked, 1);
+                    }
+                    else if (!string.IsNullOrEmpty(Data.PendingCardId))
+                    {
+                        title = $"{slice.ShortLabel} Won!";
+                        detail = "Your card is still pending. Return to your island to claim it.";
+                        icon = null;
                     }
                     else
                     {
                         title = "Bonus Coins Won!";
                         detail = "You won +400 Gold Coins! Click Claim to receive.";
                         icon = EconomyHUD.CoinSprite;
-                        grantAction = () => CurrencyWallet.Instance?.Add(400, CoinReason.Milestone);
                     }
                     return;
             }

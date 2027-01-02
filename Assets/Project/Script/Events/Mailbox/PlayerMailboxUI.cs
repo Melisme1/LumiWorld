@@ -266,10 +266,10 @@ namespace LumiWorld.Events.Mailbox
                     if (PlayerMailboxState.TryClaimMail(idCap, out string msg, out Sprite spr))
                     {
                         GameAudioManager.Instance?.PlaySuccessReward();
-                        EventRewardGrantHelper.ShowRewardPopup("Rewards Received!", $"{msg}\nAdded directly to your Hand / Wallet!", spr);
-                        if (feedbackLabel != null) feedbackLabel.text = msg;
+                        EventRewardGrantHelper.ShowRewardPopup("Rewards Received!", msg, spr);
                         RebuildMailList();
                     }
+                    if (feedbackLabel != null) feedbackLabel.text = msg;
                 });
                 var bt = EconomyHUD.CreateText("T", btnR, 12.5f, Color.white, TextAlignmentOptions.Center);
                 bt.text = m.IsClaimed ? "<b>Claimed</b>" : "<b>Claim</b>";

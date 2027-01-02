@@ -2722,7 +2722,7 @@ public class CreationLabUI : MonoBehaviour
             string durStr = BuildingRules.FormatDurationCompact(scaledSec);
             if (speedPct > 0) durStr += $" (-{speedPct}%)";
 
-            if (valSuccessRateText != null) valSuccessRateText.text = activeRecipe.GetSuccessRateSummary(selectedCatalyst);
+            if (valSuccessRateText != null) valSuccessRateText.text = activeRecipe.GetSuccessRateSummary(selectedCatalyst, BreedingManager.GuardianRareBonus);
             if (valDurationText != null)    valDurationText.text = $"<b>{durStr}</b>";
             if (valCostText != null)        valCostText.text = $"<b>{activeRecipe.feeCoins}</b>";
             if (coinIconObj != null)

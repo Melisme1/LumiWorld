@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using LumiWorld.Acs;
 using LumiWorld.Acs.Islands;
+using LumiWorld.Acs.TimeSystem;
 using LumiWorld.Guardians.Core;
 
 namespace LumiWorld.Guardians
@@ -36,6 +37,7 @@ namespace LumiWorld.Guardians
                         DontDestroyOnLoad(go);
                     }
                 }
+                if (instance != null) instance.EnsureAccount();
                 return instance;
             }
         }
@@ -49,6 +51,20 @@ namespace LumiWorld.Guardians
         private float nextTickTime;
         private string lastKnownIslandId;
         private int lastKnownTileCount = -1;
+        private string loadedOwner;
+        private GameTimeRuntime timeRuntime;
+        private double sessionEpoch;
+
+        private static bool IsVisiting => WorldLaunch.IsVisit || VisitSession.Active;
+
+        // Manager sống qua các scene nên phải tự nạp lại khi đổi tài khoản
+        private void EnsureAccount()
+        {
+            if (loadedOwner == null || loadedOwner == SaveSlot.PlayerId) return;
+            SavePausedDeadlines();
+            LoadState();
+            StateChanged?.Invoke();
+        }
 
         public event Action StateChanged;
         public event Action<string, string> GuardianNotification;
@@ -72,19 +88,43 @@ namespace LumiWorld.Guardians
             DontDestroyOnLoad(gameObject);
 
             RegisterDefaultGuardians();
+            timeRuntime = GameTimeRuntime.Instance;
+            timeRuntime.PauseChanged += HandlePauseChanged;
             LoadState();
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += HandleSceneLoaded;
         }
 
         private void HandleSceneLoaded(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m)
         {
+            EnsureAccount();
             RefreshSpawnedGuardians();
         }
 
-        private void OnApplicationQuit() => isQuitting = true;
+        private void HandlePauseChanged(bool paused)
+        {
+            // Khi tiếp tục, ghi lại hạn UTC đã dời theo thời gian tạm dừng.
+            if (!paused && activeByGuardianId.Count > 0) SaveState();
+        }
+
+        private void SavePausedDeadlines()
+        {
+            if (timeRuntime != null && timeRuntime.IsPaused && activeByGuardianId.Count > 0) SaveState();
+        }
+
+        private void OnApplicationPause(bool suspended)
+        {
+            if (suspended) SavePausedDeadlines();
+        }
+
+        private void OnApplicationQuit()
+        {
+            SavePausedDeadlines();
+            isQuitting = true;
+        }
 
         private void OnDestroy()
         {
+            if (timeRuntime != null) timeRuntime.PauseChanged -= HandlePauseChanged;
             UnityEngine.SceneManagement.SceneManager.sceneLoaded -= HandleSceneLoaded;
             if (instance == this) instance = null;
         }
@@ -133,7 +173,7 @@ namespace LumiWorld.Guardians
             }
             SaveState();
             if (isNew)
-                GuardianNotification?.Invoke(guardianId, $"{registry[guardianId].DisplayName} đã gia nhập đảo của bạn!");
+                GuardianNotification?.Invoke(guardianId, $"{registry[guardianId].DisplayName} has joined your island!");
             StateChanged?.Invoke();
         }
 
@@ -147,7 +187,20 @@ namespace LumiWorld.Guardians
             if (!HandCards.Available) return;
             if (HandCards.Count(guardianId) > 0) return;
 
-            if (!runtimeCards.TryGetValue(guardianId, out var card) || card == null)
+            HandCards.AddWithoutSaving(GetGuardianCard(cfg), 1);
+        }
+
+        /// <summary>Thẻ Guardian thật theo id; null nếu id không có trong danh sách Guardian.</summary>
+        public static CardData ResolveGuardianCard(string guardianId)
+        {
+            var mgr = Instance;
+            var cfg = mgr != null ? mgr.GetDefinition(guardianId) : null;
+            return cfg != null ? mgr.GetGuardianCard(cfg) : null;
+        }
+
+        private CardData GetGuardianCard(IslandGuardianConfig cfg)
+        {
+            if (!runtimeCards.TryGetValue(cfg.GuardianId, out var card) || card == null)
             {
                 card = ScriptableObject.CreateInstance<CardData>();
                 card.name = $"Card_{cfg.DisplayName}_Guardian";
@@ -159,10 +212,9 @@ namespace LumiWorld.Guardians
                 card.reusable = true;
                 card.cardImage = Resources.Load<Sprite>("Guardians/Goat_CardArt") ?? Resources.Load<Sprite>(cfg.PortraitResourcePath);
                 card.hideFlags = HideFlags.HideAndDontSave;
-                runtimeCards[guardianId] = card;
+                runtimeCards[cfg.GuardianId] = card;
             }
-
-            HandCards.AddWithoutSaving(card, 1);
+            return card;
         }
 
         public bool AssignGuardianToIsland(string guardianId, string islandId)
@@ -188,8 +240,7 @@ namespace LumiWorld.Guardians
             }
             else
             {
-                sm.AssignIsland(islandId, NowUtc());
-                sm.ForceWake(NowUtc());
+                sm.AssignIsland(islandId, NowUtc()); // đang ngủ thì ngủ tiếp cho đủ giờ, đổi đảo không đánh thức
             }
 
             SaveState();
@@ -233,23 +284,30 @@ namespace LumiWorld.Guardians
             return !string.IsNullOrEmpty(guardianId) && activeByGuardianId.TryGetValue(guardianId, out var sm) ? sm : null;
         }
 
+        // Guardian đang thức trên đúng đảo đó của chính mình; đang thăm đảo người khác thì không có buff
+        private IslandGuardianStateMachine AwakeGuardianOn(string islandId)
+        {
+            var sm = IsVisiting ? null : GetGuardianForIsland(islandId);
+            return sm != null && sm.IsAwake ? sm : null;
+        }
+
         /// <summary>Passive buff multipliers while an Awake Guardian is assigned to the island.</summary>
         public float GetProductionMultiplier(string islandId)
         {
-            var sm = GetGuardianForIsland(islandId);
-            return sm != null && sm.IsAwake ? 1f + sm.Config.ProductionSpeedBonus : 1f;
+            var sm = AwakeGuardianOn(islandId);
+            return sm != null ? 1f + sm.Config.ProductionSpeedBonus : 1f;
         }
 
         public float GetHungerDecayMultiplier(string islandId)
         {
-            var sm = GetGuardianForIsland(islandId);
-            return sm != null && sm.IsAwake ? Mathf.Clamp(1f - sm.Config.HungerDecayReduction, 0.25f, 1f) : 1f;
+            var sm = AwakeGuardianOn(islandId);
+            return sm != null ? Mathf.Clamp(1f - sm.Config.HungerDecayReduction, 0.25f, 1f) : 1f;
         }
 
         public float GetBreedingSuccessBonus(string islandId)
         {
-            var sm = GetGuardianForIsland(islandId);
-            return sm != null && sm.IsAwake ? sm.Config.BreedingSuccessBonus : 0f;
+            var sm = AwakeGuardianOn(islandId);
+            return sm != null ? sm.Config.BreedingSuccessBonus : 0f;
         }
 
         /// <summary>
@@ -264,20 +322,27 @@ namespace LumiWorld.Guardians
 
             SaveState();
             RefreshSpawnedGuardians();
-            string msg = $"{sm.Config.DisplayName} đã chặn thiên tai ({disasterKindName}) từ người chơi khác và nghỉ ngơi 3 tiếng!";
-            Debug.Log($"[IslandGuardian] {msg}");
-            GuardianNotification?.Invoke(sm.Config.GuardianId, msg);
+            Notify(sm, $"{sm.Config.DisplayName} blocked {disasterKindName} from a visitor and is now resting for 3 hours.");
             StateChanged?.Invoke();
             return true;
+        }
+
+        private void Notify(IslandGuardianStateMachine sm, string msg)
+        {
+            Debug.Log($"[IslandGuardian] {msg}");
+            LumiWorld.Shields.DisasterShieldUI.Instance?.ShowToast(msg, new Color(0.18f, 0.72f, 0.45f, 0.96f), 4.2f);
+            GuardianNotification?.Invoke(sm.Config.GuardianId, msg);
         }
 
         private void Update()
         {
             if (Time.unscaledTime < nextTickTime) return;
             nextTickTime = Time.unscaledTime + 1.0f;
+            EnsureAccount();
 
-            foreach (string ownedId in ownedGuardians)
-                EnsureGuardianCardInHand(ownedId);
+            if (!IsVisiting)
+                foreach (string ownedId in ownedGuardians)
+                    EnsureGuardianCardInHand(ownedId);
 
             string currentIsland = GetCurrentIslandId();
             var worldGen = FindAnyObjectByType<HexWorldGenerator>();
@@ -289,37 +354,30 @@ namespace LumiWorld.Guardians
                 RefreshSpawnedGuardians();
             }
 
+            // Đang thăm đảo người khác: chỉ hiển thị, không dọn, không cho ăn, không đổi trạng thái
+            if (IsVisiting || timeRuntime.IsPaused) return;
+
             double now = NowUtc();
             bool anyChanged = false;
-            foreach (var sm in activeByGuardianId.Values)
+            foreach (var sm in new List<IslandGuardianStateMachine>(activeByGuardianId.Values))
             {
                 if (string.IsNullOrEmpty(sm.AssignedIslandId)) continue;
                 bool isOnLoadedIsland = string.Equals(sm.AssignedIslandId, currentIsland, StringComparison.OrdinalIgnoreCase);
 
                 // If Goat is Awake on this island and a disaster breaks out ON THIS SAME ISLAND, fly there & cleanse it!
                 if (isOnLoadedIsland && sm.IsAwake &&
-                    DisasterRuntimeManager.TryGetActive(out var dMgr) && dMgr.ActiveDisasters.Count > 0 &&
+                    DisasterRuntimeManager.TryGetActive(out var dMgr) &&
                     spawnedControllers.TryGetValue(sm.Config.GuardianId, out var ctrl) && ctrl != null && !ctrl.IsBusyCleansing)
                 {
-                    Vector3 islandHomeCenter = ResolveTrueIslandCenter(sm.AssignedIslandId);
-                    DisasterInstance localDisaster = null;
-                    for (int di = 0; di < dMgr.ActiveDisasters.Count; di++)
-                    {
-                        var cand = dMgr.ActiveDisasters[di];
-                        Vector3 dPos = HexMetrics.HexToWorldPosition(cand.origin, 0f);
-                        if (Vector2.Distance(new Vector2(dPos.x, dPos.z), new Vector2(islandHomeCenter.x, islandHomeCenter.z)) <= 14f)
-                        {
-                            localDisaster = cand;
-                            break;
-                        }
-                    }
-
+                    DisasterInstance localDisaster = dMgr.FindGuardianTarget(sm.AssignedIslandId);
                     if (localDisaster != null)
                     {
                         Vector3 disasterPos = HexMetrics.HexToWorldPosition(localDisaster.origin, 0f);
                         GameAudioManager.Instance?.PlayGoatBleat();
                         ctrl.CommandCleanseDisaster(disasterPos, () =>
                         {
+                            // Trong lúc bay có thể đã ngủ (chặn thẻ), đổi tài khoản hoặc sang thăm đảo khác
+                            if (IsVisiting || !sm.IsAwake || GetGuardianState(sm.Config.GuardianId) != sm) return;
                             PerformIslandWideCare(sm);
                             sm.EnterSleep(NowUtc());
                             SaveState();
@@ -330,12 +388,13 @@ namespace LumiWorld.Guardians
                     }
                 }
 
+                double previousCheck = sm.NextCareCheckAtUtc;
                 bool cared = sm.Advance(
                     now,
-                    hasIslandNeed: () => isOnLoadedIsland && CheckIslandNeedsCare(),
+                    hasIslandNeed: () => isOnLoadedIsland && CheckIslandNeedsCare(sm.AssignedIslandId),
                     performIslandCare: () => PerformIslandWideCare(sm));
 
-                if (cared) anyChanged = true;
+                if (cared || previousCheck != sm.NextCareCheckAtUtc) anyChanged = true;
             }
 
             if (anyChanged)
@@ -346,13 +405,13 @@ namespace LumiWorld.Guardians
             }
         }
 
-        private bool CheckIslandNeedsCare()
+        private static bool CheckIslandNeedsCare(string islandId)
         {
-            if (DisasterRuntimeManager.TryGetActive(out var disasterMgr) && disasterMgr.ActiveDisasters.Count > 0)
+            if (DisasterRuntimeManager.TryGetActive(out var disasterMgr) && disasterMgr.FindGuardianTarget(islandId) != null)
                 return true;
 
             var prod = ResourceProductionRuntime.Instance;
-            if (prod != null && prod.HasAnyHungryCreatureOnLoadedIsland())
+            if (prod != null && prod.HasAnyHungryCreatureOnIsland(islandId))
                 return true;
 
             return false;
@@ -362,16 +421,14 @@ namespace LumiWorld.Guardians
         {
             int clearedDisasters = 0;
             if (DisasterRuntimeManager.TryGetActive(out var disasterMgr))
-                clearedDisasters = disasterMgr.ClearAllActiveDisastersForGuardian();
+                clearedDisasters = disasterMgr.ClearDisastersForGuardian(sm.AssignedIslandId);
 
             int fedCreatures = 0;
             var prod = ResourceProductionRuntime.Instance;
             if (prod != null)
-                fedCreatures = prod.RestoreAllCreaturesSatietyForGuardian();
+                fedCreatures = prod.RestoreSatietyForGuardian(sm.AssignedIslandId);
 
-            string msg = $"{sm.Config.DisplayName} đã chăm sóc toàn đảo (dọn {clearedDisasters} thiên tai, hồi no {fedCreatures} sinh vật) và nghỉ ngơi 3 tiếng!";
-            Debug.Log($"[IslandGuardian] {msg}");
-            GuardianNotification?.Invoke(sm.Config.GuardianId, msg);
+            Notify(sm, $"{sm.Config.DisplayName} cared for the island ({clearedDisasters} disasters cleared, {fedCreatures} creatures fed) and is now resting for 3 hours.");
         }
 
         private void HandlePhaseChanged(IslandGuardianStateMachine sm, IslandGuardianPhase nextPhase)
@@ -550,7 +607,10 @@ namespace LumiWorld.Guardians
             return mgr != null && !string.IsNullOrEmpty(mgr.ActiveIslandId) ? mgr.ActiveIslandId : "starter";
         }
 
-        public static double NowUtc() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        // Trong phiên dùng cùng đồng hồ gameplay cho chăm sóc, nghỉ và thời gian trên tooltip.
+        public static double NowUtc() => instance != null && instance.timeRuntime != null
+            ? instance.sessionEpoch + instance.timeRuntime.Clock.Read().GameSeconds
+            : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d;
 
         private string PrefKey => "LumiWorld_IslandGuardians_v1";
 
@@ -565,16 +625,32 @@ namespace LumiWorld.Guardians
         {
             var w = new SaveWrapper();
             foreach (string id in ownedGuardians) w.Owned.Add(id);
-            foreach (var sm in activeByGuardianId.Values) w.Active.Add(sm.CaptureSnapshot());
-            PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(w));
+            // Chỉ chuyển mốc trong bản lưu sang UTC thực để thời gian offline vẫn được tính.
+            var reading = timeRuntime.Clock.Read();
+            double offset = reading.UtcSeconds - (sessionEpoch + reading.GameSeconds);
+            foreach (var sm in activeByGuardianId.Values)
+            {
+                var snap = sm.CaptureSnapshot();
+                snap.NextCareCheckAtUtc += offset;
+                if (snap.SleepEndsAtUtc > 0) snap.SleepEndsAtUtc += offset;
+                w.Active.Add(snap);
+            }
+            PlayerPrefs.SetString(LumiWorld.Events.EventClock.AccountKey(PrefKey, loadedOwner), JsonUtility.ToJson(w));
             PlayerPrefs.Save();
         }
 
         private void LoadState()
         {
+            var reading = timeRuntime.Clock.Read();
+            sessionEpoch = reading.UtcSeconds - reading.GameSeconds;
+            loadedOwner = SaveSlot.PlayerId;
             ownedGuardians.Clear();
+            foreach (var old in activeByGuardianId.Values) old.PhaseChanged -= HandlePhaseChanged;
             activeByGuardianId.Clear();
-            string json = PlayerPrefs.GetString(PrefKey, string.Empty);
+            foreach (var ctrl in spawnedControllers.Values) if (ctrl != null) Destroy(ctrl.gameObject);
+            spawnedControllers.Clear();
+            lastKnownTileCount = -1; // tick kế tiếp dựng lại Guardian của tài khoản mới
+            string json = PlayerPrefs.GetString(LumiWorld.Events.EventClock.AccountKey(PrefKey, loadedOwner), string.Empty);
             if (string.IsNullOrEmpty(json)) return;
 
             try

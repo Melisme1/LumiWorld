@@ -42,6 +42,8 @@ namespace LumiWorld.Events.LuckyGames
         private TextMeshProUGUI speedBadgeText;
         private TextMeshProUGUI caughtText;
         private Button startBtn;
+        private TextMeshProUGUI startLabel;
+        private TextMeshProUGUI startDescription;
         private GameObject startOverlay;
 
         private bool isPlaying;
@@ -156,6 +158,7 @@ namespace LumiWorld.Events.LuckyGames
 
             // Concise title only (no wall of text)
             var desc = EconomyHUD.CreateText("Desc", ov, 15.5f, LumiWorldUITheme.Text, TextAlignmentOptions.Center);
+            startDescription = desc;
             desc.rectTransform.anchorMin = new Vector2(0f, 0.72f);
             desc.rectTransform.anchorMax = new Vector2(1f, 0.96f);
             desc.rectTransform.offsetMin = new Vector2(16f, 0f);
@@ -195,12 +198,19 @@ namespace LumiWorld.Events.LuckyGames
             sRect.anchorMin = sRect.anchorMax = sRect.pivot = new Vector2(0.5f, 0f);
             sRect.anchoredPosition = new Vector2(0f, 18f);
             sRect.sizeDelta = new Vector2(210f, 44f);
-            startBtn = EconomyHUD.AddButton(sRect, canPlay ? ColCrimson : LumiWorldUITheme.Disabled);
-            startBtn.interactable = canPlay;
-            startBtn.onClick.AddListener(StartMinigame);
-            var sTxt = EconomyHUD.CreateText("T", sRect, 14.5f, Color.white, TextAlignmentOptions.Center);
-            sTxt.text = canPlay ? "<b>Start 30s Rain!</b>" : "<b>Played Today</b>";
-            EconomyHUD.Stretch(sTxt.rectTransform);
+            bool canPlayOrClaim = canPlay || RedEnvelopeRainState.HasPending;
+            startBtn = EconomyHUD.AddButton(sRect, canPlayOrClaim ? ColCrimson : LumiWorldUITheme.Disabled);
+            startBtn.interactable = canPlayOrClaim;
+            startBtn.onClick.AddListener(() =>
+            {
+                if (RedEnvelopeRainState.HasPending) ShowClaimModal("Lucky Rain Rewards");
+                else StartMinigame();
+            });
+            startLabel = EconomyHUD.CreateText("T", sRect, 14.5f, Color.white, TextAlignmentOptions.Center);
+            startLabel.text = canPlay ? "<b>Start 30s Rain!</b>" : "<b>Played Today</b>";
+            EconomyHUD.Stretch(startLabel.rectTransform);
+            // Ván trước bị đóng giữa chừng: cho nhận phần đã hứng được
+            if (RedEnvelopeRainState.HasPending) ShowClaimModal("Lucky Rain Rewards");
         }
 
         private static void CreateRewardPreviewIcon(RectTransform parent, Sprite sprite, string label)
@@ -237,6 +247,7 @@ namespace LumiWorld.Events.LuckyGames
             caughtCount = 0;
             earnedCoins = 0;
             earnedCards.Clear();
+            RedEnvelopeRainState.MarkPlayedToday();
             if (startOverlay != null) startOverlay.SetActive(false);
         }
 
@@ -342,6 +353,7 @@ namespace LumiWorld.Events.LuckyGames
 
             caughtCount++;
             RedEnvelopeRainState.RollEnvelopeDrop(env.IsGold, out int coins, out CardData card);
+            RedEnvelopeRainState.AddCatch(caughtCount, coins, card);
             GameAudioManager.Instance?.PlaySuccessReward();
 
             string popText;
@@ -396,27 +408,29 @@ namespace LumiWorld.Events.LuckyGames
         {
             isPlaying = false;
             ClearActiveDrops();
-            RedEnvelopeRainState.MarkPlayedToday(caughtCount);
             GameAudioManager.Instance?.PlaySuccessReward();
+            ShowClaimModal("Lucky Rain Complete!");
+        }
 
-            int finalCoins = earnedCoins;
-            var finalCards = new List<CardData>(earnedCards);
-            string summary = $"Caught <b>{caughtCount}</b> Envelopes!\n" +
-                             $"Rewards: <b>+{finalCoins:N0} Coins</b> & <b>{finalCards.Count} Card(s)</b>.\n" +
-                             "Click Claim to receive directly into your Hand!";
-
-            EventRewardGrantHelper.ShowClaimableRewardModal(
-                "Lucky Rain Complete!",
-                summary,
-                sprGoldEnv,
-                "Claim to Hand",
-                () =>
+        private void ShowClaimModal(string title)
+        {
+            var reward = RedEnvelopeRainState.Data;
+            int coins = reward.PendingCoins, cards = reward.PendingCardIds.Count;
+            if (RedEnvelopeRainState.HasPending)
+            {
+                startOverlay.SetActive(true);
+                startDescription.text = "<b>Lucky Rain Rewards</b>";
+                startLabel.text = "<b>Claim</b>";
+                startBtn.interactable = true;
+            }
+            EventRewardGrantHelper.ShowClaimableRewardModal(title,
+                $"Rewards: <b>+{coins:N0} Coins</b> & <b>{cards} Card(s)</b>.\nClick Claim to receive directly into your Hand!",
+                sprGoldEnv, "Claim to Hand", () =>
                 {
-                    if (finalCoins > 0) CurrencyWallet.Instance?.Add(finalCoins, CoinReason.Milestone);
-                    for (int i = 0; i < finalCards.Count; i++)
-                        EventRewardGrantHelper.GrantSpecificCard(finalCards[i], 1);
-                    setFooterFeedback?.Invoke($"Claimed +{finalCoins:N0} Coins & {finalCards.Count} Card(s) to Hand!");
-                    requestRebuild?.Invoke();
+                    if (reward != RedEnvelopeRainState.Data) return;
+                    bool done = RedEnvelopeRainState.TryGrantPending();
+                    setFooterFeedback?.Invoke(done ? $"Claimed +{coins:N0} Coins & {cards} Card(s) to Hand!" : EventRewardGrantHelper.LuckyRewardPendingMessage);
+                    if (done) requestRebuild?.Invoke();
                 });
         }
 

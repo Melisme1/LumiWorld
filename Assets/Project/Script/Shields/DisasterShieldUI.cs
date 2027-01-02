@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -69,6 +70,12 @@ namespace LumiWorld.Shields
 
         private void OnSceneLoaded(Scene s, LoadSceneMode mode)
         {
+            if (mode == LoadSceneMode.Single)
+            {
+                // Câu hỏi của đảo cũ không còn hiệu lực; mục chưa trả lời vẫn ở hộp thư server và sẽ được hỏi lại
+                waitingModals.Clear();
+                ClearModal();
+            }
             RefreshHudImmediate();
             if (!VisitSession.Active)
             {
@@ -90,10 +97,9 @@ namespace LumiWorld.Shields
             }
 
             string curIsland = ResolveCurrentIslandId();
+            // Server chưa gửi số khiên của chủ đảo, nên khi thăm thì ẩn dải khiên thay vì hiện số không thật
             bool isVisit = VisitSession.Active;
-            int activeCount = isVisit
-                ? DisasterShieldState.GetVisitedOwnerActiveShields(VisitSession.OwnerId, curIsland)
-                : DisasterShieldState.GetActiveShields(curIsland);
+            int activeCount = isVisit ? 0 : DisasterShieldState.GetActiveShields(curIsland);
             int reserveCount = isVisit ? 0 : DisasterShieldState.ReserveShields;
 
             if (curIsland != lastTrackedIsland || activeCount != lastDisplayedActive ||
@@ -220,12 +226,7 @@ namespace LumiWorld.Shields
 
         private void OnHudStripClicked()
         {
-            if (VisitSession.Active)
-            {
-                int active = DisasterShieldState.GetVisitedOwnerActiveShields(VisitSession.OwnerId, ResolveCurrentIslandId());
-                ShowToast($"{VisitSession.OwnerName}'s island has {active} active Disaster Shield(s).", new Color(0.18f, 0.42f, 0.72f, 0.95f), 3.2f);
-                return;
-            }
+            if (VisitSession.Active) return;
             if (DisasterShieldState.ReserveShields > 0)
             {
                 ShowGrantPrompt(DisasterShieldState.ReserveShields, "Reserve Inventory");
@@ -246,9 +247,10 @@ namespace LumiWorld.Shields
             ShowGrantPrompt(amount, sourceLabel);
         }
 
-        public void ShowGrantPrompt(int amount, string sourceLabel)
+        public void ShowGrantPrompt(int amount, string sourceLabel) => ShowOrQueue(() => BuildGrantPrompt(amount, sourceLabel));
+
+        private void BuildGrantPrompt(int amount, string sourceLabel)
         {
-            ClearModal();
             string islandId = ResolveCurrentIslandId();
             int curActive = DisasterShieldState.GetActiveShields(islandId);
             bool canActivate = curActive < DisasterShieldState.MaxActiveShieldsPerIsland && DisasterShieldState.ReserveShields > 0;
@@ -285,10 +287,14 @@ namespace LumiWorld.Shields
         // 3. PASSIVE BLOCK PROMPT MODAL ("Incoming visitor disaster! Use 1 shield?")
         // =========================================================================
 
-        public void ShowPassiveBlockPrompt(string islandId, string disasterDisplayName, Action<bool> onDecision)
+        /// <summary>Hỏi có dùng khiên dự trữ không, lần lượt từng thẻ. onDecision nhận lựa chọn; bên gọi trừ khiên.</summary>
+        public void ShowPassiveBlockPrompt(string disasterDisplayName, Action<bool> onDecision) =>
+            ShowOrQueue(() => BuildBlockPrompt(disasterDisplayName, onDecision));
+
+        private void BuildBlockPrompt(string disasterDisplayName, Action<bool> onDecision)
         {
-            ClearModal();
             int reserve = DisasterShieldState.ReserveShields;
+            if (reserve <= 0) { onDecision?.Invoke(false); return; } // câu hỏi trước đã dùng hết khiên
             BuildChoiceModal(
                 title: "VISITOR DISASTER INCOMING!",
                 body: $"Another player dropped [{disasterDisplayName}] on your island!\n\nDo you want to use 1 Disaster Shield from your reserve ({reserve} available) to block it?",
@@ -296,14 +302,13 @@ namespace LumiWorld.Shields
                 cancelLabel: "No, Take Hit",
                 onConfirm: () =>
                 {
+                    onDecision?.Invoke(true);
                     ClearModal();
-                    bool blocked = DisasterShieldState.TryConsumeReserveShield(islandId, disasterDisplayName);
-                    onDecision?.Invoke(blocked);
                 },
                 onCancel: () =>
                 {
-                    ClearModal();
                     onDecision?.Invoke(false);
+                    ClearModal();
                 }
             );
         }
@@ -350,10 +355,7 @@ namespace LumiWorld.Shields
             iconImg.preserveAspect = true;
             iconImg.color = Color.white;
 
-            string msg = VisitSession.Active
-                ? $"BLOCKED! {VisitSession.OwnerName}'s Disaster Shield absorbed {disasterDisplayName} ({remaining} active left)!"
-                : $"SHIELD BLOCKED {disasterDisplayName}! 1 Disaster Shield shattered ({remaining} left).";
-            ShowToast(msg, new Color(0.16f, 0.68f, 0.46f, 0.96f), 4.2f);
+            ShowToast($"SHIELD BLOCKED {disasterDisplayName}! 1 Disaster Shield shattered ({remaining} left).", new Color(0.16f, 0.68f, 0.46f, 0.96f), 4.2f);
 
             float dur = 1.15f;
             float elapsed = 0f;
@@ -384,6 +386,20 @@ namespace LumiWorld.Shields
         // MODAL & TOAST HELPERS
         // =========================================================================
 
+        // Mỗi lúc một hộp thoại; cái sau chờ cái trước đóng thay vì ghi đè lên nó
+        private readonly Queue<Action> waitingModals = new Queue<Action>();
+
+        private void ShowOrQueue(Action build)
+        {
+            waitingModals.Enqueue(build);
+            ShowNextModal();
+        }
+
+        private void ShowNextModal()
+        {
+            while (activeModal == null && waitingModals.Count > 0) waitingModals.Dequeue()();
+        }
+
         private void ClearModal()
         {
             if (activeModal != null)
@@ -391,6 +407,7 @@ namespace LumiWorld.Shields
                 Destroy(activeModal);
                 activeModal = null;
             }
+            ShowNextModal();
         }
 
         private void BuildChoiceModal(string title, string body, string confirmLabel, string cancelLabel, Action onConfirm, Action onCancel)

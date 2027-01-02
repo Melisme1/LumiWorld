@@ -549,17 +549,7 @@ public sealed class VisitObstacleHandController : MonoBehaviour
             return;
         }
 
-        // Check if the visited island has an ACTIVE Disaster Shield (visible at top-right of the island)
-        var islandMgr = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
-        string targetIslandId = islandMgr != null ? (islandMgr.IslandAt(target) ?? VisitSession.OwnerRegion) : VisitSession.OwnerRegion;
-        if (VisitSession.Active &&
-            LumiWorld.Shields.DisasterShieldState.TryConsumeVisitedOwnerActiveShield(
-                VisitSession.OwnerId, targetIslandId, DisplayName(kind), out int remainingShields))
-        {
-            SetStatus($"Blocked! {VisitSession.OwnerName}'s Disaster Shield deflected {DisplayName(kind)} ({remainingShields} active left).", Tone.Error);
-            return;
-        }
-
+        // Khiên của chủ đảo do máy chủ đảo xét khi nhận thẻ; ở đây luôn gửi lên server
         feePaid = true;
         pendingRequest = new ObstacleSendRequest { kind = kind, q = target.Q, r = target.R };
         pendingIdempotencyKey = System.Guid.NewGuid().ToString("N");

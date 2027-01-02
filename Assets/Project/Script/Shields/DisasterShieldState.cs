@@ -191,56 +191,6 @@ namespace LumiWorld.Shields
             return true;
         }
 
-        // -------------------------------------------------------------------------
-        // VISITOR-SIDE HELPERS (when visiting another player's island in VisitWorld)
-        // -------------------------------------------------------------------------
-
-        public static int GetVisitedOwnerActiveShields(string ownerId, string islandId)
-        {
-            if (string.IsNullOrEmpty(ownerId)) return 0;
-            string key = PrefKeyPrefix + ownerId;
-            var ownerData = LoadForKey(key);
-            string id = NormalizeIslandId(islandId);
-            for (int i = 0; i < ownerData.ActiveByIsland.Count; i++)
-            {
-                var entry = ownerData.ActiveByIsland[i];
-                if (entry != null && string.Equals(entry.IslandId, id, StringComparison.OrdinalIgnoreCase))
-                    return Mathf.Clamp(entry.ActiveCount, 0, MaxActiveShieldsPerIsland);
-            }
-            return 0;
-        }
-
-        public static bool TryConsumeVisitedOwnerActiveShield(string ownerId, string islandId, string disasterDisplayName, out int remainingActive)
-        {
-            remainingActive = 0;
-            if (string.IsNullOrEmpty(ownerId)) return false;
-
-            string key = PrefKeyPrefix + ownerId;
-            var ownerData = LoadForKey(key);
-            string id = NormalizeIslandId(islandId);
-            int cur = 0;
-            for (int i = 0; i < ownerData.ActiveByIsland.Count; i++)
-            {
-                var entry = ownerData.ActiveByIsland[i];
-                if (entry != null && string.Equals(entry.IslandId, id, StringComparison.OrdinalIgnoreCase))
-                {
-                    cur = Mathf.Clamp(entry.ActiveCount, 0, MaxActiveShieldsPerIsland);
-                    break;
-                }
-            }
-            if (cur <= 0) return false;
-
-            remainingActive = cur - 1;
-            SetActiveShields(ownerData, id, remainingActive);
-            ownerData.RecentBlockNotifications.Add($"A visitor's {disasterDisplayName} was blocked by your Disaster Shield! ({remainingActive}/{MaxActiveShieldsPerIsland} left)");
-            PlayerPrefs.SetString(key, JsonUtility.ToJson(ownerData));
-            PlayerPrefs.Save();
-
-            if (cachedOwnerId == key) cached = ownerData;
-            OnShieldsChanged?.Invoke();
-            OnShieldBlocked?.Invoke(id, disasterDisplayName, remainingActive);
-            return true;
-        }
 
         public static string PopPendingOwnerNotification()
         {

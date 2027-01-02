@@ -29,6 +29,11 @@ public class EconomySaveData
     // trước khi ack, nên một mục không bao giờ được cộng hai lần.
     public List<string> appliedInboxIds = new List<string>();
 
+    // Mỗi trò chỉ cấp một món chờ tại một thời điểm. Ghi mã cuối cùng cùng Coins/thẻ
+    // để có thể tiếp tục nếu game đóng trước khi xóa món đó trong PlayerPrefs.
+    public string lastWheelRewardId;
+    public string lastRainRewardId;
+
     // Thao tác chợ đang chờ server xác nhận (đăng bán, mua, hủy). Xem PendingMarketOp.
     public List<PendingMarketOp> pendingMarketOps = new List<PendingMarketOp>();
 

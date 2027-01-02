@@ -25,13 +25,14 @@ namespace LumiWorld.Events
     {
         private const string PrefKey = "LumiWorld_EventCenterState_v1";
         private static EventCenterData data;
+        private static string owner;
         public static event Action Changed;
 
         public static EventCenterData Data
         {
             get
             {
-                if (data == null) Load();
+                if (data == null || owner != EventClock.Owner) Load();
                 EnsureMonthlyRollover();
                 return data;
             }
@@ -46,7 +47,9 @@ namespace LumiWorld.Events
 
         private static void Load()
         {
-            string json = PlayerPrefs.GetString(PrefKey, string.Empty);
+            owner = EventClock.Owner;
+            data = null;
+            string json = PlayerPrefs.GetString(EventClock.AccountKey(PrefKey, owner), string.Empty);
             if (!string.IsNullOrEmpty(json))
             {
                 try { data = JsonUtility.FromJson<EventCenterData>(json); }
@@ -58,15 +61,15 @@ namespace LumiWorld.Events
         public static void Save()
         {
             if (data == null) return;
-            PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(data));
+            PlayerPrefs.SetString(EventClock.AccountKey(PrefKey, owner), JsonUtility.ToJson(data));
             PlayerPrefs.Save();
             Changed?.Invoke();
         }
 
         private static void EnsureMonthlyRollover()
         {
-            string ym = DateTime.Now.ToString("yyyy-MM");
-            if (!string.Equals(data.MonthlyYearMonth, ym, StringComparison.Ordinal))
+            string ym = EventClock.Month;
+            if (EventClock.IsAfter(ym, data.MonthlyYearMonth))
             {
                 data.MonthlyYearMonth = ym;
                 data.MonthlyClaimedDays = 0;
@@ -82,9 +85,7 @@ namespace LumiWorld.Events
         public static bool CanClaimWelcomeToday()
         {
             var d = Data;
-            if (d.WelcomeClaimedDays >= 7) return false;
-            string today = DateTime.Now.ToString("yyyy-MM-dd");
-            return !string.Equals(d.LastWelcomeClaimDate, today, StringComparison.Ordinal);
+            return d.WelcomeClaimedDays < 7 && EventClock.IsNewDay(d.LastWelcomeClaimDate);
         }
 
         public static bool TryClaimWelcomeToday(out string summary)
@@ -98,10 +99,19 @@ namespace LumiWorld.Events
                 return false;
             }
 
-            d.WelcomeClaimedDays++;
-            d.LastWelcomeClaimDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            // Cấp thẻ trước: tay bài chưa sẵn sàng thì chưa đánh dấu đã nhận
+            int day = d.WelcomeClaimedDays + 1;
+            string cardId = day == 5 ? "Rain" : day == 6 ? "leafwood_001" : day == 7 ? "creature_eclipsar" : null;
+            if (cardId != null && !EventRewardGrantHelper.GrantRealCard(cardId, 1, out _, out _))
+            {
+                summary = EventRewardGrantHelper.CardNotReadyMessage;
+                return false;
+            }
+            d.WelcomeClaimedDays = day;
+            d.LastWelcomeClaimDate = EventClock.Today;
+            Save();
 
-            switch (d.WelcomeClaimedDays)
+            switch (day)
             {
                 case 1:
                     CurrencyWallet.Instance?.Add(800, CoinReason.Milestone);
@@ -124,27 +134,23 @@ namespace LumiWorld.Events
                     summary = "Day 4 Welcome Gift: +600 Lumi Coins!";
                     break;
                 case 5:
-                    EventRewardGrantHelper.GrantRealCard("rain", 1, out _, out _);
                     Tet2026EventState.Data.ChessTickets += 3;
                     Tet2026EventState.Save();
                     CurrencyWallet.Instance?.Add(350, CoinReason.Milestone);
-                    summary = "Day 5 Welcome Gift: Weather Card (Added to Hand) & +3 Tickets!";
+                    summary = "Day 5 Welcome Gift: Rain Card (Added to Hand), +3 Chess Tickets & +350 Coins!";
                     break;
                 case 6:
-                    EventRewardGrantHelper.GrantRealCard("leafwood", 1, out _, out _);
                     CurrencyWallet.Instance?.Add(500, CoinReason.Milestone);
                     summary = "Day 6 Welcome Gift: Biome Card (Added to Hand) & +500 Coins!";
                     break;
                 default:
-                    EventRewardGrantHelper.GrantRealCard("eclipsar", 1, out _, out _);
                     CurrencyWallet.Instance?.Add(1000, CoinReason.Milestone);
                     Tet2026EventState.Data.SpringSeals += 20;
                     Tet2026EventState.Save();
-                    summary = "Day 7 Grand Gift: FREE EPIC CREATURE (Eclipsar in Hand) + 1,000 Coins!";
+                    summary = "Day 7 Grand Gift: FREE LEGEND CREATURE (Eclipsar in Hand), +20 Spring Seals & +1,000 Coins!";
                     break;
             }
 
-            Save();
             SeasonPass.SeasonPassState.ReportQuestProgress("daily_checkin", 1);
             EventRewardGrantHelper.ShowRewardPopup("Welcome Gift Claimed!", summary);
             return true;
@@ -153,9 +159,16 @@ namespace LumiWorld.Events
         public static bool CanClaimMonthlyToday()
         {
             var d = Data;
-            if (d.MonthlyClaimedDays >= 30) return false;
-            string today = DateTime.Now.ToString("yyyy-MM-dd");
-            return !string.Equals(d.LastMonthlyClaimDate, today, StringComparison.Ordinal);
+            return d.MonthlyClaimedDays < 30 && EventClock.IsNewDay(d.LastMonthlyClaimDate);
+        }
+
+        /// <summary>Thẻ được cấp ở ngày này của lịch tháng, null nếu chỉ có Coins. Lịch và lúc nhận dùng chung hàm này.</summary>
+        public static string GetMonthlyCardId(int day)
+        {
+            if (day % 12 == 0) return "Rain";
+            if (day % 8 == 0) return "leafwood_001";
+            if (day % 4 == 0) return day == 4 ? "creature_flyingsquirrel" : "creature_grassfox";
+            return null;
         }
 
         public static bool TryClaimMonthlyToday(out string summary)
@@ -169,37 +182,30 @@ namespace LumiWorld.Events
                 return false;
             }
 
-            d.MonthlyClaimedDays++;
-            d.LastMonthlyClaimDate = DateTime.Now.ToString("yyyy-MM-dd");
-            int day = d.MonthlyClaimedDays;
+            int day = d.MonthlyClaimedDays + 1;
+            string cardNote = "";
+            Sprite cardSpr = null;
+            string cardId = GetMonthlyCardId(day);
+            if (cardId != null)
+            {
+                if (!EventRewardGrantHelper.GrantRealCard(cardId, 1, out string cn, out cardSpr))
+                {
+                    summary = EventRewardGrantHelper.CardNotReadyMessage;
+                    return false;
+                }
+                cardNote = $" + {cn} Card";
+            }
+            d.MonthlyClaimedDays = day;
+            d.LastMonthlyClaimDate = EventClock.Today;
 
             int coins = 150 + (day % 7) * 40;
             CurrencyWallet.Instance?.Add(coins, CoinReason.Milestone);
 
-            string cardNote = "";
-            Sprite cardSpr = null;
-            if (day % 12 == 0)
-            {
-                if (EventRewardGrantHelper.GrantRealCard("rain", 1, out string cn, out cardSpr))
-                    cardNote = $" + Weather Card ({cn})";
-            }
-            else if (day % 8 == 0)
-            {
-                if (EventRewardGrantHelper.GrantRealCard("leafwood", 1, out string cn, out cardSpr))
-                    cardNote = $" + Biome Card ({cn})";
-            }
-            else if (day % 4 == 0)
-            {
-                string key = (day == 4 || day == 24) ? "spriglide" : "fernkin";
-                if (EventRewardGrantHelper.GrantRealCard(key, 1, out string cn, out cardSpr))
-                    cardNote = $" + Creature Card ({cn})";
-            }
-
             string bonus = "";
-            if (day == 5 && !d.ClaimedChestDay5) { d.ClaimedChestDay5 = true; CurrencyWallet.Instance?.Add(300, CoinReason.Milestone); bonus = " + Day 5 Milestone Bonus!"; }
-            else if (day == 10 && !d.ClaimedChestDay10) { d.ClaimedChestDay10 = true; CurrencyWallet.Instance?.Add(500, CoinReason.Milestone); bonus = " + Day 10 Milestone Bonus!"; }
-            else if (day == 20 && !d.ClaimedChestDay20) { d.ClaimedChestDay20 = true; CurrencyWallet.Instance?.Add(800, CoinReason.Milestone); bonus = " + Day 20 Milestone Bonus!"; }
-            else if (day == 30 && !d.ClaimedChestDay30) { d.ClaimedChestDay30 = true; CurrencyWallet.Instance?.Add(2000, CoinReason.Milestone); bonus = " + DAY 30 MYSTERY CHEST!"; }
+            if (day == 5 && !d.ClaimedChestDay5) { d.ClaimedChestDay5 = true; CurrencyWallet.Instance?.Add(300, CoinReason.Milestone); bonus = " + 300 Bonus Coins!"; }
+            else if (day == 10 && !d.ClaimedChestDay10) { d.ClaimedChestDay10 = true; CurrencyWallet.Instance?.Add(500, CoinReason.Milestone); bonus = " + 500 Bonus Coins!"; }
+            else if (day == 20 && !d.ClaimedChestDay20) { d.ClaimedChestDay20 = true; CurrencyWallet.Instance?.Add(800, CoinReason.Milestone); bonus = " + 800 Bonus Coins!"; }
+            else if (day == 30 && !d.ClaimedChestDay30) { d.ClaimedChestDay30 = true; CurrencyWallet.Instance?.Add(2000, CoinReason.Milestone); bonus = " + DAY 30 CHEST (2,000 Coins)!"; }
 
             Save();
             SeasonPass.SeasonPassState.ReportQuestProgress("daily_checkin", 1);

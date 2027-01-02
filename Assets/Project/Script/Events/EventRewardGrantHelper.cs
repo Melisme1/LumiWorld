@@ -26,95 +26,95 @@ namespace LumiWorld.Events
     {
         private static GameObject activePopup;
 
-        public static CardData FindCardByIdOrName(string idOrKeyword)
+        public const string CardNotReadyMessage = "Your hand is not ready yet. Return to your island and try again!";
+        public const string DefaultFoodId = "resource.leafwood.raspberries";
+
+        /// <summary>
+        /// Tìm đúng thẻ theo cardID, không có thì theo đúng tên thẻ. Không so khớp một phần:
+        /// "wind" từng ra Windheath thay vì WindSweep.
+        /// </summary>
+        public static CardData FindCardByIdOrName(string idOrName)
         {
-            if (string.IsNullOrEmpty(idOrKeyword)) return null;
+            if (string.IsNullOrEmpty(idOrName)) return null;
+            if (string.Equals(idOrName, "wind", StringComparison.OrdinalIgnoreCase)) idOrName = "WindSweep"; // id trong thư CAPSTONE2026 cũ
+            if (idOrName.StartsWith("guardian.", StringComparison.OrdinalIgnoreCase))
+                return LumiWorld.Guardians.IslandGuardianManager.ResolveGuardianCard(idOrName);
 
-            string shortKey = idOrKeyword.Contains(".")
-                ? idOrKeyword.Substring(idOrKeyword.LastIndexOf('.') + 1)
-                : idOrKeyword;
-            if (shortKey.Contains("_"))
-                shortKey = shortKey.Substring(shortKey.LastIndexOf('_') + 1);
+            var catalog = CardCatalog.Instance;
+            var card = catalog != null ? catalog.FindIndexed(idOrName) ?? MatchExact(catalog.All, idOrName) : null;
+            // Find cấu hình đủ thẻ thú/lai trước khi trả về
+            return card != null ? catalog.Find(card.cardID) ?? card : MatchExact(Resources.FindObjectsOfTypeAll<CardData>(), idOrName);
+        }
 
-            // 1. Primary: WorldSaveSystem CardCatalog (authoritative registry of ALL Creature, Biome & Weather cards!)
-            var catalog = WorldSaveSystem.Instance != null ? WorldSaveSystem.Instance.Cards : null;
-            if (catalog != null)
+        private static CardData MatchExact(System.Collections.Generic.IReadOnlyList<CardData> list, string key)
+        {
+            CardData byName = null;
+            for (int i = 0; i < list.Count; i++)
             {
-                var exact = catalog.Find(idOrKeyword);
-                if (exact != null) return exact;
-
-                var allCatalog = catalog.All;
-                if (allCatalog != null)
-                {
-                    CardData partialCat = null;
-                    for (int i = 0; i < allCatalog.Count; i++)
-                    {
-                        var c = allCatalog[i];
-                        if (c == null) continue;
-                        if (string.Equals(c.cardID, idOrKeyword, StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(c.EffectiveCardId, idOrKeyword, StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(c.cardName, idOrKeyword, StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(c.cardName, shortKey, StringComparison.OrdinalIgnoreCase))
-                            return c;
-
-                        if (partialCat == null && !string.IsNullOrEmpty(shortKey))
-                        {
-                            if ((c.cardID != null && c.cardID.IndexOf(shortKey, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                                (c.cardName != null && c.cardName.IndexOf(shortKey, StringComparison.OrdinalIgnoreCase) >= 0))
-                                partialCat = c;
-                        }
-                    }
-                    if (partialCat != null) return partialCat;
-                }
-            }
-
-            // 2. Fallback: loaded CardData assets in memory
-            var all = Resources.FindObjectsOfTypeAll<CardData>();
-            CardData partialMatch = null;
-            for (int i = 0; i < all.Length; i++)
-            {
-                var c = all[i];
+                var c = list[i];
                 if (c == null) continue;
-                if (string.Equals(c.EffectiveCardId, idOrKeyword, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(c.cardID, idOrKeyword, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(c.cardName, idOrKeyword, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(c.cardName, shortKey, StringComparison.OrdinalIgnoreCase))
-                    return c;
-
-                if (partialMatch == null && !string.IsNullOrEmpty(shortKey))
-                {
-                    if ((c.EffectiveCardId != null && c.EffectiveCardId.IndexOf(shortKey, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                        (c.cardName != null && c.cardName.IndexOf(shortKey, StringComparison.OrdinalIgnoreCase) >= 0))
-                        partialMatch = c;
-                }
+                if (string.Equals(c.EffectiveCardId, key, StringComparison.OrdinalIgnoreCase)) return c;
+                if (byName == null && string.Equals(c.cardName, key, StringComparison.OrdinalIgnoreCase)) byName = c;
             }
-            return partialMatch;
+            return byName;
         }
 
         public static bool GrantRealCard(string idOrKeyword, int count, out string grantedCardName, out Sprite grantedSprite)
         {
-            grantedCardName = "";
-            grantedSprite = null;
             var card = FindCardByIdOrName(idOrKeyword);
-            if (card == null) return false;
+            grantedCardName = card == null ? "" : !string.IsNullOrEmpty(card.cardName) ? card.cardName : card.name;
+            grantedSprite = card != null ? card.cardImage : null;
+            return GrantSpecificCard(card, count);
+        }
 
-            grantedCardName = !string.IsNullOrEmpty(card.cardName) ? card.cardName : card.name;
-            grantedSprite = card.cardImage;
+        public const string LuckyRewardPendingMessage = "Reward pending. Return to your island and tap Claim to retry.";
 
-            var desk = CardDeskController.Instance;
-            int n = Mathf.Max(1, count);
-            if (desk != null && desk.HandReady)
+        // Hai trò có hàng chờ độc lập. Chỉ xóa món đang chờ khi cả mã và phần thưởng đã ghi thành công.
+        internal static bool TrySaveLuckyReward(string rewardId, bool isWheel, int coins, string cardId)
+        {
+            if (string.IsNullOrEmpty(rewardId) || WorldLaunch.IsVisit || SaveSync.SavesSuspended) return false;
+            var save = EconomySaveSystem.Instance;
+            if (save == null || !save.CanSaveForLogout) return false;
+            var progress = save.Progress;
+            ref string lastId = ref (isWheel ? ref progress.lastWheelRewardId : ref progress.lastRainRewardId);
+            if (lastId == rewardId) return save.SaveNow();
+
+            if (coins > 0)
             {
-                for (int i = 0; i < n; i++)
-                    desk.AddRewardCard(card);
-                return true;
+                var wallet = CurrencyWallet.Instance;
+                if (wallet == null) return false;
+                // Listener của ví có thể ghi file ngay khi số dư thay đổi.
+                lastId = rewardId;
+                wallet.Add(coins, CoinReason.Milestone);
             }
-            if (HandCards.Available)
+            else
             {
-                HandCards.AddWithoutSaving(card, n);
-                return true;
+                if (WorldSaveSystem.Instance != null && WorldSaveSystem.Instance.SavesBlocked) return false;
+                // Chưa chia bài khởi đầu thì lần nạp tay đầu tiên có thể ghi đè thẻ thưởng.
+                var desk = CardDeskController.Instance;
+                if (desk != null ? !desk.HandReady : !save.SavedHandReady) return false;
+                var card = FindCardByIdOrName(cardId);
+                if (card == null || !HandCards.AddWithoutSaving(card, 1)) return false;
+                lastId = rewardId;
             }
-            return false;
+            // Nếu ghi lỗi, giữ cả mã và món đã cộng trong RAM. Lần thử lại chỉ ghi lại file.
+            save.MarkDirty();
+            return save.SaveNow();
+        }
+
+        /// <summary>Cất thực phẩm vào kho; phần không còn chỗ gửi vào hộp thư để nhận sau. Trả về số đã cất.</summary>
+        public static int GrantFoodOrMail(string resourceId, int amount, string source)
+        {
+            if (amount <= 0) return 0;
+            var resource = ResourceCatalog.Find(resourceId);
+            int stored = ResourceInventory.Instance != null ? ResourceInventory.Instance.AddFromAccount(resource, amount) : 0;
+            if (stored < amount)
+                Mailbox.PlayerMailboxState.SendMail("Warehouse Full", $"Your Warehouse had no room for {amount - stored} food from {source}. Free some space, then claim it here.",
+                    "LumiWorld Events", new System.Collections.Generic.List<Mailbox.MailAttachment>
+                    {
+                        new Mailbox.MailAttachment { Kind = Mailbox.MailAttachmentKind.Food, ItemId = resourceId, DisplayLabel = $"x{amount - stored} Food", Amount = amount - stored }
+                    });
+            return stored;
         }
 
         public static bool GrantSpecificCard(CardData card, int count = 1)
@@ -128,12 +128,7 @@ namespace LumiWorld.Events
                     desk.AddRewardCard(card);
                 return true;
             }
-            if (HandCards.Available)
-            {
-                HandCards.AddWithoutSaving(card, n);
-                return true;
-            }
-            return false;
+            return HandCards.Available && HandCards.AddWithoutSaving(card, n);
         }
 
         public static CardData PickRandomCardByCategory(CardCategoryFilter category)
@@ -220,7 +215,7 @@ namespace LumiWorld.Events
 
             var canvas = rootObj.AddComponent<Canvas>();
             canvas.overrideSorting = true;
-            canvas.sortingOrder = 550;
+            canvas.sortingOrder = 570; // trên hộp thư (560)
             rootObj.AddComponent<GraphicRaycaster>();
             activePopup = rootObj;
 

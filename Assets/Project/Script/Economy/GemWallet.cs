@@ -9,6 +9,9 @@ using UnityEngine;
 /// </summary>
 public class GemWallet : MonoBehaviour
 {
+    /// <summary>Spent = đã trừ; Refused = chắc chắn chưa trừ; Unknown = chưa biết, chỉ được gửi lại bằng khóa cũ.</summary>
+    public enum GemSpendOutcome { Spent, Refused, Unknown }
+
     private static GemWallet _instance;
 
     /// <summary>Số Gem đọc từ server lần gần nhất; -1 khi chưa đọc được (chưa đăng nhập, mất mạng).</summary>
@@ -170,47 +173,72 @@ public class GemWallet : MonoBehaviour
     /// done(false, lý do) khi không đủ Gem, mất mạng hoặc server từ chối (khi đó không trừ gì).
     /// Trước đây trừ trong bộ nhớ nên lần đọc lại kế tiếp (vào game, New Game, quay lại cửa sổ) số Gem quay về như cũ.
     /// </summary>
-    public static void Spend(long amount, string reason, Action<bool, string> done)
+    public static void Spend(long amount, string reason, Action<bool, string> done) =>
+        SpendWithKey(amount, reason, Guid.NewGuid().ToString("N"), false, (outcome, message) => done?.Invoke(outcome == GemSpendOutcome.Spent, message));
+
+    /// <summary>
+    /// Tiêu Gem với khóa do nơi gọi giữ, để gửi lại đúng giao dịch cũ khi chưa biết kết quả: server trả lại kết quả
+    /// đã lưu của khóa đó, không trừ lần hai. resume = true khi khóa này từng được gửi; khi đó không xét số dư ở máy,
+    /// vì server có thể đã trừ rồi. Đổi phiên giữa chừng thì không gọi done, nơi gọi vẫn giữ khóa.
+    /// </summary>
+    public static void SpendWithKey(long amount, string reason, string key, bool resume, Action<GemSpendOutcome, string> done)
     {
-        if (!GameSession.AllowEconomy(done)) return;
+        // Lượt này chưa gửi gì: khóa mới thì chắc chắn chưa trừ, khóa cũ thì vẫn chưa biết
+        GemSpendOutcome notSent = resume ? GemSpendOutcome.Unknown : GemSpendOutcome.Refused;
+        if (!GameSession.AllowEconomy((_, message) => done?.Invoke(notSent, message))) return;
         if (amount <= 0)
         {
-            done?.Invoke(true, null);
+            done?.Invoke(GemSpendOutcome.Spent, null);
             return;
         }
-        if (!CanAfford(amount))
+        if (!resume && !CanAfford(amount))
         {
-            done?.Invoke(false, Balance < 0 ? "Gems are not loaded yet. Check your connection." : $"Not enough Gems: need {amount}.");
+            done?.Invoke(notSent, Balance < 0 ? "Gems are not loaded yet. Check your connection." : $"Not enough Gems: need {amount}.");
             return;
         }
-        Instance.StartCoroutine(Instance.SpendRoutine(amount, reason, done));
+        Instance.StartCoroutine(Instance.SpendRoutine(amount, reason, key, resume, done));
     }
 
-    private IEnumerator SpendRoutine(long amount, string reason, Action<bool, string> done)
+    // Chỉ các lỗi server trả SAU khi đã tra khóa mới chứng tỏ chưa trừ. Mất mạng, 5xx, hết phiên... đều là chưa biết.
+    private static bool IsReasonRefusal(ApiError error) =>
+        error != null && !error.IsNetworkError &&
+        ((!string.IsNullOrEmpty(error.Code) && error.Code.IndexOf("REASON", StringComparison.OrdinalIgnoreCase) >= 0) ||
+         (!string.IsNullOrEmpty(error.Detail) && error.Detail.IndexOf("cannot be spent on this", StringComparison.OrdinalIgnoreCase) >= 0));
+
+    private static bool IsRefusal(ApiError error) =>
+        error != null && (error.Code == "GEMS_NOT_ENOUGH" || error.Code == "INVALID_AMOUNT" || IsReasonRefusal(error));
+
+    private IEnumerator SpendRoutine(long amount, string reason, string key, bool resume, Action<GemSpendOutcome, string> done)
     {
         int account = GameSession.Epoch;
         GemSpendResponse result = null;
         ApiError error = null;
         yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
             new GemSpendRequest { amount = amount, reason = reason }, true,
-            r => result = r, e => error = e, Guid.NewGuid().ToString("N"));
+            r => result = r, e => error = e, key);
 
         if (GameSession.Epoch != account) yield break;
+        if (resume && error != null && error.Code == "GEMS_NOT_ENOUGH")
+        {
+            // Lần gửi trước có thể vừa trừ xong đúng lúc này nên số dư thiếu: hỏi lại một lần để lấy kết quả đã lưu
+            error = null;
+            yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
+                new GemSpendRequest { amount = amount, reason = reason }, true,
+                r => result = r, e => error = e, key);
+            if (GameSession.Epoch != account) yield break;
+        }
         if (result == null)
         {
             // Nếu server chưa whitelist reason mới trong gem_spend_reasons (trả lỗi "Gems cannot be spent on this."),
             // fallback 1 lần sang reason "lab_speedup" đã được server chấp nhận để người chơi dùng Gem ngay.
-            bool rejectedReason = error != null && !error.IsNetworkError &&
-                !string.Equals(reason, "lab_speedup", StringComparison.OrdinalIgnoreCase) &&
-                ((!string.IsNullOrEmpty(error.Code) && error.Code.IndexOf("REASON", StringComparison.OrdinalIgnoreCase) >= 0) ||
-                 (!string.IsNullOrEmpty(error.Detail) && error.Detail.IndexOf("cannot be spent on this", StringComparison.OrdinalIgnoreCase) >= 0));
+            bool rejectedReason = !string.Equals(reason, "lab_speedup", StringComparison.OrdinalIgnoreCase) && IsReasonRefusal(error);
 
             if (rejectedReason)
             {
                 ApiError fallbackError = null;
                 yield return ApiClient.Post<GemSpendRequest, GemSpendResponse>("/api/v1/gems/spend",
                     new GemSpendRequest { amount = amount, reason = "lab_speedup" }, true,
-                    r => result = r, e => fallbackError = e, Guid.NewGuid().ToString("N"));
+                    r => result = r, e => fallbackError = e, key + "-fb"); // suy ra cố định từ khóa gốc để gửi lại không trừ hai lần
                 if (GameSession.Epoch != account) yield break;
                 error = fallbackError;
             }
@@ -219,12 +247,14 @@ public class GemWallet : MonoBehaviour
         {
             // Không đủ Gem trên server (số trên máy cũ hơn): đọc lại để HUD đúng
             if (error != null && error.Code == "GEMS_NOT_ENOUGH") Refresh();
-            done?.Invoke(false, MarketSync.Describe(error));
+            done?.Invoke(IsRefusal(error) ? GemSpendOutcome.Refused : GemSpendOutcome.Unknown, MarketSync.Describe(error));
             yield break;
         }
 
-        Set(result.balance, -amount);
+        // Kết quả gửi lại mang số dư của lúc trừ, có thể đã cũ: đọc lại số hiện tại
+        if (resume) Refresh();
+        else Set(result.balance, -amount);
         if (GameAudioManager.HasInstance) GameAudioManager.Instance.PlayCoinSpend();
-        done?.Invoke(true, null);
+        done?.Invoke(GemSpendOutcome.Spent, null);
     }
 }

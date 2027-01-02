@@ -76,6 +76,7 @@ namespace LumiWorld.Events.Tet2026
 
         // Center Overlays: Difficulty Picker & Match Result Popup
         private GameObject difficultyOverlay;
+        private TextMeshProUGUI difficultySubText;
         private GameObject resultOverlay;
         private TextMeshProUGUI resultTitleText;
         private TextMeshProUGUI resultBodyText;
@@ -124,7 +125,23 @@ namespace LumiWorld.Events.Tet2026
         public void Close()
         {
             if (aiRoutine != null) { StopCoroutine(aiRoutine); aiRoutine = null; }
+            pieces.Clear();
+            matchEnded = false;
             if (window != null) window.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (IsOpen && difficultyOverlay.activeSelf && !Tet2026EventState.IsEventActive)
+                CancelDifficultyPicker(Tet2026EventState.ChessBlockReason);
+        }
+
+        private void CancelDifficultyPicker(string reason = null)
+        {
+            difficultyOverlay.SetActive(false);
+            if (matchEnded) resultOverlay.SetActive(true);
+            else if (pieces.Count == 0) Close();
+            else if (reason != null) statusHintText.text = reason;
         }
 
         private static void StretchPad(RectTransform rect, float pad)
@@ -488,13 +505,22 @@ namespace LumiWorld.Events.Tet2026
             title.rectTransform.sizeDelta = new Vector2(-24f, 32f);
             title.text = "<b>Choose AI Difficulty</b>";
 
+            var cancel = EconomyHUD.CreateRect("Cancel", box);
+            cancel.anchorMin = cancel.anchorMax = cancel.pivot = Vector2.one;
+            cancel.anchoredPosition = new Vector2(-10f, -10f);
+            cancel.sizeDelta = new Vector2(36f, 36f);
+            EconomyHUD.AddButton(cancel, LumiWorldUITheme.Muted).onClick.AddListener(() => CancelDifficultyPicker());
+            var closeLabel = EconomyHUD.CreateText("Label", cancel, 18f, Color.white, TextAlignmentOptions.Center);
+            closeLabel.text = "X";
+            EconomyHUD.Stretch(closeLabel.rectTransform);
+
             var sub = EconomyHUD.CreateText("Sub", box, 13f, LumiWorldUITheme.Muted, TextAlignmentOptions.Top);
             sub.rectTransform.anchorMin = new Vector2(0f, 1f);
             sub.rectTransform.anchorMax = new Vector2(1f, 1f);
             sub.rectTransform.pivot = new Vector2(0.5f, 1f);
             sub.rectTransform.anchoredPosition = new Vector2(0f, -54f);
             sub.rectTransform.sizeDelta = new Vector2(-24f, 24f);
-            sub.text = "Pieces will be randomly shuffled behind the River each match!";
+            difficultySubText = sub;
 
             BuildDiffButton(box, -94f, "<b>Easy</b>  (+6 Seals · +90 Lucky)", LumiWorldUITheme.Success, 0);
             BuildDiffButton(box, -154f, "<b>Normal</b>  (+8 Seals · +120 Lucky)", new Color(0.86f, 0.58f, 0.16f, 1f), 1);
@@ -512,6 +538,14 @@ namespace LumiWorld.Events.Tet2026
             var btn = EconomyHUD.AddButton(rect, color);
             btn.onClick.AddListener(() =>
             {
+                // Mỗi ván mới (kể cả New Match) tốn 1 vé
+                if (!IsOpen || !difficultyOverlay.activeSelf) return;
+                if (!Tet2026EventState.TrySpendChessTicket())
+                {
+                    GameAudioManager.Instance?.PlayClick();
+                    CancelDifficultyPicker(Tet2026EventState.ChessBlockReason);
+                    return;
+                }
                 currentDifficulty = level;
                 difficultyOverlay.SetActive(false);
                 GameAudioManager.Instance?.PlayClick();
@@ -557,11 +591,7 @@ namespace LumiWorld.Events.Tet2026
             playRect.anchoredPosition = new Vector2(-88f, 20f);
             playRect.sizeDelta = new Vector2(160f, 44f);
             var playBtn = EconomyHUD.AddButton(playRect, LumiWorldUITheme.Success);
-            playBtn.onClick.AddListener(() =>
-            {
-                resultOverlay.SetActive(false);
-                ShowDifficultyPicker();
-            });
+            playBtn.onClick.AddListener(ShowDifficultyPicker);
             var pTxt = EconomyHUD.CreateText("Txt", playRect, 15f, Color.white, TextAlignmentOptions.Center);
             pTxt.text = "<b>New Match</b>";
             EconomyHUD.Stretch(pTxt.rectTransform);
@@ -581,7 +611,15 @@ namespace LumiWorld.Events.Tet2026
 
         private void ShowDifficultyPicker()
         {
-            if (aiRoutine != null) { StopCoroutine(aiRoutine); aiRoutine = null; }
+            int tickets = Tet2026EventState.Data.ChessTickets;
+            string msg = Tet2026EventState.ChessBlockReason;
+            if (msg != null)
+            {
+                CancelDifficultyPicker(msg);
+                return;
+            }
+            if (difficultySubText != null)
+                difficultySubText.text = $"Each match costs 1 Chess Ticket (<b>{tickets}</b> left). Pieces are shuffled every match!";
             if (resultOverlay != null) resultOverlay.SetActive(false);
             if (difficultyOverlay != null)
             {
@@ -711,16 +749,14 @@ namespace LumiWorld.Events.Tet2026
                     while (InBounds(nc, nr) && steps < maxSteps)
                     {
                         steps++;
+                        if (!allowStopOnRiver && IsRiver(nc, nr)) break; // quân cạn không xuống sông, kể cả để bắt quân
                         var occ = GetPieceAt(nc, nr);
                         if (occ != null)
                         {
                             if (CanCapture(piece, occ)) moves.Add(new Vector2Int(nc, nr));
                             break;
                         }
-                        if (allowStopOnRiver || !IsRiver(nc, nr))
-                            moves.Add(new Vector2Int(nc, nr));
-                        else
-                            break; // blocked by River if piece cannot enter/cross
+                        moves.Add(new Vector2Int(nc, nr));
                         nc += dc;
                         nr += dr;
                     }
@@ -821,6 +857,8 @@ namespace LumiWorld.Events.Tet2026
         private IEnumerator RunAiTurn()
         {
             yield return new WaitForSecondsRealtime(0.55f);
+            // Chỉ StartMatch mới bỏ lượt AI cũ sau khi đã trừ vé thành công.
+            while (difficultyOverlay.activeSelf) yield return null;
             if (matchEnded) yield break;
 
             var allMoves = new List<(Piece p, Vector2Int m, int score)>();
@@ -901,6 +939,7 @@ namespace LumiWorld.Events.Tet2026
 
         private void EndMatch(bool playerWon, string reason)
         {
+            if (matchEnded) return; // mỗi ván chỉ thưởng một lần
             matchEnded = true;
             Tet2026EventState.RecordChessMatchResult(playerWon, currentDifficulty, out int seals, out int lucky);
             if (playerWon) GameAudioManager.Instance?.PlaySuccessReward();

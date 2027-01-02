@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LumiWorld.Events.LuckyGames
@@ -8,6 +9,10 @@ namespace LumiWorld.Events.LuckyGames
     {
         public string LastPlayedDate = "";
         public int BestCatchCount = 0;
+        // Phần đã hứng được nhưng chưa nhận: lưu ngay từng bao nên tắt game giữa chừng không mất
+        public int PendingCoins = 0;
+        public List<string> PendingCardIds = new List<string>();
+        public string PendingRewardId = "";
     }
 
     /// <summary>
@@ -18,48 +23,81 @@ namespace LumiWorld.Events.LuckyGames
     {
         private const string PrefKey = "LumiWorld.Event.RedEnvelopeRain.v1";
         private static RedEnvelopeRainSaveData cached;
+        private static string owner;
         public static event Action Changed;
 
         public static RedEnvelopeRainSaveData Data
         {
             get
             {
-                if (cached == null) Load();
+                if (cached == null || owner != EventClock.Owner) Load();
                 return cached;
             }
         }
 
         private static void Load()
         {
-            string raw = PlayerPrefs.GetString(PrefKey, "");
+            owner = EventClock.Owner;
+            cached = null;
+            string raw = PlayerPrefs.GetString(EventClock.AccountKey(PrefKey, owner), "");
             if (!string.IsNullOrEmpty(raw))
             {
                 try { cached = JsonUtility.FromJson<RedEnvelopeRainSaveData>(raw); }
                 catch { cached = null; }
             }
             if (cached == null) cached = new RedEnvelopeRainSaveData();
+            if (cached.PendingCardIds == null) cached.PendingCardIds = new List<string>();
         }
 
         public static void Save()
         {
             if (cached == null) return;
-            PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(cached));
+            PlayerPrefs.SetString(EventClock.AccountKey(PrefKey, owner), JsonUtility.ToJson(cached));
             PlayerPrefs.Save();
             Changed?.Invoke();
         }
 
-        public static bool CanPlayToday()
+        public static bool HasPending => Data.PendingCoins > 0 || Data.PendingCardIds.Count > 0;
+        public static bool CanPlayToday() => !HasPending && EventClock.IsNewDay(Data.LastPlayedDate);
+
+        /// <summary>Tính lượt chơi ngay khi bắt đầu, để không chơi lại được bằng cách tắt game giữa chừng.</summary>
+        public static void MarkPlayedToday()
         {
-            string today = DateTime.Now.ToString("yyyy-MM-dd");
-            return !string.Equals(Data.LastPlayedDate, today, StringComparison.Ordinal);
+            Data.LastPlayedDate = EventClock.Today;
+            Save();
         }
 
-        public static void MarkPlayedToday(int caughtCount)
+        public static void AddCatch(int caughtCount, int coins, CardData card)
         {
             var d = Data;
-            d.LastPlayedDate = DateTime.Now.ToString("yyyy-MM-dd");
             if (caughtCount > d.BestCatchCount) d.BestCatchCount = caughtCount;
+            d.PendingCoins += coins;
+            if (card != null) d.PendingCardIds.Add(card.EffectiveCardId);
             Save();
+        }
+
+        /// <summary>Cấp phần đang chờ. Thẻ chưa cấp được thì giữ lại, trả false.</summary>
+        public static bool TryGrantPending()
+        {
+            var d = Data;
+            if (!HasPending) return true;
+            if (string.IsNullOrEmpty(d.PendingRewardId))
+            {
+                d.PendingRewardId = Guid.NewGuid().ToString("N");
+                Save();
+            }
+            // Luôn xử lý Coins trước rồi lấy từng thẻ từ cuối danh sách. Không vượt qua món ghi lỗi.
+            while (d.PendingCoins > 0 || d.PendingCardIds.Count > 0)
+            {
+                int last = d.PendingCardIds.Count - 1;
+                string cardId = d.PendingCoins > 0 ? null : d.PendingCardIds[last];
+                if (!EventRewardGrantHelper.TrySaveLuckyReward(d.PendingRewardId, false, d.PendingCoins, cardId)) return false;
+                if (d.PendingCoins > 0) d.PendingCoins = 0;
+                else d.PendingCardIds.RemoveAt(last);
+                d.PendingRewardId = d.PendingCardIds.Count > 0 ? Guid.NewGuid().ToString("N") : "";
+                Save();
+            }
+            return true;
         }
 
         /// <summary>

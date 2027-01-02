@@ -28,6 +28,10 @@ public class CardCatalog : ScriptableObject
             cardId = "creature_lotelle";
         }
 
+        // Thẻ Guardian tạo lúc chạy, không nằm trong danh mục: trả đúng thẻ thật thay vì thẻ Creature tạm
+        if (cardId.StartsWith("guardian.", System.StringComparison.OrdinalIgnoreCase))
+            return LumiWorld.Guardians.IslandGuardianManager.ResolveGuardianCard(cardId);
+
         CardData card = FindIndexed(cardId);
         if (card != null)
         {

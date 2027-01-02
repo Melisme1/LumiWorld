@@ -21,6 +21,7 @@ namespace LumiWorld.Events.LuckyGames
 
         private RectTransform wheelDiskRect;
         private Button spinBtn;
+        private TextMeshProUGUI spinLabel;
         private TextMeshProUGUI spinCountText;
         private TextMeshProUGUI playTimerText;
         private Button play15mBtn;
@@ -144,14 +145,15 @@ namespace LumiWorld.Events.LuckyGames
             spinRect.anchorMin = spinRect.anchorMax = spinRect.pivot = new Vector2(0.5f, 0.5f);
             spinRect.anchoredPosition = new Vector2(0f, 14f);
             spinRect.sizeDelta = new Vector2(64f, 64f);
-            spinBtn = EconomyHUD.AddButton(spinRect, d.SpinsAvailable > 0 ? ColCrimson : LumiWorldUITheme.Disabled);
+            bool canSpinOrClaim = d.HasPendingPrize || d.SpinsAvailable > 0;
+            spinBtn = EconomyHUD.AddButton(spinRect, canSpinOrClaim ? ColCrimson : LumiWorldUITheme.Disabled);
             spinBtn.image.sprite = EconomyHUD.CircleSprite;
             spinBtn.image.type = Image.Type.Simple;
-            spinBtn.interactable = !isSpinning && d.SpinsAvailable > 0;
+            spinBtn.interactable = !isSpinning && canSpinOrClaim;
             spinBtn.onClick.AddListener(OnSpinClicked);
-            var sTxt = EconomyHUD.CreateText("T", spinRect, 14f, Color.white, TextAlignmentOptions.Center);
-            sTxt.text = "<b>SPIN</b>";
-            EconomyHUD.Stretch(sTxt.rectTransform);
+            spinLabel = EconomyHUD.CreateText("T", spinRect, 14f, Color.white, TextAlignmentOptions.Center);
+            spinLabel.text = "<b>SPIN</b>";
+            EconomyHUD.Stretch(spinLabel.rectTransform);
 
             spinCountText = EconomyHUD.CreateText("SpinsLeft", wheelStage, 14f, LumiWorldUITheme.Text, TextAlignmentOptions.Bottom);
             spinCountText.rectTransform.anchorMin = new Vector2(0f, 0f);
@@ -211,6 +213,32 @@ namespace LumiWorld.Events.LuckyGames
                 }, out playTimerText, out play15mBtn, out play15mBtnText);
 
             RefreshPlaytimeLabel();
+            // Lần trước tắt game khi chưa bấm nhận: hiện lại đúng phần thưởng đó
+            if (!isSpinning && d.HasPendingPrize) ShowPrizeModal(d.PendingSlice);
+        }
+
+        private void ShowPrizeModal(int slice)
+        {
+            LuckyWheelState.DescribePrize(slice, out string title, out string detail, out Sprite icon);
+            bool pending = LuckyWheelState.Data.HasPendingPrize;
+            var reward = LuckyWheelState.Data;
+            if (pending && spinBtn != null)
+            {
+                spinLabel.text = "<b>Claim</b>";
+                spinBtn.interactable = true;
+            }
+            if (pending) GameAudioManager.Instance?.PlaySuccessReward();
+            EventRewardGrantHelper.ShowClaimableRewardModal(title, detail, icon, pending ? "Claim" : "OK", () =>
+            {
+                if (reward != LuckyWheelState.Data) return;
+                if (pending && !LuckyWheelState.TryGrantPendingPrize())
+                {
+                    if (reward.HasPendingPrize) setFooterFeedback?.Invoke(EventRewardGrantHelper.LuckyRewardPendingMessage);
+                    return;
+                }
+                setFooterFeedback?.Invoke(title);
+                requestRebuild?.Invoke();
+            });
         }
 
         private void BuildTaskCard(RectTransform parent, float yPos, string title, string sub, string btnText, bool ready,
@@ -256,6 +284,7 @@ namespace LumiWorld.Events.LuckyGames
         private void OnSpinClicked()
         {
             if (isSpinning) return;
+            if (LuckyWheelState.Data.HasPendingPrize) { ShowPrizeModal(LuckyWheelState.Data.PendingSlice); return; }
             if (!LuckyWheelState.TryConsumeSpinAndRollSlice(out pendingSlice)) return;
 
             GameAudioManager.Instance?.PlayClick();
@@ -290,20 +319,7 @@ namespace LumiWorld.Events.LuckyGames
             {
                 isSpinning = false;
                 startAngle = curAng % 360f;
-                LuckyWheelState.PreparePrizeForSlice(pendingSlice, out string title, out string detail, out Sprite icon, out Action grantAction);
-
-                if (grantAction != null)
-                    GameAudioManager.Instance?.PlaySuccessReward();
-
-                EventRewardGrantHelper.ShowClaimableRewardModal(
-                    title, detail, icon,
-                    grantAction != null ? "Claim" : "OK",
-                    () =>
-                    {
-                        grantAction?.Invoke();
-                        setFooterFeedback?.Invoke(title);
-                        requestRebuild?.Invoke();
-                    });
+                ShowPrizeModal(pendingSlice);
             }
         }
 

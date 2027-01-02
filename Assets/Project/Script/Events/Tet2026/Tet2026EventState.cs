@@ -33,8 +33,13 @@ namespace LumiWorld.Events.Tet2026
         // 30-Day Mai Blossom Tree Care (Seed -> Sprout -> Sapling -> Small Tree -> Mature -> 30 Blooming Branches)
         public int MaiTreeLevel; // 0..30
         public string LastMaiWaterDate = "";
+        /// <summary>Ba lựa chọn sau khi tưới, giữ tới khi người chơi chọn để tắt game giữa chừng không mất.</summary>
+        public List<MaiTreeRewardOption> PendingMaiChoices = new List<MaiTreeRewardOption>();
         public bool WonTier30Epic;
+        /// <summary>Hạn sự kiện của tài khoản này; 0 = chưa mở sự kiện lần nào.</summary>
         public double EventEndUtc;
+        /// <summary>0 = bản cũ chạy 14 ngày, 1 = chạy một lần 35 ngày.</summary>
+        public int ScheduleVersion;
     }
 
     public sealed class TetQuizQuestion
@@ -51,6 +56,7 @@ namespace LumiWorld.Events.Tet2026
         }
     }
 
+    [Serializable]
     public sealed class MaiTreeRewardOption
     {
         public string Title;
@@ -59,7 +65,7 @@ namespace LumiWorld.Events.Tet2026
         public bool IsCoin;
         public bool IsGem;
         public bool IsEpicCard;
-        public int Kind; // 0=Coins, 1=Seals, 2=Ingredients, 3=Tickets, 4=EpicAuroradon
+        public int Kind; // 0=Coins, 1=Seals, 2=Ingredients, 3=Tickets, 4=Cresselune
         public int Amount;
     }
 
@@ -161,13 +167,14 @@ namespace LumiWorld.Events.Tet2026
         };
 
         private static Tet2026EventData data;
+        private static string owner;
         public static event Action Changed;
 
         public static Tet2026EventData Data
         {
             get
             {
-                if (data == null) Load();
+                if (data == null || owner != EventClock.Owner) Load();
                 EnsureDailyRefill();
                 return data;
             }
@@ -182,7 +189,9 @@ namespace LumiWorld.Events.Tet2026
 
         private static void Load()
         {
-            string json = PlayerPrefs.GetString(PrefKey, string.Empty);
+            owner = EventClock.Owner;
+            data = null;
+            string json = PlayerPrefs.GetString(EventClock.AccountKey(PrefKey, owner), string.Empty);
             if (!string.IsNullOrEmpty(json))
             {
                 try { data = JsonUtility.FromJson<Tet2026EventData>(json); }
@@ -190,8 +199,15 @@ namespace LumiWorld.Events.Tet2026
             }
             if (data == null) data = new Tet2026EventData();
             if (data.UsedQuizIds == null) data.UsedQuizIds = new List<int>();
-            if (data.EventEndUtc <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
-                data.EventEndUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 14 * 86400;
+            if (data.PendingMaiChoices == null) data.PendingMaiChoices = new List<MaiTreeRewardOption>();
+            if (data.ScheduleVersion < 1)
+            {
+                // Bản cũ đặt hạn 14 ngày: nối thêm đúng một lần cho đủ 35 ngày tính từ lúc bắt đầu cũ
+                if (data.EventEndUtc > 0) data.EventEndUtc += (EventDays - 14) * 86400.0;
+                data.ScheduleVersion = 1;
+                PlayerPrefs.SetString(EventClock.AccountKey(PrefKey, owner), JsonUtility.ToJson(data));
+                PlayerPrefs.Save();
+            }
 
             if (IslandGuardianManager.HasInstance && IslandGuardianManager.Instance.OwnsGuardian(IslandGuardianManager.GoatGuardianId))
                 data.GoatSummoned = true;
@@ -200,28 +216,45 @@ namespace LumiWorld.Events.Tet2026
         public static void Save()
         {
             if (data == null) return;
-            PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(data));
+            PlayerPrefs.SetString(EventClock.AccountKey(PrefKey, owner), JsonUtility.ToJson(data));
             PlayerPrefs.Save();
             Changed?.Invoke();
         }
 
+        public const int EventDays = 35; // đủ để chăm xong cây Mai 30 ngày
+        public const string EventEndedMessage = "The Lunar New Year event has ended.";
+
+        /// <summary>Gọi khi mở sự kiện: lần đầu của tài khoản thì bắt đầu tính 35 ngày. Chỉ đặt một lần, không gia hạn.</summary>
+        public static void BeginEvent()
+        {
+            var d = Data;
+            if (d.EventEndUtc > 0) return;
+            d.EventEndUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + EventDays * 86400.0;
+            Save();
+        }
+
+        /// <summary>Còn hạn thì mới kiếm thêm được. Thưởng đang chờ, ván cờ đang chơi và đổi Dê Thần không cần còn hạn.</summary>
+        public static bool IsEventActive => GetRemainingEventTime() > TimeSpan.Zero;
+
         public static TimeSpan GetRemainingEventTime()
         {
-            double rem = Data.EventEndUtc - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            double end = Data.EventEndUtc;
+            if (end <= 0) return TimeSpan.FromDays(EventDays);
+            double rem = end - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return rem > 0 ? TimeSpan.FromSeconds(rem) : TimeSpan.Zero;
         }
 
         private static void EnsureDailyRefill()
         {
-            string today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            string today = EventClock.Today;
             bool dirty = false;
-            if (!string.Equals(data.LastTicketRefillDate, today, StringComparison.Ordinal))
+            if (EventClock.IsNewDay(data.LastTicketRefillDate))
             {
                 data.LastTicketRefillDate = today;
                 if (data.ChessTickets < 5) data.ChessTickets = 5;
                 dirty = true;
             }
-            if (!string.Equals(data.LastQuizDate, today, StringComparison.Ordinal))
+            if (EventClock.IsNewDay(data.LastQuizDate))
             {
                 data.LastQuizDate = today;
                 data.DailyQuizAsked = 0;
@@ -255,9 +288,7 @@ namespace LumiWorld.Events.Tet2026
         public static bool CanClaimLiXiToday()
         {
             var d = Data;
-            if (d.ClaimedLiXiDays >= 7) return false;
-            string today = DateTime.UtcNow.ToString("yyyy-MM-dd");
-            return !string.Equals(d.LastLiXiClaimDate, today, StringComparison.Ordinal);
+            return IsEventActive && d.ClaimedLiXiDays < 7 && EventClock.IsNewDay(d.LastLiXiClaimDate);
         }
 
         public static bool TryClaimLiXiToday(out string summary)
@@ -265,12 +296,26 @@ namespace LumiWorld.Events.Tet2026
             var d = Data;
             if (!CanClaimLiXiToday())
             {
-                summary = d.ClaimedLiXiDays >= 7 ? "All 7 Lucky Envelope days claimed!" : "Come back tomorrow for your next envelope!";
+                summary = !IsEventActive ? EventEndedMessage : d.ClaimedLiXiDays >= 7 ? "All 7 Lucky Envelope days claimed!" : "Come back tomorrow for your next envelope!";
                 return false;
             }
 
-            d.ClaimedLiXiDays++;
-            d.LastLiXiClaimDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            int day = d.ClaimedLiXiDays + 1;
+            string cardBonus = "";
+            Sprite cardSpr = null;
+            string cardId = day == 2 ? "creature_flyingsquirrel" : day == 6 ? "creature_highlandcow" : day == 7 ? "creature_auroradon" : null;
+            if (cardId != null)
+            {
+                if (!EventRewardGrantHelper.GrantRealCard(cardId, 1, out string cn, out cardSpr))
+                {
+                    summary = EventRewardGrantHelper.CardNotReadyMessage;
+                    return false;
+                }
+                cardBonus = $" + {(day == 7 ? "Epic Creature" : "Creature Card")} ({cn})";
+            }
+
+            d.ClaimedLiXiDays = day;
+            d.LastLiXiClaimDate = EventClock.Today;
             int coins = 250 + d.ClaimedLiXiDays * 50;
             int seals = d.ClaimedLiXiDays == 7 ? 15 : 5;
             d.SpringSeals += seals;
@@ -279,15 +324,6 @@ namespace LumiWorld.Events.Tet2026
             d.DongLeaves += 1;
             d.StickyRice += 1;
             CurrencyWallet.Instance?.Add(coins, CoinReason.Milestone);
-
-            string cardBonus = "";
-            Sprite cardSpr = null;
-            if (d.ClaimedLiXiDays == 2 && EventRewardGrantHelper.GrantRealCard("spriglide", 1, out string cn2, out cardSpr))
-                cardBonus = $" + Creature Card ({cn2})";
-            else if (d.ClaimedLiXiDays == 6 && EventRewardGrantHelper.GrantRealCard("heathorn", 1, out string cn6, out cardSpr))
-                cardBonus = $" + Creature Card ({cn6})";
-            else if (d.ClaimedLiXiDays == 7 && EventRewardGrantHelper.GrantRealCard("auroradon", 1, out string cn7, out cardSpr))
-                cardBonus = $" + Epic Creature ({cn7})";
 
             Save();
 
@@ -306,6 +342,7 @@ namespace LumiWorld.Events.Tet2026
         public static bool SubmitQuizAnswer(int optionIndex, out bool quizEndedToday, out string feedback)
         {
             var d = Data;
+            if (!IsEventActive) { quizEndedToday = true; feedback = EventEndedMessage; return false; }
             if (d.DailyQuizLocked || d.DailyQuizAsked >= DailyQuizLimit)
             {
                 quizEndedToday = true;
@@ -333,6 +370,7 @@ namespace LumiWorld.Events.Tet2026
                     MarkQuizDayCompleted(d);
                 }
                 Save();
+                if (quizEndedToday) ReportActivity();
                 feedback = quizEndedToday
                     ? $"Amazing! Completed Day {d.QuizCompletedDays}/7 ({d.DailyQuizCorrect}/{DailyQuizLimit} correct)! Open Crafting now!"
                     : "Correct! Earned +1 Dong Leaf, +1 Sticky Rice & +30 Lucky!";
@@ -344,9 +382,13 @@ namespace LumiWorld.Events.Tet2026
             MarkQuizDayCompleted(d);
             quizEndedToday = true;
             Save();
+            ReportActivity();
             feedback = $"Wrong Answer! Today's Quiz has ended ({d.DailyQuizCorrect}/{DailyQuizLimit} correct).\nDay {d.QuizCompletedDays}/7 recorded — open Crafting to use your earned ingredients!";
             return false;
         }
+
+        // Quiz xong trong ngày, xong một ván cờ hoặc tưới cây: tính cho nhiệm vụ Tết của Season Pass
+        private static void ReportActivity() => SeasonPass.SeasonPassState.ReportQuestProgress("tet_activity", 1);
 
         private static void MarkQuizDayCompleted(Tet2026EventData d)
         {
@@ -360,6 +402,7 @@ namespace LumiWorld.Events.Tet2026
         public static bool TryCraftBanhChungFromResources(out string summary)
         {
             var d = Data;
+            if (!IsEventActive) { summary = EventEndedMessage; return false; }
             if (d.DongLeaves < 1 || d.StickyRice < 1)
             {
                 summary = "Need 1 Dong Leaf & 1 Sticky Rice (from Daily Quiz or Lucky Envelope)!";
@@ -399,9 +442,7 @@ namespace LumiWorld.Events.Tet2026
         public static bool CanWaterMaiTreeToday()
         {
             var d = Data;
-            if (d.MaiTreeLevel >= MaiTreeMaxLevel) return false;
-            string today = DateTime.UtcNow.ToString("yyyy-MM-dd");
-            return !string.Equals(d.LastMaiWaterDate, today, StringComparison.Ordinal);
+            return IsEventActive && d.MaiTreeLevel < MaiTreeMaxLevel && d.PendingMaiChoices.Count == 0 && EventClock.IsNewDay(d.LastMaiWaterDate);
         }
 
         /// <summary>
@@ -416,6 +457,7 @@ namespace LumiWorld.Events.Tet2026
             error = string.Empty;
             var d = Data;
 
+            if (!IsEventActive) { error = EventEndedMessage; return false; }
             if (d.MaiTreeLevel >= MaiTreeMaxLevel)
             {
                 error = "Your Mai Blossom Tree has reached Max Day 30 (Grand Bloom)!";
@@ -434,8 +476,7 @@ namespace LumiWorld.Events.Tet2026
 
             d.LuckyTokens -= MaiTreeWaterCost;
             d.MaiTreeLevel++;
-            d.LastMaiWaterDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
-            Save();
+            d.LastMaiWaterDate = EventClock.Today;
 
             var pool = new List<int> { 0, 1, 2, 3 };
             for (int i = 0; i < 3; i++)
@@ -460,6 +501,9 @@ namespace LumiWorld.Events.Tet2026
                 };
             }
 
+            d.PendingMaiChoices = new List<MaiTreeRewardOption>(choices);
+            Save();
+            ReportActivity();
             return true;
         }
 
@@ -482,8 +526,8 @@ namespace LumiWorld.Events.Tet2026
 
         public static string ClaimMaiTreeChoice(MaiTreeRewardOption chosen)
         {
-            if (chosen == null) return string.Empty;
             var d = Data;
+            if (chosen == null || d.PendingMaiChoices.Count == 0) return string.Empty;
             switch (chosen.Kind)
             {
                 case 0:
@@ -500,18 +544,25 @@ namespace LumiWorld.Events.Tet2026
                     d.ChessTickets += chosen.Amount;
                     break;
                 case 4:
+                    if (!EventRewardGrantHelper.GrantRealCard("creature_cresselune", 1, out _, out _))
+                        return EventRewardGrantHelper.CardNotReadyMessage; // giữ lựa chọn để nhận lại
                     d.WonTier30Epic = true;
                     d.SpringSeals += 25;
                     break;
             }
+            d.PendingMaiChoices.Clear();
             Save();
             return $"Claimed {chosen.Title} ({chosen.Subtitle})!";
         }
 
+        /// <summary>Lý do chưa bắt đầu được ván cờ mới, null nếu bắt đầu được.</summary>
+        public static string ChessBlockReason => !IsEventActive ? EventEndedMessage
+            : Data.ChessTickets <= 0 ? "Out of Chess Tickets! Come back tomorrow or water the Mai Tree." : null;
+
         public static bool TrySpendChessTicket()
         {
             var d = Data;
-            if (d.ChessTickets <= 0) return false;
+            if (ChessBlockReason != null) return false;
             d.ChessTickets--;
             Save();
             return true;
@@ -534,6 +585,7 @@ namespace LumiWorld.Events.Tet2026
             d.SpringSeals += sealsAwarded;
             d.LuckyTokens += luckyAwarded;
             Save();
+            ReportActivity();
         }
 
         public static bool TrySummonOrDeployGoat(out string summary)

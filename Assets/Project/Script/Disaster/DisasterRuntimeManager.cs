@@ -111,20 +111,28 @@ namespace LumiWorld.Acs
         public IReadOnlyList<DisasterInstance> ActiveDisasters => activeList;
 
         /// <summary>
-        /// Clears all active disasters on the currently loaded island (used by Island Guardians such as Tet 2026 Goat).
+        /// Clears active disasters on one island only (used by Island Guardians such as Tet 2026 Goat).
         /// </summary>
-        public int ClearAllActiveDisastersForGuardian()
+        public int ClearDisastersForGuardian(string islandId)
         {
-            if (activeList.Count == 0) return 0;
-            var snapshot = new List<DisasterInstance>(activeList);
-            int cleared = 0;
-            foreach (var d in snapshot)
-            {
-                if (d == null) continue;
-                EndDisaster(d);
-                cleared++;
-            }
-            return cleared;
+            var targets = activeList.FindAll(d => IsGuardianTarget(d, islandId));
+            foreach (var d in targets) EndDisaster(d);
+            return targets.Count;
+        }
+
+        /// <summary>Thiên tai đầu tiên trên đảo mà Guardian cần dọn; null nếu không có.</summary>
+        public DisasterInstance FindGuardianTarget(string islandId) => activeList.Find(d => IsGuardianTarget(d, islandId));
+
+        // Vật cản có sẵn của đảo không phải thiên tai nên Guardian bỏ qua
+        private static bool IsGuardianTarget(DisasterInstance d, string islandId) =>
+            d != null && !(d.kind == DisasterKind.Obstacle && IsIslandStaticObstacleInstance(d.instanceId)) &&
+            string.Equals(IslandIdAt(d.origin), islandId, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Đảo chứa ô này; không xác định được thì lấy đảo đang mở.</summary>
+        private static string IslandIdAt(HexCoordinates hex)
+        {
+            var islands = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
+            return (islands != null ? islands.IslandAt(hex) : null) ?? LumiWorld.Guardians.IslandGuardianManager.GetCurrentIslandId();
         }
 
         // Thời gian đàn thú hoang còn ở lại sau khi cháy rừng bùng lên, trước khi bỏ chạy.
@@ -548,6 +556,22 @@ namespace LumiWorld.Acs
             return true;
         }
 
+        // Thẻ người khác gửi đang chờ chủ đảo trả lời dùng khiên. Chưa trả lời thì chưa xác nhận với server,
+        // nên tắt game giữa chừng lần sau vẫn được hỏi lại.
+        private readonly HashSet<string> askingShield = new HashSet<string>();
+        private readonly Dictionary<string, bool> shieldDecisions = new Dictionary<string, bool>();
+        private readonly HashSet<string> blockedInboxObstacleIds = new HashSet<string>();
+
+        // Đã chặn: ghi id rồi báo "không có tác dụng" để bên gọi ack mà không hiện thông báo trúng thiên tai
+        private bool MarkInboxBlocked(string obstacleId, out bool discard)
+        {
+            appliedInboxObstacleIds.Add(obstacleId);
+            blockedInboxObstacleIds.Add(obstacleId);
+            WorldSaveSystem.Instance?.SaveNow();
+            discard = true;
+            return false;
+        }
+
         /// <summary>
         /// Applies an inbox obstacle on the owner's loaded island and commits both the effect
         /// and its deduplication id to the world save before the caller acknowledges the inbox.
@@ -568,7 +592,11 @@ namespace LumiWorld.Acs
                 return false;
 
             string obstacleId = string.IsNullOrWhiteSpace(payload.obstacleId) ? inboxItemId : payload.obstacleId;
-            if (appliedInboxObstacleIds.Contains(obstacleId)) return true;
+            if (appliedInboxObstacleIds.Contains(obstacleId))
+            {
+                discard = blockedInboxObstacleIds.Contains(obstacleId);
+                return !discard;
+            }
 
             if (!Enum.TryParse(payload.kind, true, out DisasterKind kind) || !Enum.IsDefined(typeof(DisasterKind), kind))
             {
@@ -601,57 +629,41 @@ namespace LumiWorld.Acs
                 return false;
             }
 
-            // Island Guardian (e.g., Tet 2026 Goat): block 1 visitor sabotage card while Awake -> enter 3h Sleep
-            string currentIslandId = LumiWorld.Guardians.IslandGuardianManager.GetCurrentIslandId();
-            if (LumiWorld.Guardians.IslandGuardianManager.HasInstance &&
-                LumiWorld.Guardians.IslandGuardianManager.Instance.TryInterceptVisitorSabotage(
-                    currentIslandId, kind.ToString()))
+            // Chỉ tốn Guardian/khiên khi thiên tai thật sự xảy ra được ở ô đó (Legend Ward chặn trước, không tốn gì)
+            if (CanSpawnDisaster(kind, target, out _) &&
+                !(HybridAuraResolver.TryGetActive(out var ward) && ward.TryBlockDisasterAtHex(kind, target, out _)))
             {
-                appliedInboxObstacleIds.Add(obstacleId);
-                WorldSaveSystem.Instance?.SaveNow();
-                discard = true;
-                return true;
-            }
+                string targetIslandId = IslandIdAt(target);
+                string kindName = DisasterCatalog.DisplayName(kind);
 
-            // 1) Active Disaster Shield on this island (max 3): auto-block & shatter 1 active shield
-            if (LumiWorld.Shields.DisasterShieldState.TryConsumeActiveShield(currentIslandId, kind.ToString()))
-            {
-                appliedInboxObstacleIds.Add(obstacleId);
-                WorldSaveSystem.Instance?.SaveNow();
-                discard = true;
-                return true;
-            }
+                // 1) Guardian đang thức trên đảo của ô đích: chặn một thẻ rồi ngủ 3 giờ
+                var guardians = LumiWorld.Guardians.IslandGuardianManager.Instance;
+                if (guardians != null && guardians.TryInterceptVisitorSabotage(targetIslandId, kindName))
+                    return MarkInboxBlocked(obstacleId, out discard);
 
-            // 2) Passive Reserve Disaster Shield (unlimited): ask owner whether to consume 1 reserve shield
-            if (LumiWorld.Shields.DisasterShieldState.ReserveShields > 0 &&
-                LumiWorld.Shields.DisasterShieldUI.Instance != null)
-            {
-                double pendingDuration = payload.durationSeconds > 0
-                    ? payload.durationSeconds
-                    : balance.ResolveDuration(kind);
-                appliedInboxObstacleIds.Add(obstacleId);
-                LumiWorld.Shields.DisasterShieldUI.Instance.ShowPassiveBlockPrompt(
-                    currentIslandId,
-                    kind.ToString(),
-                    usedShield =>
-                    {
-                        if (usedShield)
+                // 2) Khiên đang bật trên đảo của ô đích
+                if (LumiWorld.Shields.DisasterShieldState.TryConsumeActiveShield(targetIslandId, kindName))
+                    return MarkInboxBlocked(obstacleId, out discard);
+
+                // 3) Khiên dự trữ: hỏi chủ đảo, từng thẻ một
+                var shieldUi = LumiWorld.Shields.DisasterShieldUI.Instance;
+                if (shieldDecisions.TryGetValue(obstacleId, out bool useReserve))
+                {
+                    if (useReserve && LumiWorld.Shields.DisasterShieldState.TryConsumeReserveShield(targetIslandId, kindName))
+                        return MarkInboxBlocked(obstacleId, out discard);
+                }
+                else if (LumiWorld.Shields.DisasterShieldState.ReserveShields > 0 && shieldUi != null)
+                {
+                    if (askingShield.Add(obstacleId))
+                        shieldUi.ShowPassiveBlockPrompt(kindName, use =>
                         {
-                            WorldSaveSystem.Instance?.SaveNow();
-                            return;
-                        }
-                        DisasterInstance spawned = SpawnDisaster(kind, target);
-                        if (spawned != null)
-                        {
-                            spawned.totalSeconds = pendingDuration;
-                            spawned.remainingSeconds = pendingDuration;
-                            spawned.isFromVisitor = true;
-                            lastTick[spawned.instanceId] = clock.NowSeconds;
-                            WorldSaveSystem.Instance?.SaveNow();
-                        }
-                    });
-                discard = true;
-                return true;
+                            if (this == null) return;
+                            askingShield.Remove(obstacleId);
+                            shieldDecisions[obstacleId] = use;
+                            ApplyInboxObstacle(payload, inboxItemId);
+                        });
+                    return false;
+                }
             }
 
             DisasterInstance instance = SpawnDisaster(kind, target);
@@ -765,25 +777,12 @@ namespace LumiWorld.Acs
             float maxMinutes = Mathf.Max(minMinutes, balance.maxSpawnIntervalMinutes);
             double seconds = Mathf.Lerp(minMinutes, maxMinutes, (float)rng.NextDouble()) * 60.0;
             // World Boss (Umbral Leviathan) aura: +20% disaster frequency on islands with Storm / Cyclone / Rain
-            if (LumiWorld.Events.WorldBoss.WorldBossState.IsWorldBossActive && IsCurrentIslandAffectedByWorldBoss())
-            {
-                seconds /= LumiWorld.Events.WorldBoss.WorldBossState.GetDisasterFrequencyMultiplier();
-            }
-            nextSpawnAt = clock.NowSeconds + seconds;
+            // Lịch chung nhanh hơn 20%, TickSpawn bỏ bớt loại khác nên chỉ Storm / Cyclone / Rain thật sự tăng.
+            scheduledBossRate = LumiWorld.Events.WorldBoss.WorldBossState.GetDisasterFrequencyMultiplier();
+            nextSpawnAt = clock.NowSeconds + seconds / scheduledBossRate;
         }
 
-        private bool IsCurrentIslandAffectedByWorldBoss()
-        {
-            var islandMgr = LumiWorld.Acs.Islands.IslandRuntimeManager.Instance;
-            string id = islandMgr != null && !string.IsNullOrEmpty(islandMgr.ActiveIslandId)
-                ? islandMgr.ActiveIslandId
-                : "starter";
-            // Starter Island (RainSquall) and Wet Island (Cyclone, MonsoonTempest)
-            return id.IndexOf("starter", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   id.IndexOf("wet", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   id.IndexOf("island_1", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   id.IndexOf("island_2", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
+        private float scheduledBossRate = 1f;
 
         private void TickSpawn(double now)
         {
@@ -805,7 +804,10 @@ namespace LumiWorld.Acs
                 return;
             }
 
+            float bossRate = scheduledBossRate;
             ScheduleNextSpawn();
+            if (bossRate > 1f && !LumiWorld.Events.WorldBoss.WorldBossState.IsBossAmplifiedDisaster(kind) &&
+                rng.NextDouble() >= 1.0 / bossRate) return;
 
             if (CountActiveTimedDisasters() >= Mathf.Max(0, balance.maxConcurrentDisasters)) return;
 
@@ -1194,46 +1196,52 @@ namespace LumiWorld.Acs
             return palette[hash % (uint)palette.Length];
         }
 
-        public DisasterInstance SpawnDisaster(DisasterKind kind, HexCoordinates origin)
+        /// <summary>Ô này có nhận được loại thiên tai này không. Chỉ kiểm tra, không tác dụng phụ (chưa xét Legend Ward).</summary>
+        private bool CanSpawnDisaster(DisasterKind kind, HexCoordinates origin, out GameObject originTile)
         {
-            if (balance == null) return null;
+            originTile = null;
+            if (balance == null) return false;
             if (worldGenerator == null ||
-                !worldGenerator.MapTiles.TryGetValue(origin, out var originTile) || originTile == null)
+                !worldGenerator.MapTiles.TryGetValue(origin, out originTile) || originTile == null)
             {
-                return null;
+                return false;
             }
             if (kind == DisasterKind.Sandstorm)
             {
-                if (!CanCoverWithSand(origin, originTile)) return null;
+                if (!CanCoverWithSand(origin, originTile)) return false;
             }
             else if (kind == DisasterKind.Heatwave || kind == DisasterKind.VolcanicEruption)
             {
-                if (!OnEmberDune(origin) || HasBuilding(originTile)) return null;
-                if (kind == DisasterKind.VolcanicEruption && IsDesertVolcanoCenter(origin)) return null;
+                if (!OnEmberDune(origin) || HasBuilding(originTile)) return false;
+                if (kind == DisasterKind.VolcanicEruption && IsDesertVolcanoCenter(origin)) return false;
                 var existingState = originTile.GetComponent<TileDisasterState>();
                 if (existingState != null && (existingState.Has(kind) || existingState.hasObstacle || existingState.isBurned))
-                    return null;
+                    return false;
             }
             else if (IsFrostDisasterKind(kind))
             {
-                if (!CanCoverFrostTile(kind, origin, originTile)) return null;
+                if (!CanCoverFrostTile(kind, origin, originTile)) return false;
             }
             else if (IsSolumbraDisasterKind(kind))
             {
-                if (!CanCoverSolumbraTile(kind, origin, originTile, checkLegendWard: false)) return null;
+                if (!CanCoverSolumbraTile(kind, origin, originTile, checkLegendWard: false)) return false;
             }
             else if (kind == DisasterKind.RainSquall || kind == DisasterKind.Drought)
             {
-                if (!CanCoverStarterWeatherTile(kind, origin, originTile, checkLegendWard: false)) return null;
+                if (!CanCoverStarterWeatherTile(kind, origin, originTile, checkLegendWard: false)) return false;
             }
             else if (IsWetWeatherKind(kind))
             {
-                if (!CanCoverWetWeatherTile(kind, origin, originTile, checkLegendWard: false)) return null;
+                if (!CanCoverWetWeatherTile(kind, origin, originTile, checkLegendWard: false)) return false;
             }
-            else if (!IsBiomeTile(origin, originTile)) return null;
-            if (kind == DisasterKind.ForestFire && (IsFireProofTile(origin, originTile) || OnFrostveil(origin) || OnSolumbra(origin))) return null;
-            if (kind == DisasterKind.BarrenLand && (OnEmberDune(origin) || OnFrostveil(origin) || OnSolumbra(origin)))
-                return null;
+            else if (!IsBiomeTile(origin, originTile)) return false;
+            if (kind == DisasterKind.ForestFire && (IsFireProofTile(origin, originTile) || OnFrostveil(origin) || OnSolumbra(origin))) return false;
+            return kind != DisasterKind.BarrenLand || !(OnEmberDune(origin) || OnFrostveil(origin) || OnSolumbra(origin));
+        }
+
+        public DisasterInstance SpawnDisaster(DisasterKind kind, HexCoordinates origin)
+        {
+            if (!CanSpawnDisaster(kind, origin, out var originTile)) return null;
 
             if (HybridAuraResolver.TryGetActive(out var auraResolver) &&
                 auraResolver.TryBlockDisasterAtHex(kind, origin, out ActiveHybridEffectViewModel blocker))

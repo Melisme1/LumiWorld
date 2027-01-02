@@ -23,6 +23,7 @@ namespace LumiWorld.Events.SeasonPass
         private int activeQuestTab = 0; // 0=Daily, 1=Week 1, 2=Week 2, 3=Week 3, 4=Week 4
         private Action<string> setFooterFeedback;
         private Action requestRebuild;
+        private Func<bool> isShowing;
         private Action<int> navigateToEventTab;
         private RectTransform hostStage;
         private GameObject alertModal;
@@ -66,8 +67,9 @@ namespace LumiWorld.Events.SeasonPass
             return null;
         }
 
-        public void Build(RectTransform parent, Action<string> footerCallback, Action rebuildCallback, Action<int> navTabCallback)
+        public void Build(RectTransform parent, Action<string> footerCallback, Action rebuildCallback, Action<int> navTabCallback, Func<bool> showingCheck = null)
         {
+            isShowing = showingCheck;
             EnsureSprites();
             hostStage = parent;
             setFooterFeedback = footerCallback;
@@ -151,23 +153,33 @@ namespace LumiWorld.Events.SeasonPass
             unlockRect.anchoredPosition = new Vector2(0f, 0f);
             unlockRect.sizeDelta = new Vector2(198f, 34f);
             var uBtn = EconomyHUD.AddButton(unlockRect, d.LumiPassUnlocked ? new Color(0.75f, 0.84f, 0.75f, 1f) : ColGold);
-            uBtn.interactable = !d.LumiPassUnlocked;
+            bool unlocking = SeasonPassState.IsUnlockPending;
+            bool unconfirmed = !unlocking && SeasonPassState.HasUnconfirmedPurchase;
+            if (unconfirmed) setFooterFeedback?.Invoke(SeasonPassState.UnconfirmedMessage);
+            uBtn.interactable = !d.LumiPassUnlocked && !unlocking && (unconfirmed || SeasonPassState.IsSeasonActive);
             uBtn.onClick.AddListener(() =>
             {
-                if (SeasonPassState.TryUnlockLumiPass(out string msg))
+                GameAudioManager.Instance?.PlayClick();
+                // Giao dịch cũ có thể đã trừ Gem nên không xét số dư khi hỏi lại
+                if (!SeasonPassState.HasUnconfirmedPurchase && !GemWallet.CanAfford(SeasonPassState.LumiPassGemCost))
                 {
-                    GameAudioManager.Instance?.PlaySuccessReward();
+                    ShowInsufficientGemsModal($"You need {SeasonPassState.LumiPassGemCost} Gems to unlock Lumi Pass.");
+                    return;
+                }
+                SeasonPassState.UnlockLumiPass((ok, msg) =>
+                {
+                    // Người chơi có thể đã sang tab khác (đang chơi mưa lì xì): chỉ ghi chữ ở chân trang
+                    bool showing = isShowing == null || isShowing();
+                    if (ok) GameAudioManager.Instance?.PlaySuccessReward();
+                    else if (showing) EventRewardGrantHelper.ShowRewardPopup("Lumi Pass Not Unlocked", msg);
+                    if (showing) requestRebuild?.Invoke();
                     setFooterFeedback?.Invoke(msg);
-                    requestRebuild?.Invoke();
-                }
-                else
-                {
-                    GameAudioManager.Instance?.PlayClick();
-                    ShowInsufficientGemsModal(msg);
-                }
+                });
+                if (SeasonPassState.IsUnlockPending) requestRebuild?.Invoke(); // khóa nút trong lúc chờ server
             });
             var uTxt = EconomyHUD.CreateText("T", unlockRect, 12f, d.LumiPassUnlocked ? LumiWorldUITheme.Text : Color.white, TextAlignmentOptions.Center);
-            uTxt.text = d.LumiPassUnlocked ? "<b>Lumi Pass Active</b>" : "<b>Unlock Lumi Pass (300 Gems)</b>";
+            uTxt.text = d.LumiPassUnlocked ? "<b>Lumi Pass Active</b>" : unlocking ? "<b>Processing...</b>" : unconfirmed ? "<b>Finish Purchase</b>"
+                : SeasonPassState.IsSeasonActive ? "<b>Unlock Lumi Pass (300 Gems)</b>" : "<b>Season Ended</b>";
             EconomyHUD.Stretch(uTxt.rectTransform);
 
             // 3. Body Content (Rewards 30-Level Horizontal Track OR Daily / Week 1..4 Quests)

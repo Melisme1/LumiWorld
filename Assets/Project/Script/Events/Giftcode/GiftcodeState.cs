@@ -44,7 +44,8 @@ namespace LumiWorld.Events.Giftcode
     /// Backend-server-ready Giftcode redemption manager:
     /// - Calls POST /api/v1/giftcodes/redeem when backend is online so BE can dynamically issue
     ///   any giftcode (including Celestial GOAT Guardian codes for reviewers/testers).
-    /// - Cleanly falls back to built-in local codes (incl. REVIEWGOAT2026) when offline or endpoint not yet live.
+    /// - Chỉ dùng mã có sẵn (gồm REVIEWGOAT2026) khi không có server, mất mạng hoặc endpoint chưa có (404).
+    ///   Server đã từ chối thì không cấp bằng mã có sẵn.
     /// - Delivers all rewards into PlayerMailboxState (Settings -> Account -> Mailbox).
     /// </summary>
     public static class GiftcodeState
@@ -102,6 +103,9 @@ namespace LumiWorld.Events.Giftcode
             }
         }
 
+        private const int RequestTimeoutSeconds = 4;
+        private static float busyUntil; // tự hết hạn nếu coroutine bị dừng do đổi scene
+
         public static void RedeemAsync(MonoBehaviour runner, string rawCode, Action<bool, string, List<MailAttachment>> onComplete)
         {
             string code = (rawCode ?? "").Trim().ToUpperInvariant();
@@ -116,16 +120,26 @@ namespace LumiWorld.Events.Giftcode
                 return;
             }
 
-            if (runner != null)
-                runner.StartCoroutine(RedeemRoutine(code, onComplete));
-            else
-                TryRedeemLocalFallback(code, onComplete);
+            if (Time.realtimeSinceStartup < busyUntil)
+            {
+                onComplete?.Invoke(false, "Still checking your last Giftcode. Please wait...", null);
+                return;
+            }
+
+            if (runner == null) { TryRedeemLocalFallback(code, onComplete); return; }
+            busyUntil = Time.realtimeSinceStartup + RequestTimeoutSeconds + 2f;
+            runner.StartCoroutine(RedeemRoutine(code, (ok, message, atts) =>
+            {
+                busyUntil = 0f;
+                onComplete?.Invoke(ok, message, atts);
+            }));
         }
 
         private static IEnumerator RedeemRoutine(string code, Action<bool, string, List<MailAttachment>> onComplete)
         {
             // 1. Try Backend Server first (POST /api/v1/giftcodes/redeem) if server URL & token exist
             string baseUrl = ApiClient.BaseUrl;
+            string account = GetAccountPrefKey();
             if (!string.IsNullOrEmpty(baseUrl) && AuthSession.IsLoggedIn)
             {
                 string url = baseUrl.TrimEnd('/') + "/api/v1/giftcodes/redeem";
@@ -135,20 +149,21 @@ namespace LumiWorld.Events.Giftcode
                     byte[] bodyRaw = Encoding.UTF8.GetBytes(payload);
                     req.uploadHandler = new UploadHandlerRaw(bodyRaw);
                     req.downloadHandler = new DownloadHandlerBuffer();
-                    req.timeout = 4;
+                    req.timeout = RequestTimeoutSeconds;
                     req.SetRequestHeader("Content-Type", "application/json");
                     if (!string.IsNullOrEmpty(AuthSession.AccessToken))
                         req.SetRequestHeader("Authorization", "Bearer " + AuthSession.AccessToken);
 
                     yield return req.SendWebRequest();
 
-                    if (req.result == UnityWebRequest.Result.Success && !string.IsNullOrEmpty(req.downloadHandler.text))
+                    if (GetAccountPrefKey() != account) { onComplete?.Invoke(false, "Account changed. Please try again.", null); yield break; }
+                    if (req.result != UnityWebRequest.Result.ConnectionError)
                     {
                         GiftcodeRedeemResponseDto resp = null;
                         try { resp = JsonUtility.FromJson<GiftcodeRedeemResponseDto>(req.downloadHandler.text); }
                         catch { resp = null; }
 
-                        if (resp != null && resp.ok && resp.rewards != null && resp.rewards.Count > 0)
+                        if (req.result == UnityWebRequest.Result.Success && resp != null && resp.ok && resp.rewards != null && resp.rewards.Count > 0)
                         {
                             var atts = ConvertServerRewards(resp.rewards);
                             MarkRedeemedLocally(code);
@@ -160,10 +175,12 @@ namespace LumiWorld.Events.Giftcode
                             onComplete?.Invoke(true, resp.title ?? $"Giftcode '{code}' Redeemed!", atts);
                             yield break;
                         }
-                        if (resp != null && !resp.ok && !string.IsNullOrEmpty(resp.message))
+                        // Server có trả lời: từ chối là từ chối. Chỉ 404 không kèm lời nhắn mới là endpoint chưa có.
+                        bool hasMessage = resp != null && !resp.ok && !string.IsNullOrEmpty(resp.message);
+                        if (hasMessage || req.responseCode != 404)
                         {
-                            // Server explicitly rejected (e.g. expired or already used)
-                            onComplete?.Invoke(false, resp.message, null);
+                            onComplete?.Invoke(false, hasMessage ? resp.message
+                                : req.responseCode >= 500 ? "Server error. Please try again later." : $"Giftcode '{code}' was not accepted.", null);
                             yield break;
                         }
                     }
@@ -240,7 +257,7 @@ namespace LumiWorld.Events.Giftcode
                     {
                         new MailAttachment { Kind = MailAttachmentKind.Coins, DisplayLabel = "1,500 Coins", Amount = 1500 },
                         new MailAttachment { Kind = MailAttachmentKind.Card, ItemId = "lotelle", DisplayLabel = "Lotelle", Amount = 1 },
-                        new MailAttachment { Kind = MailAttachmentKind.Card, ItemId = "wind", DisplayLabel = "Wind Card", Amount = 1 }
+                        new MailAttachment { Kind = MailAttachmentKind.Card, ItemId = "WindSweep", DisplayLabel = "Wind Sweep", Amount = 1 }
                     };
                     break;
 
@@ -260,6 +277,11 @@ namespace LumiWorld.Events.Giftcode
                 return;
             }
 
+            if (HasRedeemedLocally(code))
+            {
+                onComplete?.Invoke(false, $"Giftcode '{code}' has already been redeemed on this account!", null);
+                return;
+            }
             MarkRedeemedLocally(code);
             PlayerMailboxState.SendMail(mailTitle, $"Redeemed with code {code}. Claim your rewards below!", "LumiWorld Events", rewards);
             onComplete?.Invoke(true, mailTitle, rewards);

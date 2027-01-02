@@ -59,6 +59,8 @@ namespace LumiWorld.Events.Tet2026
         private Button summonBtn;
         private TextMeshProUGUI summonBtnText;
         private TextMeshProUGUI lixiCardBtnText;
+        private TextMeshProUGUI quizCardBtnText;
+        private bool shownActive;
         private TextMeshProUGUI chessCardBtnText;
         private TextMeshProUGUI maiTreeCardBtnText;
         private TextMeshProUGUI toastText;
@@ -109,6 +111,7 @@ namespace LumiWorld.Events.Tet2026
         public void Open()
         {
             if (window == null) BuildWindow();
+            Tet2026EventState.BeginEvent();
             if (IslandGuardianManager.Instance != null)
             {
                 IslandGuardianManager.Instance.StateChanged -= RefreshUI;
@@ -363,8 +366,7 @@ namespace LumiWorld.Events.Tet2026
                 grid, "Card_BanhChung", new Vector2(1f, 1f), Vector2.zero,
                 "Spring Quiz & Kitchen",
                 Resources.Load<Sprite>("Events/Tet2026/Tet_Icon_BanhChung"),
-                false, ColTetGreen, out var bcBtnTxt, () => { craftingDrawerOpen = false; lastQuizPopupMessage = ""; OpenSubTab("banhchung"); });
-            bcBtnTxt.text = "<b>Quiz & Craft</b>";
+                false, ColTetGreen, out quizCardBtnText, () => { craftingDrawerOpen = false; lastQuizPopupMessage = ""; OpenSubTab("banhchung"); });
 
             BuildCleanTetCard(
                 grid, "Card_Chess", new Vector2(0f, 0f), Vector2.zero,
@@ -581,6 +583,7 @@ namespace LumiWorld.Events.Tet2026
         private void CloseSubTab()
         {
             activeSubTab = string.Empty;
+            if (pickRewardOverlay != null) pickRewardOverlay.SetActive(false);
             if (subTabOverlay != null) subTabOverlay.SetActive(false);
         }
 
@@ -589,6 +592,16 @@ namespace LumiWorld.Events.Tet2026
             if (subTabBody == null) return;
             EconomyHUD.ClearChildren(subTabBody);
             var d = Tet2026EventState.Data;
+
+            if (!Tet2026EventState.IsEventActive && !(activeSubTab == "maitree" && d.PendingMaiChoices.Count > 0))
+            {
+                if (quiz7DayStrip != null) quiz7DayStrip.SetActive(false);
+                subTabTitleText.text = "<b>Event ended</b>";
+                var notice = EconomyHUD.CreateText("EventEnded", subTabBody, 18f, LumiWorldUITheme.Text, TextAlignmentOptions.Center);
+                EconomyHUD.Stretch(notice.rectTransform);
+                notice.text = Tet2026EventState.EventEndedMessage;
+                return;
+            }
 
             if (quiz7DayStrip != null)
             {
@@ -709,7 +722,7 @@ namespace LumiWorld.Events.Tet2026
                 var cTxt = EconomyHUD.CreateText("Txt", cBtnRect, 14.5f, Color.white, TextAlignmentOptions.Center);
                 cTxt.text = canClaimNow
                     ? $"<b>Claim Day {d.ClaimedLiXiDays + 1}!</b>"
-                    : (d.ClaimedLiXiDays >= 7 ? "<b>All 7 Days Claimed</b>" : "<b>Claimed Today (Locked)</b>");
+                    : (d.ClaimedLiXiDays >= 7 ? "<b>All 7 Days Claimed</b>" : !Tet2026EventState.IsEventActive ? "<b>Event ended</b>" : "<b>Claimed Today (Locked)</b>");
                 EconomyHUD.Stretch(cTxt.rectTransform);
             }
             else if (activeSubTab == "banhchung")
@@ -827,7 +840,7 @@ namespace LumiWorld.Events.Tet2026
                                 else GameAudioManager.Instance?.PlayClick();
                                 if (ended) lastQuizPopupMessage = fb;
                                 subTabFeedbackText.color = ok ? new Color(0.18f, 0.50f, 0.24f, 1f) : ColTetCrimson;
-                                subTabFeedbackText.text = ended ? "" : fb;
+                                subTabFeedbackText.text = ended && Tet2026EventState.IsEventActive ? "" : fb;
                                 RefreshUI();
                                 RebuildSubTabContent();
                             });
@@ -883,7 +896,9 @@ namespace LumiWorld.Events.Tet2026
                     craftRect.anchorMin = craftRect.anchorMax = craftRect.pivot = new Vector2(0.5f, 0f);
                     craftRect.anchoredPosition = new Vector2(0f, 4f);
                     craftRect.sizeDelta = new Vector2(290f, 44f);
-                    var craftBtn = EconomyHUD.AddButton(craftRect, ColTetGreen);
+                    bool canCraft = Tet2026EventState.IsEventActive;
+                    var craftBtn = EconomyHUD.AddButton(craftRect, canCraft ? ColTetGreen : LumiWorldUITheme.Disabled);
+                    craftBtn.interactable = canCraft;
                     craftBtn.onClick.AddListener(() =>
                     {
                         bool ok = Tet2026EventState.TryCraftBanhChungFromResources(out string msg);
@@ -894,7 +909,7 @@ namespace LumiWorld.Events.Tet2026
                         RebuildSubTabContent();
                     });
                     var craftTxt = EconomyHUD.CreateText("Txt", craftRect, 15f, Color.white, TextAlignmentOptions.Center);
-                    craftTxt.text = "<b>Craft Spring Cake</b>";
+                    craftTxt.text = canCraft ? "<b>Craft Spring Cake</b>" : "<b>Event ended</b>";
                     EconomyHUD.Stretch(craftTxt.rectTransform);
                 }
             }
@@ -1003,11 +1018,17 @@ namespace LumiWorld.Events.Tet2026
                 waterRect.sizeDelta = new Vector2(286f, 44f);
                 bool isMax = d.MaiTreeLevel >= Tet2026EventState.MaiTreeMaxLevel;
                 bool canWaterToday = Tet2026EventState.CanWaterMaiTreeToday();
-                var waterBtn = EconomyHUD.AddButton(waterRect, (!isMax && canWaterToday) ? ColTetGreen : LumiWorldUITheme.Disabled);
-                waterBtn.interactable = !isMax && canWaterToday;
+                bool hasPick = d.PendingMaiChoices.Count > 0; // đã tưới nhưng chưa chọn thưởng
+                var waterBtn = EconomyHUD.AddButton(waterRect, (hasPick || (!isMax && canWaterToday)) ? ColTetGreen : LumiWorldUITheme.Disabled);
+                waterBtn.interactable = hasPick || (!isMax && canWaterToday);
                 waterBtn.onClick.AddListener(() =>
                 {
                     if (isWaterAnimating) return;
+                    if (Tet2026EventState.Data.PendingMaiChoices.Count > 0)
+                    {
+                        ShowPick1Of3RewardModal(Tet2026EventState.Data.PendingMaiChoices);
+                        return;
+                    }
                     if (!Tet2026EventState.TryWaterMaiTreeAndGenerateChoices(out var choices, out string err))
                     {
                         subTabFeedbackText.color = ColTetCrimson;
@@ -1019,8 +1040,9 @@ namespace LumiWorld.Events.Tet2026
                 if (!isMax && canWaterToday && luckySpr != null)
                     EconomyHUD.CreateIcon("CostIcon", waterRect, luckySpr, 22f, 14f);
                 var wTxt = EconomyHUD.CreateText("Txt", waterRect, 13.5f, Color.white, TextAlignmentOptions.Center);
-                wTxt.text = isMax
+                wTxt.text = hasPick ? "<b>Pick Your Reward!</b>" : isMax
                     ? "<b>Day 30 Grand Bloom!</b>"
+                    : !Tet2026EventState.IsEventActive ? "<b>Event ended</b>"
                     : (canWaterToday ? $"<b>Water Day {d.MaiTreeLevel + 1} ({Tet2026EventState.MaiTreeWaterCost} Lucky)</b>" : "<b>Watered Today (1/Day)</b>");
                 EconomyHUD.Stretch(wTxt.rectTransform);
             }
@@ -1185,6 +1207,7 @@ namespace LumiWorld.Events.Tet2026
 
             isWaterAnimating = false;
             RefreshUI();
+            if (!IsOpen || activeSubTab != "maitree") yield break;
             RebuildSubTabContent();
             ShowPick1Of3RewardModal(choices);
         }
@@ -1287,11 +1310,9 @@ namespace LumiWorld.Events.Tet2026
 
         private void OnPlayChessClicked()
         {
-            if (!Tet2026EventState.TrySpendChessTicket())
-            {
-                ShowToast("Out of Chess Tickets! Open Lucky Envelope or water the Mai Tree.");
-                return;
-            }
+            // Vé chỉ bị trừ khi ván thật sự bắt đầu (LumiAnimalChessUI)
+            string blocked = Tet2026EventState.ChessBlockReason;
+            if (blocked != null) { ShowToast(blocked); return; }
             if (chessUI == null)
                 chessUI = GetComponent<LumiAnimalChessUI>() ?? gameObject.AddComponent<LumiAnimalChessUI>();
             chessUI.OpenNewMatch();
@@ -1331,16 +1352,31 @@ namespace LumiWorld.Events.Tet2026
                     milestoneNodeImgs[i].color = d.SpringSeals >= thresholds[i] ? ColTetGold : new Color(0.78f, 0.74f, 0.66f, 1f);
             }
 
-            if (lixiCardBtnText != null)
-                lixiCardBtnText.text = Tet2026EventState.CanClaimLiXiToday() ? "<b>Claim</b>" : $"<b>Day {d.ClaimedLiXiDays}/7</b>";
-
-            if (chessCardBtnText != null)
-                chessCardBtnText.text = $"<b>Play · {d.ChessTickets} Tickets</b>";
-
-            if (maiTreeCardBtnText != null)
-                maiTreeCardBtnText.text = $"<b>Tier {d.MaiTreeLevel}/{Tet2026EventState.MaiTreeMaxLevel}</b>";
+            bool active = Tet2026EventState.IsEventActive;
+            if (shownActive != active && subTabOverlay != null && subTabOverlay.activeSelf)
+            {
+                subTabFeedbackText.text = "";
+                RebuildSubTabContent();
+            }
+            shownActive = active;
+            SetCardButton(lixiCardBtnText, active, Tet2026EventState.CanClaimLiXiToday() ? "Claim" : $"Day {d.ClaimedLiXiDays}/7");
+            SetCardButton(quizCardBtnText, active, "Quiz & Craft");
+            SetCardButton(chessCardBtnText, active, $"Play · {d.ChessTickets} Tickets");
+            // Đã tưới mà chưa chọn thưởng thì vẫn vào nhận được sau khi hết hạn
+            bool hasPick = d.PendingMaiChoices.Count > 0;
+            SetCardButton(maiTreeCardBtnText, active || hasPick, !active && hasPick ? "Pick Your Reward!" : $"Tier {d.MaiTreeLevel}/{Tet2026EventState.MaiTreeMaxLevel}");
 
             RefreshLiveTimers();
+        }
+
+        private static void SetCardButton(TextMeshProUGUI label, bool enabled, string text)
+        {
+            if (label == null) return;
+            label.text = enabled ? $"<b>{text}</b>" : "<b>Event ended</b>";
+            var btn = label.GetComponentInParent<Button>(true);
+            if (btn == null) return;
+            btn.interactable = enabled;
+            if (btn.image != null) btn.image.color = enabled ? ColTetGreen : LumiWorldUITheme.Disabled;
         }
 
         private void RefreshLiveTimers()
@@ -1348,8 +1384,9 @@ namespace LumiWorld.Events.Tet2026
             if (countdownText != null)
             {
                 var rem = Tet2026EventState.GetRemainingEventTime();
-                countdownText.text = $"<b>{rem.Days}d {rem.Hours:D2}h {rem.Minutes:D2}m {rem.Seconds:D2}s</b>";
+                countdownText.text = rem > TimeSpan.Zero ? $"<b>{rem.Days}d {rem.Hours:D2}h {rem.Minutes:D2}m {rem.Seconds:D2}s</b>" : "<b>Event ended</b>";
             }
+            if (shownActive != Tet2026EventState.IsEventActive) { RefreshUI(); return; } // vừa hết hạn khi đang mở
 
             var d = Tet2026EventState.Data;
             var mgr = IslandGuardianManager.Instance;

@@ -76,14 +76,19 @@ public class BreedingRecipe : ScriptableObject
 
     public bool HasMultiTierOffspring => epicOffspring != null || legendOffspring != null;
 
-    /// <summary>Computes effective Good/Epic/Legend probabilities after applying an optional catalyst.</summary>
-    public void GetEffectiveRates(BreedingCatalystType catalyst, out float effectiveGood, out float effectiveEpic, out float effectiveLegend)
+    /// <summary>
+    /// Computes effective Good/Epic/Legend probabilities after applying an optional catalyst.
+    /// rareBonus (vd. Guardian +0.05) cộng thẳng vào tỉ lệ Epic, hoặc Legend nếu công thức không có Epic.
+    /// </summary>
+    public void GetEffectiveRates(BreedingCatalystType catalyst, out float effectiveGood, out float effectiveEpic, out float effectiveLegend, float rareBonus = 0f)
     {
         float epicMult = (catalyst == BreedingCatalystType.Silver || catalyst == BreedingCatalystType.Gold) ? 3f : 1f;
         float legendMult = (catalyst == BreedingCatalystType.Gold) ? 3f : 1f;
 
         effectiveEpic = epicOffspring != null ? Mathf.Clamp01(epicRate * epicMult) : 0f;
         effectiveLegend = legendOffspring != null ? Mathf.Clamp01(legendRate * legendMult) : 0f;
+        if (epicOffspring != null) effectiveEpic = Mathf.Clamp01(effectiveEpic + rareBonus);
+        else if (legendOffspring != null) effectiveLegend = Mathf.Clamp01(effectiveLegend + rareBonus);
 
         if (effectiveEpic + effectiveLegend > 1f)
         {
@@ -106,9 +111,9 @@ public class BreedingRecipe : ScriptableObject
     public CardData RollOffspring() => RollOffspring(BreedingCatalystType.None);
 
     /// <summary>Rolls an offspring with an optional Silver/Golden Essence catalyst multiplier.</summary>
-    public CardData RollOffspring(BreedingCatalystType catalyst)
+    public CardData RollOffspring(BreedingCatalystType catalyst, float rareBonus = 0f)
     {
-        GetEffectiveRates(catalyst, out _, out float effectiveEpic, out float effectiveLegend);
+        GetEffectiveRates(catalyst, out _, out float effectiveEpic, out float effectiveLegend, rareBonus);
         float roll = Random.value;
         if (legendOffspring != null && roll >= (1f - effectiveLegend))
             return legendOffspring;
@@ -118,7 +123,7 @@ public class BreedingRecipe : ScriptableObject
     }
 
     /// <summary>Formats the success rate display string for Setup view (e.g. '98.5% Florawisp' or '99.5% Pinepang').</summary>
-    public string GetSuccessRateSummary(BreedingCatalystType catalyst = BreedingCatalystType.None)
+    public string GetSuccessRateSummary(BreedingCatalystType catalyst = BreedingCatalystType.None, float rareBonus = 0f)
     {
         string goodName = offspring != null ? CreationLabUI.GetCreatureDisplayName(offspring) : "";
         if (string.IsNullOrEmpty(goodName) || goodName == "Good")
@@ -128,7 +133,7 @@ public class BreedingRecipe : ScriptableObject
             int lastSep = n.LastIndexOf('_');
             if (n.StartsWith("Recipe_") && lastSep >= 0 && lastSep < n.Length - 1) goodName = n.Substring(lastSep + 1);
         }
-        GetEffectiveRates(catalyst, out float effectiveGood, out _, out _);
+        GetEffectiveRates(catalyst, out float effectiveGood, out _, out _, rareBonus);
         float pct = effectiveGood * 100f;
         if (!string.IsNullOrEmpty(goodName))
             return $"<b>{pct:0.#}%</b> {goodName}";

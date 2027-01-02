@@ -223,7 +223,7 @@ namespace LumiWorld.Acs
                 h => ApplyHybridProductionBonuses(h, ApplyDisasterProductivity(h,
                     ProductionRateCalculator.Calculate(h, habitatManager.Catalog, rateSettings, CanIndividualProduce))),
                 ProductionSeconds, foodRules,
-                hId => HybridAuraResolver.TryGetActive(out var aura) ? aura.GetHungerDecayMultiplier(hId) : 1d);
+                hId => (HybridAuraResolver.TryGetActive(out var aura) ? aura.GetHungerDecayMultiplier(hId) : 1d) * GuardianHungerMultiplier(hId));
             settingsFingerprint = JsonUtility.ToJson(settings);
             careFingerprint = JsonUtility.ToJson(creatureCare);
             disasterFingerprint = BuildDisasterFingerprint();
@@ -348,8 +348,10 @@ namespace LumiWorld.Acs
 
         private List<ProductionSlotRate> ApplyHybridProductionBonuses(HabitatState habitat, List<ProductionSlotRate> rates)
         {
-            if (rates == null || habitat == null || !HybridAuraResolver.TryGetActive(out var aura)) return rates;
-            float speedMult = aura.GetProductionSpeedMultiplier(habitat.habitatId);
+            if (rates == null || habitat == null) return rates;
+            float speedMult = HybridAuraResolver.TryGetActive(out var aura) ? aura.GetProductionSpeedMultiplier(habitat.habitatId) : 1f;
+            var guardians = LumiWorld.Guardians.IslandGuardianManager.Instance;
+            if (guardians != null) speedMult *= guardians.GetProductionMultiplier(CatalogIslandId(habitat.island));
             if (speedMult <= 1.001f) return rates;
 
             foreach (ProductionSlotRate rate in rates)
@@ -358,6 +360,26 @@ namespace LumiWorld.Acs
                 rate.unitsPerMinute *= speedMult;
             }
             return rates;
+        }
+
+        // Id đảo trong IslandCatalog, dùng cho Guardian (habitat.islandId là khóa lưu, không phải id này)
+        private static string CatalogIslandId(HabitatIsland island)
+        {
+            switch (island)
+            {
+                case HabitatIsland.Wet: return "wet";
+                case HabitatIsland.Arid: return "desert";
+                case HabitatIsland.Frost: return "frost";
+                case HabitatIsland.Solumbra: return "solumbra";
+                default: return "starter";
+            }
+        }
+
+        private double GuardianHungerMultiplier(string habitatId)
+        {
+            var guardians = LumiWorld.Guardians.IslandGuardianManager.Instance;
+            var habitat = guardians != null && habitatManager != null ? habitatManager.FindHabitat(habitatId) : null;
+            return habitat != null ? guardians.GetHungerDecayMultiplier(CatalogIslandId(habitat.island)) : 1d;
         }
 
         private string BuildDisasterFingerprint()
@@ -373,6 +395,11 @@ namespace LumiWorld.Acs
             fingerprint.Append("RB=").Append(Mathf.RoundToInt(RiverProductivityBonus * 1000f)).Append(';');
             bool isNightNow = (dayNightRuntime ?? GlobalDayNightRuntime.Instance)?.IsNight == true;
             fingerprint.Append("GN=").Append(isNightNow ? '1' : '0').Append(';');
+            // Guardian thức/ngủ hoặc đổi đảo làm đổi tốc độ, nên phải tính lại
+            var guardians = LumiWorld.Guardians.IslandGuardianManager.Instance;
+            if (guardians != null)
+                for (var isl = HabitatIsland.Starter; isl <= HabitatIsland.Solumbra; isl++)
+                    if (guardians.GetProductionMultiplier(CatalogIslandId(isl)) > 1f) fingerprint.Append("G=").Append((int)isl).Append(';');
             foreach (HabitatState habitat in habitatManager.Habitats)
             {
                 if (habitat == null || habitat.members == null) continue;
@@ -714,12 +741,12 @@ namespace LumiWorld.Acs
         /// <summary>
         /// Checks whether any creature on the loaded island currently has satiety below 99% (used by Island Guardians).
         /// </summary>
-        public bool HasAnyHungryCreatureOnLoadedIsland()
+        public bool HasAnyHungryCreatureOnIsland(string catalogIslandId)
         {
             if (habitatManager == null || simulation == null || habitatManager.Habitats == null) return false;
             foreach (var habitat in habitatManager.Habitats)
             {
-                if (habitat?.residents == null) continue;
+                if (habitat?.residents == null || CatalogIslandId(habitat.island) != catalogIslandId) continue;
                 foreach (var resident in habitat.residents)
                 {
                     if (resident == null || string.IsNullOrEmpty(resident.individualId)) continue;
@@ -731,15 +758,15 @@ namespace LumiWorld.Acs
         }
 
         /// <summary>
-        /// Restores satiety to 100% for all creatures on the loaded island (used by Island Guardians).
+        /// Restores satiety to 100% for all creatures on one island (used by Island Guardians).
         /// </summary>
-        public int RestoreAllCreaturesSatietyForGuardian()
+        public int RestoreSatietyForGuardian(string catalogIslandId)
         {
             if (habitatManager == null || simulation == null || habitatManager.Habitats == null) return 0;
             int restored = 0;
             foreach (var habitat in habitatManager.Habitats)
             {
-                if (habitat?.residents == null) continue;
+                if (habitat?.residents == null || CatalogIslandId(habitat.island) != catalogIslandId) continue;
                 foreach (var resident in habitat.residents)
                 {
                     if (resident == null || string.IsNullOrEmpty(resident.individualId)) continue;

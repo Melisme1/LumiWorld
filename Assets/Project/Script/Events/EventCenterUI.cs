@@ -63,6 +63,9 @@ namespace LumiWorld.Events
         private readonly GiftcodePageView giftcodePage = new GiftcodePageView();
 
         private EventTab activeTab = EventTab.Welcome7Day;
+        private TextMeshProUGUI tetSubtitle;
+        private float nextTetRefresh;
+        private bool tetActive;
 
         public bool IsOpen => window != null && window.activeSelf;
 
@@ -90,6 +93,17 @@ namespace LumiWorld.Events
             // Track realtime 15-minute daily playtime continuously while playing!
             LuckyWheelState.TickRealtimePlaytime(Time.unscaledDeltaTime);
 
+            if (Time.unscaledTime >= nextTetRefresh)
+            {
+                nextTetRefresh = Time.unscaledTime + 1f;
+                bool active = Tet2026EventState.IsEventActive;
+                if (active != tetActive)
+                {
+                    tetActive = active;
+                    RefreshHudDot();
+                }
+                if (IsOpen && activeTab == EventTab.TetHoliday) RefreshTetSubtitle();
+            }
             if (!IsOpen) return;
 
             if (activeTab == EventTab.WorldBoss)
@@ -132,7 +146,7 @@ namespace LumiWorld.Events
                                 SeasonPassState.HasClaimableQuest() ||
                                 SeasonPassState.HasAnyClaimableReward() ||
                                 LuckyWheelState.HasAnyAlert ||
-                                RedEnvelopeRainState.CanPlayToday();
+                                RedEnvelopeRainState.HasPending || RedEnvelopeRainState.CanPlayToday();
                 hudNotifDot.SetActive(anyReady);
             }
             if (settingsMailDot != null)
@@ -453,7 +467,7 @@ namespace LumiWorld.Events
                     {
                         activeTab = (EventTab)tabIdx;
                         RebuildActivePage();
-                    });
+                    }, () => IsOpen && activeTab == EventTab.SeasonPass);
                     break;
                 case EventTab.LuckyWheel:
                     luckyWheelPage.Build(contentStage, msg => { if (footerFeedbackText != null) footerFeedbackText.text = msg; }, RebuildActivePage);
@@ -600,7 +614,7 @@ namespace LumiWorld.Events
             d7Txt.rectTransform.pivot = new Vector2(0.5f, 0f);
             d7Txt.rectTransform.anchoredPosition = new Vector2(0f, 76f);
             d7Txt.rectTransform.sizeDelta = new Vector2(-22f, 52f);
-            d7Txt.text = "<b>Day 7 · Free Epic Creature!</b>\n<size=11.5>Eclipsar</size>";
+            d7Txt.text = "<b>Day 7 · Free Legend Creature!</b>\n<size=11.5>Eclipsar</size>";
 
             bool day7Claimed = d.WelcomeClaimedDays >= 7;
             bool day7Ready = d.WelcomeClaimedDays == 6 && canClaim;
@@ -635,9 +649,6 @@ namespace LumiWorld.Events
             BuildPageHeader("Daily Login Rewards · Month", "Log in every day to claim daily gifts and monthly milestone chests!");
 
             Sprite coinSpr = EconomyHUD.CoinSprite;
-            Sprite catSpr = Resources.Load<Sprite>("UI_Breeding/Cards/silver_essence_card") ?? Resources.Load<Sprite>("Events/Tet2026/Event_Icon_Catalyst");
-            Sprite sealSpr = Resources.Load<Sprite>("Events/Tet2026/Tet_Icon_SpringSeal");
-            Sprite luckySpr = Resources.Load<Sprite>("Events/Tet2026/Tet_Icon_LuckyToken");
             Sprite chestSpr = Resources.Load<Sprite>("Events/Tet2026/Event_Icon_Chest");
             Sprite creatureCardSpr = Resources.Load<Sprite>("CreatureAvatars/01_Spriglide");
             Sprite creatureCardSpr2 = Resources.Load<Sprite>("CreatureAvatars/14_Fernkin");
@@ -683,15 +694,15 @@ namespace LumiWorld.Events
                 ic.anchorMin = ic.anchorMax = ic.pivot = new Vector2(0.5f, 0.40f);
                 ic.sizeDelta = new Vector2(34f, 34f);
                 var icImg = ic.gameObject.AddComponent<Image>();
-                // Replace Gem spam with Creature Cards, Biome Cards, & Special Weather Cards to preserve Gem value!
-                if (day == 30) icImg.sprite = chestSpr;
-                else if (day % 5 == 0) icImg.sprite = catSpr;
-                else if (day % 12 == 0) icImg.sprite = specialCardSpr;
-                else if (day % 8 == 0) icImg.sprite = biomeCardSpr;
-                else if (day % 4 == 0) icImg.sprite = (day % 24 == 0 || day == 4) ? creatureCardSpr : creatureCardSpr2;
-                else if (day % 3 == 0) icImg.sprite = luckySpr;
-                else if (day % 2 == 0) icImg.sprite = sealSpr;
-                else icImg.sprite = coinSpr;
+                // Icon lấy từ đúng phần thưởng sẽ cấp
+                switch (EventCenterState.GetMonthlyCardId(day))
+                {
+                    case "Rain": icImg.sprite = specialCardSpr; break;
+                    case "leafwood_001": icImg.sprite = biomeCardSpr; break;
+                    case "creature_flyingsquirrel": icImg.sprite = creatureCardSpr; break;
+                    case "creature_grassfox": icImg.sprite = creatureCardSpr2; break;
+                    default: icImg.sprite = day == 30 ? chestSpr : coinSpr; break;
+                }
                 icImg.preserveAspect = true;
 
                 if (claimed)
@@ -802,12 +813,20 @@ namespace LumiWorld.Events
         // =================================================================
         // PAGE 3: TET HOLIDAY 2026 (Embedded Entry to Full Tet 2026 Hub!)
         // =================================================================
+        private void RefreshTetSubtitle()
+        {
+            if (tetSubtitle == null) return;
+            var rem = Tet2026EventState.GetRemainingEventTime();
+            string time = rem <= TimeSpan.Zero ? "Event ended"
+                : $"Time Remaining: {rem.Days}d {rem.Hours:D2}h {rem.Minutes:D2}m {rem.Seconds:D2}s";
+            tetSubtitle.text = $"{time}  ·  Collect 100 Spring Seals to summon Celestial GOAT!";
+        }
+
         private void BuildTetHolidayPage()
         {
             var d = Tet2026EventState.Data;
-            var rem = Tet2026EventState.GetRemainingEventTime();
-
-            BuildPageHeader("Lunar New Year 2026 · Spring Festival", $"Time Remaining: {rem.Days}d {rem.Hours:D2}h {rem.Minutes:D2}m  ·  Collect 100 Spring Seals to summon Celestial GOAT!");
+            tetSubtitle = BuildPageHeader("Lunar New Year 2026 · Spring Festival", "");
+            RefreshTetSubtitle();
 
             var card = EconomyHUD.CreateRect("TetBannerCard", contentStage);
             card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
@@ -851,7 +870,7 @@ namespace LumiWorld.Events
             EconomyHUD.Stretch(obTxt.rectTransform);
         }
 
-        private void BuildPageHeader(string title, string subtitle)
+        private TextMeshProUGUI BuildPageHeader(string title, string subtitle)
         {
             var pill = EconomyHUD.CreateRect("PageTitlePill", contentStage);
             pill.anchorMin = pill.anchorMax = pill.pivot = new Vector2(0.5f, 1f);
@@ -872,6 +891,7 @@ namespace LumiWorld.Events
             sub.rectTransform.anchoredPosition = new Vector2(-12f, -52f);
             sub.rectTransform.sizeDelta = new Vector2(-24f, 22f);
             sub.text = subtitle;
+            return sub;
         }
 
         private static void BuildSmallPill(RectTransform parent, string text, Color bgCol, Color txtCol)

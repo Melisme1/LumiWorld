@@ -12,7 +12,8 @@ public static class CardTradeIds
         marketId != null && marketId.StartsWith(Prefix, StringComparison.Ordinal);
 
     public static bool IsTradable(CardData card) =>
-        card != null && card.cardType == CardType.Creature && !string.IsNullOrEmpty(card.cardID);
+        card != null && card.cardType == CardType.Creature && !string.IsNullOrEmpty(card.cardID) &&
+        !card.cardID.StartsWith("guardian.", StringComparison.OrdinalIgnoreCase); // thẻ Guardian gắn với tài khoản
 
     public static string ToMarketId(CardData card) => Prefix + card.cardID;
 

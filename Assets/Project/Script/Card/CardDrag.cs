@@ -326,11 +326,12 @@ public class CardDrag : MonoBehaviour,
             draggedCard.cardID.StartsWith("guardian.", System.StringComparison.OrdinalIgnoreCase))
         {
             if (canvasGroup != null) canvasGroup.blocksRaycasts = true;
+            if (singlePlacementController != null) singlePlacementController.CancelPreview();
             if (eventData.position.y > Screen.height * 0.22f && LumiWorld.Guardians.IslandGuardianManager.Instance != null)
             {
                 string activeIsland = LumiWorld.Guardians.IslandGuardianManager.GetCurrentIslandId();
-                LumiWorld.Guardians.IslandGuardianManager.Instance.AssignGuardianToIsland(draggedCard.cardID, activeIsland);
-                GameAudioManager.Instance?.PlaySuccessReward();
+                if (LumiWorld.Guardians.IslandGuardianManager.Instance.AssignGuardianToIsland(draggedCard.cardID, activeIsland))
+                    GameAudioManager.Instance?.PlaySuccessReward();
             }
             ReturnToHand();
             return;

@@ -58,6 +58,7 @@ namespace LumiWorld.Events.WorldBoss
     {
         private const string PrefKey = "LumiWorld.Event.WorldBoss.S1.Real.v2";
         private static WorldBossSaveData cached;
+        private static string owner;
         private static readonly System.Random rng = new System.Random();
 
         public static event Action OnStateChanged;
@@ -66,7 +67,7 @@ namespace LumiWorld.Events.WorldBoss
         {
             get
             {
-                if (cached == null) Load();
+                if (cached == null || owner != EventClock.Owner) Load();
                 return cached;
             }
         }
@@ -107,7 +108,9 @@ namespace LumiWorld.Events.WorldBoss
 
         public static void Load()
         {
-            string raw = PlayerPrefs.GetString(PrefKey, "");
+            owner = EventClock.Owner;
+            cached = null;
+            string raw = PlayerPrefs.GetString(EventClock.AccountKey(PrefKey, owner), "");
             if (!string.IsNullOrEmpty(raw))
             {
                 try { cached = JsonUtility.FromJson<WorldBossSaveData>(raw); }
@@ -135,7 +138,7 @@ namespace LumiWorld.Events.WorldBoss
         public static void Save()
         {
             if (cached == null) return;
-            PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(cached));
+            PlayerPrefs.SetString(EventClock.AccountKey(PrefKey, owner), JsonUtility.ToJson(cached));
             PlayerPrefs.Save();
             OnStateChanged?.Invoke();
         }
@@ -145,6 +148,7 @@ namespace LumiWorld.Events.WorldBoss
         /// </summary>
         public static bool TryCraftSigils(int batchCount, out string message)
         {
+            if (!IsWorldBossActive) { message = "The World Boss event has ended."; return false; }
             int count = Mathf.Max(1, batchCount);
             int coinCost = 150 * count;
             int sigilsGain = 10 * count;
@@ -270,17 +274,17 @@ namespace LumiWorld.Events.WorldBoss
                 case 1:
                     wallet?.Add(900, CoinReason.Milestone);
                     Data.EclipseSigils += 15;
-                    message = "50% Chest: +40 Gems Bonus (+900 Coins) & +15 Sigils!";
+                    message = "50% Chest: +900 Coins & +15 Eclipse Sigils!";
                     break;
                 case 2:
                     wallet?.Add(1600, CoinReason.Milestone);
                     Data.EclipseSigils += 20;
-                    message = "75% Chest: +80 Gems Bonus & +1,600 Coins!";
+                    message = "75% Chest: +1,600 Coins & +20 Eclipse Sigils!";
                     break;
                 default:
                     wallet?.Add(3000, CoinReason.Milestone);
                     Data.EclipseSigils += 35;
-                    message = "100% Cleansing Chest: +150 Gems Bonus & +3,000 Coins!";
+                    message = "100% Cleansing Chest: +3,000 Coins & +35 Eclipse Sigils!";
                     break;
             }
             Save();

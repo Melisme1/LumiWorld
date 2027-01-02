@@ -22,6 +22,8 @@ namespace LumiWorld.Events.Mailbox
         public string DisplayLabel;
         public int Amount = 1;
         public string IconPath;
+        /// <summary>Số đã cấp. Kho đầy thì cấp một phần, phần còn lại ở nguyên trong thư.</summary>
+        public int GrantedAmount;
     }
 
     [Serializable]
@@ -145,14 +147,12 @@ namespace LumiWorld.Events.Mailbox
                 if (m == null || m.MailId != mailId) continue;
                 if (m.IsClaimed) { summary = "Mail already claimed!"; return false; }
 
-                m.IsClaimed = true;
                 var parts = new List<string>();
-                GrantAttachments(m.Attachments, parts, ref highlightSprite);
+                m.IsClaimed = GrantAttachments(m.Attachments, parts, ref highlightSprite, out string blocked);
                 Save();
-                summary = parts.Count > 0
-                    ? $"Claimed: {string.Join(", ", parts)}!"
-                    : "Mail claimed!";
-                return true;
+                summary = parts.Count > 0 ? $"Claimed: {string.Join(", ", parts)}!" : m.IsClaimed ? "Mail claimed!" : "";
+                if (!m.IsClaimed) summary = $"{summary} {blocked}".Trim();
+                return m.IsClaimed || parts.Count > 0;
             }
             summary = "Mail not found.";
             return false;
@@ -164,24 +164,26 @@ namespace LumiWorld.Events.Mailbox
             int count = 0;
             var parts = new List<string>();
             Sprite dummy = null;
+            string blocked = null;
 
             for (int i = 0; i < list.Count; i++)
             {
                 var m = list[i];
                 if (m == null || m.IsClaimed) continue;
-                m.IsClaimed = true;
-                GrantAttachments(m.Attachments, parts, ref dummy);
-                count++;
+                int before = parts.Count;
+                m.IsClaimed = GrantAttachments(m.Attachments, parts, ref dummy, out string why);
+                if (!m.IsClaimed) blocked = why;
+                if (m.IsClaimed || parts.Count > before) count++;
             }
 
             if (count == 0)
             {
-                summary = "No unclaimed mails left!";
+                summary = blocked ?? "No unclaimed mails left!";
                 return 0;
             }
 
             Save();
-            summary = $"Claimed {count} mail(s): {string.Join(", ", parts)}!";
+            summary = $"Claimed {count} mail(s): {string.Join(", ", parts)}! {blocked}".TrimEnd();
             return count;
         }
 
@@ -213,74 +215,65 @@ namespace LumiWorld.Events.Mailbox
             }
         }
 
-        private static void GrantAttachments(List<MailAttachment> attachments, List<string> parts, ref Sprite highlightSprite)
+        // Cấp những món còn thiếu, ghi lại phần đã cấp. Trả true khi cả thư đã cấp đủ; ngược lại blocked nêu lý do.
+        private static bool GrantAttachments(List<MailAttachment> attachments, List<string> parts, ref Sprite highlightSprite, out string blocked)
         {
-            if (attachments == null) return;
+            blocked = null;
+            if (attachments == null) return true;
             for (int i = 0; i < attachments.Count; i++)
             {
                 var att = attachments[i];
                 if (att == null) continue;
+                bool countable = att.Kind == MailAttachmentKind.Coins || att.Kind == MailAttachmentKind.Food;
+                int left = (countable ? att.Amount : Mathf.Max(1, att.Amount)) - att.GrantedAmount;
+                if (left <= 0) continue;
                 switch (att.Kind)
                 {
                     case MailAttachmentKind.Coins:
-                        if (att.Amount > 0)
-                        {
-                            CurrencyWallet.Instance?.Add(att.Amount, CoinReason.Milestone);
-                            parts.Add($"+{att.Amount:N0} Coins");
-                            if (highlightSprite == null) highlightSprite = EconomyHUD.CoinSprite;
-                        }
+                        if (CurrencyWallet.Instance == null) { blocked = "Your wallet is not ready yet. Try again on your island."; break; }
+                        CurrencyWallet.Instance.Add(left, CoinReason.Milestone);
+                        att.GrantedAmount += left;
+                        parts.Add($"+{left:N0} Coins");
+                        if (highlightSprite == null) highlightSprite = EconomyHUD.CoinSprite;
                         break;
 
                     case MailAttachmentKind.Food:
-                        if (att.Amount > 0)
+                        var food = ResourceCatalog.Find(string.IsNullOrEmpty(att.ItemId) ? EventRewardGrantHelper.DefaultFoodId : att.ItemId);
+                        int stored = ResourceInventory.Instance != null ? ResourceInventory.Instance.AddFromAccount(food, left) : 0;
+                        att.GrantedAmount += stored;
+                        if (stored > 0)
                         {
-                            GrantFoodSafe(string.IsNullOrEmpty(att.ItemId) ? "resource.leafwood.raspberries" : att.ItemId, att.Amount);
-                            parts.Add($"x{att.Amount} Food");
+                            parts.Add($"x{stored} Food");
                             if (highlightSprite == null) highlightSprite = ResolveAttachmentSprite(att);
                         }
+                        if (stored < left)
+                            blocked = food == null ? $"Unknown item '{att.ItemId}'." : $"Warehouse full: {left - stored} food is still in the mail.";
                         break;
 
                     case MailAttachmentKind.Card:
-                        if (EventRewardGrantHelper.GrantRealCard(att.ItemId, Mathf.Max(1, att.Amount), out string cname, out Sprite cSpr))
+                        if (EventRewardGrantHelper.GrantRealCard(att.ItemId, left, out string cname, out Sprite cSpr))
                         {
-                            parts.Add($"{cname} x{Mathf.Max(1, att.Amount)}");
+                            att.GrantedAmount += left;
+                            parts.Add($"{cname} x{left}");
                             if (cSpr != null) highlightSprite = cSpr;
                         }
+                        else blocked = EventRewardGrantHelper.CardNotReadyMessage;
                         break;
 
                     case MailAttachmentKind.Guardian:
                         string gId = string.IsNullOrEmpty(att.ItemId) ? IslandGuardianManager.GoatGuardianId : att.ItemId;
                         var gMgr = IslandGuardianManager.Instance;
-                        if (gMgr != null)
-                        {
-                            gMgr.UnlockGuardian(gId);
-                            gMgr.EnsureGuardianCardInHand(gId);
-                        }
+                        if (gMgr == null) { blocked = "Guardian system unavailable."; break; }
+                        if (gMgr.GetDefinition(gId) == null) { blocked = "This Guardian is not supported in your game version. Please update."; break; }
+                        gMgr.UnlockGuardian(gId);
+                        gMgr.EnsureGuardianCardInHand(gId);
+                        att.GrantedAmount += left;
                         parts.Add(!string.IsNullOrEmpty(att.DisplayLabel) ? att.DisplayLabel : "Celestial GOAT Card");
                         highlightSprite = Resources.Load<Sprite>("Guardians/Goat_CardArt") ?? Resources.Load<Sprite>("Guardians/Goat_Portrait");
                         break;
                 }
             }
-        }
-
-        private static void GrantFoodSafe(string resourceId, int amount)
-        {
-            var inv = ResourceInventory.Instance;
-            if (inv == null || amount <= 0) return;
-            var all = Resources.FindObjectsOfTypeAll<ResourceData>();
-            ResourceData fallback = null;
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (all[i] == null) continue;
-                if (string.Equals(all[i].resourceID, resourceId, StringComparison.OrdinalIgnoreCase))
-                {
-                    inv.AddFromAccount(all[i], amount);
-                    return;
-                }
-                if (fallback == null && !string.IsNullOrEmpty(all[i].resourceID))
-                    fallback = all[i];
-            }
-            if (fallback != null) inv.AddFromAccount(fallback, amount);
+            return blocked == null;
         }
     }
 }

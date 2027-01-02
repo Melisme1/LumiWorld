@@ -383,7 +383,18 @@ namespace LumiWorld.Events.WorldBoss
             EconomyHUD.Stretch(sbTxt.rectTransform);
 
             RefreshControls();
-            SetRpsButtonsInteractable(false);
+            RestorePhaseControls();
+        }
+
+        // Trang có thể dựng lại giữa trận (nhận rương, đổi tab): đặt nút và chữ theo đúng giai đoạn đang chạy
+        private void RestorePhaseControls()
+        {
+            startBtn.interactable = phase == BattlePhase.Idle && WorldBossState.IsWorldBossActive;
+            SetRpsButtonsInteractable(phase == BattlePhase.Choosing5s);
+            centerOverlayObj.SetActive(phase == BattlePhase.Countdown321 || phase == BattlePhase.Result);
+            if (phase == BattlePhase.Countdown321) hintLabel.text = "<b>Boss is preparing...</b>";
+            else if (phase != BattlePhase.Idle) hintLabel.text = $"<b>Boss Hint: Not {WorldBossState.ChoiceDisplayName(eliminatedHint)}!</b>";
+            if (phase == BattlePhase.Result) centerOverlayText.text = $"<b>{resultBannerText}</b>";
         }
 
         public void SetStageVisible(bool visible)
@@ -441,7 +452,7 @@ namespace LumiWorld.Events.WorldBoss
                 {
                     phase = BattlePhase.Idle;
                     if (centerOverlayObj != null) centerOverlayObj.SetActive(false);
-                    if (startBtn != null) startBtn.interactable = true;
+                    if (startBtn != null) startBtn.interactable = WorldBossState.IsWorldBossActive;
                     RefreshControls();
                 }
             }
@@ -478,6 +489,11 @@ namespace LumiWorld.Events.WorldBoss
         private void StartBattleRound()
         {
             if (phase != BattlePhase.Idle) return;
+            if (!WorldBossState.IsWorldBossActive)
+            {
+                setFooterFeedback?.Invoke("The World Boss event has ended.");
+                return;
+            }
             if (WorldBossState.Data.EclipseSigils <= 0)
             {
                 setFooterFeedback?.Invoke("No Eclipse Sigils left! Click '+ Craft' to forge +10 Sigils.");

@@ -41,12 +41,13 @@ namespace LumiWorld.Events.SeasonPass
         public readonly int PaidGems;
         public readonly int PaidFood;
         public readonly string PaidCardId;
+        public readonly int PaidShields;
 
         public SeasonPassTierReward(
             int level,
             string freeTitle, PassRewardIcon freeIcon, int freeCoins, int freeGems, int freeFood, string freeCardId,
             string paidTitle, PassRewardIcon paidIcon, int paidCoins, int paidGems, int paidFood, string paidCardId,
-            string freeIconOverridePath = null, string paidIconOverridePath = null)
+            string freeIconOverridePath = null, string paidIconOverridePath = null, int paidShields = 0)
         {
             Level = level;
             FreeTitle = freeTitle;
@@ -63,6 +64,7 @@ namespace LumiWorld.Events.SeasonPass
             PaidGems = paidGems;
             PaidFood = paidFood;
             PaidCardId = paidCardId;
+            PaidShields = paidShields;
         }
     }
 
@@ -101,6 +103,8 @@ namespace LumiWorld.Events.SeasonPass
         public long SeasonEndUtcTicks;
         public int TotalExp = 0; // 100 EXP per level, Lv. 1..30
         public bool LumiPassUnlocked = false;
+        /// <summary>Khóa giao dịch mua Pass đã gửi mà chưa biết kết quả; mua lại phải dùng đúng khóa này.</summary>
+        public string PendingUnlockKey = "";
         public int FreeClaimedMask = 0; // bits 0..29
         public int PaidClaimedMask = 0; // bits 0..29
         public string LastDailyQuestDate = "";
@@ -121,13 +125,14 @@ namespace LumiWorld.Events.SeasonPass
         private const string PrefKey = "LumiWorld.Event.SeasonPass.S1.v3";
 
         private static SeasonPassSaveData cached;
+        private static string owner;
         public static event Action OnStateChanged;
 
         public static SeasonPassSaveData Data
         {
             get
             {
-                if (cached == null) Load();
+                if (cached == null || owner != EventClock.Owner) Load();
                 EnsureDailyReset();
                 return cached;
             }
@@ -162,9 +167,13 @@ namespace LumiWorld.Events.SeasonPass
             return rem > TimeSpan.Zero ? rem : TimeSpan.Zero;
         }
 
+        public static bool IsSeasonActive => DateTime.UtcNow.Ticks < Data.SeasonEndUtcTicks;
+
         public static void Load()
         {
-            string raw = PlayerPrefs.GetString(PrefKey, "");
+            owner = EventClock.Owner;
+            cached = null;
+            string raw = PlayerPrefs.GetString(EventClock.AccountKey(PrefKey, owner), "");
             if (!string.IsNullOrEmpty(raw))
             {
                 try { cached = JsonUtility.FromJson<SeasonPassSaveData>(raw); }
@@ -202,10 +211,9 @@ namespace LumiWorld.Events.SeasonPass
         private static void EnsureDailyReset()
         {
             if (cached == null) return;
-            string today = DateTime.UtcNow.ToString("yyyy-MM-dd");
-            if (cached.LastDailyQuestDate != today)
+            if (EventClock.IsNewDay(cached.LastDailyQuestDate))
             {
-                cached.LastDailyQuestDate = today;
+                cached.LastDailyQuestDate = EventClock.Today;
                 if (cached.ClaimedQuestIds == null) cached.ClaimedQuestIds = new List<string>();
                 if (cached.Progress == null) cached.Progress = new List<QuestProgressRecord>();
 
@@ -228,14 +236,14 @@ namespace LumiWorld.Events.SeasonPass
         public static void Save()
         {
             if (cached == null) return;
-            PlayerPrefs.SetString(PrefKey, JsonUtility.ToJson(cached));
+            PlayerPrefs.SetString(EventClock.AccountKey(PrefKey, owner), JsonUtility.ToJson(cached));
             PlayerPrefs.Save();
             OnStateChanged?.Invoke();
         }
 
         public static void ReportQuestProgress(string actionKey, int delta = 1)
         {
-            var d = Data;
+            if (!IsSeasonActive) return;
             int amt = Mathf.Max(1, delta);
             if (actionKey == "craft_sigil")
             {
@@ -334,6 +342,7 @@ namespace LumiWorld.Events.SeasonPass
 
         public static bool HasClaimableQuest(int filterGroup = -1)
         {
+            if (!IsSeasonActive) return false;
             for (int i = 0; i < Quests.Length; i++)
             {
                 var q = Quests[i];
@@ -347,6 +356,7 @@ namespace LumiWorld.Events.SeasonPass
 
         public static bool TryClaimQuest(string questId, out string message)
         {
+            if (!IsSeasonActive) { message = "This season has ended. Unlocked rewards can still be claimed."; return false; }
             for (int i = 0; i < Quests.Length; i++)
             {
                 var q = Quests[i];
@@ -384,26 +394,76 @@ namespace LumiWorld.Events.SeasonPass
             return false;
         }
 
-        public static bool TryUnlockLumiPass(out string message)
+        // GemWallet bỏ callback khi phiên đăng nhập đổi, nên trạng thái chờ gắn với phiên thay vì chỉ một cờ bool
+        private static int unlockEpoch = -1;
+        public static bool IsUnlockPending => unlockEpoch == GameSession.Epoch;
+
+        public const string UnconfirmedMessage = "Purchase not confirmed. Tap the button to finish it. You will not be charged twice.";
+        /// <summary>Có giao dịch mua Pass chưa rõ kết quả (kể cả từ lần chơi trước).</summary>
+        public static bool HasUnconfirmedPurchase => !Data.LumiPassUnlocked && !string.IsNullOrEmpty(Data.PendingUnlockKey);
+
+        /// <summary>
+        /// Mua Lumi Pass. Chỉ mở khi server báo đã trừ Gem. Khóa giao dịch được lưu trước khi gửi: chưa biết kết quả
+        /// thì giữ khóa để lần bấm sau (kể cả sau khi mở lại game hoặc hết mùa) hỏi lại đúng giao dịch đó.
+        /// </summary>
+        public static void UnlockLumiPass(Action<bool, string> done)
         {
-            if (Data.LumiPassUnlocked) { message = "Lumi Pass is already unlocked!"; return false; }
-            if (!GemWallet.CanAfford(LumiPassGemCost))
+            if (IsUnlockPending) { done?.Invoke(false, "Your purchase is still being processed..."); return; }
+            if (Data.LumiPassUnlocked) { done?.Invoke(false, "Lumi Pass is already unlocked!"); return; }
+            bool resume = HasUnconfirmedPurchase;
+            if (!resume && !IsSeasonActive) { done?.Invoke(false, "This season has ended."); return; }
+
+            string buyer = EventClock.Owner;
+            unlockEpoch = GameSession.Epoch;
+            if (!resume)
             {
-                message = $"Not enough Gems! You need {LumiPassGemCost} Gems to unlock Lumi Pass.";
-                return false;
+                Data.PendingUnlockKey = Guid.NewGuid().ToString("N");
+                Save();
             }
-            GemWallet.Spend(LumiPassGemCost, "SeasonPass_LumiPass_S1", (ok, err) =>
+            GemWallet.SpendWithKey(LumiPassGemCost, "SeasonPass_LumiPass_S1", Data.PendingUnlockKey, resume, (outcome, err) =>
             {
-                if (ok)
+                unlockEpoch = -1;
+                if (EventClock.Owner != buyer) return; // khóa vẫn nằm trong dữ liệu của tài khoản cũ
+                bool ok = outcome == GemWallet.GemSpendOutcome.Spent;
+                if (outcome == GemWallet.GemSpendOutcome.Unknown)
                 {
-                    Data.LumiPassUnlocked = true;
-                    Save();
+                    done?.Invoke(false, $"{err} {UnconfirmedMessage}".Trim());
+                    return;
                 }
+                if (ok) Data.LumiPassUnlocked = true;
+                Data.PendingUnlockKey = "";
+                Save();
+                done?.Invoke(ok, ok ? $"Lumi Pass Unlocked with {LumiPassGemCost} Gems! Claim all premium rewards now!"
+                    : string.IsNullOrEmpty(err) ? "Could not unlock Lumi Pass. No Gems were spent." : err);
             });
-            Data.LumiPassUnlocked = true;
-            Save();
-            message = "Lumi Pass Unlocked with 300 Gems! Claim all premium rewards now!";
+        }
+
+        // Cấp phần thưởng một ô rồi mới đánh dấu đã nhận. Thẻ chưa vào tay được thì ô vẫn chưa nhận.
+        private static bool GrantTier(SeasonPassTierReward tier, bool isPaid, ref int coins, ref int food, ref int shields, out Sprite sprite)
+        {
+            sprite = null;
+            string cardId = isPaid ? tier.PaidCardId : tier.FreeCardId;
+            if (!string.IsNullOrEmpty(cardId) && !EventRewardGrantHelper.GrantRealCard(cardId, 1, out _, out sprite)) return false;
+            if (isPaid) Data.PaidClaimedMask |= 1 << (tier.Level - 1);
+            else Data.FreeClaimedMask |= 1 << (tier.Level - 1);
+            // Client không cấp được Gem (server giữ): phần Gem của bảng thưởng trả bằng Coins, 1 Gem = 10 Coins
+            coins += isPaid ? tier.PaidCoins + tier.PaidGems * 10 : tier.FreeCoins + tier.FreeGems * 10;
+            food += isPaid ? tier.PaidFood : tier.FreeFood;
+            if (isPaid) shields += tier.PaidShields;
             return true;
+        }
+
+        private static string PayTotals(int coins, int food, int shields)
+        {
+            Save();
+            if (coins > 0) CurrencyWallet.Instance?.Add(coins, CoinReason.Milestone);
+            int stored = EventRewardGrantHelper.GrantFoodOrMail(EventRewardGrantHelper.DefaultFoodId, food, "Season Pass");
+            if (shields > 0) LumiWorld.Shields.DisasterShieldState.GrantShield(shields, "Season Pass");
+            var parts = new List<string>();
+            if (coins > 0) parts.Add($"+{coins:N0} Coins");
+            if (food > 0) parts.Add(stored < food ? $"+{stored} Food ({food - stored} sent to Mailbox)" : $"+{food} Food");
+            if (shields > 0) parts.Add($"+{shields} Disaster Shield");
+            return string.Join(", ", parts);
         }
 
         /// <summary>
@@ -427,33 +487,15 @@ namespace LumiWorld.Events.SeasonPass
             if (isPaid && IsPaidClaimed(level)) { message = "Already claimed!"; return false; }
 
             var tier = GetTierReward(level);
-            var wallet = CurrencyWallet.Instance;
-            if (!isPaid)
+            int coins = 0, food = 0, shields = 0;
+            if (!GrantTier(tier, isPaid, ref coins, ref food, ref shields, out Sprite popupSpr))
             {
-                Data.FreeClaimedMask |= (1 << (level - 1));
-                int coinGrant = tier.FreeCoins + tier.FreeGems * 10;
-                if (coinGrant > 0) wallet?.Add(coinGrant, CoinReason.Milestone);
-                if (tier.FreeFood > 0) GrantFoodSafe("resource.leafwood.raspberries", tier.FreeFood);
-                Sprite popupSpr = null;
-                if (!string.IsNullOrEmpty(tier.FreeCardId))
-                    EventRewardGrantHelper.GrantRealCard(tier.FreeCardId, 1, out _, out popupSpr);
-                Save();
-                message = $"Claimed Lv. {level} Free: {tier.FreeTitle}!";
-                EventRewardGrantHelper.ShowRewardPopup("Reward Claimed!", $"{message}\nAdded directly to your Hand / Inventory!", popupSpr);
+                message = EventRewardGrantHelper.CardNotReadyMessage;
+                return false;
             }
-            else
-            {
-                Data.PaidClaimedMask |= (1 << (level - 1));
-                int coinGrant = tier.PaidCoins + tier.PaidGems * 10;
-                if (coinGrant > 0) wallet?.Add(coinGrant, CoinReason.Milestone);
-                if (tier.PaidFood > 0) GrantFoodSafe("resource.leafwood.raspberries", tier.PaidFood);
-                Sprite popupSpr = null;
-                if (!string.IsNullOrEmpty(tier.PaidCardId))
-                    EventRewardGrantHelper.GrantRealCard(tier.PaidCardId, 1, out _, out popupSpr);
-                Save();
-                message = $"Claimed Lv. {level} Lumi Pass: {tier.PaidTitle}!";
-                EventRewardGrantHelper.ShowRewardPopup("Lumi Pass Reward!", $"{message}\nAdded directly to your Hand / Inventory!", popupSpr);
-            }
+            string totals = PayTotals(coins, food, shields);
+            message = $"Claimed Lv. {level} {(isPaid ? "Lumi Pass" : "Free")}: {(isPaid ? tier.PaidTitle : tier.FreeTitle)}!";
+            EventRewardGrantHelper.ShowRewardPopup(isPaid ? "Lumi Pass Reward!" : "Reward Claimed!", $"{message}\n{totals}", popupSpr);
             return true;
         }
 
@@ -461,80 +503,32 @@ namespace LumiWorld.Events.SeasonPass
         {
             int lv = CurrentLevel;
             bool paid = Data.LumiPassUnlocked;
-            int claimedCount = 0;
-            int totalCoins = 0;
-            int totalGems = 0;
-            int totalFood = 0;
-            bool grantedGrandEpic = false;
-
-            var wallet = CurrencyWallet.Instance;
+            int claimedCount = 0, failed = 0, coins = 0, food = 0, shields = 0;
             for (int i = 1; i <= lv; i++)
             {
                 var tier = GetTierReward(i);
                 if (!IsFreeClaimed(i))
                 {
-                    Data.FreeClaimedMask |= (1 << (i - 1));
-                    totalCoins += tier.FreeCoins;
-                    totalGems += tier.FreeGems;
-                    totalFood += tier.FreeFood;
-                    if (!string.IsNullOrEmpty(tier.FreeCardId)) GrantCardSafe(tier.FreeCardId);
-                    claimedCount++;
+                    if (GrantTier(tier, false, ref coins, ref food, ref shields, out _)) claimedCount++;
+                    else failed++;
                 }
                 if (paid && !IsPaidClaimed(i))
                 {
-                    Data.PaidClaimedMask |= (1 << (i - 1));
-                    totalCoins += tier.PaidCoins;
-                    totalGems += tier.PaidGems;
-                    totalFood += tier.PaidFood;
-                    if (!string.IsNullOrEmpty(tier.PaidCardId))
-                    {
-                        GrantCardSafe(tier.PaidCardId);
-                        if (i == MaxLevel) grantedGrandEpic = true;
-                    }
-                    claimedCount++;
+                    if (GrantTier(tier, true, ref coins, ref food, ref shields, out _)) claimedCount++;
+                    else failed++;
                 }
             }
 
             if (claimedCount == 0)
             {
-                message = "No unlocked rewards left to claim. Complete Quests to level up!";
+                message = failed > 0 ? EventRewardGrantHelper.CardNotReadyMessage
+                    : "No unlocked rewards left to claim. Complete Quests to level up!";
                 return 0;
             }
 
-            int coinGrant = totalCoins + totalGems * 10;
-            if (coinGrant > 0) wallet?.Add(coinGrant, CoinReason.Milestone);
-            if (totalFood > 0) GrantFoodSafe("resource.leafwood.raspberries", totalFood);
-
-            Save();
-            message = grantedGrandEpic
-                ? $"Claimed {claimedCount} rewards (+{totalCoins} Coins, +{totalFood} Food & Epic Auroradon)!"
-                : $"Claimed {claimedCount} rewards (+{totalCoins} Coins, +{totalFood} Food, +{totalGems} Gems Bonus)!";
+            message = $"Claimed {claimedCount} rewards ({PayTotals(coins, food, shields)})!";
+            if (failed > 0) message += $" {failed} card reward(s) can be claimed later.";
             return claimedCount;
-        }
-
-        private static void GrantFoodSafe(string resourceId, int amount)
-        {
-            var inv = ResourceInventory.Instance;
-            if (inv == null || amount <= 0) return;
-            var all = Resources.FindObjectsOfTypeAll<ResourceData>();
-            ResourceData fallback = null;
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (all[i] == null) continue;
-                if (string.Equals(all[i].resourceID, resourceId, StringComparison.OrdinalIgnoreCase))
-                {
-                    inv.AddFromAccount(all[i], amount);
-                    return;
-                }
-                if (fallback == null && !string.IsNullOrEmpty(all[i].resourceID))
-                    fallback = all[i];
-            }
-            if (fallback != null) inv.AddFromAccount(fallback, amount);
-        }
-
-        private static void GrantCardSafe(string cardId)
-        {
-            EventRewardGrantHelper.GrantRealCard(cardId, 1, out _, out _);
         }
 
         // 20 completely unique creatures across all 30 levels (ZERO duplicates between Free & Lumi Pass!)
@@ -575,8 +569,8 @@ namespace LumiWorld.Events.SeasonPass
             {
                 return new SeasonPassTierReward(
                     30,
-                    "Golden Catalyst + 2.5K", PassRewardIcon.GoldenCatalyst, 2500, 0, 100, null,
-                    "Epic Auroradon + Frame", PassRewardIcon.EpicCreature, 1500, 120, 150, "auroradon"
+                    "Golden Catalyst + 2.5K", PassRewardIcon.GoldenCatalyst, 2500, 0, 100, "catalyst_gold",
+                    "Epic Auroradon + 2.7K", PassRewardIcon.EpicCreature, 1500, 120, 150, "creature_auroradon"
                 );
             }
 
@@ -591,12 +585,12 @@ namespace LumiWorld.Events.SeasonPass
                 case 1:
                     return new SeasonPassTierReward(level,
                         $"x{30 + level * 2} Berry Food", PassRewardIcon.FoodPack, 0, 0, 30 + level * 2, null,
-                        "Silver Catalyst", PassRewardIcon.SilverCatalyst, 450, 15, 0, null);
+                        "Silver Catalyst + 600", PassRewardIcon.SilverCatalyst, 450, 15, 0, "catalyst_silver");
                 case 2:
                 {
                     var pc = PaidUniqueCreatures[Mathf.Clamp(cycle * 3, 0, PaidUniqueCreatures.Length - 1)];
                     return new SeasonPassTierReward(level,
-                        "Leafwood Biome Card", PassRewardIcon.CardLeafwood, 200, 0, 0, "leafwood",
+                        "Leafwood Biome Card", PassRewardIcon.CardLeafwood, 200, 0, 0, "leafwood_001",
                         $"{pc.name} Card", PassRewardIcon.CreatureFernkin, 250, 0, 0, pc.cardKey,
                         null, pc.avatarPath);
                 }
@@ -606,13 +600,13 @@ namespace LumiWorld.Events.SeasonPass
                     return new SeasonPassTierReward(level,
                         $"{fc.name} Creature", PassRewardIcon.CreatureSpriglide, 200, 0, 0, fc.cardKey,
                         "Disaster Shield", PassRewardIcon.DisasterShield, 350, 20, 0, null,
-                        fc.avatarPath, null);
+                        fc.avatarPath, null, 1);
                 }
                 case 4:
                 {
                     var pc = PaidUniqueCreatures[Mathf.Clamp(cycle * 3 + 1, 0, PaidUniqueCreatures.Length - 1)];
                     return new SeasonPassTierReward(level,
-                        "Bloomfield Card", PassRewardIcon.CardBloomfield, 250, 0, 25, "bloomfield",
+                        "Bloomfield Card", PassRewardIcon.CardBloomfield, 250, 0, 25, "bloomfield_001",
                         $"{pc.name} Card", PassRewardIcon.CreatureLotelle, 300, 20, 0, pc.cardKey,
                         null, pc.avatarPath);
                 }

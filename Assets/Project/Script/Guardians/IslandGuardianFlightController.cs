@@ -169,6 +169,16 @@ namespace LumiWorld.Guardians
         private void OnDestroy()
         {
             if (sleepTooltipObj != null) Destroy(sleepTooltipObj);
+            DestroyRuntimeMaterials();
+        }
+
+        // Material HideAndDontSave không tự hủy theo GameObject
+        private readonly System.Collections.Generic.List<Material> runtimeMaterials = new System.Collections.Generic.List<Material>();
+
+        private void DestroyRuntimeMaterials()
+        {
+            foreach (var m in runtimeMaterials) if (m != null) Destroy(m);
+            runtimeMaterials.Clear();
         }
 
         public void UpdateIslandBounds(Vector3 center, float radiusX, float radiusZ)
@@ -190,6 +200,7 @@ namespace LumiWorld.Guardians
         private void SpawnVisual()
         {
             if (visualRoot != null) Destroy(visualRoot.gameObject);
+            DestroyRuntimeMaterials();
 
             GameObject prefab = !string.IsNullOrEmpty(config.ModelResourcePath)
                 ? Resources.Load<GameObject>(config.ModelResourcePath)
@@ -246,6 +257,7 @@ namespace LumiWorld.Guardians
                 if (sh != null)
                 {
                     var fxMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+                    runtimeMaterials.Add(fxMat);
                     if (fxMat.HasProperty("_BaseColor")) fxMat.SetColor("_BaseColor", new Color(1f, 0.92f, 0.45f, 0.38f));
                     if (fxMat.HasProperty("_Color")) fxMat.SetColor("_Color", new Color(1f, 0.92f, 0.45f, 0.38f));
                     fxRenderer.sharedMaterial = fxMat;
@@ -263,7 +275,7 @@ namespace LumiWorld.Guardians
             }
         }
 
-        private static void ApplyUrpGuardianMaterials(GameObject root)
+        private void ApplyUrpGuardianMaterials(GameObject root)
         {
             Texture2D goatTex = Resources.Load<Texture2D>("Guardians/Goat_Diffuse");
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit")
@@ -290,6 +302,8 @@ namespace LumiWorld.Guardians
                 cloudMat.SetColor("_EmissionColor", new Color(0.28f, 0.22f, 0.08f, 1f));
             }
 
+            runtimeMaterials.Add(goatMat);
+            runtimeMaterials.Add(cloudMat);
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 bool isCloud = r.gameObject.name.IndexOf("Cloud", System.StringComparison.OrdinalIgnoreCase) >= 0;
