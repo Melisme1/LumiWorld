@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="Antigravity">
   <diagram id="sd-19-5-spend-gems" name="SD-19.5 Spend Gems">
-    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1900" pageHeight="1340" background="#FFFFFF" math="0" shadow="0">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1900" pageHeight="1476" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -260,58 +260,77 @@
           <mxGeometry height="19" width="211.70000000000002" x="348.15" y="1139" as="geometry" />
         </mxCell>
         <mxCell id="leg_bg" parent="1" style="rounded=1;arcSize=4;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
-          <mxGeometry height="68" width="1812" x="44" y="1244" as="geometry" />
+          <mxGeometry height="68" width="1812" x="44" y="1380" as="geometry" />
         </mxCell>
         <mxCell id="leg_t" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="&lt;b&gt;Legend (UML 2.5):&lt;/b&gt;" vertex="1">
-          <mxGeometry height="32" width="160" x="72" y="1262" as="geometry" />
+          <mxGeometry height="32" width="160" x="72" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_bar" parent="1" style="rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;" value="" vertex="1">
-          <mxGeometry height="32" width="12" x="242" y="1262" as="geometry" />
+          <mxGeometry height="32" width="12" x="242" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_bart" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="Activation" vertex="1">
-          <mxGeometry height="32" width="96" x="264" y="1262" as="geometry" />
+          <mxGeometry height="32" width="96" x="264" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_sl" edge="1" parent="1" style="edgeStyle=none;html=1;strokeColor=#111111;strokeWidth=2.3;endArrow=block;endFill=1;endSize=9;" value="">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="374" y="1278" as="sourcePoint" />
-            <mxPoint x="434" y="1278" as="targetPoint" />
+            <mxPoint x="374" y="1414" as="sourcePoint" />
+            <mxPoint x="434" y="1414" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="leg_slt" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="Call" vertex="1">
-          <mxGeometry height="32" width="52" x="444" y="1262" as="geometry" />
+          <mxGeometry height="32" width="52" x="444" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_rl" edge="1" parent="1" style="edgeStyle=none;html=1;dashed=1;dashPattern=8 5;strokeColor=#334155;strokeWidth=2.1;endArrow=open;endFill=0;endSize=9;" value="">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="504" y="1278" as="sourcePoint" />
-            <mxPoint x="564" y="1278" as="targetPoint" />
+            <mxPoint x="504" y="1414" as="sourcePoint" />
+            <mxPoint x="564" y="1414" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="leg_rlt" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="Reply" vertex="1">
-          <mxGeometry height="32" width="62" x="574" y="1262" as="geometry" />
+          <mxGeometry height="32" width="62" x="574" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_c" parent="1" style="rounded=0;html=1;fillColor=#F8FAFC;strokeColor=#111111;strokeWidth=1.8;" value="" vertex="1">
-          <mxGeometry height="28" width="38" x="648" y="1263" as="geometry" />
+          <mxGeometry height="28" width="38" x="648" y="1399" as="geometry" />
         </mxCell>
         <mxCell id="leg_ct" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="Unity Client" vertex="1">
-          <mxGeometry height="32" width="114" x="696" y="1262" as="geometry" />
+          <mxGeometry height="32" width="114" x="696" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_b" parent="1" style="rounded=0;html=1;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=1.8;" value="" vertex="1">
-          <mxGeometry height="28" width="38" x="822" y="1263" as="geometry" />
+          <mxGeometry height="28" width="38" x="822" y="1399" as="geometry" />
         </mxCell>
         <mxCell id="leg_bt" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="ASP.NET Core Backend" vertex="1">
-          <mxGeometry height="32" width="200" x="870" y="1262" as="geometry" />
+          <mxGeometry height="32" width="200" x="870" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_d" parent="1" style="rounded=0;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.8;" value="" vertex="1">
-          <mxGeometry height="28" width="38" x="1084" y="1263" as="geometry" />
+          <mxGeometry height="28" width="38" x="1084" y="1399" as="geometry" />
         </mxCell>
         <mxCell id="leg_dt" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="PostgreSQL" vertex="1">
-          <mxGeometry height="32" width="114" x="1132" y="1262" as="geometry" />
+          <mxGeometry height="32" width="114" x="1132" y="1398" as="geometry" />
         </mxCell>
         <mxCell id="leg_a" parent="1" style="shape=card;flipH=1;flipV=1;html=1;size=8;fillColor=#183A68;strokeColor=#183A68;fontColor=#FFFFFF;fontFamily=Arial;fontSize=14;align=center;verticalAlign=middle;" value="&lt;b&gt;alt&lt;/b&gt;" vertex="1">
-          <mxGeometry height="30" width="56" x="1262" y="1263" as="geometry" />
+          <mxGeometry height="30" width="56" x="1262" y="1399" as="geometry" />
         </mxCell>
         <mxCell id="leg_at" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="Alternative (if / else)" vertex="1">
-          <mxGeometry height="32" width="194" x="1330" y="1262" as="geometry" />
+          <mxGeometry height="32" width="194" x="1330" y="1398" as="geometry" />
+        </mxCell>
+      
+        <mxCell id="f_err5_to" value="" style="rounded=0;fillColor=none;strokeColor=#B45309;strokeWidth=1.8;html=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="1202" width="700" height="108" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_err5_tot" value="&lt;b&gt;opt&lt;/b&gt;" style="rounded=0;fillColor=#B45309;strokeColor=#B45309;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12;align=center;verticalAlign=middle;html=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="1202" width="54" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_err5_tog" value="[Network drop / 15 s timeout / 5xx (BR-23, BR-38)]" style="text;html=1;align=left;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=none;fontFamily=Arial;fontSize=12.5;fontColor=#B45309;fontStyle=1;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="622" y="1206" width="460" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="m_err5" value="" style="endArrow=open;endFill=0;dashed=1;dashPattern=6 4;strokeColor=#475569;strokeWidth=1.8;rounded=0;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1184" y="1276" as="sourcePoint"/>
+            <mxPoint x="694" y="1276" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m_err5t" value="keep pendingSpendKey · retry same Idempotency-Key" style="text;html=1;align=center;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=none;fontFamily=Arial;fontSize=12.5;fontColor=#0F172A;fontStyle=1;spacingLeft=4;spacingRight=4;" vertex="1" parent="1">
+          <mxGeometry x="718" y="1250" width="442" height="22" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>

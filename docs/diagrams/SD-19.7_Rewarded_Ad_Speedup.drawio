@@ -139,8 +139,8 @@
         <mxCell id="g_a2" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=13;fontColor=#B91C1C;spacingLeft=6;" value="&lt;b&gt;[Ticket expired &amp;gt; 10 min TTL (BR-62)]&lt;/b&gt;" vertex="1">
           <mxGeometry height="22" width="340" x="58" y="1414" as="geometry" />
         </mxCell>
-        <mxCell id="g_a3" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=13;fontColor=#9A3412;spacingLeft=6;" value="&lt;b&gt;[Lost reply / 5xx during claim (BR-23, BR-62)]&lt;/b&gt;" vertex="1">
-          <mxGeometry height="22" width="380" x="58" y="1528" as="geometry" />
+        <mxCell id="g_a3" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=13;fontColor=#9A3412;spacingLeft=6;" value="&lt;b&gt;[Lost reply / 15 s HTTP timeout / 5xx during claim (BR-23, BR-62)]&lt;/b&gt;" vertex="1">
+          <mxGeometry height="22" width="520" x="58" y="1528" as="geometry" />
         </mxCell>
         <mxCell id="m_0" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#111111;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
           <mxGeometry relative="1" as="geometry">
