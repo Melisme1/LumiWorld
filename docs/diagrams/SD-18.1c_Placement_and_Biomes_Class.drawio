@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" agent="LumiWorld" version="24.7.17">
   <diagram name="Page-1" id="SD181cPlacementandBiomesClassdrawio">
-    <mxGraphModel dx="1860" dy="2311" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1860" pageHeight="2311" math="0" shadow="0">
+    <mxGraphModel dx="1860" dy="2377" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1860" pageHeight="2377" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
@@ -13,284 +13,284 @@
         </mxCell>
         <mxCell id="re_0" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="605" y="230" as="sourcePoint"/>
-            <mxPoint x="645" y="230" as="targetPoint"/>
+            <mxPoint x="602" y="246" as="sourcePoint"/>
+            <mxPoint x="650" y="246" as="targetPoint"/>
             
           </mxGeometry>
         </mxCell>
         <mxCell id="re_1" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1214" y="235" as="sourcePoint"/>
-            <mxPoint x="1254" y="235" as="targetPoint"/>
+            <mxPoint x="1208" y="246" as="sourcePoint"/>
+            <mxPoint x="1256" y="246" as="targetPoint"/>
             
           </mxGeometry>
         </mxCell>
         <mxCell id="re_2" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1254" y="168" as="sourcePoint"/>
-            <mxPoint x="605" y="588" as="targetPoint"/>
-            <Array as="points"><mxPoint x="625" y="168"/><mxPoint x="625" y="588"/></Array>
+            <mxPoint x="1535" y="492" as="sourcePoint"/>
+            <mxPoint x="602" y="707" as="targetPoint"/>
+            <Array as="points"><mxPoint x="1535" y="519"/><mxPoint x="626" y="519"/><mxPoint x="626" y="707"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_3" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1214" y="180" as="sourcePoint"/>
-            <mxPoint x="1254" y="946" as="targetPoint"/>
-            <Array as="points"><mxPoint x="1239" y="180"/><mxPoint x="1239" y="946"/></Array>
+            <mxPoint x="929" y="377" as="sourcePoint"/>
+            <mxPoint x="1256" y="1044" as="targetPoint"/>
+            <Array as="points"><mxPoint x="929" y="512"/><mxPoint x="1232" y="512"/><mxPoint x="1232" y="1044"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_4" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1214" y="144" as="sourcePoint"/>
-            <mxPoint x="1214" y="576" as="targetPoint"/>
-            <Array as="points"><mxPoint x="1244" y="144"/><mxPoint x="1244" y="576"/></Array>
+            <mxPoint x="929" y="377" as="sourcePoint"/>
+            <mxPoint x="929" y="546" as="targetPoint"/>
+            
           </mxGeometry>
         </mxCell>
         <mxCell id="re_5" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1214" y="156" as="sourcePoint"/>
-            <mxPoint x="1254" y="588" as="targetPoint"/>
-            <Array as="points"><mxPoint x="1224" y="156"/><mxPoint x="1224" y="588"/></Array>
+            <mxPoint x="830" y="377" as="sourcePoint"/>
+            <mxPoint x="1535" y="546" as="targetPoint"/>
+            <Array as="points"><mxPoint x="830" y="526"/><mxPoint x="1535" y="526"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_6" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1529" y="486" as="sourcePoint"/>
-            <mxPoint x="1529" y="528" as="targetPoint"/>
+            <mxPoint x="1535" y="492" as="sourcePoint"/>
+            <mxPoint x="1535" y="546" as="targetPoint"/>
             
           </mxGeometry>
         </mxCell>
         <mxCell id="re_7" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="645" y="180" as="sourcePoint"/>
-            <mxPoint x="605" y="1378" as="targetPoint"/>
-            <Array as="points"><mxPoint x="625" y="180"/><mxPoint x="625" y="1378"/></Array>
+            <mxPoint x="1028" y="377" as="sourcePoint"/>
+            <mxPoint x="602" y="1447" as="targetPoint"/>
+            <Array as="points"><mxPoint x="1028" y="505"/><mxPoint x="619" y="505"/><mxPoint x="619" y="1447"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_8" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1254" y="564" as="sourcePoint"/>
-            <mxPoint x="605" y="970" as="targetPoint"/>
-            <Array as="points"><mxPoint x="630" y="564"/><mxPoint x="630" y="970"/></Array>
+            <mxPoint x="1535" y="867" as="sourcePoint"/>
+            <mxPoint x="602" y="1034" as="targetPoint"/>
+            <Array as="points"><mxPoint x="1535" y="913"/><mxPoint x="633" y="913"/><mxPoint x="633" y="1034"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_9" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="605" y="1014" as="sourcePoint"/>
-            <mxPoint x="645" y="1014" as="targetPoint"/>
+            <mxPoint x="602" y="1034" as="sourcePoint"/>
+            <mxPoint x="650" y="1034" as="targetPoint"/>
             
           </mxGeometry>
         </mxCell>
         <mxCell id="re_10" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1254" y="588" as="sourcePoint"/>
-            <mxPoint x="1214" y="958" as="targetPoint"/>
-            <Array as="points"><mxPoint x="1224" y="588"/><mxPoint x="1224" y="958"/></Array>
+            <mxPoint x="1436" y="867" as="sourcePoint"/>
+            <mxPoint x="929" y="940" as="targetPoint"/>
+            <Array as="points"><mxPoint x="1436" y="906"/><mxPoint x="929" y="906"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_11" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#111111;strokeWidth=2.5;startArrow=diamondThin;startFill=1;startSize=15;endArrow=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1254" y="600" as="sourcePoint"/>
-            <mxPoint x="1214" y="1390" as="targetPoint"/>
-            <Array as="points"><mxPoint x="1229" y="600"/><mxPoint x="1229" y="1390"/></Array>
+            <mxPoint x="1634" y="867" as="sourcePoint"/>
+            <mxPoint x="1208" y="1515" as="targetPoint"/>
+            <Array as="points"><mxPoint x="1634" y="920"/><mxPoint x="1219" y="920"/><mxPoint x="1219" y="1515"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_12" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="605" y="946" as="sourcePoint"/>
-            <mxPoint x="645" y="1366" as="targetPoint"/>
-            <Array as="points"><mxPoint x="625" y="946"/><mxPoint x="625" y="1366"/></Array>
+            <mxPoint x="323" y="1127" as="sourcePoint"/>
+            <mxPoint x="929" y="1372" as="targetPoint"/>
+            <Array as="points"><mxPoint x="323" y="1345"/><mxPoint x="929" y="1345"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_13" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#1D4ED8;strokeWidth=2.5;startArrow=diamondThin;startFill=1;startSize=15;endArrow=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="645" y="1378" as="sourcePoint"/>
-            <mxPoint x="605" y="1722" as="targetPoint"/>
-            <Array as="points"><mxPoint x="630" y="1378"/><mxPoint x="630" y="1722"/></Array>
+            <mxPoint x="929" y="1657" as="sourcePoint"/>
+            <mxPoint x="323" y="1728" as="targetPoint"/>
+            <Array as="points"><mxPoint x="929" y="1701"/><mxPoint x="323" y="1701"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_14" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1823" y="588" as="sourcePoint"/>
-            <mxPoint x="1823" y="1390" as="targetPoint"/>
-            <Array as="points"><mxPoint x="1834" y="588"/><mxPoint x="1834" y="1390"/></Array>
+            <mxPoint x="1814" y="707" as="sourcePoint"/>
+            <mxPoint x="1814" y="1523" as="targetPoint"/>
+            <Array as="points"><mxPoint x="1838" y="707"/><mxPoint x="1838" y="1523"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="re_15" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1254" y="1463" as="sourcePoint"/>
-            <mxPoint x="1214" y="1463" as="targetPoint"/>
+            <mxPoint x="1256" y="1515" as="sourcePoint"/>
+            <mxPoint x="1208" y="1515" as="targetPoint"/>
             
           </mxGeometry>
         </mxCell>
         <mxCell id="re_16" value="" style="edgeStyle=none;rounded=0;html=1;dashed=1;dashPattern=8 5;strokeColor=#222222;strokeWidth=2.1;endArrow=open;endFill=0;endSize=11;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="605" y="1366" as="sourcePoint"/>
-            <mxPoint x="1254" y="958" as="targetPoint"/>
-            <Array as="points"><mxPoint x="620" y="1366"/><mxPoint x="620" y="958"/></Array>
+            <mxPoint x="323" y="1372" as="sourcePoint"/>
+            <mxPoint x="1256" y="1011" as="targetPoint"/>
+            <Array as="points"><mxPoint x="323" y="1338"/><mxPoint x="1245" y="1338"/><mxPoint x="1245" y="1011"/></Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="c_desk_h" value="&lt;i style=&quot;font-size:14.5px;color:#475569;&quot;&gt;«MonoBehaviour · UI · BR-03, BR-13»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;CardDeskController&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#111111;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="108" width="569" height="62" as="geometry"/>
+          <mxGeometry x="44" y="114" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_desk_a" value="&lt;u&gt;+ Instance : CardDeskController&lt;/u&gt;&lt;br/&gt;+ ActiveIslandId : string" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="170" width="569" height="53" as="geometry"/>
+          <mxGeometry x="44" y="176" width="558" height="53" as="geometry"/>
         </mxCell>
         <mxCell id="c_desk_o" value="&lt;u&gt;+ ClassifyCard(CardData data) : TrayCategory&lt;/u&gt;&lt;br/&gt;+ SelectCategory(TrayCategory category) : void&lt;br/&gt;+ SelectIsland(string islandId) : void&lt;br/&gt;+ RemoveCard(GameObject card) : void&lt;br/&gt;+ GetHeldCount(string cardId) : int&lt;br/&gt;+ GetHeldCards() : List&amp;lt;KeyValuePair&amp;lt;CardData, int&amp;gt;&amp;gt;&lt;br/&gt;+ TakeCardsWithoutSaving(string cardId, int count) : bool" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="223" width="569" height="148" as="geometry"/>
+          <mxGeometry x="44" y="229" width="558" height="148" as="geometry"/>
         </mxCell>
         <mxCell id="c_place_h" value="&lt;i style=&quot;font-size:14.5px;color:#475569;&quot;&gt;«MonoBehaviour · BR-03»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HexSinglePlacementController&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#111111;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="108" width="569" height="62" as="geometry"/>
+          <mxGeometry x="650" y="114" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_place_a" value="&lt;u&gt;+ Instance : HexSinglePlacementController&lt;/u&gt;&lt;br/&gt;- validator : HexPlacementValidator&lt;br/&gt;- worldGenerator : HexWorldGenerator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="170" width="569" height="72" as="geometry"/>
+          <mxGeometry x="650" y="176" width="558" height="72" as="geometry"/>
         </mxCell>
         <mxCell id="c_place_o" value="+ StartPreview(CardData cardData) : void&lt;br/&gt;+ UpdatePreview(Vector2 screenPosition) : void&lt;br/&gt;+ TryConfirmPlacement(CardData cardData,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;out HexCoordinates placedHex) : bool&lt;br/&gt;+ CancelPreview() : void" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="242" width="569" height="129" as="geometry"/>
+          <mxGeometry x="650" y="248" width="558" height="129" as="geometry"/>
         </mxCell>
         <mxCell id="c_val_h" value="&lt;i style=&quot;font-size:14.5px;color:#475569;&quot;&gt;«MonoBehaviour · BR-04, BR-16, BR-45»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HexPlacementValidator&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#111111;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="108" width="569" height="62" as="geometry"/>
+          <mxGeometry x="1256" y="114" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_val_a" value="- lastValidationError : string" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="170" width="569" height="34" as="geometry"/>
+          <mxGeometry x="1256" y="176" width="558" height="34" as="geometry"/>
         </mxCell>
         <mxCell id="c_val_o" value="+ ValidatePlacement(HexCoordinates coords,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;HexWorldGenerator worldGen, CardData cardData,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;out GameObject tileObj) : bool&lt;br/&gt;+ CalculateProspectiveClusterSize(HexCoordinates targetHex,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;CardData terrainCard, HexWorldGenerator worldGen) : int&lt;br/&gt;&lt;u&gt;+ CalculateClusterCreatureCapacity(int hexCount) : int&lt;/u&gt;&lt;br/&gt;+ ValidateTriangleRain(HexCoordinates anchorHex,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;int rotationStep, HexWorldGenerator worldGen, CardData cardData,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;List&amp;lt;HexCoordinates&amp;gt; validTargets,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;List&amp;lt;(HexCoordinates, GameObject, bool)&amp;gt; allSlots) : bool" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="204" width="569" height="282" as="geometry"/>
+          <mxGeometry x="1256" y="210" width="558" height="282" as="geometry"/>
         </mxCell>
         <mxCell id="c_island_h" value="&lt;i style=&quot;font-size:14.5px;color:#1E40AF;&quot;&gt;«static · BR-44, BR-45»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;IslandPlacementRules&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="528" width="569" height="62" as="geometry"/>
+          <mxGeometry x="44" y="546" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_island_a" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="590" width="569" height="34" as="geometry"/>
+          <mxGeometry x="44" y="608" width="558" height="34" as="geometry"/>
         </mxCell>
         <mxCell id="c_island_o" value="&lt;u&gt;+ CanUse(CardData card, HexCoordinates hex,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;GameObject tile, out string reason) : bool&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ CanTerraformTile(CardData card, HexCoordinates hex,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;GameObject tile, int direction, out string reason) : bool&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ TryTerraform(CardData card, HexCoordinates hex,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;HexWorldGenerator world) : bool&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ TryTerraform(CardData card, HexCoordinates hex,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;HexWorldGenerator world, int directionOverride) : bool&lt;/u&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="624" width="569" height="225" as="geometry"/>
+          <mxGeometry x="44" y="642" width="558" height="225" as="geometry"/>
         </mxCell>
         <mxCell id="c_world_h" value="&lt;i style=&quot;font-size:14.5px;color:#475569;&quot;&gt;«MonoBehaviour · BR-03, BR-43, BR-44, BR-45»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HexWorldGenerator&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#111111;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="528" width="569" height="62" as="geometry"/>
+          <mxGeometry x="650" y="546" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_world_a" value="+ MapTiles : Dictionary&amp;lt;HexCoordinates, GameObject&amp;gt;&lt;br/&gt;+ StepHeight : float" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="590" width="569" height="53" as="geometry"/>
+          <mxGeometry x="650" y="608" width="558" height="53" as="geometry"/>
         </mxCell>
         <mxCell id="c_world_o" value="+ CreateTile(HexCoordinates hex, GameObject prefab,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;int elevation, bool lush, Quaternion rotation) : GameObject&lt;br/&gt;+ CreateIslandCenter(HexCoordinates center, int radius,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;GameObject[] prefabs, int startingElevation,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;Func&amp;lt;HexCoordinates, GameObject[]&amp;gt; terrainAt, bool initialLush) : void&lt;br/&gt;+ GenerateIsland() : void&lt;br/&gt;+ RestoreTiles(List&amp;lt;TileRecord&amp;gt; records,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;TileCatalog catalog) : bool" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="643" width="569" height="225" as="geometry"/>
+          <mxGeometry x="650" y="661" width="558" height="225" as="geometry"/>
         </mxCell>
         <mxCell id="c_hab_h" value="&lt;i style=&quot;font-size:14.5px;color:#475569;&quot;&gt;«MonoBehaviour · BR-04, BR-16, BR-46»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HabitatRuntimeManager&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#111111;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="528" width="569" height="62" as="geometry"/>
+          <mxGeometry x="1256" y="546" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_hab_a" value="- habitats : List&amp;lt;HabitatState&amp;gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="590" width="569" height="34" as="geometry"/>
+          <mxGeometry x="1256" y="608" width="558" height="34" as="geometry"/>
         </mxCell>
         <mxCell id="c_hab_o" value="&lt;u&gt;+ NotifyWorldChanged() : void&lt;/u&gt;&lt;br/&gt;+ FindHabitat(string habitatId) : HabitatState&lt;br/&gt;+ GetFormationCandidates() : List&amp;lt;BiomeFormationCandidate&amp;gt;&lt;br/&gt;+ ConfirmFormation(string candidateKey) : bool&lt;br/&gt;+ CanPlaceCreature(CardData creature, CardData nature,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;HexCoordinates homeHex, out string reason) : bool&lt;br/&gt;+ TrySelectResource(string habitatId, ResourceTier tier,&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;int index, string resourceId, out string reason) : bool&lt;br/&gt;+ CaptureForSave(List&amp;lt;HabitatSaveRecord&amp;gt; records) : void" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="624" width="569" height="225" as="geometry"/>
+          <mxGeometry x="1256" y="642" width="558" height="225" as="geometry"/>
         </mxCell>
         <mxCell id="c_topo_h" value="&lt;i style=&quot;font-size:14.5px;color:#1E40AF;&quot;&gt;«static · BR-46»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HabitatTopologyService&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="910" width="569" height="62" as="geometry"/>
+          <mxGeometry x="44" y="940" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_topo_a" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="972" width="569" height="34" as="geometry"/>
+          <mxGeometry x="44" y="1002" width="558" height="34" as="geometry"/>
         </mxCell>
         <mxCell id="c_topo_o" value="&lt;u&gt;+ Rebuild(IEnumerable&amp;lt;HabitatHexMember&amp;gt; input,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;IReadOnlyList&amp;lt;HabitatState&amp;gt; previous)&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;: List&amp;lt;HabitatState&amp;gt;&lt;/u&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="1006" width="569" height="91" as="geometry"/>
+          <mxGeometry x="44" y="1036" width="558" height="91" as="geometry"/>
         </mxCell>
         <mxCell id="c_wet_h" value="&lt;i style=&quot;font-size:14.5px;color:#1E40AF;&quot;&gt;«static · BR-46»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;WetBiomeFormation&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="910" width="569" height="62" as="geometry"/>
+          <mxGeometry x="650" y="940" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_wet_a" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="972" width="569" height="34" as="geometry"/>
+          <mxGeometry x="650" y="1002" width="558" height="34" as="geometry"/>
         </mxCell>
         <mxCell id="c_wet_o" value="&lt;u&gt;+ AllowsElevation(BiomeAffinity affinity,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;int elevation) : bool&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ FindCandidates(IEnumerable&amp;lt;HabitatHexMember&amp;gt; source,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;IReadOnlyList&amp;lt;HabitatState&amp;gt; existing,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;bool validateFootprintOnly) : List&amp;lt;BiomeFormationCandidate&amp;gt;&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ IsValidFootprint(IReadOnlyList&amp;lt;HabitatHexMember&amp;gt;&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;members) : bool&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ TryConfirm(string candidateKey,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;IReadOnlyList&amp;lt;HabitatState&amp;gt; current,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;out List&amp;lt;HabitatState&amp;gt; confirmed) : bool&lt;/u&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="1006" width="569" height="282" as="geometry"/>
+          <mxGeometry x="650" y="1036" width="558" height="282" as="geometry"/>
         </mxCell>
         <mxCell id="c_placed_h" value="&lt;i style=&quot;font-size:14.5px;color:#475569;&quot;&gt;«MonoBehaviour · Entity · BR-03, BR-08»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;PlacedCard&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#111111;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="910" width="569" height="62" as="geometry"/>
+          <mxGeometry x="1256" y="940" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_placed_a" value="+ cardData : CardData&lt;br/&gt;+ placedHex : HexCoordinates&lt;br/&gt;+ clusterId : int&lt;br/&gt;+ displayedScore : int&lt;br/&gt;+ CardID : string" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="972" width="569" height="110" as="geometry"/>
+          <mxGeometry x="1256" y="1002" width="558" height="110" as="geometry"/>
         </mxCell>
         <mxCell id="c_placed_o" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="1082" width="569" height="36" as="geometry"/>
+          <mxGeometry x="1256" y="1112" width="558" height="36" as="geometry"/>
         </mxCell>
         <mxCell id="c_score_h" value="&lt;i style=&quot;font-size:14.5px;color:#475569;&quot;&gt;«MonoBehaviour · BR-08»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;ScoreCalculator&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#111111;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="1330" width="569" height="62" as="geometry"/>
+          <mxGeometry x="44" y="1372" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_score_a" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="1392" width="569" height="34" as="geometry"/>
+          <mxGeometry x="44" y="1434" width="558" height="34" as="geometry"/>
         </mxCell>
         <mxCell id="c_score_o" value="+ CalculateTotalScore() : int&lt;br/&gt;+ RecalculateScore() : void" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="1426" width="569" height="53" as="geometry"/>
+          <mxGeometry x="44" y="1468" width="558" height="53" as="geometry"/>
         </mxCell>
         <mxCell id="c_state_h" value="&lt;i style=&quot;font-size:14.5px;color:#1E40AF;&quot;&gt;«entity · pure C# · BR-04, BR-46»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HabitatState&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="1330" width="569" height="62" as="geometry"/>
+          <mxGeometry x="650" y="1372" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_state_a" value="+ confirmedFormation : bool&lt;br/&gt;+ habitatId : string&lt;br/&gt;+ islandId : string&lt;br/&gt;+ natureCardId : string&lt;br/&gt;+ affinity : BiomeAffinity&lt;br/&gt;+ island : HabitatIsland&lt;br/&gt;+ members : List&amp;lt;HabitatHexMember&amp;gt;&lt;br/&gt;+ residents : List&amp;lt;HabitatResident&amp;gt;&lt;br/&gt;+ slots : List&amp;lt;HabitatResourceSlot&amp;gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="1392" width="569" height="187" as="geometry"/>
+          <mxGeometry x="650" y="1434" width="558" height="187" as="geometry"/>
         </mxCell>
         <mxCell id="c_state_o" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="645" y="1579" width="569" height="36" as="geometry"/>
+          <mxGeometry x="650" y="1621" width="558" height="36" as="geometry"/>
         </mxCell>
         <mxCell id="c_elig_h" value="&lt;i style=&quot;font-size:14.5px;color:#1E40AF;&quot;&gt;«static · BR-06, BR-16»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HabitatEligibilityService&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="1330" width="569" height="62" as="geometry"/>
+          <mxGeometry x="1256" y="1372" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_elig_a" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="1392" width="569" height="34" as="geometry"/>
+          <mxGeometry x="1256" y="1434" width="558" height="34" as="geometry"/>
         </mxCell>
         <mxCell id="c_elig_o" value="&lt;u&gt;+ GetSlotCount(int hexCount, ResourceTier tier) : int&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ EvaluateResource(HabitatState habitat,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;ResourceProductionDefinition definition,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;SpeciesMappingRegistry registry,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;Func&amp;lt;string, bool&amp;gt; canProduce) : HabitatEligibilityResult&lt;/u&gt;&lt;br/&gt;&lt;u&gt;+ TrySetSelection(HabitatState habitat, ResourceTier tier,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;int index, string resourceId,&lt;/u&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;u&gt;ResourceProductionCatalog catalog, out string reason) : bool&lt;/u&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="1254" y="1426" width="569" height="206" as="geometry"/>
+          <mxGeometry x="1256" y="1468" width="558" height="206" as="geometry"/>
         </mxCell>
         <mxCell id="c_member_h" value="&lt;i style=&quot;font-size:14.5px;color:#1E40AF;&quot;&gt;«entity · pure C# · BR-46»&lt;/i&gt;&lt;br/&gt;&lt;b style=&quot;font-size:20px;color:#000000;&quot;&gt;HabitatHexMember&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=20;fontColor=#000000;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="1674" width="569" height="62" as="geometry"/>
+          <mxGeometry x="44" y="1728" width="558" height="62" as="geometry"/>
         </mxCell>
         <mxCell id="c_member_a" value="+ placementId : string&lt;br/&gt;+ hex : HexCoordinates&lt;br/&gt;+ islandId : string&lt;br/&gt;+ natureCardId : string&lt;br/&gt;+ affinity : BiomeAffinity&lt;br/&gt;+ island : HabitatIsland&lt;br/&gt;+ connectionClusterId : int&lt;br/&gt;+ elevationLevel : int" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.8;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;spacingBottom=4;" vertex="1" parent="1">
-          <mxGeometry x="36" y="1736" width="569" height="168" as="geometry"/>
+          <mxGeometry x="44" y="1790" width="558" height="168" as="geometry"/>
         </mxCell>
         <mxCell id="n_br1" value="&lt;b&gt;BR — Placement, Scoring &amp;amp; Hand&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;&lt;b&gt;BR-03:&lt;/b&gt; Buy, own &amp;amp; place are separate; placement fee is charged each time a card is placed on a hex.&lt;br/&gt;&lt;b&gt;BR-08:&lt;/b&gt; Harmony is a distinct metric (separate from World Score, Quality Rank, Rarity &amp;amp; Resonance).&lt;br/&gt;&lt;b&gt;BR-13:&lt;/b&gt; Ownership &amp;amp; use locks (resident, market, trade, breeding) are mutually exclusive." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=14;spacingRight=14;spacingTop=10;spacingBottom=8;fontFamily=Arial;fontSize=14;fontColor=#1E293B;" vertex="1" parent="1">
-          <mxGeometry x="36" y="1946" width="580" height="265" as="geometry"/>
+          <mxGeometry x="44" y="2012" width="574" height="265" as="geometry"/>
         </mxCell>
         <mxCell id="n_br2" value="&lt;b&gt;BR — Validation, Islands &amp;amp; Formation&lt;/b&gt;&lt;br/&gt;&lt;b&gt;BR-04:&lt;/b&gt; Capacity (2 / 4 / 6) is shared per 3 / 6 / 10-hex biome, not per hex.&lt;br/&gt;&lt;b&gt;BR-16:&lt;/b&gt; Creature must match Affinity &amp;amp; free capacity; refusal reason saved in LastValidationError (ValidatePlacement returns bool).&lt;br/&gt;&lt;b&gt;BR-43:&lt;/b&gt; New-land expansion requires unlocked island &amp;amp; charge.&lt;br/&gt;&lt;b&gt;BR-44:&lt;/b&gt; Island unlock is atomic (Hidden -&amp;gt; Discovered -&amp;gt; Unlocked).&lt;br/&gt;&lt;b&gt;BR-45:&lt;/b&gt; Enforce per-island card, Rain prep, elevation &amp;amp; terraform limits.&lt;br/&gt;&lt;b&gt;BR-46:&lt;/b&gt; Max 10 hexes; Wet &amp;amp; Solumbra require confirmed 3/6/10 triangle (confirmedFormation = true)." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=14;spacingRight=14;spacingTop=10;spacingBottom=8;fontFamily=Arial;fontSize=14;fontColor=#1E293B;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1946" width="580" height="265" as="geometry"/>
+          <mxGeometry x="642" y="2012" width="574" height="265" as="geometry"/>
         </mxCell>
         <mxCell id="n_br3" value="&lt;b&gt;BR — Production Slot Eligibility&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;&lt;b&gt;BR-06:&lt;/b&gt; Slot produces only while required Affinity species are active &amp;amp; buffer capacity exists.&lt;br/&gt;&lt;b&gt;BR-16:&lt;/b&gt; Rejects locked slots, mismatched species/role, or hungry/sick residents.&lt;br/&gt;&lt;br/&gt;EvaluateResource returns &lt;b&gt;HabitatEligibilityResult&lt;/b&gt; (IsEligible : bool, Reason : string)." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.8;align=left;verticalAlign=top;spacingLeft=14;spacingRight=14;spacingTop=10;spacingBottom=8;fontFamily=Arial;fontSize=14;fontColor=#1E293B;" vertex="1" parent="1">
-          <mxGeometry x="1244" y="1946" width="580" height="265" as="geometry"/>
+          <mxGeometry x="1240" y="2012" width="574" height="265" as="geometry"/>
         </mxCell>
         <mxCell id="leg_bg" value="" style="rounded=1;arcSize=8;html=1;fillColor=#F8FAFC;strokeColor=#334155;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="36" y="2233" width="1788" height="56" as="geometry"/>
+          <mxGeometry x="44" y="2299" width="1772" height="56" as="geometry"/>
         </mxCell>
         <mxCell id="leg_lbl" value="&lt;b&gt;Legend (UML 2.5):&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="56" y="2246" width="160" height="30" as="geometry"/>
+          <mxGeometry x="64" y="2312" width="160" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="leg_s1" value="" style="rounded=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="226" y="2249" width="32" height="24" as="geometry"/>
+          <mxGeometry x="234" y="2315" width="32" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="leg_t1" value="Client / MonoBehaviour" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="266" y="2246" width="180" height="30" as="geometry"/>
+          <mxGeometry x="274" y="2312" width="180" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="leg_s2" value="" style="rounded=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="458" y="2249" width="32" height="24" as="geometry"/>
+          <mxGeometry x="466" y="2315" width="32" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="leg_t2" value="Backend / Service" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="498" y="2246" width="150" height="30" as="geometry"/>
+          <mxGeometry x="506" y="2312" width="150" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="leg_s3" value="" style="rounded=0;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="658" y="2249" width="32" height="24" as="geometry"/>
+          <mxGeometry x="666" y="2315" width="32" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="leg_t3" value="Entity / Data / Static" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="698" y="2246" width="165" height="30" as="geometry"/>
+          <mxGeometry x="706" y="2312" width="165" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="leg_s4" value="" style="shape=note;size=8;fillColor=#FFFBEB;strokeColor=#B45309;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="874" y="2249" width="26" height="24" as="geometry"/>
+          <mxGeometry x="882" y="2315" width="26" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="leg_t4" value="BR Note" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="908" y="2246" width="80" height="30" as="geometry"/>
+          <mxGeometry x="916" y="2312" width="80" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="leg_e1" value="" style="endArrow=open;endFill=0;dashed=1;dashPattern=6 4;strokeColor=#334155;strokeWidth=1.8;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1000" y="2261" as="sourcePoint"/>
-            <mxPoint x="1056" y="2261" as="targetPoint"/>
+            <mxPoint x="1008" y="2327" as="sourcePoint"/>
+            <mxPoint x="1064" y="2327" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="leg_t5" value="Dependency / Use" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14.5;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="1064" y="2246" width="160" height="30" as="geometry"/>
+          <mxGeometry x="1072" y="2312" width="160" height="30" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>
