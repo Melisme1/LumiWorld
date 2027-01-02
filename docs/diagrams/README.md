@@ -2,7 +2,21 @@
 
 Editable Draw.io (`.drawio` mxGraph XML) source files for LumiWorld technical diagrams, stored flat in `/docs/diagrams/` by canonical diagram ID (`SD-xx_...drawio`) for version control and pull-request review.
 
-## Chapter III — Software Requirement Specification (Report 7 & Report 3 Standalone)
+## Chapter I - Project Introduction (Report 7 & Report 1 Standalone)
+
+| File | Diagram ID | Report 7 Figure | Report 1 Figure | Notation |
+| --- | --- | --- | --- | --- |
+| `SD-01_System_Context.drawio` | SD-01 | Figure 4 (Ch. III) | Figure 1 | Wiegers Context Diagram |
+| `SD-02_Core_Gameplay_Loop.drawio` | SD-02 | Figure 1 | Figure 2 | UML 2.5 Activity Overview |
+
+## Chapter II - Project Management Plan (Report 7 & Report 2 Standalone)
+
+| File | Diagram ID | Report 7 Figure | Report 2 Figure | Notation |
+| --- | --- | --- | --- | --- |
+| `SD-03_Project_Schedule_Gantt.drawio` | SD-03 | Figure 3 | Figure 2 | Iteration-Based Gantt Chart |
+| `SD-04_Development_Process.drawio` | SD-04 | Figure 2 | Figure 1 | UML 2.5 Activity Diagram |
+
+## Chapter III - Software Requirement Specification (Report 7 & Report 3 Standalone)
 
 | File | Diagram ID | Report 7 Figure | Report 3 Figure | Notation |
 | --- | --- | --- | --- | --- |
@@ -28,3 +42,15 @@ Editable Draw.io (`.drawio` mxGraph XML) source files for LumiWorld technical di
 | `SD-11_Wild_Alpha_Pack_StateMachine.drawio` | SD-11 | Figure 30 | Figure 27 | UML 2.5 State Machine |
 | `SD-15_Conceptual_ERD.drawio` | SD-15 | Figure 18 | Figure 15 | Crow's Foot Conceptual ERD |
 | `SD-20.3_Biome_Formation_Flowchart.drawio` | SD-20.3 | Figure 20 | Figure 17 | Flowchart |
+
+## Chapter IV & Chapter VI - Design & Deployment (Report 7, Report 4 & Report 6)
+
+| File | Diagram ID | Report 7 Figure | Referenced In | Notation |
+| --- | --- | --- | --- | --- |
+| `SD-14_Deployment_Diagram.drawio` | SD-14 | Figure 34 | Ch. IV Sec. 1.2, Ch. VI Sec. 2 & 4, Report 6 | UML 2.5 Deployment Diagram |
+
+## Chapter V - Software Testing Documentation (Report 7 & Report 5)
+
+| File | Diagram ID | Report 7 Figure | Referenced In | Notation |
+| --- | --- | --- | --- | --- |
+| `SD-21_Defect_Lifecycle.drawio` | SD-21 | Figure 63 | Ch. V Sec. 3.6, Report 5 | UML 2.5 State Machine |
