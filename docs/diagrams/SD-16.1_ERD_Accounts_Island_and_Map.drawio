@@ -1,0 +1,1430 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" type="device" version="33.0.9" pages="1">
+  <diagram id="logical-erd-1" name="SD-16.1">
+    <mxGraphModel dx="1630" dy="1141" grid="1" gridSize="5" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1630" pageHeight="1141" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" value="LumiWorld — Accounts, Island, and Map (SD-16.1)" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=31;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="0" y="4" width="1630" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="tag" parent="1" value="Figure 37. Logical ERD — A player can have at most one save, one shared island and one map position." style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#444444;connectable=0;" vertex="1">
+          <mxGeometry x="0" y="1097" width="1630" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="saves" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="saves" businessName="Player Save">
+          <mxGeometry x="20" y="66" width="480" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="saves-body" parent="saves" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="198" />
+        </mxCell>
+        <mxCell id="saveshead" parent="saves" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="savesname" parent="saves" value="Player Save" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="144" y="0" width="117" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.player_id" parent="saves" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="player_id" notation="PK, FK" dataType="uuid" required="true">
+          <mxGeometry x="0" y="36" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.player_id-bg" parent="saves.player_id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.player_id-column" parent="saves.player_id" value="player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.player_id-flags" parent="saves.player_id" value="«PK, FK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="386" y="-1" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.revision" parent="saves" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="revision" dataType="bigint" required="true">
+          <mxGeometry x="0" y="63" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.revision-bg" parent="saves.revision" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.revision-column" parent="saves.revision" value="revision" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="72" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.world" parent="saves" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="world" dataType="jsonb" required="true">
+          <mxGeometry x="0" y="90" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.world-bg" parent="saves.world" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.world-column" parent="saves.world" value="world" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.economy" parent="saves" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="economy" dataType="jsonb" required="true">
+          <mxGeometry x="0" y="117" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.economy-bg" parent="saves.economy" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.economy-column" parent="saves.economy" value="economy" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.updated_at" parent="saves" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="updated_at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="144" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.updated_at-bg" parent="saves.updated_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.updated_at-column" parent="saves.updated_at" value="updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="103" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.harmony" parent="saves" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="harmony" notation="D" dataType="bigint" required="false">
+          <mxGeometry x="0" y="171" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.harmony-bg" parent="saves.harmony" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.harmony-column" parent="saves.harmony" value="harmony" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="81" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves.harmony-flags" parent="saves.harmony" value="D" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="451" y="-1" width="19" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="saves-border" parent="saves" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="world_snapshots" businessName="Shared Island">
+          <mxGeometry x="20" y="368" width="480" height="171" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots-body" parent="world_snapshots" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="171" />
+        </mxCell>
+        <mxCell id="world_snapshotshead" parent="world_snapshots" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshotsname" parent="world_snapshots" value="Shared Island" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="90" y="0" width="136" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.player_id" parent="world_snapshots" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="player_id" notation="PK, FK" dataType="uuid" required="true">
+          <mxGeometry x="0" y="36" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.player_id-bg" parent="world_snapshots.player_id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.player_id-column" parent="world_snapshots.player_id" value="player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.player_id-flags" parent="world_snapshots.player_id" value="«PK, FK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="386" y="-1" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.version" parent="world_snapshots" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="version" dataType="integer" required="true">
+          <mxGeometry x="0" y="63" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.version-bg" parent="world_snapshots.version" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.version-column" parent="world_snapshots.version" value="version" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="67" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.data" parent="world_snapshots" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="data" dataType="jsonb" required="true">
+          <mxGeometry x="0" y="90" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.data-bg" parent="world_snapshots.data" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.data-column" parent="world_snapshots.data" value="data" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="43" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.score" parent="world_snapshots" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="score" dataType="integer" required="true">
+          <mxGeometry x="0" y="117" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.score-bg" parent="world_snapshots.score" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.score-column" parent="world_snapshots.score" value="score" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="52" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.updated_at" parent="world_snapshots" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="updated_at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="144" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.updated_at-bg" parent="world_snapshots.updated_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots.updated_at-column" parent="world_snapshots.updated_at" value="updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="103" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_snapshots-border" parent="world_snapshots" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="171" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="world_positions" businessName="World Position">
+          <mxGeometry x="20" y="677" width="480" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions-body" parent="world_positions" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="198" />
+        </mxCell>
+        <mxCell id="world_positionshead" parent="world_positions" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positionsname" parent="world_positions" value="World Position" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="90" y="0" width="146" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.player_id" parent="world_positions" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="player_id" notation="PK, FK" dataType="uuid" required="true">
+          <mxGeometry x="0" y="36" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.player_id-bg" parent="world_positions.player_id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.player_id-column" parent="world_positions.player_id" value="player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.player_id-flags" parent="world_positions.player_id" value="«PK, FK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="386" y="-1" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.slot" parent="world_positions" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="slot" notation="UQ" dataType="integer" required="true">
+          <mxGeometry x="0" y="63" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.slot-bg" parent="world_positions.slot" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.slot-column" parent="world_positions.slot" value="slot" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="35" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.slot-flags" parent="world_positions.slot" value="«UQ»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="416" y="-1" width="54" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.x" parent="world_positions" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="x" dataType="integer" required="true">
+          <mxGeometry x="0" y="90" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.x-bg" parent="world_positions.x" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.x-column" parent="world_positions.x" value="x" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="14" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.y" parent="world_positions" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="y" dataType="integer" required="true">
+          <mxGeometry x="0" y="117" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.y-bg" parent="world_positions.y" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.y-column" parent="world_positions.y" value="y" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="14" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.created_at" parent="world_positions" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="created_at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="144" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.created_at-bg" parent="world_positions.created_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions.created_at-column" parent="world_positions.created_at" value="created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="97" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions-fbg" parent="world_positions" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="171" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions-foot" parent="world_positions" value="UQ (x, y)" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=1;fontColor=#333333;connectable=0;" vertex="1">
+          <mxGeometry x="12" y="171" width="457" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="world_positions-border" parent="world_positions" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="game_config" businessName="Game Setting">
+          <mxGeometry x="20" y="939" width="480" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config-body" parent="game_config" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="144" />
+        </mxCell>
+        <mxCell id="game_confighead" parent="game_config" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="game_configname" parent="game_config" value="Game Setting" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="107" y="0" width="134" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.key" parent="game_config" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="key" notation="PK" dataType="text" required="true">
+          <mxGeometry x="0" y="36" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.key-bg" parent="game_config.key" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.key-column" parent="game_config.key" value="key" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="35" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.key-flags" parent="game_config.key" value="«PK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="419" y="-1" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.value" parent="game_config" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="value" dataType="text" required="true">
+          <mxGeometry x="0" y="63" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.value-bg" parent="game_config.value" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.value-column" parent="game_config.value" value="value" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.updated_at" parent="game_config" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="updated_at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="90" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.updated_at-bg" parent="game_config.updated_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.updated_at-column" parent="game_config.updated_at" value="updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="103" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.updated_by" parent="game_config" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="updated_by" notation="FK" dataType="uuid" required="false">
+          <mxGeometry x="0" y="117" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.updated_by-bg" parent="game_config.updated_by" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.updated_by-column" parent="game_config.updated_by" value="updated_by" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="107" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config.updated_by-flags" parent="game_config.updated_by" value="«FK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="420" y="-1" width="50" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_config-border" parent="game_config" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="players" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="players" businessName="Player">
+          <mxGeometry x="580" y="342" width="470" height="593" as="geometry" />
+        </mxCell>
+        <mxCell id="players-body" parent="players" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="470" height="593" />
+        </mxCell>
+        <mxCell id="playershead" parent="players" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="47" as="geometry" />
+        </mxCell>
+        <mxCell id="playersname" parent="players" value="Player" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="159" y="0" width="65" height="47" as="geometry" />
+        </mxCell>
+        <mxCell id="players.id" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="id" notation="PK" dataType="uuid" required="true">
+          <mxGeometry x="0" y="47" width="470" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="players.id-bg" parent="players.id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="players.id-column" parent="players.id" value="id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="20" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="players.id-flags" parent="players.id" value="«PK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="409" y="-1" width="51" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="players.username" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="username" dataType="text" required="true">
+          <mxGeometry x="0" y="143" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.username-bg" parent="players.username" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.username-column" parent="players.username" value="username" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="91" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.username_normalized" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="username_normalized" notation="UQ" dataType="text" required="true">
+          <mxGeometry x="0" y="175" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.username_normalized-bg" parent="players.username_normalized" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.username_normalized-column" parent="players.username_normalized" value="username_normalized" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="198" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.username_normalized-flags" parent="players.username_normalized" value="«UQ»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="406" y="-1" width="54" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.display_name" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="display_name" dataType="text" required="true">
+          <mxGeometry x="0" y="207" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.display_name-bg" parent="players.display_name" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.display_name-column" parent="players.display_name" value="display_name" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="125" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.password_hash" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="password_hash" dataType="text" required="true">
+          <mxGeometry x="0" y="239" width="470" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="players.password_hash-bg" parent="players.password_hash" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="players.password_hash-column" parent="players.password_hash" value="password_hash" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="142" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="players.role" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="role" dataType="text" required="true">
+          <mxGeometry x="0" y="272" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.role-bg" parent="players.role" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.role-column" parent="players.role" value="role" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="37" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.is_suspended" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="is_suspended" dataType="boolean" required="true">
+          <mxGeometry x="0" y="304" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.is_suspended-bg" parent="players.is_suspended" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.is_suspended-column" parent="players.is_suspended" value="is_suspended" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="125" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.created_at" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="created_at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="336" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.created_at-bg" parent="players.created_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.created_at-column" parent="players.created_at" value="created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="97" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.last_login_at" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="last_login_at" dataType="timestamptz" required="false">
+          <mxGeometry x="0" y="368" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.last_login_at-bg" parent="players.last_login_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.last_login_at-column" parent="players.last_login_at" value="last_login_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="114" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.hide_from_leaderboard" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="hide_from_leaderboard" dataType="boolean" required="true">
+          <mxGeometry x="0" y="400" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.hide_from_leaderboard-bg" parent="players.hide_from_leaderboard" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.hide_from_leaderboard-column" parent="players.hide_from_leaderboard" value="hide_from_leaderboard" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="207" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.token_version" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="token_version" dataType="integer" required="true">
+          <mxGeometry x="0" y="432" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.token_version-bg" parent="players.token_version" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.token_version-column" parent="players.token_version" value="token_version" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="126" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.admin_token_version" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="admin_token_version" dataType="integer" required="true">
+          <mxGeometry x="0" y="464" width="470" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="players.admin_token_version-bg" parent="players.admin_token_version" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="players.admin_token_version-column" parent="players.admin_token_version" value="admin_token_version" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="191" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="players.birth_year" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="birth_year" dataType="smallint" required="false">
+          <mxGeometry x="0" y="497" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.birth_year-bg" parent="players.birth_year" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.birth_year-column" parent="players.birth_year" value="birth_year" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="91" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.terms_accepted_at" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="terms_accepted_at" dataType="timestamptz" required="false">
+          <mxGeometry x="0" y="529" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.terms_accepted_at-bg" parent="players.terms_accepted_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.terms_accepted_at-column" parent="players.terms_accepted_at" value="terms_accepted_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="171" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.suspended_until" parent="players" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="suspended_until" dataType="timestamptz" required="false">
+          <mxGeometry x="0" y="561" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.suspended_until-bg" parent="players.suspended_until" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players.suspended_until-column" parent="players.suspended_until" value="suspended_until" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="147" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="players-border" parent="players" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="470" height="593" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="inbox_items" businessName="Inbox Item">
+          <mxGeometry x="1130" y="66" width="480" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items-body" parent="inbox_items" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="210" />
+        </mxCell>
+        <mxCell id="inbox_itemshead" parent="inbox_items" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_itemsname" parent="inbox_items" value="Inbox Item" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="125" y="0" width="105" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.id" parent="inbox_items" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="id" notation="PK" dataType="uuid" required="true">
+          <mxGeometry x="0" y="36" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.id-bg" parent="inbox_items.id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.id-column" parent="inbox_items.id" value="id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="20" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.id-flags" parent="inbox_items.id" value="«PK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="419" y="-1" width="51" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.player_id" parent="inbox_items" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="player_id" notation="FK" dataType="uuid" required="true">
+          <mxGeometry x="0" y="65" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.player_id-bg" parent="inbox_items.player_id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.player_id-column" parent="inbox_items.player_id" value="player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.player_id-flags" parent="inbox_items.player_id" value="«FK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="420" y="-1" width="50" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.kind" parent="inbox_items" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="kind" dataType="text" required="true">
+          <mxGeometry x="0" y="94" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.kind-bg" parent="inbox_items.kind" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.kind-column" parent="inbox_items.kind" value="kind" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="40" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.payload" parent="inbox_items" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="payload" dataType="jsonb" required="true">
+          <mxGeometry x="0" y="123" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.payload-bg" parent="inbox_items.payload" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.payload-column" parent="inbox_items.payload" value="payload" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="73" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.created_at" parent="inbox_items" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="created_at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="152" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.created_at-bg" parent="inbox_items.created_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.created_at-column" parent="inbox_items.created_at" value="created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="97" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.acked_at" parent="inbox_items" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="acked_at" dataType="timestamptz" required="false">
+          <mxGeometry x="0" y="181" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.acked_at-bg" parent="inbox_items.acked_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items.acked_at-column" parent="inbox_items.acked_at" value="acked_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="inbox_items-border" parent="inbox_items" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="op_keys" businessName="Player Operation">
+          <mxGeometry x="1130" y="541" width="480" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys-body" parent="op_keys" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="210" />
+        </mxCell>
+        <mxCell id="op_keyshead" parent="op_keys" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keysname" parent="op_keys" value="Player Operation" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="110" y="0" width="165" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.player_id" parent="op_keys" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="player_id" notation="PK, FK" dataType="uuid" required="true">
+          <mxGeometry x="0" y="36" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.player_id-bg" parent="op_keys.player_id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.player_id-column" parent="op_keys.player_id" value="player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.player_id-flags" parent="op_keys.player_id" value="«PK, FK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="386" y="-1" width="84" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.op_key" parent="op_keys" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="op_key" notation="PK" dataType="text" required="true">
+          <mxGeometry x="0" y="65" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.op_key-bg" parent="op_keys.op_key" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.op_key-column" parent="op_keys.op_key" value="op_key" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="68" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.op_key-flags" parent="op_keys.op_key" value="«PK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="419" y="-1" width="51" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.status_code" parent="op_keys" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="status_code" dataType="integer" required="true">
+          <mxGeometry x="0" y="94" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.status_code-bg" parent="op_keys.status_code" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.status_code-column" parent="op_keys.status_code" value="status_code" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="110" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.response" parent="op_keys" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="response" dataType="jsonb" required="false">
+          <mxGeometry x="0" y="123" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.response-bg" parent="op_keys.response" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.response-column" parent="op_keys.response" value="response" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="85" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.created_at" parent="op_keys" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="created_at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="152" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.created_at-bg" parent="op_keys.created_at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys.created_at-column" parent="op_keys.created_at" value="created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="97" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys-fbg" parent="op_keys" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="181" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys-foot" parent="op_keys" value="PK (player_id, op_key)" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=1;fontColor=#333333;connectable=0;" vertex="1">
+          <mxGeometry x="12" y="181" width="457" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="op_keys-border" parent="op_keys" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" entity="action_log" businessName="Activity Event">
+          <mxGeometry x="1130" y="828" width="480" height="181" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log-body" parent="action_log" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=11;html=0;fillColor=#F1F1F1;strokeColor=none;connectable=0;pointerEvents=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="181" />
+        </mxCell>
+        <mxCell id="action_loghead" parent="action_log" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=2;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="action_logname" parent="action_log" value="Activity Event" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="116" y="0" width="137" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.id" parent="action_log" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="id" notation="PK" dataType="bigint" required="true">
+          <mxGeometry x="0" y="36" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.id-bg" parent="action_log.id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.id-column" parent="action_log.id" value="id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="20" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.id-flags" parent="action_log.id" value="«PK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="419" y="-1" width="51" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.player_id" parent="action_log" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="player_id" notation="FK" dataType="uuid" required="false">
+          <mxGeometry x="0" y="65" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.player_id-bg" parent="action_log.player_id" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.player_id-column" parent="action_log.player_id" value="player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="84" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.player_id-flags" parent="action_log.player_id" value="«FK»" style="text;html=0;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="420" y="-1" width="50" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.action" parent="action_log" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="action" dataType="text" required="true">
+          <mxGeometry x="0" y="94" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.action-bg" parent="action_log.action" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.action-column" parent="action_log.action" value="action" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="57" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.details" parent="action_log" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="details" dataType="jsonb" required="false">
+          <mxGeometry x="0" y="123" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.details-bg" parent="action_log.details" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.details-column" parent="action_log.details" value="details" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="61" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.at" parent="action_log" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1" attribute="at" dataType="timestamptz" required="true">
+          <mxGeometry x="0" y="152" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.at-bg" parent="action_log.at" value="" style="rounded=0;html=0;fillColor=none;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log.at-column" parent="action_log.at" value="at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1">
+          <mxGeometry x="25" y="-1" width="21" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log-border" parent="action_log" value="" style="rounded=1;html=0;fillColor=none;strokeColor=#303030;strokeWidth=1.45;connectable=0;pointerEvents=0;absoluteArcSize=1;arcSize=11;" vertex="1">
+          <mxGeometry x="0" y="0" width="480" height="181" as="geometry" />
+        </mxCell>
+        <mxCell id="fk-1" parent="1" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.65;strokeColor=#222222;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.10416666666666667;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;" source="players.id" target="saves.player_id">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="540" y="399" />
+              <mxPoint x="540" y="115.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk-2" parent="1" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.65;strokeColor=#222222;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.296875;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;" source="players.id" target="world_snapshots.player_id">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="fk-3" parent="1" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.65;strokeColor=#222222;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.5416666666666666;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;" source="players.id" target="world_positions.player_id">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="523" y="441" />
+              <mxPoint x="523" y="726.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk-4" parent="1" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.65;strokeColor=#222222;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.14583333333333334;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;" source="players.id" target="inbox_items.player_id">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1090" y="403" />
+              <mxPoint x="1090" y="145.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk-5" parent="1" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.65;strokeColor=#222222;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.4479166666666667;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;" source="players.id" target="op_keys.player_id">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1107" y="432" />
+              <mxPoint x="1107" y="591.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk-6" parent="1" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.65;strokeColor=#222222;startArrow=ERzeroToOne;startFill=0;endArrow=ERzeroToMany;endFill=0;startSize=10;endSize=10;exitX=0;exitY=0.8541666666666666;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;" source="players.id" target="game_config.updated_by">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="557" y="471" />
+              <mxPoint x="557" y="1069.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk-7" parent="1" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.65;strokeColor=#222222;startArrow=ERzeroToOne;startFill=0;endArrow=ERzeroToMany;endFill=0;startSize=10;endSize=10;exitX=1;exitY=0.7708333333333334;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;entryDx=0;entryDy=0;" source="players.id" target="action_log.player_id">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1073" y="463" />
+              <mxPoint x="1073" y="907.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" parent="1" value="" style="group;html=0;connectable=1;recursiveResize=1;collapsible=0;" vertex="1">
+          <mxGeometry x="601" y="104" width="428" height="173" as="geometry" />
+        </mxCell>
+        <mxCell id="legendrule" parent="legend" value="" style="rounded=0;html=0;fillColor=#FFFFFF;strokeColor=#111111;strokeWidth=1.8;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="0" y="0" width="428" height="173" as="geometry" />
+        </mxCell>
+        <mxCell id="key-heading" parent="legend" value="Notation" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="13" y="6" width="402" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="key-l0" parent="legend" value="PK   Primary key" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="13" y="35" width="177" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="key-r0" parent="legend" value="FK   Foreign key" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="194" y="35" width="227" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="key-l1" parent="legend" value="UQ   UNIQUE" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="13" y="61" width="177" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="key-r1" parent="legend" value="D   Derived" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="194" y="61" width="227" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="key-l2" parent="legend" value="●   Required" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1">
+          <mxGeometry x="13" y="87" width="177" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="key-r2" parent="legend" value="No dot = nullable" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="194" y="87" width="227" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="key-sep" parent="legend" value="" style="rounded=0;html=0;fillColor=#999999;strokeColor=none;strokeWidth=1;connectable=0;pointerEvents=0;" vertex="1">
+          <mxGeometry x="13" y="120" width="402" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-line0" parent="legend" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.9;strokeColor=#111111;startArrow=none;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint x="14" y="146" as="sourcePoint" />
+            <mxPoint x="72" y="146" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-value0" parent="legend" value="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="81" y="132" width="62" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-line1" parent="legend" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.9;strokeColor=#111111;startArrow=none;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint x="125" y="146" as="sourcePoint" />
+            <mxPoint x="183" y="146" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-value1" parent="legend" value="0..1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="192" y="132" width="62" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-line2" parent="legend" edge="1" style="rounded=0;html=0;noEdgeStyle=1;orthogonalLoop=1;strokeWidth=1.9;strokeColor=#111111;startArrow=none;startFill=0;endArrow=ERzeroToMany;endFill=0;startSize=10;endSize=10;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint x="269" y="146" as="sourcePoint" />
+            <mxPoint x="327" y="146" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-value2" parent="legend" value="0..N" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=20;fontStyle=1;fontColor=#000000;connectable=0;" vertex="1">
+          <mxGeometry x="336" y="132" width="62" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="action_log-name-in-code" parent="action_log" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="action_log" tableName="action_log">
+          <mxGeometry as="geometry" x="277" y="0" width="87" height="36" />
+        </mxCell>
+        <mxCell id="action_log.id-mandatory" parent="action_log.id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="action_log.id-type" parent="action_log.id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="bigint">
+          <mxGeometry as="geometry" x="60" y="-1" width="353" height="29" />
+        </mxCell>
+        <mxCell id="action_log.player_id-type" parent="action_log.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="124" y="-1" width="290" height="29" />
+        </mxCell>
+        <mxCell id="action_log.action-mandatory" parent="action_log.action" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="action_log.action-type" parent="action_log.action" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="97" y="-1" width="367" height="29" />
+        </mxCell>
+        <mxCell id="action_log.details-type" parent="action_log.details" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="jsonb">
+          <mxGeometry as="geometry" x="101" y="-1" width="363" height="29" />
+        </mxCell>
+        <mxCell id="action_log.at-mandatory" parent="action_log.at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="action_log.at-type" parent="action_log.at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="61" y="-1" width="403" height="29" />
+        </mxCell>
+        <mxCell id="game_config-name-in-code" parent="game_config" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="game_config" tableName="game_config">
+          <mxGeometry as="geometry" x="265" y="0" width="108" height="36" />
+        </mxCell>
+        <mxCell id="game_config.key-mandatory" parent="game_config.key" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="game_config.key-type" parent="game_config.key" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="75" y="-1" width="338" height="27" />
+        </mxCell>
+        <mxCell id="game_config.value-mandatory" parent="game_config.value" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="game_config.value-type" parent="game_config.value" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="91" y="-1" width="373" height="27" />
+        </mxCell>
+        <mxCell id="game_config.updated_at-mandatory" parent="game_config.updated_at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="game_config.updated_at-type" parent="game_config.updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="143" y="-1" width="321" height="27" />
+        </mxCell>
+        <mxCell id="game_config.updated_by-type" parent="game_config.updated_by" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="147" y="-1" width="267" height="27" />
+        </mxCell>
+        <mxCell id="inbox_items-name-in-code" parent="inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="inbox_items" tableName="inbox_items">
+          <mxGeometry as="geometry" x="254" y="0" width="101" height="36" />
+        </mxCell>
+        <mxCell id="inbox_items.id-mandatory" parent="inbox_items.id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="inbox_items.id-type" parent="inbox_items.id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="60" y="-1" width="353" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.player_id-mandatory" parent="inbox_items.player_id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="inbox_items.player_id-type" parent="inbox_items.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="124" y="-1" width="290" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.kind-mandatory" parent="inbox_items.kind" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="inbox_items.kind-type" parent="inbox_items.kind" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="80" y="-1" width="384" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.payload-mandatory" parent="inbox_items.payload" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="inbox_items.payload-type" parent="inbox_items.payload" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="jsonb">
+          <mxGeometry as="geometry" x="113" y="-1" width="351" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.created_at-mandatory" parent="inbox_items.created_at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="inbox_items.created_at-type" parent="inbox_items.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="137" y="-1" width="327" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.acked_at-type" parent="inbox_items.acked_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="124" y="-1" width="340" height="29" />
+        </mxCell>
+        <mxCell id="op_keys-name-in-code" parent="op_keys" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="op_keys" tableName="op_keys">
+          <mxGeometry as="geometry" x="299" y="0" width="72" height="36" />
+        </mxCell>
+        <mxCell id="op_keys.player_id-mandatory" parent="op_keys.player_id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="op_keys.player_id-type" parent="op_keys.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="124" y="-1" width="256" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.op_key-mandatory" parent="op_keys.op_key" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="op_keys.op_key-type" parent="op_keys.op_key" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="108" y="-1" width="305" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.status_code-mandatory" parent="op_keys.status_code" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="op_keys.status_code-type" parent="op_keys.status_code" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="150" y="-1" width="314" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.response-type" parent="op_keys.response" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="jsonb">
+          <mxGeometry as="geometry" x="125" y="-1" width="339" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.created_at-mandatory" parent="op_keys.created_at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="10" width="9" height="9" />
+        </mxCell>
+        <mxCell id="op_keys.created_at-type" parent="op_keys.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="137" y="-1" width="327" height="29" />
+        </mxCell>
+        <mxCell id="players-name-in-code" parent="players" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="players" tableName="players">
+          <mxGeometry as="geometry" x="248" y="0" width="63" height="47" />
+        </mxCell>
+        <mxCell id="players.id-mandatory" parent="players.id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="43.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.id-type" parent="players.id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="60" y="-1" width="343" height="96" />
+        </mxCell>
+        <mxCell id="players.username-mandatory" parent="players.username" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.username-type" parent="players.username" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="131" y="-1" width="323" height="32" />
+        </mxCell>
+        <mxCell id="players.username_normalized-mandatory" parent="players.username_normalized" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.username_normalized-type" parent="players.username_normalized" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="238" y="-1" width="162" height="32" />
+        </mxCell>
+        <mxCell id="players.display_name-mandatory" parent="players.display_name" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.display_name-type" parent="players.display_name" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="165" y="-1" width="289" height="32" />
+        </mxCell>
+        <mxCell id="players.password_hash-mandatory" parent="players.password_hash" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="12" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.password_hash-type" parent="players.password_hash" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="182" y="-1" width="272" height="33" />
+        </mxCell>
+        <mxCell id="players.role-mandatory" parent="players.role" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.role-type" parent="players.role" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="text">
+          <mxGeometry as="geometry" x="77" y="-1" width="377" height="32" />
+        </mxCell>
+        <mxCell id="players.is_suspended-mandatory" parent="players.is_suspended" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.is_suspended-type" parent="players.is_suspended" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="boolean">
+          <mxGeometry as="geometry" x="165" y="-1" width="289" height="32" />
+        </mxCell>
+        <mxCell id="players.created_at-mandatory" parent="players.created_at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.created_at-type" parent="players.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="137" y="-1" width="317" height="32" />
+        </mxCell>
+        <mxCell id="players.last_login_at-type" parent="players.last_login_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="154" y="-1" width="300" height="32" />
+        </mxCell>
+        <mxCell id="players.hide_from_leaderboard-mandatory" parent="players.hide_from_leaderboard" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.hide_from_leaderboard-type" parent="players.hide_from_leaderboard" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="boolean">
+          <mxGeometry as="geometry" x="247" y="-1" width="207" height="32" />
+        </mxCell>
+        <mxCell id="players.token_version-mandatory" parent="players.token_version" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="11.5" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.token_version-type" parent="players.token_version" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="166" y="-1" width="288" height="32" />
+        </mxCell>
+        <mxCell id="players.admin_token_version-mandatory" parent="players.admin_token_version" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="12" width="9" height="9" />
+        </mxCell>
+        <mxCell id="players.admin_token_version-type" parent="players.admin_token_version" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="231" y="-1" width="223" height="33" />
+        </mxCell>
+        <mxCell id="players.birth_year-type" parent="players.birth_year" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="smallint">
+          <mxGeometry as="geometry" x="131" y="-1" width="323" height="32" />
+        </mxCell>
+        <mxCell id="players.terms_accepted_at-type" parent="players.terms_accepted_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="211" y="-1" width="243" height="32" />
+        </mxCell>
+        <mxCell id="players.suspended_until-type" parent="players.suspended_until" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="187" y="-1" width="267" height="32" />
+        </mxCell>
+        <mxCell id="saves-name-in-code" parent="saves" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="saves" tableName="saves">
+          <mxGeometry as="geometry" x="285" y="0" width="52" height="36" />
+        </mxCell>
+        <mxCell id="saves.player_id-mandatory" parent="saves.player_id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="saves.player_id-type" parent="saves.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="124" y="-1" width="256" height="27" />
+        </mxCell>
+        <mxCell id="saves.revision-mandatory" parent="saves.revision" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="saves.revision-type" parent="saves.revision" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="bigint">
+          <mxGeometry as="geometry" x="112" y="-1" width="352" height="27" />
+        </mxCell>
+        <mxCell id="saves.world-mandatory" parent="saves.world" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="saves.world-type" parent="saves.world" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="jsonb">
+          <mxGeometry as="geometry" x="91" y="-1" width="373" height="27" />
+        </mxCell>
+        <mxCell id="saves.economy-mandatory" parent="saves.economy" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="saves.economy-type" parent="saves.economy" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="jsonb">
+          <mxGeometry as="geometry" x="124" y="-1" width="340" height="27" />
+        </mxCell>
+        <mxCell id="saves.updated_at-mandatory" parent="saves.updated_at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="saves.updated_at-type" parent="saves.updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="143" y="-1" width="321" height="27" />
+        </mxCell>
+        <mxCell id="saves.harmony-type" parent="saves.harmony" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="bigint">
+          <mxGeometry as="geometry" x="121" y="-1" width="324" height="27" />
+        </mxCell>
+        <mxCell id="world_positions-name-in-code" parent="world_positions" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="world_positions" tableName="world_positions">
+          <mxGeometry as="geometry" x="260" y="0" width="129" height="36" />
+        </mxCell>
+        <mxCell id="world_positions.player_id-mandatory" parent="world_positions.player_id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_positions.player_id-type" parent="world_positions.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="124" y="-1" width="256" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.slot-mandatory" parent="world_positions.slot" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_positions.slot-type" parent="world_positions.slot" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="75" y="-1" width="335" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.x-mandatory" parent="world_positions.x" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_positions.x-type" parent="world_positions.x" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="54" y="-1" width="410" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.y-mandatory" parent="world_positions.y" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_positions.y-type" parent="world_positions.y" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="54" y="-1" width="410" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.created_at-mandatory" parent="world_positions.created_at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_positions.created_at-type" parent="world_positions.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="137" y="-1" width="327" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots-name-in-code" parent="world_snapshots" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#333333;connectable=0;" vertex="1" value="world_snapshots" tableName="world_snapshots">
+          <mxGeometry as="geometry" x="250" y="0" width="140" height="36" />
+        </mxCell>
+        <mxCell id="world_snapshots.player_id-mandatory" parent="world_snapshots.player_id" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_snapshots.player_id-type" parent="world_snapshots.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="uuid">
+          <mxGeometry as="geometry" x="124" y="-1" width="256" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.version-mandatory" parent="world_snapshots.version" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_snapshots.version-type" parent="world_snapshots.version" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="107" y="-1" width="357" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.data-mandatory" parent="world_snapshots.data" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_snapshots.data-type" parent="world_snapshots.data" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="jsonb">
+          <mxGeometry as="geometry" x="83" y="-1" width="381" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.score-mandatory" parent="world_snapshots.score" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_snapshots.score-type" parent="world_snapshots.score" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="integer">
+          <mxGeometry as="geometry" x="92" y="-1" width="372" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.updated_at-mandatory" parent="world_snapshots.updated_at" style="ellipse;html=0;aspect=fixed;strokeColor=none;fillColor=#161616;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="10" y="9" width="9" height="9" />
+        </mxCell>
+        <mxCell id="world_snapshots.updated_at-type" parent="world_snapshots.updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#171717;connectable=0;" vertex="1" value="timestamptz">
+          <mxGeometry as="geometry" x="143" y="-1" width="321" height="27" />
+        </mxCell>
+        <mxCell id="saves-hrule" parent="saves" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="35" width="480" height="1.25" />
+        </mxCell>
+        <mxCell id="saves-namebar" parent="saves" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="272" y="10" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="saves.player_id-colon" parent="saves.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="saves.revision-colon" parent="saves.revision" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="97" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="saves.world-colon" parent="saves.world" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="76" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="saves.economy-colon" parent="saves.economy" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="saves.updated_at-colon" parent="saves.updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="128" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="saves.harmony-colon" parent="saves.harmony" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="106" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="saves-pkline" parent="saves" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="62.5" width="480" height="1" />
+        </mxCell>
+        <mxCell id="note4-saves" parent="1" style="group;html=0;connectable=0;recursiveResize=1;collapsible=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="20" y="296" width="480" height="42" />
+        </mxCell>
+        <mxCell id="note4-saves-bg" parent="note4-saves" style="shape=note;size=21;html=0;rounded=0;fillColor=#FFFFFF;strokeColor=#363636;strokeWidth=1.35;darkOpacity=0.04;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="42" />
+        </mxCell>
+        <mxCell id="note4-saves-open" parent="note4-saves" style="rounded=0;html=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="234.3" y="-1.2" width="11.4" height="2.4" />
+        </mxCell>
+        <mxCell id="note4-savessaves_harmony-k" parent="note4-saves" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="INDEX" ruleKey="saves_harmony">
+          <mxGeometry as="geometry" x="10" y="10" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-savessaves_harmony0" parent="note4-saves" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="(harmony DESC)" ruleName="saves_harmony" ruleOrder="0" ruleTable="saves">
+          <mxGeometry as="geometry" x="95" y="10" width="358" height="22" />
+        </mxCell>
+        <mxCell id="attachment-saves-1" parent="1" edge="1" source="saves" target="note4-saves" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4875;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="attachment-saves1" parent="1" edge="1" source="saves" target="note4-saves" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5125;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="world_snapshots-hrule" parent="world_snapshots" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="35" width="480" height="1.25" />
+        </mxCell>
+        <mxCell id="world_snapshots-namebar" parent="world_snapshots" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="237" y="10" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="world_snapshots.player_id-colon" parent="world_snapshots.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.version-colon" parent="world_snapshots.version" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="92" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.data-colon" parent="world_snapshots.data" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="68" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.score-colon" parent="world_snapshots.score" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="77" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots.updated_at-colon" parent="world_snapshots.updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="128" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_snapshots-pkline" parent="world_snapshots" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="62.5" width="480" height="1" />
+        </mxCell>
+        <mxCell id="note4-world_snapshots" parent="1" style="group;html=0;connectable=0;recursiveResize=1;collapsible=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="20" y="571" width="480" height="42" />
+        </mxCell>
+        <mxCell id="note4-world_snapshots-bg" parent="note4-world_snapshots" style="shape=note;size=21;html=0;rounded=0;fillColor=#FFFFFF;strokeColor=#363636;strokeWidth=1.35;darkOpacity=0.04;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="42" />
+        </mxCell>
+        <mxCell id="note4-world_snapshots-open" parent="note4-world_snapshots" style="rounded=0;html=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="234.3" y="-1.2" width="11.4" height="2.4" />
+        </mxCell>
+        <mxCell id="note4-world_snapshotsworld_snapshots_score-k" parent="note4-world_snapshots" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="INDEX" ruleKey="world_snapshots_score">
+          <mxGeometry as="geometry" x="10" y="10" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-world_snapshotsworld_snapshots_score0" parent="note4-world_snapshots" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="(score DESC)" ruleName="world_snapshots_score" ruleOrder="0" ruleTable="world_snapshots">
+          <mxGeometry as="geometry" x="95" y="10" width="358" height="22" />
+        </mxCell>
+        <mxCell id="attachment-world_snapshots-1" parent="1" edge="1" source="world_snapshots" target="note4-world_snapshots" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4875;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="attachment-world_snapshots1" parent="1" edge="1" source="world_snapshots" target="note4-world_snapshots" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5125;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="world_positions-frule" parent="world_positions" style="rounded=0;html=0;fillColor=#777777;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="171" width="480" height="1" />
+        </mxCell>
+        <mxCell id="world_positions-hrule" parent="world_positions" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="35" width="480" height="1.25" />
+        </mxCell>
+        <mxCell id="world_positions-namebar" parent="world_positions" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="247" y="10" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="world_positions.player_id-colon" parent="world_positions.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.slot-colon" parent="world_positions.slot" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="60" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.x-colon" parent="world_positions.x" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="39" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.y-colon" parent="world_positions.y" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="39" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_positions.created_at-colon" parent="world_positions.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="122" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="world_positions-pkline" parent="world_positions" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="62.5" width="480" height="1" />
+        </mxCell>
+        <mxCell id="game_config-hrule" parent="game_config" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="35" width="480" height="1.25" />
+        </mxCell>
+        <mxCell id="game_config-namebar" parent="game_config" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="252" y="10" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="game_config.key-colon" parent="game_config.key" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="60" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="game_config.value-colon" parent="game_config.value" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="76" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="game_config.updated_at-colon" parent="game_config.updated_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="128" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="game_config.updated_by-colon" parent="game_config.updated_by" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="132" y="-1" width="12" height="27" />
+        </mxCell>
+        <mxCell id="game_config-pkline" parent="game_config" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="62.5" width="480" height="1" />
+        </mxCell>
+        <mxCell id="players-hrule" parent="players" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="46" width="470" height="1.25" />
+        </mxCell>
+        <mxCell id="players-namebar" parent="players" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="235" y="15.5" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="players.id-colon" parent="players.id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="45" y="-1" width="12" height="96" />
+        </mxCell>
+        <mxCell id="players.username-colon" parent="players.username" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="116" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.username_normalized-colon" parent="players.username_normalized" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="223" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.display_name-colon" parent="players.display_name" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="150" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.password_hash-colon" parent="players.password_hash" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="167" y="-1" width="12" height="33" />
+        </mxCell>
+        <mxCell id="players.role-colon" parent="players.role" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="62" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.is_suspended-colon" parent="players.is_suspended" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="150" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.created_at-colon" parent="players.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="122" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.last_login_at-colon" parent="players.last_login_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="139" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.hide_from_leaderboard-colon" parent="players.hide_from_leaderboard" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="232" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.token_version-colon" parent="players.token_version" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="151" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.admin_token_version-colon" parent="players.admin_token_version" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="216" y="-1" width="12" height="33" />
+        </mxCell>
+        <mxCell id="players.birth_year-colon" parent="players.birth_year" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="116" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.terms_accepted_at-colon" parent="players.terms_accepted_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="196" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players.suspended_until-colon" parent="players.suspended_until" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="172" y="-1" width="12" height="32" />
+        </mxCell>
+        <mxCell id="players-pkline" parent="players" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="142.5" width="470" height="1" />
+        </mxCell>
+        <mxCell id="note4-players" parent="1" style="group;html=0;connectable=0;recursiveResize=1;collapsible=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="580" y="967" width="470" height="116" />
+        </mxCell>
+        <mxCell id="note4-players-bg" parent="note4-players" style="shape=note;size=21;html=0;rounded=0;fillColor=#FFFFFF;strokeColor=#363636;strokeWidth=1.35;darkOpacity=0.04;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="0" width="470" height="116" />
+        </mxCell>
+        <mxCell id="note4-players-open" parent="note4-players" style="rounded=0;html=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="229.3" y="-1.2" width="11.4" height="2.4" />
+        </mxCell>
+        <mxCell id="note4-playersplayers_role_check-k" parent="note4-players" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="CHECK" ruleKey="players_role_check">
+          <mxGeometry as="geometry" x="10" y="10" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-playersplayers_role_check0" parent="note4-players" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="role IN ('player', 'admin')" ruleName="players_role_check" ruleOrder="0" ruleTable="players">
+          <mxGeometry as="geometry" x="95" y="10" width="348" height="22" />
+        </mxCell>
+        <mxCell id="note4-playersplayers_birth_year_check-k" parent="note4-players" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="CHECK" ruleKey="players_birth_year_check">
+          <mxGeometry as="geometry" x="10" y="36" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-playersplayers_birth_year_check0" parent="note4-players" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="birth_year IS NULL OR birth_year" ruleName="players_birth_year_check" ruleOrder="0" ruleTable="players">
+          <mxGeometry as="geometry" x="95" y="36" width="365" height="22" />
+        </mxCell>
+        <mxCell id="note4-playersplayers_birth_year_check1" parent="note4-players" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="BETWEEN 1900 AND 2100" ruleName="players_birth_year_check" ruleOrder="1" ruleTable="players">
+          <mxGeometry as="geometry" x="95" y="58" width="365" height="22" />
+        </mxCell>
+        <mxCell id="note4-playersplayers_display_name_lower-k" parent="note4-players" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="INDEX" ruleKey="players_display_name_lower">
+          <mxGeometry as="geometry" x="10" y="84" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-playersplayers_display_name_lower0" parent="note4-players" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="(lower(display_name))" ruleName="players_display_name_lower" ruleOrder="0" ruleTable="players">
+          <mxGeometry as="geometry" x="95" y="84" width="365" height="22" />
+        </mxCell>
+        <mxCell id="attachment-players-1" parent="1" edge="1" source="players" target="note4-players" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.48723404255319147;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="attachment-players1" parent="1" edge="1" source="players" target="note4-players" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5127659574468085;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="inbox_items-hrule" parent="inbox_items" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="35" width="480" height="1.25" />
+        </mxCell>
+        <mxCell id="inbox_items-namebar" parent="inbox_items" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="241" y="10" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="inbox_items.id-colon" parent="inbox_items.id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="45" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.player_id-colon" parent="inbox_items.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.kind-colon" parent="inbox_items.kind" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="65" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.payload-colon" parent="inbox_items.payload" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="98" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.created_at-colon" parent="inbox_items.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="122" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items.acked_at-colon" parent="inbox_items.acked_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="inbox_items-pkline" parent="inbox_items" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="64.5" width="480" height="1" />
+        </mxCell>
+        <mxCell id="note4-inbox_items" parent="1" style="group;html=0;connectable=0;recursiveResize=1;collapsible=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="1130" y="308" width="480" height="156" />
+        </mxCell>
+        <mxCell id="note4-inbox_items-bg" parent="note4-inbox_items" style="shape=note;size=21;html=0;rounded=0;fillColor=#FFFFFF;strokeColor=#363636;strokeWidth=1.35;darkOpacity=0.04;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="156" />
+        </mxCell>
+        <mxCell id="note4-inbox_items-open" parent="note4-inbox_items" style="rounded=0;html=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="234.3" y="-1.2" width="11.4" height="2.4" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_kind_check-k" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="CHECK" ruleKey="inbox_items_kind_check">
+          <mxGeometry as="geometry" x="10" y="10" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_kind_check0" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="kind IN ('System', 'CoinsFromSale'," ruleName="inbox_items_kind_check" ruleOrder="0" ruleTable="inbox_items">
+          <mxGeometry as="geometry" x="95" y="10" width="358" height="22" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_kind_check1" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="'ItemsBought', 'ItemsReturned', 'Obstacle'," ruleName="inbox_items_kind_check" ruleOrder="1" ruleTable="inbox_items">
+          <mxGeometry as="geometry" x="95" y="32" width="375" height="22" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_kind_check2" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="'TradeOffered', 'TradeReceived'," ruleName="inbox_items_kind_check" ruleOrder="2" ruleTable="inbox_items">
+          <mxGeometry as="geometry" x="95" y="54" width="375" height="22" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_kind_check3" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="'TradeReturned', 'GemsPurchased')" ruleName="inbox_items_kind_check" ruleOrder="3" ruleTable="inbox_items">
+          <mxGeometry as="geometry" x="95" y="76" width="375" height="22" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_pending-k" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="INDEX" ruleKey="inbox_items_pending">
+          <mxGeometry as="geometry" x="10" y="102" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_pending0" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="(player_id, created_at)" ruleName="inbox_items_pending" ruleOrder="0" ruleTable="inbox_items">
+          <mxGeometry as="geometry" x="95" y="102" width="375" height="22" />
+        </mxCell>
+        <mxCell id="note4-inbox_itemsinbox_items_pending1" parent="note4-inbox_items" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="WHERE acked_at IS NULL" ruleName="inbox_items_pending" ruleOrder="1" ruleTable="inbox_items">
+          <mxGeometry as="geometry" x="95" y="124" width="375" height="22" />
+        </mxCell>
+        <mxCell id="attachment-inbox_items-1" parent="1" edge="1" source="inbox_items" target="note4-inbox_items" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4875;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="attachment-inbox_items1" parent="1" edge="1" source="inbox_items" target="note4-inbox_items" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5125;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="op_keys-frule" parent="op_keys" style="rounded=0;html=0;fillColor=#777777;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="181" width="480" height="1" />
+        </mxCell>
+        <mxCell id="op_keys-hrule" parent="op_keys" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="35" width="480" height="1.25" />
+        </mxCell>
+        <mxCell id="op_keys-namebar" parent="op_keys" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="286" y="10" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="op_keys.player_id-colon" parent="op_keys.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.op_key-colon" parent="op_keys.op_key" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="93" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.status_code-colon" parent="op_keys.status_code" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="135" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.response-colon" parent="op_keys.response" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="110" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="op_keys.created_at-colon" parent="op_keys.created_at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="122" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="op_keys-pkline" parent="op_keys" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="93.5" width="480" height="1" />
+        </mxCell>
+        <mxCell id="action_log-hrule" parent="action_log" style="rounded=0;html=0;fillColor=#444444;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="35" width="480" height="1.25" />
+        </mxCell>
+        <mxCell id="action_log-namebar" parent="action_log" style="rounded=0;html=0;fillColor=#888888;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="264" y="10" width="1.15" height="16" />
+        </mxCell>
+        <mxCell id="action_log.id-colon" parent="action_log.id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="45" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="action_log.player_id-colon" parent="action_log.player_id" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="109" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="action_log.action-colon" parent="action_log.action" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="82" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="action_log.details-colon" parent="action_log.details" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="86" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="action_log.at-colon" parent="action_log.at" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=19.5;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value=":">
+          <mxGeometry as="geometry" x="46" y="-1" width="12" height="29" />
+        </mxCell>
+        <mxCell id="action_log-pkline" parent="action_log" style="rounded=0;html=0;fillColor=#555555;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="64.5" width="480" height="1" />
+        </mxCell>
+        <mxCell id="note4-action_log" parent="1" style="group;html=0;connectable=0;recursiveResize=1;collapsible=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="1130" y="1041" width="480" height="42" />
+        </mxCell>
+        <mxCell id="note4-action_log-bg" parent="note4-action_log" style="shape=note;size=21;html=0;rounded=0;fillColor=#FFFFFF;strokeColor=#363636;strokeWidth=1.35;darkOpacity=0.04;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="0" y="0" width="480" height="42" />
+        </mxCell>
+        <mxCell id="note4-action_log-open" parent="note4-action_log" style="rounded=0;html=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.4;connectable=0;pointerEvents=0;" vertex="1" value="">
+          <mxGeometry as="geometry" x="234.3" y="-1.2" width="11.4" height="2.4" />
+        </mxCell>
+        <mxCell id="note4-action_logaction_log_player-k" parent="note4-action_log" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=16.5;fontStyle=1;fontColor=#222222;connectable=0;" vertex="1" value="INDEX" ruleKey="action_log_player">
+          <mxGeometry as="geometry" x="10" y="10" width="83" height="22" />
+        </mxCell>
+        <mxCell id="note4-action_logaction_log_player0" parent="note4-action_log" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;spacing=0;spacingTop=0;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#111111;connectable=0;" vertex="1" value="(player_id, at)" ruleName="action_log_player" ruleOrder="0" ruleTable="action_log">
+          <mxGeometry as="geometry" x="95" y="10" width="358" height="22" />
+        </mxCell>
+        <mxCell id="attachment-action_log-1" parent="1" edge="1" source="action_log" target="note4-action_log" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4875;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="attachment-action_log1" parent="1" edge="1" source="action_log" target="note4-action_log" style="html=0;noEdgeStyle=1;startArrow=none;endArrow=none;rounded=0;strokeWidth=1.25;strokeColor=#404040;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5125;entryY=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
