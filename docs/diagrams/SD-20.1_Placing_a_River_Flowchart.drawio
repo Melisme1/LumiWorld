@@ -1,0 +1,183 @@
+<mxfile host="app.diagrams.net" agent="Antigravity">
+  <diagram id="sd-20-1-place-river" name="SD-20.1 Placing a River">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1900" pageHeight="1460" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ttl" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=36;fontColor=#000000;" value="&lt;b&gt;LumiWorld — Placing a River &amp;amp; Auto-Tiling Flowchart (SD-20.1)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="44" width="1900" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17.5;fontColor=#222222;" value="Section 3.9 · Figure 56 · Flowchart · Algorithm 3 (BR-47)" vertex="1">
+          <mxGeometry height="28" width="1900" y="54" as="geometry" />
+        </mxCell>
+        <mxCell id="e_0" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="162" as="sourcePoint" />
+            <mxPoint x="700" y="213" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_1" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="920" y="274" as="sourcePoint" />
+            <mxPoint x="1250" y="274" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="el_1" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="&lt;b&gt;No&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="48" x="1061" y="243" as="geometry" />
+        </mxCell>
+        <mxCell id="e_2" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="335" as="sourcePoint" />
+            <mxPoint x="700" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="el_2" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="&lt;b&gt;Yes&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="48" x="718" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="e_3" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="945" y="464" as="sourcePoint" />
+            <mxPoint x="1250" y="464" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="el_3" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="&lt;b&gt;No&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="48" x="1074" y="433" as="geometry" />
+        </mxCell>
+        <mxCell id="e_4" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="528" as="sourcePoint" />
+            <mxPoint x="700" y="597" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="el_4" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="&lt;b&gt;Yes&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="48" x="718" y="549" as="geometry" />
+        </mxCell>
+        <mxCell id="e_5" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="675" as="sourcePoint" />
+            <mxPoint x="700" y="715" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_6" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="801" as="sourcePoint" />
+            <mxPoint x="700" y="845" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_7" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="931" as="sourcePoint" />
+            <mxPoint x="700" y="977" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_8" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="915" y="1034" as="sourcePoint" />
+            <mxPoint x="1250" y="1034" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="el_8" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="&lt;b&gt;Yes&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="48" x="1058" y="1003" as="geometry" />
+        </mxCell>
+        <mxCell id="e_9" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1460" y="1198" />
+            </Array>
+            <mxPoint x="1460" y="1073" as="sourcePoint" />
+            <mxPoint x="1020" y="1198" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_10" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1091" as="sourcePoint" />
+            <mxPoint x="700" y="1156" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="el_10" parent="1" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Arial;fontSize=15.5;fontColor=#000000;" value="&lt;b&gt;No&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="48" x="636" y="1109" as="geometry" />
+        </mxCell>
+        <mxCell id="e_11" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1240" as="sourcePoint" />
+            <mxPoint x="700" y="1282" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n_start" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.6;fontFamily=Arial;fontSize=17.5;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;Start: Place River card on hex t&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="420" x="490" y="102" as="geometry" />
+        </mxCell>
+        <mxCell id="n_d1" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;Valid tile surface &amp;amp;&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:15.5px;&quot;&gt;no existing river?&lt;/span&gt;" vertex="1">
+          <mxGeometry height="122" width="440" x="480" y="213" as="geometry" />
+        </mxCell>
+        <mxCell id="n_r1" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.6;fontFamily=Arial;fontSize=17.5;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;End: Reject placement&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:15.5px;&quot;&gt;(invalid / occupied hex)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="66" width="420" x="1250" y="241" as="geometry" />
+        </mxCell>
+        <mxCell id="n_d2" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;1–2  Feeder (height &amp;gt;= t, no isolated pond)&lt;/b&gt;&lt;br/&gt;OR origin (Middle / High, y &amp;gt;= 1.35)?" vertex="1">
+          <mxGeometry height="128" width="490" x="455" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="n_r2" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.6;fontFamily=Arial;fontSize=17.5;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;End: Reject placement&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:15.5px;&quot;&gt;(MSG-12 / MSG-23)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="66" width="420" x="1250" y="431" as="geometry" />
+        </mxCell>
+        <mxCell id="n_p1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;3  Compute flowStep &amp;amp; origin flag&lt;/b&gt;&lt;br/&gt;0 if origin, else min(feeder.step) + 1" vertex="1">
+          <mxGeometry height="78" width="560" x="420" y="597" as="geometry" />
+        </mxCell>
+        <mxCell id="n_p2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;4a  Assign mutually approved ports (no cycles):&lt;/b&gt;&lt;br/&gt;anti-parallel waterfall &amp;amp; &amp;lt;= 1 higher feeder" vertex="1">
+          <mxGeometry height="86" width="620" x="390" y="715" as="geometry" />
+        </mxCell>
+        <mxCell id="n_p3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;4b  RiverAutoTileSolver.Solve (t + &amp;lt;= 6 neighbors)&lt;/b&gt;&lt;br/&gt;SpringHead · Straight · Curve120 · Curve60 · PondBasin" vertex="1">
+          <mxGeometry height="86" width="640" x="380" y="845" as="geometry" />
+        </mxCell>
+        <mxCell id="n_d3" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;Elevation drop&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:15.5px;&quot;&gt;&amp;gt; 0.45 m (waterfall)?&lt;/span&gt;" vertex="1">
+          <mxGeometry height="114" width="430" x="485" y="977" as="geometry" />
+        </mxCell>
+        <mxCell id="n_wf" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;4c  Spawn Waterfall ramp&lt;/b&gt;&lt;br/&gt;(double-tier if drop &amp;gt; 1.2 m)" vertex="1">
+          <mxGeometry height="78" width="420" x="1250" y="995" as="geometry" />
+        </mxCell>
+        <mxCell id="n_p4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;fontFamily=Arial;fontSize=17;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;5  Refresh props &amp;amp; compute Harmony score:&lt;/b&gt;&lt;br/&gt;3 × tiles + 2 × biomeEdges + 5 × wateredCreatures" vertex="1">
+          <mxGeometry height="84" width="640" x="380" y="1156" as="geometry" />
+        </mxCell>
+        <mxCell id="n_end" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.6;fontFamily=Arial;fontSize=17.5;fontColor=#000000;align=center;verticalAlign=middle;" value="&lt;b&gt;End: Show burst score &amp;amp; RecalculateScore()&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="460" x="470" y="1282" as="geometry" />
+        </mxCell>
+        <mxCell id="e_note_in" edge="1" parent="1" style="edgeStyle=none;html=1;dashed=1;dashPattern=6 5;strokeColor=#64748B;strokeWidth=1.8;endArrow=none;" value=""><mxGeometry relative="1" as="geometry"><mxPoint x="910" y="132" as="sourcePoint" /><mxPoint x="1020" y="132" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="note_in" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.8;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;fontFamily=Arial;fontSize=13.5;fontColor=#0F172A;" value="&lt;b&gt;Input:&lt;/b&gt; target hex t, river network,&lt;br/&gt;neighbor heights (surfaceY)" vertex="1"><mxGeometry x="1020" y="99" width="410" height="66" as="geometry" /></mxCell>
+        <mxCell id="e_note_out" edge="1" parent="1" style="edgeStyle=none;html=1;dashed=1;dashPattern=6 5;strokeColor=#64748B;strokeWidth=1.8;endArrow=none;" value=""><mxGeometry relative="1" as="geometry"><mxPoint x="930" y="1312" as="sourcePoint" /><mxPoint x="1020" y="1312" as="targetPoint" /></mxGeometry></mxCell>
+        <mxCell id="note_out" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.8;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;fontFamily=Arial;fontSize=13.5;fontColor=#0F172A;" value="&lt;b&gt;Output:&lt;/b&gt; river piece, flowStep,&lt;br/&gt;updated Harmony score" vertex="1"><mxGeometry x="1020" y="1279" width="410" height="66" as="geometry" /></mxCell>
+
+        <mxCell id="leg_bg" parent="1" style="rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.1;" value="" vertex="1">
+          <mxGeometry height="66" width="1772" x="64" y="1370" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_t" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16.5;fontColor=#000000;" value="&lt;b&gt;Legend (ISO 5807):&lt;/b&gt;" vertex="1">
+          <mxGeometry height="32" width="184" x="98" y="1387" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_tm" parent="1" style="rounded=1;arcSize=50;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.3;" value="" vertex="1">
+          <mxGeometry height="30" width="52" x="292" y="1388" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_tmt" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16.5;fontColor=#000000;" value="Terminator (Start / End / Reject)" vertex="1">
+          <mxGeometry height="32" width="298" x="358" y="1387" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_pr" parent="1" style="rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.2;" value="" vertex="1">
+          <mxGeometry height="30" width="50" x="676" y="1388" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_prt" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16.5;fontColor=#000000;" value="Process" vertex="1">
+          <mxGeometry height="32" width="94" x="740" y="1387" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_dc" parent="1" style="rhombus;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.2;" value="" vertex="1">
+          <mxGeometry height="36" width="56" x="852" y="1385" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_dct" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16.5;fontColor=#000000;" value="Decision" vertex="1">
+          <mxGeometry height="32" width="98" x="922" y="1387" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_fl" edge="1" parent="1" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=2.3;endArrow=block;endFill=1;endSize=9;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1044" y="1403" as="sourcePoint" />
+            <mxPoint x="1116" y="1403" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="leg_flt" parent="1" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16.5;fontColor=#000000;" value="Flowline" vertex="1">
+          <mxGeometry height="32" width="100" x="1132" y="1387" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
